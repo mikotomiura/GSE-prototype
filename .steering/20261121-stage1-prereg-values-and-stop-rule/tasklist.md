@@ -49,4 +49,7 @@
 - [x] attack-me round 1（major・verdict.md）
 - [x] 判断 69 の直し 1〜5（引き継ぎ `.steering/_handoff/next-session-gse-stage1-attack-me-round1-fixes.md`・細部は判断 70）
 - [x] 被覆と誤判定の率の模擬（判断 69 の 3・`experiments/20261128-stage1-interval-coverage/`・H1〜H3 とも帯の外で注記を添える）
-- [ ] attack-me round 2 → 判定の推移を見て凍結
+- [x] attack-me round 2（major・`attack-me/prereg-stage1/round-2/verdict.md`）
+- [ ] round 2 の直し（verdict の 3）—— コンセプトを含む全体の直しと一緒に入れる（2026-11-28 研究者の指示で凍結は保留）
+- [ ] 全体の直しの後、研究設計と計画書を含むスライドを作り、研究者のレビューと議論
+- [ ] 凍結（全体の直しと議論の後・判定の推移を見て round 3 を問う）
