@@ -429,6 +429,7 @@ def t_end_to_end():
     except SystemExit:
         pass
     out = an.stage_c(people2, 1, A, B)
+    check("段 c: 被覆の注記", set(out["verdicts"]["coverage_note"]) == {"H1", "H2", "H3"})
     check("段 c: H1 の読み", out["verdicts"]["H1_reading"] in (jg.REPLICATED, jg.PARTIAL, jg.NOT_REPLICATED))
     check("段 c: 試した条件を全部出す", all(len(v) == len(an.JCONDS) for v in out["J3_tried"].values()))
     check("段 c: B6 の件数の内訳（重みなし）", out["B6"]["Q0"]["stalls_with_answer"] > 0
@@ -452,14 +453,14 @@ def t_stage_guard():
     saved = an.h4b
     an.h4b = lambda *a, **k: called.append(1) or {"pass": True}
     try:
-        an.run({"seed": 1}, "b", out, stage_a=fake, people=[{"selfcheck_bad": 0, "id": "X"}])
+        an.run({}, "b", out, stage_a=fake, people=[{"selfcheck_bad": 0, "id": "X"}])
         check("段の確かめ: コミットしていない段 a で止まる", False)
     except SystemExit:
         check("段の確かめ: 止まる前に計算しない", not called and not os.path.exists(out))
     finally:
         an.h4b = saved
     try:
-        an.run({"seed": 1}, "c", out, stage_a=fake, people=[{"selfcheck_bad": 0, "id": "X"}])
+        an.run({}, "c", out, stage_a=fake, people=[{"selfcheck_bad": 0, "id": "X"}])
         check("段の確かめ: 段 b の結果なしで止まる", False)
     except SystemExit:
         pass

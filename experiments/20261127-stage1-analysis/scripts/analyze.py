@@ -257,6 +257,8 @@ def verdicts(people, seed):
     done = [P for P in people if P["completed_early"]]
     res["H1_reading"] = jg.read_h1([res["H1"][P["id"]].get("verdict_after_a7", res["H1"][P["id"]]["verdict"]) for P in done])
     res["H3_reading"] = jg.read_h3([h3[c].get("verdict_after_a7", h3[c]["verdict"]) for c in CUES])
+    res["coverage_note"] = {k: f"模擬の被覆は最低 {lo:.3f}・最高 {hi:.3f} で、帯 [0.90, 0.98] の外"
+                            for k, (lo, hi) in jg.COVERAGE_NOTE.items()}
     return res
 
 

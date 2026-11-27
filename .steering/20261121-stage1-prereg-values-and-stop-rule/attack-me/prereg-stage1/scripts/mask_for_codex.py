@@ -9,7 +9,7 @@ import re
 import sys
 
 MARK = "（本人の記録の集計・伏せた）"
-PAT = re.compile(r"本人の(記録|率|探索|今の率|版での値|中の作業)|値の材料|本人並み|本人の段 1 の記録|§3 の 8|§3 の 9")
+PAT = re.compile(r"本人の(記録|率|探索|今の率|版での値|中の作業)|値の材料|本人並み|本人の半分|本人と同じ率|熟考 2 件|本人の記録で|カード \d+ 枚|押下 [\d,]+|本人並|探索・|[0-9]+/[0-9]+ だった|0 件だが|0\.007|0\.65|0\.53|6\.35|3\.0 件")
 
 
 def mask_line(line):
@@ -18,7 +18,7 @@ def mask_line(line):
     parts = re.split(r"(?<=。)", body)
     out, n = [], 0
     for p in parts:
-        if p and (PAT.search(p) or ("本人" in p and re.search(r"\d", p))):
+        if p and PAT.search(p):
             out.append(MARK + ("。" if p.endswith("。") else ""))
             n += 1
         else:
@@ -38,7 +38,7 @@ def main(src, dst):
         in_mat = False
         m = re.match(r"^(\s*- )値の材料[^:：]*[:：]", ln)
         if m:
-            out.append(m.group(0) + " " + MARK)
+            out.append(m.group(1) + "値の材料: " + MARK)
             in_mat, mat_indent = True, ind
             n_lines += 1
             continue
