@@ -1,0 +1,589 @@
+"""段 1 の確認の解析（事前登録 docs/preregistration-stage1.md・凍結の後に記録を開けてから回す）。
+
+usage:
+  analyze.py --config CONFIG.json --stage {a,b,c} --out OUT.json [--stage-a A.json] [--stage-b B.json]
+
+CONFIG: {"replay": gse-replay のパス, "work": 中間の置き場（repo の外・700）, "seed": 整数,
+         "people": [{"id": 仮名, "records": 記録の写しの場所, "utc_offset_secs": N,
+                     "table": 割付の表 or null, "completed_early": 前期を終えたか（台帳から）}]}
+
+開け方は 3 段（S1-G1・判断 50）。段ごとに、使ってよい日の外の申告は類・Q1・Q2 を読まずに封をしたまま扱う。
+  a: S1-J2 の見つける側（各人の前期の観測日の前 ceil(0.6 n)）で S1-J3 の条件を選ぶ。
+  b: S1-E2 の学習の側（56 日の観測日の前 ceil(0.6 n)）で S1-E7 の定義を選び、S1-E8 を当てはめる（評価しない）。
+  c: 残りを開け、H1〜H3・MhD の評価・S1-J1 の確かめ・H4b・記述を回す。a と b の結果がコミット済みであることを確かめる。
+出力は集計だけ（日付・時刻・ファイル名・個々の申告を出さない。日は窓の 1 日目からの経過日にもしない）。
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "../../20261102-stall-decomposition/o1"))
+import judge as jg  # noqa: E402
+import mhd  # noqa: E402
+import late  # noqa: E402
+import records as rc  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, "../../.."))
+KINDS = ("C0", "C1", "C2")
+CUES = ("p_stuck", "ewma_x", "del_ratio", "no_focus_out")
+JCONDS = ("j1_silent", "j2_deleting", "j3_pointer", "j4_focus", "j5_pstuck", "j6_ewma", "j7_early_day", "j8_late_day")
+J_HI, J_LO = 0.5, 0.10
+E7_MIN, E7_MARGIN = 20, 0.05
+
+
+def rng_for(seed, *tags):
+    h = hashlib.sha256(("|".join(str(t) for t in tags)).encode()).digest()
+    return np.random.default_rng([seed, int.from_bytes(h[:8], "big")])
+
+
+# ---------------------------------------------------------------- 申告の分け方
+def usable_base(x):
+    """時点不明（S1-B2）と日をまたぐ窓（S1-D1）を除く。封をした申告は数えない。"""
+    return not x["crossday"] and not x["unobserved"] and x["status"] != "sealed"
+
+
+def cls_of(x, fn=jg.stuck_class, flip=None, cap=rc.LATENCY_CAP_MS):
+    """1 / 0 / None（数えない）。flip: 無回答と S1-A3 の欠測を振る向き（1 か 0・None は振らない）。"""
+    if x["status"] in ("sealed", "sealed_answered"):
+        return None
+    if x["status"] == "answered" and rc._int(x["lat"]) and x["lat"] <= cap:
+        c = fn(x["cat"], x["q1"], x["q2"])
+        return flip if c == jg.MISSING else c
+    # 未回答・回答の行が無い・遅れの上限（cap）を超えた回答は、振るときだけ数える（S1-A4）
+    return flip
+
+
+def per_day(xs, days, key, fn, flip=None, cap=rc.LATENCY_CAP_MS):
+    """days（昇順の日の列）ごとの (詰まりの数, 数えた数)。key: 'in_C0' など（S1-B1 の過半）。"""
+    idx = {d: i for i, d in enumerate(days)}
+    s = np.zeros(len(days))
+    t = np.zeros(len(days))
+    for x in xs:
+        if x["day"] not in idx or not x[key]:
+            continue
+        c = cls_of(x, fn, flip, cap)
+        if c is None:
+            continue
+        t[idx[x["day"]]] += 1
+        s[idx[x["day"]]] += c
+    return s, t
+
+
+def observed_days(P, period):
+    """観測日（無作為の枠の回答が 1 件以上ある日・S1-E4）。period: 'early'・'window'・'late'。"""
+    out = set()
+    for x in P["answers"]:
+        if x["stratum"] != "random" or x["crossday"] or x["unobserved"]:
+            continue
+        if x["status"] not in ("answered", "sealed_answered"):
+            continue
+        if not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
+            continue
+        if in_period(P, x["day"], period):
+            out.add(x["day"])
+    return out
+
+
+def in_period(P, d, period):
+    first, ls = P["first"], P["late_start"]
+    if d < first or d - first >= rc.WINDOW_DAYS:
+        return False
+    if period == "window":
+        return True
+    if ls is None:
+        return period == "early"
+    return d < ls if period == "early" else d >= ls
+
+
+# ---------------------------------------------------------------- 封（S1-G1）
+def seal(P, allowed):
+    """allowed（日の集合）の外の申告の類・Q1・Q2 を消す。状態は答えたかどうかだけ残す（観測日の数に要る）。"""
+    for x in P["answers"]:
+        if x["day"] not in allowed:
+            x["cat"] = x["q1"] = x["q2"] = None
+            x["status"] = "sealed_answered" if x["status"] == "answered" else "sealed"
+
+
+# ---------------------------------------------------------------- H1〜H3
+def early_random(P):
+    return [x for x in P["answers"] if x["stratum"] == "random" and usable_base(x) and in_period(P, x["day"], "early")]
+
+
+def h1_person(P, seed, fn=jg.stuck_class, flip=None, cap=rc.LATENCY_CAP_MS, key="in_C0"):
+    days = sorted(observed_days(P, "early"))
+    s, t = per_day(early_random(P), days, key, fn, flip, cap)
+    return jg.judge_ratio(jg.day_weights(rng_for(seed, "h1", P["id"], flip, cap, key, fn.__name__), [len(days)]), s, t)
+
+
+def pooled_arrays(people, key, fn, flips, cap=rc.LATENCY_CAP_MS):
+    S, T, nds = [], [], []
+    for P in people:
+        days = sorted(observed_days(P, "early"))
+        s, t = per_day(early_random(P), days, key, fn, flips.get(P["id"]), cap)
+        S.append(s)
+        T.append(t)
+        nds.append(len(days))
+    return (np.concatenate(S) if S else np.zeros(0)), (np.concatenate(T) if T else np.zeros(0)), nds
+
+
+def h2_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS, rule=""):
+    use = jg.pool_ok(people)
+    if use is None:
+        return {"verdict": jg.UNDET, "reason": "fewer_than_2_completed"}
+    flips = flips or {}
+    s1, t1, nds = pooled_arrays(use, "in_C1" + rule, fn, flips, cap)
+    s2, t2, _ = pooled_arrays(use, "in_C2" + rule, fn, flips, cap)
+    M = jg.day_weights(rng_for(seed, "h2", fn.__name__, json.dumps(flips, sort_keys=True), cap, rule), nds)
+    return {**jg.judge_diff(M, s1, t1, s2, t2), "people": len(use)}
+
+
+def h3_rows(people, fn, flips, cue, cap=rc.LATENCY_CAP_MS):
+    days_all, y, sc, off, nds = [], [], [], 0, []
+    dropped = 0
+    for P in people:
+        days = sorted(observed_days(P, "early"))
+        idx = {d: i for i, d in enumerate(days)}
+        for x in early_random(P):
+            if x["day"] not in idx or not x["in_C0"] or x["cues"] is None:
+                continue
+            c = cls_of(x, fn, flips.get(P["id"]), cap)
+            if c is None:
+                continue
+            v = x["cues"][cue]
+            if v is None:
+                dropped += 1
+                continue
+            days_all.append(idx[x["day"]] + off)
+            y.append(c)
+            sc.append(v)
+        off += len(days)
+        nds.append(len(days))
+    return np.array(days_all, int), np.array(y), np.array(sc, float), nds, dropped
+
+
+def h3_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS):
+    use = jg.pool_ok(people)
+    if use is None:
+        return {c: {"verdict": jg.UNDET, "reason": "fewer_than_2_completed"} for c in CUES}
+    flips = flips or {}
+    out = {}
+    for cue in CUES:
+        day, y, sc, nds, dropped = h3_rows(use, fn, flips, cue, cap)
+        M = jg.day_weights(rng_for(seed, "h3", cue, fn.__name__, json.dumps(flips, sort_keys=True), cap), nds)
+        out[cue] = {**jg.judge_auc(M, day, y, sc), "dropped_no_cue": dropped, "people": len(use)}
+    return out
+
+
+# ---------------------------------------------------------------- S1-A7
+def a7(P):
+    xs = [x for x in P["answers"] if x["stratum"] == "random" and in_period(P, x["day"], "early")
+          and x["status"] != "sealed"]
+    out = {}
+    for layer in ("elapsed", "ops", "tod"):
+        levels = {}
+        for x in xs:
+            lv = x["strat_layers"][layer]
+            n, a = levels.get(lv, (0, 0))
+            ok = x["status"] in ("answered", "sealed_answered") and rc._int(x["lat"]) and x["lat"] <= rc.LATENCY_CAP_MS
+            levels[lv] = (n + 1, a + int(ok))
+        out[layer] = [(lv, (a / n) if n else None, n) for lv, (n, a) in sorted(levels.items()) if lv != "outside"]
+        out[layer + "_outside_n"] = levels.get("outside", (0, 0))[0]
+    fired = jg.a7_triggered({k: v for k, v in out.items() if not k.endswith("_n")})
+    return {"rates": out, "fired": fired}
+
+
+# ---------------------------------------------------------------- 判定をまとめる
+def verdicts(people, seed):
+    """H1（人ごと）・H2・H3（合わせた）の主と、S1-A7 の両端の出し直し。"""
+    res = {"H1": {}, "H2": None, "H3": None, "A7": {}}
+    fired = {}
+    for P in people:
+        a = a7(P)
+        res["A7"][P["id"]] = {"fired_layers": a["fired"], "rates": a["rates"]}
+        fired[P["id"]] = bool(a["fired"])
+    for P in people:
+        main = h1_person(P, seed)
+        if fired[P["id"]]:
+            f1, f0 = h1_person(P, seed, flip=1)["verdict"], h1_person(P, seed, flip=0)["verdict"]
+            main = {**main, "verdict_after_a7": jg.combine_flip(main["verdict"], [f1, f0])}
+        res["H1"][P["id"]] = main
+    h2 = h2_pooled(people, seed)
+    h3 = h3_pooled(people, seed)
+    fired_ids = [i for i, v in fired.items() if v]
+    if fired_ids:
+        for v in (1, 0):
+            fl = {i: v for i in fired_ids}
+            h2.setdefault("flips", []).append(h2_pooled(people, seed, flips=fl)["verdict"])
+            r3 = h3_pooled(people, seed, flips=fl)
+            for c in CUES:
+                h3[c].setdefault("flips", []).append(r3[c]["verdict"])
+        h2["verdict_after_a7"] = jg.combine_flip(h2["verdict"], h2["flips"])
+        for c in CUES:
+            h3[c]["verdict_after_a7"] = jg.combine_flip(h3[c]["verdict"], h3[c]["flips"])
+    res["H2"], res["H3"] = h2, h3
+    return res
+
+
+def sensitivities(people, seed):
+    """記述の感度（判定に使わない）: 両端（S1-A4）・遅れの上限（2 分・30 秒）・定義（判断 38 とその感度）・
+    閾値の格子（判断 63）・丸ごとの数え（S1-B2）。"""
+    out = {}
+    for name, kw in (("ends_all_stuck", {"flip": 1}), ("ends_all_nonstuck", {"flip": 0}),
+                     ("latency_2min", {"cap": rc.LAT_SENS_MS[0]}), ("latency_30s", {"cap": rc.LAT_SENS_MS[1]}),
+                     ("def_d38", {"fn": jg.stuck_class_d38}), ("def_d38_sens", {"fn": jg.stuck_class_d38_sens})):
+        fl = kw.get("flip")
+        flips = {P["id"]: fl for P in people} if fl is not None else {}
+        out[name] = {
+            "H1": {P["id"]: h1_person(P, seed, fn=kw.get("fn", jg.stuck_class), flip=fl,
+                                      cap=kw.get("cap", rc.LATENCY_CAP_MS))["verdict"] for P in people},
+            "H2": h2_pooled(people, seed, fn=kw.get("fn", jg.stuck_class), flips=flips,
+                            cap=kw.get("cap", rc.LATENCY_CAP_MS)),
+            "H3": {c: v["verdict"] for c, v in h3_pooled(people, seed, fn=kw.get("fn", jg.stuck_class), flips=flips,
+                                                          cap=kw.get("cap", rc.LATENCY_CAP_MS)).items()}}
+    grid = []
+    for q2, q1 in jg.GRID:
+        def fn(cat, a, b, q2=q2, q1=q1):
+            return jg.stuck_class(cat, a, b, q2_thr=q2, q1_thr=q1)
+        fn.__name__ = f"grid_{q2}_{q1}"
+        grid.append({"q2_le": q2, "q1_ge": q1,
+                     "H1": {P["id"]: _brief(h1_person(P, seed, fn=fn)) for P in people},
+                     "H2": _brief(h2_pooled(people, seed, fn=fn)),
+                     "H3": {c: _brief(v) for c, v in h3_pooled(people, seed, fn=fn).items()}})
+    out["grid"] = grid
+    out["contain"] = {"H1": {P["id"]: h1_person(P, seed, key="in_C0_contain")["verdict"] for P in people},
+                      "H2": h2_pooled(people, seed, rule="_contain")["verdict"]}
+    return out
+
+
+def _brief(r):
+    return {k: r.get(k) for k in ("verdict", "est", "lo", "hi", "reason")}
+
+
+# ---------------------------------------------------------------- 記述
+def a3_counts(P):
+    """(i)(ii)(iii) の件数・類ごとの欠測・回答不能（前期・無作為の枠・使える回答）。"""
+    br = {"i": 0, "ii": 0, "iii": 0}
+    miss = {"working": 0, "deliberating": 0}
+    cannot = 0
+    q3_only_closed = 0
+    for x in early_random(P):
+        if x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
+            continue
+        b = jg.which_branch(x["cat"], x["q1"], x["q2"])
+        if b:
+            br[b] += 1
+        c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
+        if c == jg.MISSING:
+            miss[x["cat"]] += 1
+        if c is None:
+            cannot += 1
+        if x["cat"] in ("stuck", "deliberating", "working") and x["q1"] is None and x["q2"] is None:
+            q3_only_closed += 1
+    return {"branches": br, "missing": miss, "cannot_answer": cannot, "q3_only_closed": q3_only_closed}
+
+
+def b5(P, bundle="E1"):
+    """停滞の長さの三分位の層と、表示をまたいだ印の件数（S1-B5・判断 45・46・59）。"""
+    out = {}
+    for k in KINDS:
+        sts = [s for s in P["stalls"][bundle][k] if in_period(P, s["day"], "window")]
+        early = sorted(s["len_total"] for s in sts if in_period(P, s["day"], "early") and s["len_total"] is not None)
+        if len(early) < 3:
+            out[k] = {"cuts_s": None, "n": len(sts)}
+            continue
+
+        def nr(p):
+            return early[max(1, min(len(early), math.ceil(p * len(early)))) - 1]
+        q1, q2 = nr(1 / 3), nr(2 / 3)
+        cells = {}
+        for s in sts:
+            lay = "censored" if s["len_total"] is None else "L1" if s["len_total"] <= q1 else "L2" if s["len_total"] <= q2 else "L3"
+            cr = "crossed_prehand" if s["pre_display_hand"] else "crossed" if s["crossed"] else "not_crossed"
+            per = "early" if in_period(P, s["day"], "early") else "late"
+            key = f"{per}:{lay}:{cr}"
+            cells[key] = cells.get(key, 0) + 1
+        o = {"cuts_s": [q1 / 1000, q2 / 1000], "cells": cells}
+        if k == "C0":
+            o["type"] = {t: sum(1 for s in sts if s.get("type") == t) for t in ("hand", "silent")}
+            o["type3"] = {t: sum(1 for s in sts if s.get("type3") == t) for t in ("C2", "C1", "neither")}
+            if bundle == "E1":
+                o["inner_reonsets_q"] = _quart([s["n_inner"] for s in sts])
+        out[k] = o
+    return out
+
+
+def _quart(v):
+    v = sorted(v)
+    if not v:
+        return None
+    return [v[max(1, min(len(v), math.ceil(p * len(v)))) - 1] for p in (0.25, 0.5, 0.75)]
+
+
+def b6(P):
+    """時間の内訳（申告の単位・重みなし）と件数の内訳（停滞の単位・最初の申告・重みなし）。逆確率の重みは未実装。"""
+    names = ("stuck", "deliberating", "working", "external_material", "conversation", "away")
+    tm = {n: 0 for n in names}
+    tm["missing"] = 0
+    tm["cannot_answer"] = 0
+    for x in early_random(P):
+        if not x["in_C0"] or x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
+            continue
+        c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
+        if c == 1:
+            tm["stuck"] += 1
+        elif c == jg.MISSING:
+            tm["missing"] += 1
+        elif c is None:
+            tm["cannot_answer"] += 1
+        else:
+            tm[x["cat"]] += 1
+    return {"time_share_counts": tm, "count_share_ipw": "not_implemented: 模擬で式を確かめてから（S1-B6）"}
+
+
+def h4b(P, seed, bundle="E1"):
+    """S1-D3: 日ごとの C0 の対数の率から割付の水準ごとの平均を引いた残差の、暦で続いた 2 日の組の相関。"""
+    obs_h = {}
+    for a, b in P["obs"]:
+        t = a
+        while t < b:
+            d = rc.local_day(t, P["off"])
+            nxt = (d + 1) * rc.DAY_SECS * 1000 - P["off"] * 1000 + rc.DAY_CUTOFF_HOUR * 3_600_000
+            e = min(b, nxt)
+            obs_h[d] = obs_h.get(d, 0) + (e - t) / 3_600_000
+            t = e
+    cnt = {}
+    for s in P["stalls"][bundle]["C0"]:
+        cnt[s["day"]] = cnt.get(s["day"], 0) + 1
+    days = sorted(d for d, h in obs_h.items() if h >= 1 and in_period(P, d, "window"))
+    lev = {d: level(P, d) for d in days}
+    val = {d: math.log((cnt.get(d, 0) + 0.5) / obs_h[d]) for d in days}
+    means = {}
+    for d in days:
+        means.setdefault(lev[d], []).append(val[d])
+    res = {d: val[d] - float(np.mean(means[lev[d]])) for d in days}
+    pairs = [(res[d], res[d + 1]) for d in days if d + 1 in res]
+    r = jg.rho1_fisher([p[0] for p in pairs], [p[1] for p in pairs])
+    return {**r, "days": len(days)}
+
+
+def level(P, d):
+    a = P["hm"].get(d, (None, None))[1]
+    if P["late_start"] is None or d < P["late_start"]:
+        return "early"
+    return "on" if a in ("on", "late_first") else "off" if a == "off" else "unassigned"
+
+
+def e7_select(P, train_days):
+    """S1-E7: 学習の側の日だけで、C0・C1・C2 の中の詰まりの時間の割合を比べて定義を選ぶ。"""
+    shares = {}
+    for k in KINDS:
+        s = t = 0
+        for x in P["answers"]:
+            if x["stratum"] != "random" or x["day"] not in train_days or not usable_base(x) or not x["in_" + k]:
+                continue
+            c = cls_of(x)
+            if c is None:
+                continue
+            t += 1
+            s += c
+        shares[k] = (s / t if t else None, t)
+    cand = {k: v for k, (v, n) in shares.items() if n >= E7_MIN and v is not None}
+    if not cand or "C0" not in cand:
+        choice = "C0" if not cand or max(cand, key=cand.get) == "C0" else max(cand, key=cand.get)
+    else:
+        best = max(cand, key=cand.get)
+        choice = best if cand[best] - cand["C0"] >= E7_MARGIN else "C0"
+    return {"choice": choice, "shares": {k: {"share": v, "n": n} for k, (v, n) in shares.items()}}
+
+
+def j_eval(P, days, cond, seed, tag):
+    xs = [x for x in P["answers"] if x["stratum"] == "random" and x["day"] in days and usable_base(x)
+          and x["in_C0"] and x["seg"] == "post" and x["j"] is not None and x["j"][cond]]
+    dl = sorted(days)
+    s, t = per_day(xs, dl, "in_C0", jg.stuck_class)
+    r = jg.judge_ratio(jg.day_weights(rng_for(seed, "j", P["id"], cond, tag), [len(dl)]), s, t)
+    lab = "hold"
+    if r.get("lo") is not None and r["lo"] >= J_HI:
+        lab = "stuck_side"
+    elif r.get("hi") is not None and r["hi"] < J_LO:
+        lab = "nonstuck_side"
+    return {"label": lab, "est": r.get("est"), "lo": r.get("lo"), "hi": r.get("hi"), "n": r.get("n")}
+
+
+def j_split(P):
+    d = sorted(observed_days(P, "early"))
+    k = math.ceil(0.6 * len(d))
+    return set(d[:k]), set(d[k:])
+
+
+def mhd_rows(P, days):
+    rows = []
+    for x in P["answers"]:
+        if x["stratum"] != "random" or x["day"] not in days or not usable_base(x):
+            continue
+        c = cls_of(x)
+        if c is None:
+            continue
+        rows.append({"y": c, "day": x["day"], "feat": x["feat"], "p_stuck_end": x.get("p_stuck_end"),
+                     "hm_on": level(P, x["day"]) == "on"})
+    return rows
+
+
+# ---------------------------------------------------------------- 段の確かめ
+def blocks_for(P, h4b_pass):
+    """S1-D4: H4b が通らなければ、窓の 1 日目から 7 日ずつのブロックの始まりの日。"""
+    return None if h4b_pass else [P["first"] + 7 * i for i in range(rc.WINDOW_DAYS // 7)]
+
+
+def committed(path):
+    """ファイルが repo でコミット済みで、作業ツリーで変わっていないか。戻り値 (ハッシュ, SHA-256)。"""
+    rel = os.path.relpath(os.path.abspath(path), REPO)
+    if os.environ.get("S1_ANALYSIS_MUTATE") == "nocommitcheck":
+        return "mutated", "mutated"
+    try:
+        subprocess.run(["git", "-C", REPO, "ls-files", "--error-unmatch", rel], check=True, capture_output=True)
+        subprocess.run(["git", "-C", REPO, "diff", "--quiet", "HEAD", "--", rel], check=True, capture_output=True)
+    except subprocess.CalledProcessError:
+        sys.exit("段の結果がコミットされていないか、コミットの後に変わっている: " + rel)
+    h = subprocess.run(["git", "-C", REPO, "log", "-1", "--format=%H", "--", rel], check=True,
+                       capture_output=True, text=True).stdout.strip()
+    return h, hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+# ---------------------------------------------------------------- 入口
+def load_people(cfg, build_mid_for):
+    people = []
+    for pc in cfg["people"]:
+        paths, n_clock = rc.select_paths(pc["records"], pc.get("manifest"))
+        table = None
+        if pc.get("table"):
+            t = json.load(open(pc["table"]))
+            table = {"s1_start_day": t["s1_start_day"], "late_start_day": t["late_start_day"]}
+        P = rc.build_person(paths, pc["utc_offset_secs"], build_mid_for, table)
+        P.update(id=pc["id"], off=pc["utc_offset_secs"], completed_early=bool(pc["completed_early"]),
+                 excluded_clock_files=n_clock)
+        people.append(P)
+    return people
+
+
+def run(cfg, stage, out, stage_a=None, stage_b=None, people=None):
+    seed = int(cfg["seed"])
+    if people is None:
+        import build_o1
+        os.makedirs(cfg["work"], mode=0o700, exist_ok=True)
+
+        def build_mid(p):
+            build_o1.build(cfg["replay"], cfg["work"], p)
+            return json.load(open(os.path.join(cfg["work"], os.path.basename(p)[:-len(".ndjson")] + ".json")))
+        people = load_people(cfg, build_mid)
+    res = {"stage": stage, "people": len(people), "seed": seed,
+           "selfcheck_c0_mismatch_files": sum(P["selfcheck_bad"] for P in people)}
+    if res["selfcheck_c0_mismatch_files"]:
+        sys.exit("検出器の C0 が gse-replay の onsets と一致しない記録がある")
+    if stage == "a":
+        for P in people:
+            disc, _ = j_split(P)
+            seal(P, disc)
+        res["J3"] = {}
+        for P in people:
+            disc, _ = j_split(P)
+            ev = {c: j_eval(P, disc, c, seed, "find") for c in JCONDS}
+            order = sorted(JCONDS, key=lambda c: (-(ev[c]["lo"] if ev[c]["lo"] is not None else -1), JCONDS.index(c)))
+            res["J3"][P["id"]] = {"tried": ev, "chosen": order[:2]}
+    elif stage == "b":
+        if not stage_a:
+            sys.exit("段 b の前に段 a の結果が要る")
+        res["stage_a"] = committed(stage_a)
+        res["E7"], res["E8_fit"], res["H4b"] = {}, {}, {}
+        for P in people:
+            # H4b は打鍵の停滞の数と割付だけで決まり C4 を読まないので、分割の前に出す（S1-D4 の境目に要る）
+            hb = h4b(P, seed, "E1")
+            res["H4b"][P["id"]] = hb
+            tr, _ = mhd.split_days(observed_days(P, "window"), blocks_for(P, hb["pass"]))
+            seal(P, tr)
+            res["E7"][P["id"]] = e7_select(P, tr)
+            fm = mhd.fit_main(mhd_rows(P, tr), [])
+            res["E8_fit"][P["id"]] = {"beta": fm["beta"].tolist(), "converged": fm["conv"], "names": fm["names"],
+                                      "n_train": len(fm["tr"]), "dropped_no_feat": fm["dropped_no_feat"][0]}
+    else:
+        if not (stage_a and stage_b):
+            sys.exit("段 c の前に段 a と段 b の結果が要る")
+        res["stage_a"], res["stage_b"] = committed(stage_a), committed(stage_b)
+        A, B = json.load(open(stage_a)), json.load(open(stage_b))
+        res.update(stage_c(people, seed, A, B))
+    json.dump(res, open(out, "w"), ensure_ascii=False, indent=1, default=float)
+    return res
+
+
+def stage_c(people, seed, A, B):
+    out = {"verdicts": verdicts(people, seed), "sensitivities": sensitivities(people, seed)}
+    out["E1"] = late.e1_composition(people)
+    out["E7"] = {P["id"]: B["E7"][P["id"]]["choice"] for P in people}
+    out["C4"] = {P["id"]: late.c4(P) for P in people}
+    out["F3"] = {P["id"]: late.f3(P, rng_for, seed) for P in people}
+    out["F9"] = {P["id"]: late.f9(P, rng_for, seed) for P in people}
+    out["F11"] = {P["id"]: late.f11(P, rng_for, seed) for P in people}
+    out["A3"] = {P["id"]: a3_counts(P) for P in people}
+    out["B5"] = {P["id"]: {"E1": b5(P, "E1"), "E2": b5(P, "E2")} for P in people}
+    out["B6"] = {P["id"]: b6(P) for P in people}
+    out["H4b"] = {P["id"]: {"E1": h4b(P, seed, "E1"), "E2": h4b(P, seed, "E2")} for P in people}
+    out["J1"] = {}
+    for P in people:
+        _, ver = j_split(P)
+        chosen = A["J3"][P["id"]]["chosen"]
+        out["J1"][P["id"]] = {c: j_eval(P, ver, c, seed, "verify") for c in chosen}
+    out["MhD"] = {}
+    for P in people:
+        od = observed_days(P, "window")
+        hb = out["H4b"][P["id"]]["E1"]["pass"]
+        if hb != B["H4b"][P["id"]]["pass"]:
+            sys.exit("段 c の H4b が段 b と一致しない")
+        tr, ev = mhd.split_days(od, blocks_for(P, hb))
+        train, evals = mhd_rows(P, tr), mhd_rows(P, ev)
+        pos_days = len({r["day"] for r in train + evals if r["y"] == 1})
+        e4_ok = len(od) >= mhd.E4_DAYS and pos_days >= mhd.E4_POS_DAYS
+        fm = mhd.fit_main(train, evals)
+        # 段 b で当てはめた係数と同じか（評価の前に固定したものを評価する・S1-G1）
+        bb = np.array(B["E8_fit"][P["id"]]["beta"])
+        if bb.shape != fm["beta"].shape or not np.allclose(bb, fm["beta"], rtol=0, atol=1e-9):
+            sys.exit("段 c の当てはめが段 b の係数と一致しない（学習の側の申告が変わった）")
+        unit_of = (lambda d: d) if hb else (lambda d: (d - P["first"]) // 7)
+        units = sorted({unit_of(r["day"]) for r in fm["ev"]})
+        uidx = {u: i for i, u in enumerate(units)}
+        y = np.array([r["y"] for r in fm["ev"]], float)
+        cal = mhd.calibration(y, fm["p_ev"], np.array([uidx[unit_of(r["day"])] for r in fm["ev"]], int),
+                              rng_for(seed, "e3", P["id"]), len(units))
+        v, why = mhd.promote(cal, e4_ok)
+        out["MhD"][P["id"]] = {"observed_days": len(od), "stuck_days": pos_days, "e4_ok": e4_ok, "h4b_pass": hb,
+                               "train_days": len(tr), "eval_days": len(ev), "calibration": _cal_out(cal),
+                               "auc_eval": jg.auc_ties(y, fm["p_ev"]) if len(y) else None,
+                               "verdict": v, "reason": why,
+                               "rhythm": mhd.rhythm_compare(train, evals, rng_for(seed, "e8", P["id"]))}
+    return out
+
+
+def _cal_out(c):
+    return {k: c.get(k) for k in ("n", "pos", "units", "point", "ci", "discarded_one_class", "nonconv", "sep", "reason")}
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--stage", choices=("a", "b", "c"), required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--stage-a")
+    ap.add_argument("--stage-b")
+    a = ap.parse_args(argv)
+    run(json.load(open(a.config)), a.stage, a.out, a.stage_a, a.stage_b)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

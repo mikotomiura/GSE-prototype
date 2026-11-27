@@ -22,6 +22,9 @@ EXP = os.path.dirname(HERE)
 CAND = os.path.join(EXP, "../20261103-stall-candidates-c1c2c6")
 BUILD = os.path.join(EXP, "../20261102-stall-decomposition/o1")
 DAYSIM = os.path.join(EXP, "../20261103-mhd-dryrun-v2/scripts")
+JUDGE = os.path.join(EXP, "../20261127-stage1-analysis/scripts")
+sys.path.insert(0, JUDGE)
+import judge as _jg  # noqa: E402  S1-A3 の詰まりの定義（解析と同じ関数・第 5 版）
 
 # 変異（check_mutations.py だけが設定する）: strat / unanswered / cutoff0 / early / gt / nowindow / crossday / nolatcap
 #   / endpoint（停滞の中の対応を窓の終わりに戻す）/ noclock（時計の狂った記録を除かない）
@@ -33,7 +36,7 @@ MUTATE = os.environ.get("STOPRULE_MUTATE") or None
 
 DAY_CUTOFF_HOUR = 4          # eh3::DAY_CUTOFF_HOUR
 DAY_SECS = 86_400
-STUCK = ("stuck",)           # S1-A3 が決めるまでの既定（引数で替える）
+STUCK = ("a3",)              # 第 5 版: S1-A3 の (i)〜(iii)（judge.stuck_class）。類の列を渡すと第 4 版までの数え方
 EXCLUDED = ("cannot_answer",)
 LATENCY_CAP_MS = 600_000     # S1-A4（判断 19）: これを超えて答えた回答は未回答と同じに扱う（2 分は感度の記述）
 STRATA = ("random", "low_operation_end", "resumption")
@@ -69,6 +72,7 @@ def local_day(t_ms, utc_offset_secs):
 def read_record(path):
     """1 本の記録から、数えるのに要る行だけを取る（key 行の中身は読まない）。"""
     probes, debug_ids, labels, hm, times = {}, set(), [], {}, []
+    qs = {}                 # realtime_label の Q1・Q2（probe_id ごと・第 5 版）
     seen_labels = set()
     session_start = None    # 最初の meta（段 1 の行）の session_start。窓の 1 日目に使う（判断 51）
     late_starts = set()     # handmark_day の late_start_day（前期の終わり・null は除く）
@@ -116,6 +120,8 @@ def read_record(path):
                 seen_labels.add(o.get("probe_id"))
                 labels.append((o.get("probe_id"), o["category"], o["answered"] is True, o["recall_window_end_ms"],
                                o["recall_window_start_ms"], o.get("latency_ms")))
+            elif ty == "realtime_label":
+                qs[o.get("probe_id")] = (o.get("q1_friction"), o.get("q2_progress"))
             elif ty == "handmark_day":
                 d = o["day"]
                 ls = o.get("late_start_day")
@@ -127,6 +133,7 @@ def read_record(path):
                     hm[d] = (o["t"], o["assigned"])   # 日ごとに最後の行
     if session_start is None:
         raise ValueError("最初の meta に session_start が無い")
+    labels = [lb + qs.get(lb[0], (None, None)) for lb in labels]
     return dict(probes=probes, debug_ids=debug_ids, labels=labels, hm=hm, times=times,
                 session_start=session_start, late_starts=late_starts)
 
@@ -200,7 +207,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
     by_stratum = {s: 0 for s in STRATA}
     ans_by_stratum = {s: 0 for s in STRATA}
     n_unanswered_random = 0
-    n_random_ans = n_stuck = n_nonstuck = n_excluded = 0
+    n_random_ans = n_stuck = n_nonstuck = n_excluded = n_missing = 0
     n_cross_day = 0
     n_late = 0
     n_unobserved = 0
@@ -235,7 +242,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         if first is None or late_start <= first:
             early_unavailable = "late_start_not_after_window_start"
             late_start = None
-    early_c = {"stuck": 0, "nonstuck": 0, "excluded": 0, "C1": [0, 0, 0], "C2": [0, 0, 0]}
+    early_c = {"stuck": 0, "nonstuck": 0, "excluded": 0, "missing": 0, "C1": [0, 0, 0], "C2": [0, 0, 0]}
     early_days_obs = set()
 
     def in_early(d):
@@ -259,7 +266,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         spans = {k: sorted(v) for k, v in eps.items() if k != "obs"}
         for k in n_eps:
             n_eps[k] += len(spans.get(k, []))
-        for pid, cat, answered, t_end, t_start, latency in rec["labels"]:
+        for pid, cat, answered, t_end, t_start, latency, q1, q2 in rec["labels"]:
             if pid in rec["debug_ids"] or pid not in rec["probes"]:
                 continue
             st = rec["probes"][pid]
@@ -293,27 +300,34 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
             n_random_ans += 1
             d = local_day(t_end, utc_offset_secs)
             per_day[d] = per_day.get(d, 0) + 1
-            if cat in stuck:
-                cls = 1
+            if tuple(stuck) == ("a3",) and MUTATE != "q3only":
+                c3 = _jg.stuck_class(cat, q1, q2)
+                cls = 1 if c3 == 1 else 2 if c3 == 0 else "missing" if c3 == _jg.MISSING else None
+            else:
+                legacy = ("stuck",) if tuple(stuck) == ("a3",) else stuck
+                cls = 1 if cat in legacy else None if cat in excluded else 2
+            if cls == "missing":
+                # 作業で Q2 が無い・熟考で Q1 が無い回答は詰まりかどうかが決まらない（S1-A3 の欠測）。
+                # 詰まり・詰まりでないの数には入れず、回答の数（観測日・C1 と C2 の中の回答）には入れる
+                n_missing += 1
+            elif cls == 1:
                 n_stuck += 1
-            elif cat in excluded:
-                cls = None
+            elif cls is None:
                 n_excluded += 1
             else:
-                cls = 2
                 n_nonstuck += 1
             early = in_early(d)
             if early:
                 early_days_obs.add(d)
-                early_c[{1: "stuck", 2: "nonstuck", None: "excluded"}[cls]] += 1
+                early_c[{1: "stuck", 2: "nonstuck", None: "excluded", "missing": "missing"}[cls]] += 1
             for k in in_c:
                 if in_stall(spans.get(k, []), t_start, t_end, rule):
                     in_c[k][0] += 1
-                    if cls is not None:
+                    if cls in (1, 2):
                         in_c[k][cls] += 1
                     if early:
                         early_c[k][0] += 1
-                        if cls is not None:
+                        if cls in (1, 2):
                             early_c[k][cls] += 1
     assigned = sum(1 for _, a in hm_last.values() if a in ("on", "off"))
     obs_days = len(per_day)
@@ -323,7 +337,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
     if late_start is not None:
         early_out = {"early_days": late_start - first, "observed_days": len(early_days_obs),
                      "random_stuck": early_c["stuck"], "random_nonstuck": early_c["nonstuck"],
-                     "random_excluded": early_c["excluded"],
+                     "random_excluded": early_c["excluded"], "random_missing": early_c["missing"],
                      "in_C1": dict(zip(keys3, early_c["C1"])), "in_C2": dict(zip(keys3, early_c["C2"]))}
     return {
         "elapsed_days": elapsed,
@@ -336,6 +350,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         "random_stuck": n_stuck,
         "random_nonstuck": n_nonstuck,
         "random_excluded": n_excluded,
+        "random_missing": n_missing,
         "random_cross_day": n_cross_day,
         "random_over_latency_cap": n_late,
         "random_window_unobserved": n_unobserved,
@@ -353,7 +368,8 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         # 判定に使える回答（詰まり・詰まりでない。cannot_answer を除く）の観測日あたりの数。日数の見込みはこちらを使う
         "lambda_valid_per_observed_day": ((n_stuck + n_nonstuck) / obs_days) if obs_days else None,
         "pi_stuck": (n_stuck / (n_stuck + n_nonstuck)) if (n_stuck + n_nonstuck) else None,
-        "rules": {"stuck": list(stuck), "excluded": list(excluded), "day_cutoff_hour": DAY_CUTOFF_HOUR,
+        "rules": {"stuck": list(stuck) if tuple(stuck) != ("a3",) else "S1-A3 (i) stuck / (ii) working and Q2<=2 / (iii) deliberating and Q1>=4; working without Q2 and deliberating without Q1 are missing",
+                  "excluded": list(excluded), "day_cutoff_hour": DAY_CUTOFF_HOUR,
                   "in_stall": {"majority": "at least half of [recall_window_start_ms, recall_window_end_ms] inside [onset, resume or interval end]",
                                "end": "recall_window_end_ms in [onset, resume or interval end]",
                                "contain": "whole recall window inside one [onset, resume or interval end]"}[rule],

@@ -35,14 +35,17 @@ def write(path, lines):
         f.write("\n".join(json.dumps(x) for x in lines) + "\n")
 
 
-def probe(pid, t, stratum, cat, answered=True, debug=False, latency=5000):
+def probe(pid, t, stratum, cat, answered=True, debug=False, latency=5000, q1=None, q2=None):
     a = {"type": "probe_assignment", "probe_id": pid, "scheduled_ts": t, "session_elapsed_ms": 1000, "stratum": stratum}
     lab = {"type": "activity_label", "t": t + 5000, "probe_id": pid, "category": cat if answered else "cannot_answer",
            "answered": answered, "latency_ms": latency, "recall_window_start_ms": t - 31_000, "recall_window_end_ms": t - 1000}
+    rt = {"type": "realtime_label", "ts": t + 5000, "probe_id": pid, "answered": answered, "q1_friction": q1,
+          "q2_progress": q2}
     if debug:
         a["debug"] = True
         lab["debug"] = True
-    return [a, lab]
+        rt["debug"] = True
+    return [a, lab, rt]
 
 
 def make(n_days, per_day, stuck_every, late_on_off=0, extra=None):
@@ -53,7 +56,7 @@ def make(n_days, per_day, stuck_every, late_on_off=0, extra=None):
         t0 = day_start_ms(d) + 6 * H     # 現地 10:00
         lines.append({"type": "key", "t": t0, "category": "alphabetic", "press": True})
         for j in range(per_day):
-            cat = "stuck" if k % stuck_every == 0 else "deliberating"
+            cat = "stuck" if k % stuck_every == 0 else "external_material"
             lines += probe("p%d" % k, t0 + j * 30 * 60_000, "random", cat)
             k += 1
         if d >= n_days - late_on_off:
@@ -88,13 +91,17 @@ def main():
              + probe("s2", t + 11 * H, "random", "stuck", answered=False)    # 未回答
              + probe("s3", t + 12 * H, "random", "stuck", debug=True)        # 確かめのカード
              + probe("s4", t + 13 * H, "random", "cannot_answer")            # 答えられない
-             + probe("s5", t + 14 * H, "random", "working"))                 # 作業（詰まりでない側）
+             + probe("s5", t + 14 * H, "random", "working", q2=4)            # 作業・Q2 4（詰まりでない側）
+             + probe("s6", t + 15 * H, "random", "working", q2=1)            # 作業・Q2 1（S1-A3 の (ii)・詰まり）
+             + probe("s7", t + 16 * H, "random", "deliberating"))            # 熟考で Q1 なし（欠測）
     c = run_count([make(1, 0, 1, extra=extra)], [{"C1": [], "C2": []}])
-    check("層化は無作為に数えない", c["random_answered"] == 2 and c["answered_by_stratum"]["low_operation_end"] == 1)
+    check("層化は無作為に数えない", c["random_answered"] == 4 and c["answered_by_stratum"]["low_operation_end"] == 1)
     check("未回答は回答に数えない", c["random_unanswered"] == 1)
-    check("確かめのカードは数えない", c["probes_by_stratum"]["random"] == 3)
+    check("確かめのカードは数えない", c["probes_by_stratum"]["random"] == 5)
     check("cannot_answer は詰まり・詰まりでないのどちらにも入れない",
-          c["random_stuck"] == 0 and c["random_nonstuck"] == 1 and c["random_excluded"] == 1)
+          c["random_nonstuck"] == 1 and c["random_excluded"] == 1)
+    check("第 5 版: 作業かつ Q2 ≤ 2 は詰まり（S1-A3 の (ii)）", c["random_stuck"] == 1)
+    check("第 5 版: 熟考で Q1 なしは欠測（詰まり・詰まりでないに入れない）", c["random_missing"] == 1)
 
     # ---- 4:00 の区切り（現地 3:59 と 4:01 は別の日）
     t4 = day_start_ms(1)
@@ -296,7 +303,7 @@ def main():
     check("前期の cannot_answer を数える",
           run_count([make(4, 3, 3, extra=probe("ce", day_start_ms(1) + 9 * H, "random", "cannot_answer"))], [eps],
                     table=dict(tb, s1_start_day=dS, late_start_day=dS + 3, early_days=3))["early"]["random_excluded"] == 1)
-    check("前期の出力のキーは件数だけ", set(e1) == {"early_days", "observed_days", "random_stuck", "random_nonstuck",
+    check("前期の出力のキーは件数だけ", set(e1) == {"early_days", "observed_days", "random_stuck", "random_nonstuck", "random_missing",
                                           "random_excluded", "in_C1", "in_C2"})
     cl = run_count([stray_ans], [eps])
     check("max_days が無くても窓の 1 日目より前の回答は数えない", cl["random_answered"] == 9)
@@ -318,7 +325,7 @@ def main():
 
     # 出力に日付・時刻・日ごとの値を含まない（キーの集合で縛る）
     allowed = {"elapsed_days", "observed_days", "probes_by_stratum", "answered_by_stratum", "random_unanswered",
-               "random_answered", "random_stuck", "random_nonstuck", "random_excluded", "in_C1", "in_C2",
+               "random_answered", "random_stuck", "random_nonstuck", "random_excluded", "random_missing", "in_C1", "in_C2",
                "episodes", "assigned_days", "answers_per_observed_day_q", "lambda_per_observed_day",
                "lambda_valid_per_observed_day", "pi_stuck", "rules",
                "window_days", "random_cross_day", "random_over_latency_cap", "random_window_unobserved",
