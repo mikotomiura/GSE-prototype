@@ -8,7 +8,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MUTANTS = ("q2thr", "delibmissing", "wilsonlo", "h2each", "h2refutefirst", "noties", "h3floor", "poolall", "h4bwide",
-           "cardafter0", "nocarddrop", "e1persist0", "e1anyresume", "cutoff0", "endpoint", "meanloss", "nocommitcheck")
+           "cardafter0", "nocarddrop", "e1persist0", "e1anyresume", "cutoff0", "endpoint", "meanloss", "nocommitcheck", "prehandspan")
 
 
 def main():

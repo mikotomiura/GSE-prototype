@@ -138,9 +138,13 @@ def stalls(mid, cards):
     def crossed(s, e):
         return any(s <= a <= e for a, _ in spans) or any(a <= s <= b for a, b in spans)
 
+    card_of = sorted((a, (b + CARD_AFTER_MS) if b is not None else a) for a, b in cards)
+
     def pre_hand(s, e):
-        for d in displays:
-            if s <= d <= e:
+        # 停滞が表示をまたぐ（表示が [s, e] に入る）か、カードを出している間に始まった（s がそのカードの区間に入る）とき、
+        # そのカードの表示の前 10 秒に押下があるか
+        for d, close in card_of:
+            if (s <= d <= e) or (MUTATE != "prehandspan" and d <= s <= close):
                 lo = bisect.bisect_left(presses_raw, d - PRE_DISPLAY_MS)
                 hi = bisect.bisect_left(presses_raw, d)
                 if hi > lo:

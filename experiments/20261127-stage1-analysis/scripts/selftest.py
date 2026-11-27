@@ -148,6 +148,11 @@ def t_episodes():
     ks4 = base_keys() + [[295_000, "shift"], [700_000, "alphabetic"]]
     r = ep.stalls(cd.synth(ks4), [(300_000, 303_000)])
     check("表示の直前まで手が動いていた印", any(s["pre_display_hand"] for s in r["E2"]["C0"]))
+    # カードを出している間に始まった停滞（s がカードの区間の中）でも、表示の前 10 秒の押下で印が付く
+    ks5 = base_keys() + [[t, "alphabetic"] for t in range(240_000, 300_000, 1000)] + [[700_000, "alphabetic"]]
+    r = ep.stalls(cd.synth(ks5), [(300_000, 400_000)])
+    st5 = [s for s in r["E2"]["C0"] if s["s"] > 300_000]
+    check("カードの間に始まった停滞にも印", len(st5) == 1 and st5[0]["crossed"] and st5[0]["pre_display_hand"])
     check("型: 手の操作あり", r["E2"]["C0"][0]["type"] in ("hand", "silent"))
 
 
