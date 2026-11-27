@@ -9,7 +9,7 @@
 | `GSE_project_findings.pptx` | 知見版（20 枚）。公開データ・本人の記録・合成入力から分かったことを、予測・定義・漏れの順に |
 | `GSE_project_tech.pptx` | 技術版（21 枚）。全体像・観測・推定・記録とプライバシー・再生・段 1 と手跡・これから作る道具 |
 | `GSE_handmark_design.pptx` | 手跡の整理と設計（34 枚・2026-11-20）。手跡とは（全体のコンセプト「手が動けば自分の跡、止まれば同居者」・手跡と招待が解く問題）・今の手跡・文献（S-CX・S-SN）・見いだせる価値・設計（ADR-056 の止まり・守り・日の問い）・これから。出どころは ADR-048/050/051/056 と design-proposal.md |
-| `GSE_stage1_design_plan.pptx` | 段 1 の研究設計と計画の現状（20 枚・2026-11-28・研究者のレビューと議論のたたき台）。コンセプトの現状・段 1 の設計（形・停滞・詰まりの定義・仮説と境・人の中の量・開け方・MhD）・被覆の模擬・attack-me の推移・残りと議論。組み方は `figs_s1.py` → `build_stage1.py`。凍結の前の草案から作ったので、全体の直しの後に作り直す |
+| `GSE_overall_design_concept.pptx` | GSE の全体の設計と研究コンセプトの現状（35 枚・2026-11-28・内部用・研究者のレビューと議論のたたき台）。何を問うか・分かったこと（3 つの検査）・系の設計（裏）・人が触れる面（表・場＝相棒）・研究計画（段 1 を含む）・弱さと議論。組み方は `figs_all.py`・`figs_s1.py` → `build_overall.py`。投稿の状態を内部の文として含むので外に出さない。全体の直しの後に作り直す |
 | `deckkit.py` | 詳細版・知見版・技術版に共通の部品（build.py の部品を関数にまとめ直したもの） |
 | `build_detail.py`・`build_findings.py`・`build_tech.py` | 3 本をそれぞれ組む |
 | `tpl.pptx` | 元のテンプレート（`deck_temp_template-original.pptx` の写し）。背景画像・地の色・配色はここから取る |
@@ -27,7 +27,7 @@ python3 -m venv .venv && .venv/bin/pip install python-pptx Pillow lxml
 .venv/bin/python build.py    # GSE_project_overview.pptx を組み直す
 .venv/bin/python build_detail.py; .venv/bin/python build_findings.py; .venv/bin/python build_tech.py
 .venv/bin/python figs3.py; .venv/bin/python build_handmark.py   # 手跡の整理と設計案
-.venv/bin/python figs_s1.py; .venv/bin/python build_stage1.py   # 段 1 の研究設計と計画（現状）
+.venv/bin/python figs_s1.py; .venv/bin/python figs_all.py; .venv/bin/python build_overall.py   # 全体の設計と研究コンセプトの現状（内部用）
 ```
 
 - フォントは手書き風の **Klee One**（SIL OFL）。`sketch.py` は `~/Library/Fonts/KleeOne-SemiBold.ttf` を読む（別の場所なら環境変数 `GSE_DECK_FONT`）。
