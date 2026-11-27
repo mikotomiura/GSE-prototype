@@ -142,7 +142,12 @@ def segment(st, a, b):
     s, o, e = st["s"], st["o"], st["end"]
     parts = {"pre": max(0, min(b, o) - max(a, s)), "post": max(0, min(b, e) - max(a, o))}
     parts["out"] = (b - a) - parts["pre"] - parts["post"]
-    seg = max(parts, key=lambda k: parts[k])
+    # S1-B1: 窓の半分以上が入る段（ちょうど半分は入れる）。半分以上の段が 1 つに決まらなければ "mixed"（どの段にも入れない・判断 69）
+    if MUTATE == "segmax":
+        seg = max(parts, key=lambda k: parts[k])
+    else:
+        half = [k for k, v in parts.items() if 2 * v >= (b - a)]
+        seg = half[0] if len(half) == 1 else "mixed"
     mixed = sum(1 for v in parts.values() if v > 0) >= 2
     return seg, mixed
 

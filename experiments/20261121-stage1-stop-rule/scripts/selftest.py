@@ -332,6 +332,27 @@ def main():
                "early", "early_unavailable", "table_start_offset_days"}
     check("出力のキーは件数・率・要約だけ", set(c) == allowed)
 
+    # ---- 第 6 版: カードの答えの区間（S1-B3・[閉じた − 5 秒, 閉じた + 2 秒]）の操作を落としてから C1・C2 を作る
+    aep = sr._analysis_episodes()
+    ks = [[i * 1000, "alphabetic"] for i in range(200)] + [[400_000, "numeric"]] + \
+         [[700_000 + i * 1000, "alphabetic"] for i in range(40)]
+    mid = aep.cd.synth(ks)
+    keep, _, n0 = sr.spans_from_mid(mid, [])
+    drop, _, n1 = sr.spans_from_mid(mid, [(390_000, 401_000)])
+    check("第 6 版: 答えの押下で C1 が割れる（落とさない対照）", len(keep["C1"]) == len(drop["C1"]) + 1 and n0["keys"] == 0)
+    check("第 6 版: 答えの押下を落とすと C1 は 1 つ", n1["keys"] == 1)
+    far, _, n2 = sr.spans_from_mid(mid, [(300_000, 420_000)])
+    check("第 6 版: 閉じる 5 秒より前の押下は落とさない", n2["keys"] == 0 and len(far["C1"]) == len(keep["C1"]))
+    # 記録のカード: 表示 ＝ 窓の終わり ＋ 1 秒・閉じた時刻 ＝ realtime_label の ts（確かめのカードも入れる）
+    with tempfile.TemporaryDirectory() as td:
+        pth = os.path.join(td, "r.ndjson")
+        tc = day_start_ms(0) + 6 * H
+        write(pth, [{"type": "meta", "session_start": tc, "s1_mode": "marker"}]
+              + probe("k1", tc + H, "random", "stuck") + probe("k2", tc + 2 * H, "random", "stuck", debug=True))
+        rec = sr.read_record(pth)
+        check("第 6 版: カードを記録から読む（確かめのカードも）", len(rec["cards"]) == 2
+              and all(isinstance(a, int) for a, _ in rec["cards"]))
+
     print("SELFTEST", "FAIL" if FAILS else "PASS", "mutate=%s" % sr.MUTATE)
     return 1 if FAILS else 0
 

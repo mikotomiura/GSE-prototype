@@ -37,6 +37,18 @@ CUES = ("p_stuck", "ewma_x", "del_ratio", "no_focus_out")
 JCONDS = ("j1_silent", "j2_deleting", "j3_pointer", "j4_focus", "j5_pstuck", "j6_ewma", "j7_early_day", "j8_late_day")
 J_HI, J_LO = 0.5, 0.10
 E7_MIN, E7_MARGIN = 20, 0.05
+MUTATE_AN = os.environ.get("S1_ANALYSIS_MUTATE") or None
+SEED_FILE = os.path.join(HERE, "..", "SEED")
+
+
+def read_seed(cfg):
+    """乱数の種は SEED の 1 か所（凍結のコミットで固定する・判断 69）。CONFIG に別の値があれば止める。"""
+    seed = int(open(SEED_FILE).read().strip())
+    if MUTATE_AN == "cfgseed" and "seed" in cfg:
+        return int(cfg["seed"])
+    if "seed" in cfg and int(cfg["seed"]) != seed:
+        sys.exit("CONFIG の seed が SEED と違う（種は SEED だけで決める）")
+    return seed
 
 
 def rng_for(seed, *tags):
@@ -120,7 +132,7 @@ def early_random(P):
 def h1_person(P, seed, fn=jg.stuck_class, flip=None, cap=rc.LATENCY_CAP_MS, key="in_C0"):
     days = sorted(observed_days(P, "early"))
     s, t = per_day(early_random(P), days, key, fn, flip, cap)
-    return jg.judge_ratio(jg.day_weights(rng_for(seed, "h1", P["id"], flip, cap, key, fn.__name__), [len(days)]), s, t)
+    return jg.judge_h1(jg.day_weights(rng_for(seed, "h1", P["id"], flip, cap, key, fn.__name__), [len(days)]), s, t)
 
 
 def pooled_arrays(people, key, fn, flips, cap=rc.LATENCY_CAP_MS):
@@ -142,13 +154,13 @@ def h2_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS
     s1, t1, nds = pooled_arrays(use, "in_C1" + rule, fn, flips, cap)
     s2, t2, _ = pooled_arrays(use, "in_C2" + rule, fn, flips, cap)
     M = jg.day_weights(rng_for(seed, "h2", fn.__name__, json.dumps(flips, sort_keys=True), cap, rule), nds)
-    return {**jg.judge_diff(M, s1, t1, s2, t2), "people": len(use)}
+    return {**jg.judge_diff(M, s1, t1, s2, t2, nds), "people": len(use)}
 
 
 def h3_rows(people, fn, flips, cue, cap=rc.LATENCY_CAP_MS):
-    days_all, y, sc, off, nds = [], [], [], 0, []
+    days_all, y, sc, off, nds, who = [], [], [], 0, [], []
     dropped = 0
-    for P in people:
+    for pi, P in enumerate(people):
         days = sorted(observed_days(P, "early"))
         idx = {d: i for i, d in enumerate(days)}
         for x in early_random(P):
@@ -162,11 +174,12 @@ def h3_rows(people, fn, flips, cue, cap=rc.LATENCY_CAP_MS):
                 dropped += 1
                 continue
             days_all.append(idx[x["day"]] + off)
+            who.append(pi)
             y.append(c)
             sc.append(v)
         off += len(days)
         nds.append(len(days))
-    return np.array(days_all, int), np.array(y), np.array(sc, float), nds, dropped
+    return np.array(days_all, int), np.array(y), np.array(sc, float), nds, dropped, np.array(who, int)
 
 
 def h3_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS):
@@ -176,21 +189,32 @@ def h3_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS
     flips = flips or {}
     out = {}
     for cue in CUES:
-        day, y, sc, nds, dropped = h3_rows(use, fn, flips, cue, cap)
+        day, y, sc, nds, dropped, who = h3_rows(use, fn, flips, cue, cap)
         M = jg.day_weights(rng_for(seed, "h3", cue, fn.__name__, json.dumps(flips, sort_keys=True), cap), nds)
-        out[cue] = {**jg.judge_auc(M, day, y, sc), "dropped_no_cue": dropped, "people": len(use)}
+        out[cue] = {**jg.judge_auc(M, day, y, sc, who), "dropped_no_cue": dropped, "people": len(use)}
     return out
 
 
 # ---------------------------------------------------------------- S1-A7
+A7_LAYERS = ("elapsed", "ops", "tod", "half")   # 判断 69: 前期の前半・後半を足した（負担で回答が減ることへの手当て）
+
+
+def early_half(d, first, early_len):
+    """前期の前半・後半（経過日で前期の日数の半分より前が前半・ちょうど半分は後半）。"""
+    if MUTATE_AN == "a7nohalf":
+        return "first"
+    return "first" if 2 * (d - first) < early_len else "second"
+
+
 def a7(P):
     xs = [x for x in P["answers"] if x["stratum"] == "random" and in_period(P, x["day"], "early")
           and x["status"] != "sealed"]
     out = {}
-    for layer in ("elapsed", "ops", "tod"):
+    half_len = (P["late_start"] - P["first"]) if P["late_start"] is not None else rc.WINDOW_DAYS
+    for layer in A7_LAYERS:
         levels = {}
         for x in xs:
-            lv = x["strat_layers"][layer]
+            lv = early_half(x["day"], P["first"], half_len) if layer == "half" else x["strat_layers"][layer]
             n, a = levels.get(lv, (0, 0))
             ok = x["status"] in ("answered", "sealed_answered") and rc._int(x["lat"]) and x["lat"] <= rc.LATENCY_CAP_MS
             levels[lv] = (n + 1, a + int(ok))
@@ -229,6 +253,10 @@ def verdicts(people, seed):
         for c in CUES:
             h3[c]["verdict_after_a7"] = jg.combine_flip(h3[c]["verdict"], h3[c]["flips"])
     res["H2"], res["H3"] = h2, h3
+    # 読みの規則（判断 69）: S1-A7 の後の判定で読む
+    done = [P for P in people if P["completed_early"]]
+    res["H1_reading"] = jg.read_h1([res["H1"][P["id"]].get("verdict_after_a7", res["H1"][P["id"]]["verdict"]) for P in done])
+    res["H3_reading"] = jg.read_h3([h3[c].get("verdict_after_a7", h3[c]["verdict"]) for c in CUES])
     return res
 
 
@@ -327,25 +355,57 @@ def _quart(v):
     return [v[max(1, min(len(v), math.ceil(p * len(v)))) - 1] for p in (0.25, 0.5, 0.75)]
 
 
+def _b6_class(x):
+    """S1-B6 の類（詰まりは S1-A3・熟考と作業は (ii)(iii) を除いたもの）。数えない回答は None。"""
+    if x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
+        return None
+    c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
+    if c == 1:
+        return "stuck"
+    if c == jg.MISSING:
+        return "missing"
+    if c is None:
+        return "cannot_answer"
+    return x["cat"]
+
+
 def b6(P):
-    """時間の内訳（申告の単位・重みなし）と件数の内訳（停滞の単位・最初の申告・重みなし）。逆確率の重みは未実装。"""
+    """S1-B6（記述・判断 69）: 時間の内訳（申告の単位・重みなし）と件数の内訳（停滞の単位・重みなし）。
+
+    件数の内訳: 前期の C0 の E1 の停滞のうち、中と数えた無作為の枠の回答があるものを、最初の回答の類で数える
+    （申告が 2 件以上なら「1 件でも詰まりなら詰まり」を感度に並べる）。回答は窓との重なりがいちばん長い E1 の停滞に
+    入れる。逆確率の重みは付けない（段 2 の前の課題）。
+    """
     names = ("stuck", "deliberating", "working", "external_material", "conversation", "away")
-    tm = {n: 0 for n in names}
-    tm["missing"] = 0
-    tm["cannot_answer"] = 0
-    for x in early_random(P):
-        if not x["in_C0"] or x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
+    tm = {n: 0 for n in names + ("missing", "cannot_answer")}
+    eps = [e for e in P["stalls"]["E1"]["C0"] if in_period(P, e["day"], "early")]
+    first, anystuck = {}, {}
+    for x in sorted(early_random(P), key=lambda x: x["a"]):
+        if not x["in_C0"]:
             continue
-        c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
-        if c == 1:
-            tm["stuck"] += 1
-        elif c == jg.MISSING:
-            tm["missing"] += 1
-        elif c is None:
-            tm["cannot_answer"] += 1
-        else:
-            tm[x["cat"]] += 1
-    return {"time_share_counts": tm, "count_share_ipw": "not_implemented: 模擬で式を確かめてから（S1-B6）"}
+        c = _b6_class(x)
+        if c is None:
+            continue
+        tm[c] += 1
+        best, bi = 0, None
+        for i, e in enumerate(eps):
+            ov = max(0, min(x["b"], e["end"]) - max(x["a"], e["s"]))
+            if ov > best:
+                best, bi = ov, i
+        if bi is None:
+            continue
+        first.setdefault(bi, c)
+        anystuck[bi] = anystuck.get(bi, False) or c == "stuck"
+    cnt = {n: 0 for n in names + ("missing", "cannot_answer")}
+    for c in first.values():
+        cnt[c] += 1
+    sens = dict(cnt)
+    for bi, c in first.items():
+        if anystuck[bi] and c != "stuck":
+            sens[c] -= 1
+            sens["stuck"] += 1
+    return {"time_share_counts": tm, "count_share_first": cnt, "count_share_any_stuck": sens,
+            "stalls_with_answer": len(first), "stalls_early": len(eps), "weights": "none（判断 69）"}
 
 
 def h4b(P, seed, bundle="E1"):
@@ -475,7 +535,7 @@ def load_people(cfg, build_mid_for):
 
 
 def run(cfg, stage, out, stage_a=None, stage_b=None, people=None):
-    seed = int(cfg["seed"])
+    seed = read_seed(cfg)
     if people is None:
         import build_o1
         os.makedirs(cfg["work"], mode=0o700, exist_ok=True)
@@ -497,7 +557,8 @@ def run(cfg, stage, out, stage_a=None, stage_b=None, people=None):
             disc, _ = j_split(P)
             ev = {c: j_eval(P, disc, c, seed, "find") for c in JCONDS}
             order = sorted(JCONDS, key=lambda c: (-(ev[c]["lo"] if ev[c]["lo"] is not None else -1), JCONDS.index(c)))
-            res["J3"][P["id"]] = {"tried": ev, "chosen": order[:2]}
+            # 段 a の出力は選んだ条件だけ（割合の点推定は段 c で出す・S1-G1・判断 69）
+            res["J3"][P["id"]] = {"chosen": order[:2]}
     elif stage == "b":
         if not stage_a:
             sys.exit("段 b の前に段 a の結果が要る")
@@ -509,7 +570,8 @@ def run(cfg, stage, out, stage_a=None, stage_b=None, people=None):
             res["H4b"][P["id"]] = hb
             tr, _ = mhd.split_days(observed_days(P, "window"), blocks_for(P, hb["pass"]))
             seal(P, tr)
-            res["E7"][P["id"]] = e7_select(P, tr)
+            # 段 b の出力は選んだ定義だけ（詰まりの割合は段 c で出す・判断 69）
+            res["E7"][P["id"]] = {"choice": e7_select(P, tr)["choice"]}
             fm = mhd.fit_main(mhd_rows(P, tr), [])
             res["E8_fit"][P["id"]] = {"beta": fm["beta"].tolist(), "converged": fm["conv"], "names": fm["names"],
                                       "n_train": len(fm["tr"]), "dropped_no_feat": fm["dropped_no_feat"][0]}
@@ -535,10 +597,16 @@ def stage_c(people, seed, A, B):
     out["B5"] = {P["id"]: {"E1": b5(P, "E1"), "E2": b5(P, "E2")} for P in people}
     out["B6"] = {P["id"]: b6(P) for P in people}
     out["H4b"] = {P["id"]: {"E1": h4b(P, seed, "E1"), "E2": h4b(P, seed, "E2")} for P in people}
-    out["J1"] = {}
+    out["J1"], out["J3_tried"] = {}, {}
     for P in people:
-        _, ver = j_split(P)
+        disc, ver = j_split(P)
         chosen = A["J3"][P["id"]]["chosen"]
+        # 試した条件の全部を、見つける側の日で段 c に出す（S1-J2 の報告）。段 a と同じ選びになるかを確かめる
+        ev = {c: j_eval(P, disc, c, seed, "find") for c in JCONDS}
+        order = sorted(JCONDS, key=lambda c: (-(ev[c]["lo"] if ev[c]["lo"] is not None else -1), JCONDS.index(c)))
+        if order[:2] != list(chosen):
+            sys.exit("段 c で出し直した S1-J3 の選びが段 a と一致しない")
+        out["J3_tried"][P["id"]] = ev
         out["J1"][P["id"]] = {c: j_eval(P, ver, c, seed, "verify") for c in chosen}
     out["MhD"] = {}
     for P in people:
@@ -547,6 +615,10 @@ def stage_c(people, seed, A, B):
         if hb != B["H4b"][P["id"]]["pass"]:
             sys.exit("段 c の H4b が段 b と一致しない")
         tr, ev = mhd.split_days(od, blocks_for(P, hb))
+        e7 = e7_select(P, tr)
+        if e7["choice"] != B["E7"][P["id"]]["choice"]:
+            sys.exit("段 c で出し直した S1-E7 の選びが段 b と一致しない")
+        out.setdefault("E7_shares", {})[P["id"]] = e7["shares"]
         train, evals = mhd_rows(P, tr), mhd_rows(P, ev)
         pos_days = len({r["day"] for r in train + evals if r["y"] == 1})
         e4_ok = len(od) >= mhd.E4_DAYS and pos_days >= mhd.E4_POS_DAYS

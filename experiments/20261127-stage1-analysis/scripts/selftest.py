@@ -65,6 +65,17 @@ def t_ratio():
     r = jg.judge_ratio(M, np.full(20, 3.0), np.full(20, 3.0))
     check("H1 全部詰まりは反証", r["verdict"] == jg.REFUTE)
     check("H1 回答なしは判定不能", jg.judge_ratio(M, np.zeros(20), np.zeros(20))["verdict"] == jg.UNDET)
+    # H1 の下限（判断 69）: 29 件は判定不能・30 件は判定・支持には読みの文
+    t29 = np.zeros(20)
+    t29[:9] = 2
+    t29[9:20] = 1
+    r = jg.judge_h1(M, np.zeros(20), t29)
+    check("H1 29 件は下限で判定不能", t29.sum() == 29 and r["verdict"] == jg.UNDET and r["reason"] == "floor")
+    t30 = t29.copy()
+    t30[10] = 2
+    r = jg.judge_h1(M, np.zeros(20), t30)
+    check("H1 30 件で判定し支持に読みの文", r["verdict"] == jg.SUPPORT and r.get("note") == jg.H1_SUPPORT_NOTE)
+    check("H1 反証には読みの文を付けない", "note" not in jg.judge_h1(M, np.full(20, 3.0), np.full(20, 3.0)))
 
 
 def t_diff():
@@ -90,6 +101,55 @@ def t_diff():
     s = np.full(20, 0.0)
     r = jg.judge_diff(M, s + np.r_[np.ones(10), np.zeros(10)] * 1, t1, s + np.r_[np.ones(10), np.zeros(10)] * 1, t1)
     check("H2 同じ割合は判定（反証か判定不能）", r["verdict"] in (jg.REFUTE, jg.UNDET))
+
+
+def t_within_person():
+    """判断 69: H2・H3 は人の中の量。人の間の水準の差だけでは差も AUC も出ない。"""
+    # H2: 人 A は C1・C2 とも 0.5、人 B は C1・C2 とも 0。A は C2 の中の回答が多いので、合わせて数えると差が出るが、人の中では 0
+    nd = 20
+    M = jg.day_weights(rng(8), [nd, nd])
+    t1 = np.r_[np.full(nd, 2.0), np.full(nd, 8.0)]
+    s1 = np.r_[np.full(nd, 1.0), np.zeros(nd)]
+    t2 = np.r_[np.full(nd, 8.0), np.full(nd, 2.0)]
+    s2 = np.r_[np.full(nd, 4.0), np.zeros(nd)]
+    r = jg.judge_diff(M, s1, t1, s2, t2, [nd, nd])
+    check("H2 人の中の差（人の間の水準を混ぜない）", r["est"] is not None and abs(r["est"]) < 1e-12)
+    check("H2 合わせて数えると差が出る形（対照）", s2.sum() / t2.sum() - s1.sum() / t1.sum() > 0.25)
+    # H2 の重み: 差の有効な件数 n1 n2 / (n1 + n2)。A の差 0.2（n 2・8 → 1.6/日）、B の差 0（n 8・2 → 1.6/日）・C は差 0.5（n 1・1 → 0.5/日）
+    one = np.ones((1, 3))
+    v = jg._diff_pooled(one, np.array([0.0, 0.0, 0.0]), np.array([2.0, 8.0, 1.0]), np.array([1.6, 0.0, 0.5]),
+                        np.array([8.0, 2.0, 1.0]), [(0, 1), (1, 2), (2, 3)])[0]
+    check("H2 重みは差の有効な件数", abs(v - (1.6 * 0.2 + 1.6 * 0 + 0.5 * 0.5) / 3.7) < 1e-12)
+    # H3: 人 A は詰まりも詰まりでないも手がかり 1、人 B は 0。人の中では同順位だけで 0.5、合わせると分かれる
+    day = np.r_[np.repeat(np.arange(nd), 2), np.repeat(np.arange(nd, 2 * nd), 2)]
+    y = np.r_[np.r_[np.ones(15), np.zeros(25)], np.r_[np.ones(5), np.zeros(35)]]
+    who = np.r_[np.zeros(2 * nd, int), np.ones(2 * nd, int)]
+    sc = np.r_[np.ones(2 * nd), np.zeros(2 * nd)]
+    r = jg.judge_auc(jg.day_weights(rng(9), [nd, nd]), day, y, sc, who)
+    check("H3 人の中の対だけ（水準の差は 0.5）", abs(r["est"] - 0.5) < 1e-12)
+    check("H3 合わせた AUC は分かれる形（対照）", jg.auc_ties(y, sc) > 0.6)
+
+
+def t_readings():
+    S, R_, U = jg.SUPPORT, jg.REFUTE, jg.UNDET
+    check("H1 読み: 全員支持は再現", jg.read_h1([S, S, S]) == jg.REPLICATED)
+    check("H1 読み: 1 人でも反証は再現しない", jg.read_h1([S, R_, S]) == jg.NOT_REPLICATED)
+    check("H1 読み: それ以外は一部", jg.read_h1([S, U, S]) == jg.PARTIAL)
+    check("H1 読み: 2 名未満は判定不能", jg.read_h1([S]) == U)
+    check("H3 読み: 1 つでも反証", jg.read_h3([S, R_, U, S]) == jg.H3_CUE_FOUND)
+    check("H3 読み: 全部支持", jg.read_h3([S] * 4) == S)
+    check("H3 読み: それ以外は判定不能", jg.read_h3([S, S, U, S]) == U)
+
+
+def t_seed():
+    """種は SEED だけで決まる（判断 69）。CONFIG の別の値では止まる。"""
+    seed = int(open(an.SEED_FILE).read().strip())
+    check("種: CONFIG に無ければ SEED", an.read_seed({}) == seed)
+    try:
+        an.read_seed({"seed": seed + 1})
+        check("種: CONFIG の別の値で止まる", False)
+    except SystemExit:
+        pass
 
 
 def t_auc():
@@ -121,6 +181,13 @@ def t_pool_flip_h4b():
           and jg.a7_triggered({"tod": [("a", 0.9, 25), ("b", 0.75, 30)]}) == [])
 
 
+def t_a7_half():
+    """S1-A7 の層に前期の前半・後半（判断 69）。"""
+    check("A7 前半", an.early_half(10, 10, 30) == "first" and an.early_half(24, 10, 30) == "first")
+    check("A7 後半（ちょうど半分から）", an.early_half(25, 10, 30) == "second")
+    check("A7 の層は 4 つ", "half" in an.A7_LAYERS)
+
+
 # ---------------------------------------------------------------- 停滞・カード・E1
 def base_keys():
     return [[i * 1000, "alphabetic"] for i in range(200)]
@@ -145,6 +212,13 @@ def t_episodes():
     st = r["E2"]["C0"]
     check("表示をまたいだ停滞はそのまま続く", len(st) == 1 and st[0]["crossed"] and st[0]["end"] == 700_000)
     check("表示の前 10 秒に押下が無ければ印なし", not st[0]["pre_display_hand"])
+    # 判断 69: 落とすのは [閉じた − 5 秒, 閉じた + 2 秒] だけ。開いたまま打った押下（閉じる 20 秒前）は残す
+    ks6 = base_keys() + [[310_000, "alphabetic"], [327_000, "numeric"], [700_000, "alphabetic"]]
+    r = ep.stalls(cd.synth(ks6), [(300_000, 330_000)])
+    check("カードを開いたままの押下は残す（閉じる 5 秒前より前）", r["dropped"]["keys"] == 1)
+    check("落とす区間は閉じた − 5 秒から", ep.card_spans([(300_000, 330_000)]) == [(325_000, 332_000)])
+    check("表示より前には広げない", ep.card_spans([(300_000, 302_000)]) == [(300_000, 304_000)])
+    check("閉じた時刻の無いカードは落とさない", ep.card_spans([(300_000, None)]) == [])
     ks4 = base_keys() + [[295_000, "shift"], [700_000, "alphabetic"]]
     r = ep.stalls(cd.synth(ks4), [(300_000, 303_000)])
     check("表示の直前まで手が動いていた印", any(s["pre_display_hand"] for s in r["E2"]["C0"]))
@@ -154,6 +228,16 @@ def t_episodes():
     st5 = [s for s in r["E2"]["C0"] if s["s"] > 300_000]
     check("カードの間に始まった停滞にも印", len(st5) == 1 and st5[0]["crossed"] and st5[0]["pre_display_hand"])
     check("型: 手の操作あり", r["E2"]["C0"][0]["type"] in ("hand", "silent"))
+
+
+def t_segment():
+    """S1-B1 の段（判断 69）: 半分以上の段。どの段も半分に届かなければ mixed。"""
+    seg, mixed = rc.segment({"s": 0, "o": 12, "end": 22}, 0, 30)
+    check("段: どれも半分に届かなければ mixed", seg == "mixed" and mixed)
+    seg, _ = rc.segment({"s": 0, "o": 15, "end": 100}, 0, 30)
+    check("段: ちょうど半分ずつは mixed", seg == "mixed")
+    seg, _ = rc.segment({"s": 0, "o": 10, "end": 100}, 0, 30)
+    check("段: 半分以上は post", seg == "post")
 
 
 def t_records_parts():
@@ -317,16 +401,38 @@ def t_end_to_end():
     check("封: 段 a は見つける側の外を読まない", ea == eb)
     check("封: 封をした申告は観測日に数える", an.observed_days(Pa, "early") == an.observed_days(people2[0], "early"))
     # 段 c の通し（コミットの確かめは飛ばす）
-    A = {"J3": {Q["id"]: {"chosen": ["j3_pointer", "j1_silent"]} for Q in people2}}
+    A = {"J3": {}}
+    for Q in people2:
+        dq, _ = an.j_split(Q)
+        evq = {c: an.j_eval(Q, dq, c, 1, "find") for c in an.JCONDS}
+        oq = sorted(an.JCONDS, key=lambda c: (-(evq[c]["lo"] if evq[c]["lo"] is not None else -1), an.JCONDS.index(c)))
+        A["J3"][Q["id"]] = {"chosen": oq[:2]}
     B = {"E7": {}, "E8_fit": {}, "H4b": {}}
     for Q in people2:
         hb = an.h4b(Q, 1, "E1")
         B["H4b"][Q["id"]] = hb
         tr, _ = mhd.split_days(an.observed_days(Q, "window"), an.blocks_for(Q, hb["pass"]))
-        B["E7"][Q["id"]] = an.e7_select(Q, tr)
+        B["E7"][Q["id"]] = {"choice": an.e7_select(Q, tr)["choice"]}
         B["E8_fit"][Q["id"]] = {"beta": mhd.fit_main(an.mhd_rows(Q, tr), [])["beta"].tolist()}
     check("E7: C2 の詰まりが多ければ C2 を選ぶ", all(B["E7"][Q["id"]]["choice"] == "C2" for Q in people2))
+    # 段 a の出力に割合の点推定を出さない（判断 69）
+    tmpa = os.path.join(tmp, "stage_a_out.json")
+    an.run({}, "a", tmpa, people=copy.deepcopy(people2))
+    ja = json.load(open(tmpa))
+    check("段 a は選んだ条件だけを出す", all(set(v) == {"chosen"} for v in ja["J3"].values()))
+    check("段 a の選びは段 c の出し直しと同じ形", {k: v["chosen"] for k, v in ja["J3"].items()}
+          == {k: v["chosen"] for k, v in A["J3"].items()})
+    bad = {"J3": {k: {"chosen": list(reversed(v["chosen"]))} for k, v in A["J3"].items()}}
+    try:
+        an.stage_c(people2, 1, bad, B)
+        check("段 c: 段 a と違う選びで止まる", False)
+    except SystemExit:
+        pass
     out = an.stage_c(people2, 1, A, B)
+    check("段 c: H1 の読み", out["verdicts"]["H1_reading"] in (jg.REPLICATED, jg.PARTIAL, jg.NOT_REPLICATED))
+    check("段 c: 試した条件を全部出す", all(len(v) == len(an.JCONDS) for v in out["J3_tried"].values()))
+    check("段 c: B6 の件数の内訳（重みなし）", out["B6"]["Q0"]["stalls_with_answer"] > 0
+          and sum(out["B6"]["Q0"]["count_share_first"].values()) == out["B6"]["Q0"]["stalls_with_answer"])
     check("段 c が走る", "verdicts" in out and "MhD" in out and "F3" in out)
     check("段 c: H2 の主は支持", out["verdicts"]["H2"]["verdict"] == jg.SUPPORT)
     check("段 c: 格子は 6 組", len(out["sensitivities"]["grid"]) == 6)
@@ -360,7 +466,7 @@ def t_stage_guard():
 
 
 def main():
-    for f in (t_stage_guard, t_stuck_class, t_ratio, t_diff, t_auc, t_pool_flip_h4b, t_episodes, t_records_parts, t_fit,
+    for f in (t_stage_guard, t_stuck_class, t_ratio, t_diff, t_within_person, t_readings, t_seed, t_segment, t_a7_half, t_auc, t_pool_flip_h4b, t_episodes, t_records_parts, t_fit,
               t_end_to_end):
         try:
             f()

@@ -47,6 +47,6 @@
 - [x] 終了判定の詰まりを S1-A3 に合わせる（第 5 版）
 - [x] 本人の記録で件数だけを確かめる（33 本・C0 の自己検査の不一致 0・関数が全部通る）
 - [x] attack-me round 1（major・verdict.md）
-- [ ] 判断 69 の直し 1〜5（引き継ぎ `.steering/_handoff/next-session-gse-stage1-attack-me-round1-fixes.md`）
+- [x] 判断 69 の直し 1〜5（引き継ぎ `.steering/_handoff/next-session-gse-stage1-attack-me-round1-fixes.md`・細部は判断 70）
 - [ ] 被覆と誤判定の率の模擬（判断 69 の 3）
 - [ ] attack-me round 2 → 判定の推移を見て凍結

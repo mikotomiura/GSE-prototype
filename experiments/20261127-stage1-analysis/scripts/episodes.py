@@ -16,23 +16,45 @@ import candidates as cd  # noqa: E402
 MUTATE = os.environ.get("S1_ANALYSIS_MUTATE") or None
 
 W = cd.W                      # 30 秒（p1-episode 1.2.0）
-CARD_AFTER_MS = 2_000         # S1-B3（判断 21）: 区間は表示から閉じた 2 秒後まで
+CARD_AFTER_MS = 2_000         # S1-B3（判断 21）: 閉じた 2 秒後まで
+CARD_BEFORE_MS = 5_000        # S1-B3（判断 69）: 落とす区間は [閉じた − 5 秒, 閉じた + 2 秒]（答えの操作だけ）
 PRE_DISPLAY_MS = 10_000       # S1-B3（判断 59）: 表示の前 10 秒に押下があったか
 
 
 # ---------------------------------------------------------------- カードの区間（S1-B3）
-def card_spans(cards):
-    """cards: [(表示の時刻, 閉じた時刻 or None)]。閉じた時刻が無いカード（回答の行が無い）は表示の時刻だけの区間。
-    重なる区間はつないで、互いに交わらない昇順の閉区間の列にする。"""
-    after = 0 if MUTATE == "cardafter0" else CARD_AFTER_MS
-    raw = sorted((a, (b + after) if b is not None else a) for a, b in cards)
+def _merge(raw):
     out = []
-    for a, b in raw:
+    for a, b in sorted(raw):
         if out and a <= out[-1][1]:
             out[-1] = (out[-1][0], max(out[-1][1], b))
         else:
             out.append((a, b))
     return out
+
+
+def card_spans(cards):
+    """落とす区間（S1-B3・判断 69）。cards: [(表示の時刻, 閉じた時刻 or None)]。
+
+    区間は答えの操作の [閉じた − 5 秒, 閉じた + 2 秒]（表示より前には広げない）。閉じた時刻が無いカードは落とさない。
+    重なる区間はつないで、互いに交わらない昇順の閉区間の列にする。
+    """
+    after = 0 if MUTATE == "cardafter0" else CARD_AFTER_MS
+    before = 0 if MUTATE == "cardbefore0" else CARD_BEFORE_MS
+    raw = []
+    for a, b in cards:
+        if b is None:
+            if MUTATE == "cardnoclose":
+                raw.append((a, a + 600_000))
+            continue
+        lo = a if MUTATE == "cardwhole" else max(a, b - before)
+        raw.append((lo, b + after))
+    return _merge(raw)
+
+
+def card_shown(cards):
+    """表示の区間 [表示, 閉じた + 2 秒]（閉じた時刻が無ければ表示の時刻だけ）。「表示をまたいだ」と
+    「表示の直前まで手が動いていた」の印はこの区間と表示の時刻で決める（判断 69 で落とす区間と分けた）。"""
+    return _merge((a, (b + CARD_AFTER_MS) if b is not None else a) for a, b in cards)
 
 
 def _in_any(spans, t):
@@ -41,7 +63,7 @@ def _in_any(spans, t):
 
 
 def drop_card_ops(mid, spans):
-    """中間（build_o1 の出力）から、カードの区間 [表示, 閉じた + 2 秒] の押下・ポインタのビン・フォーカスの移りを落とす。"""
+    """中間（build_o1 の出力）から、カードの答えの区間 [閉じた − 5 秒, 閉じた + 2 秒] の押下・ポインタのビン・フォーカスの移りを落とす。"""
     if MUTATE == "nocarddrop" or not spans:
         return dict(mid), {"keys": 0, "pointer": 0, "focus": 0}
     n = {"keys": 0, "pointer": 0, "focus": 0}
@@ -128,6 +150,7 @@ def stalls(mid, cards):
     port = [(x[0], x[1]) for x in raw.c0()[0]]
     selfcheck = port == raw.replay_onsets
     spans = card_spans(cards)
+    shown = card_shown(cards)
     fmid, dropped = drop_card_ops(mid, spans)
     dy = cd.Day(fmid)
     rows, _ = cd.day_rows(dy)
@@ -136,7 +159,7 @@ def stalls(mid, cards):
     displays = sorted(a for a, _ in cards)
 
     def crossed(s, e):
-        return any(s <= a <= e for a, _ in spans) or any(a <= s <= b for a, b in spans)
+        return any(s <= a <= e for a, _ in cards) or any(a <= s <= b for a, b in shown)
 
     card_of = sorted((a, (b + CARD_AFTER_MS) if b is not None else a) for a, b in cards)
 

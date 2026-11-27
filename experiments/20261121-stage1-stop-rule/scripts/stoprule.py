@@ -1,4 +1,4 @@
-"""段 1 の終了判定（conditions.md K1〜K4・第 2 版）。件数・率・分布の要約・区間の幅の見込み・判定だけを出す。
+"""段 1 の終了判定（conditions.md K1〜K4・第 2 版〜第 6 版）。件数・率・分布の要約・区間の幅の見込み・判定だけを出す。
 
 usage:
   stoprule.py count  --records DIR --work DIR --replay PATH --utc-offset-secs N --out JSON [--values JSON]
@@ -32,6 +32,7 @@ import judge as _jg  # noqa: E402  S1-A3 の詰まりの定義（解析と同じ
 #   / anytime（窓の 1 日目を段 1 の行ではなく全行の最小の時刻から取る）/ tablestart（表の s1_start_day を窓の 1 日目にする）
 #   / earlyle（前期を late_start_day の日まで含めて数える）/ nolower（窓の 1 日目より前も数える）
 #   / nocapyear（年の範囲の外の時刻も日に数える）
+#   / nocarddrop（第 6 版: カードの答えの区間の操作を落とさない）
 MUTATE = os.environ.get("STOPRULE_MUTATE") or None
 
 DAY_CUTOFF_HOUR = 4          # eh3::DAY_CUTOFF_HOUR
@@ -73,6 +74,7 @@ def read_record(path):
     """1 本の記録から、数えるのに要る行だけを取る（key 行の中身は読まない）。"""
     probes, debug_ids, labels, hm, times = {}, set(), [], {}, []
     qs = {}                 # realtime_label の Q1・Q2（probe_id ごと・第 5 版）
+    card_sched, card_end, card_close = {}, {}, {}   # 第 6 版: カードの表示と閉じた時刻（確かめのカードも含む・S1-B3）
     seen_labels = set()
     session_start = None    # 最初の meta（段 1 の行）の session_start。窓の 1 日目に使う（判断 51）
     late_starts = set()     # handmark_day の late_start_day（前期の終わり・null は除く）
@@ -97,6 +99,7 @@ def read_record(path):
                 pid, st = o.get("probe_id"), o.get("stratum")
                 if st is None:      # 段 1 より前のビルド（層を持たない）は数えない
                     continue
+                card_sched[pid] = o["scheduled_ts"]
                 if st not in STRATA:
                     raise ValueError("知らない stratum")
                 if o.get("debug") is True:
@@ -105,6 +108,8 @@ def read_record(path):
                 probes[pid] = st
                 times.append(o["scheduled_ts"])
             elif ty == "activity_label":
+                if isinstance(o.get("recall_window_end_ms"), int):
+                    card_end[o.get("probe_id")] = o["recall_window_end_ms"]
                 if o.get("debug") is True:
                     debug_ids.add(o.get("probe_id"))
                     continue
@@ -122,6 +127,9 @@ def read_record(path):
                                o["recall_window_start_ms"], o.get("latency_ms")))
             elif ty == "realtime_label":
                 qs[o.get("probe_id")] = (o.get("q1_friction"), o.get("q2_progress"))
+                ts = o.get("ts")
+                if isinstance(ts, int) and not isinstance(ts, bool):
+                    card_close[o.get("probe_id")] = ts
             elif ty == "handmark_day":
                 d = o["day"]
                 ls = o.get("late_start_day")
@@ -134,8 +142,10 @@ def read_record(path):
     if session_start is None:
         raise ValueError("最初の meta に session_start が無い")
     labels = [lb + qs.get(lb[0], (None, None)) for lb in labels]
+    # カード（解析の records.build_person と同じ: 表示 ＝ 窓の終わり ＋ 1 秒・回答の行が無ければ予定の時刻）
+    cards = [((card_end[p] + 1000) if p in card_end else card_sched[p], card_close.get(p)) for p in sorted(card_sched)]
     return dict(probes=probes, debug_ids=debug_ids, labels=labels, hm=hm, times=times,
-                session_start=session_start, late_starts=late_starts)
+                session_start=session_start, late_starts=late_starts, cards=cards)
 
 
 def read_table(path):
@@ -440,40 +450,63 @@ def slope_width(D, auc, pi, lam, sd, rho, reps, seed, idx):
 
 
 # ---------------------------------------------------------------- 記録の側（gse-replay と停滞の候補の検出器）
-def episodes_from_records(paths, work, replay):
+def _analysis_episodes():
     sys.path.insert(0, BUILD)
     sys.path.insert(0, CAND)
+    import episodes as aep  # noqa: E402  解析の script の S1-B3（カードの区間）と同じ関数を使う（第 6 版）
+    return aep
+
+
+def spans_from_mid(d, cards):
+    """中間 d からカードの答えの区間（S1-B3・[閉じた − 5 秒, 閉じた + 2 秒]）の操作を落とし、C1・C2 の区間を作る。
+
+    戻り値 ({"C1": [(s, end)], "C2": [...], "obs": [...]}, C0 が gse-replay の onsets と一致したか, 落とした数)。
+    一致の自己検査は落とす前の入力で行う（解析と同じ）。
+    """
+    aep = _analysis_episodes()
+    cd = aep.cd
+    raw = cd.Day(d)
+    ok = [(x[0], x[1]) for x in raw.c0()[0]] == raw.replay_onsets
+    if MUTATE == "nocarddrop":
+        fd, dropped = d, {"keys": 0, "pointer": 0, "focus": 0}
+    else:
+        fd, dropped = aep.drop_card_ops(d, aep.card_spans(cards))
+    dy = cd.Day(fd)
+    rows, _ = cd.day_rows(dy)
+    cd.check_structure(dy, rows)
+    eps = {}
+    for k in ("C1", "C2"):
+        sp = []
+        for r in rows[k]:
+            iv = dy.interval_of(r["o"])
+            end = r["o"] + r["len"] if r["len"] is not None else iv[1]
+            sp.append((r["s"], end))
+        eps[k] = sp
+    eps["obs"] = list(dy.intervals)
+    return eps, ok, dropped
+
+
+def episodes_from_records(paths, work, replay, recs):
+    _analysis_episodes()
     import build_o1  # noqa: E402
-    import candidates as cd  # noqa: E402
     os.makedirs(work, mode=0o700, exist_ok=True)
-    out, selfcheck = [], {"files": 0, "mismatch_files": 0, "no_focus_files": 0}
-    for p in paths:
+    out, selfcheck = [], {"files": 0, "mismatch_files": 0, "no_focus_files": 0,
+                          "dropped_card_ops": {"keys": 0, "pointer": 0, "focus": 0}}
+    for p, rec in zip(paths, recs):
         build_o1.build(replay, work, p)
         d = json.load(open(os.path.join(work, os.path.basename(p)[:-len(".ndjson")] + ".json")))
         if d["input_sha256"] != build_o1.sha256(p):
             sys.exit("中間と入力の SHA-256 が合わない")
-        dy = cd.Day(d)
         selfcheck["files"] += 1
         if not d["focus"]:
             selfcheck["no_focus_files"] += 1   # フォーカスの行が無い記録（C1 の活動にフォーカスが入らない）。数だけ出す
-        port = [(x[0], x[1]) for x in dy.c0()[0]]
-        if port != dy.replay_onsets:
-            selfcheck["mismatch_files"] += 1
-            continue
-        rows, _ = cd.day_rows(dy)
-        cd.check_structure(dy, rows)
-        eps = {}
-        for k in ("C1", "C2"):
-            sp = []
-            for r in rows[k]:
-                iv = dy.interval_of(r["o"])
-                end = r["o"] + r["len"] if r["len"] is not None else iv[1]
-                sp.append((r["s"], end))
-            eps[k] = sp
-        eps["obs"] = list(dy.intervals)
+        eps, ok, dropped = spans_from_mid(d, rec["cards"])
+        if not ok:
+            # 第 6 版: 一致しない記録が 1 本でもあれば、その場で止める（数え続けない・解析と同じ）
+            sys.exit("検出器の C0 が gse-replay の onsets と一致しない記録がある")
+        for k in dropped:
+            selfcheck["dropped_card_ops"][k] += dropped[k]
         out.append(eps)
-    if selfcheck["mismatch_files"]:
-        sys.exit("検出器の C0 が gse-replay の onsets と一致しない記録がある " + json.dumps(selfcheck))
     return out, selfcheck
 
 
@@ -489,7 +522,7 @@ def cmd_count(a):
     if not paths:
         sys.exit("記録の写しが無い")
     recs = [read_record(p) for p in paths]
-    eps, selfcheck = episodes_from_records(paths, a.work, a.replay)
+    eps, selfcheck = episodes_from_records(paths, a.work, a.replay, recs)
     v = None
     if a.values:
         v = json.load(open(a.values))

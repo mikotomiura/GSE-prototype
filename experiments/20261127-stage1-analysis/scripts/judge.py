@@ -1,6 +1,6 @@
 """段 1 の判定の関数（事前登録 docs/preregistration-stage1.md の H1〜H3・S1-A3・S1-A7・S1-D3）。
 
-解析（analyze.py）と模擬（このあとの模擬）はここだけを使う。値は事前登録の本文の値で、引数で替えない
+解析（analyze.py）と被覆の模擬（experiments/20261128-stage1-interval-coverage/）はここだけを使う。値は事前登録の本文の値で、引数で替えない
 （替えるのは格子・感度の記述のときだけで、その呼び方は analyze.py に固定する）。
 記録を読まない。入力は日ごとの件数と、申告ごとの (日, 類, 手がかり) の配列だけ。
 """
@@ -21,6 +21,8 @@ H3_LO, H3_HI = 0.30, 0.70   # S1-C3（δ = 0.20）
 H2_FLOOR_TOTAL = 10     # S1-C2（判断 64）
 H2_FLOOR_EACH = 5       # S1-C2（判断 65）
 H3_FLOOR = 10           # S1-C3（判断 64）
+H1_FLOOR = 30           # S1-C1（判断 69）: C0 の中の使える回答が 30 件未満なら判定不能（S1-E4 の 30 と同じ数）
+H1_SUPPORT_NOTE = "詰まりの申告が少なく出る計器では、低い申告の率と区別できない"   # S1-C1（判断 69）: 支持に必ず添える
 MIN_POOL = 2            # 前期を終えた人が 2 名未満なら H2・H3 は判定不能（判断 65）
 A7_MIN_N = 20           # S1-A7: 20 件以上ある層の間の差
 A7_GAP = 0.20
@@ -154,24 +156,81 @@ def judge_ratio(M, s, t):
             "wilson": wil, "resamples_used": int(ok.sum())}
 
 
+def judge_h1(M, s, t):
+    """H1（S1-C1）の判定。judge_ratio の前に件数の下限（判断 69）を当て、支持には読みの文を添える。
+
+    下限は judge_ratio に入れない（S1-J1 も judge_ratio を使い、S1-J1 には下限が無い）。
+    """
+    n = float(np.asarray(t, float).sum())
+    floor = 1 if MUTATE == "h1floor" else H1_FLOOR
+    if n < floor:
+        return {"verdict": UNDET, "reason": "floor", "est": (float(np.asarray(s, float).sum()) / n) if n else None,
+                "lo": None, "hi": None, "n": int(n), "k": int(np.asarray(s, float).sum())}
+    r = judge_ratio(M, s, t)
+    if r["verdict"] == SUPPORT and MUTATE != "h1nonote":
+        r["note"] = H1_SUPPORT_NOTE
+    return r
+
+
 # ---------------------------------------------------------------- H2（S1-C2）
-def judge_diff(M, s1, t1, s2, t2):
-    """C2 − C1 の詰まりの時間の割合の差。s・t は日ごと（C1・C2 の中と数えた回答）。"""
+def _diff_pooled(M, s1, t1, s2, t2, cols):
+    """人ごとの差（C2 − C1 の詰まりの割合）を、差の有効な件数 n1·n2 / (n1 + n2) で重みづけて合わせる（判断 69）。
+
+    M: (r, Σ日) の重み（r = 1 で点推定）。cols: 人ごとの列の範囲 [(a, b)]。
+    C1 か C2 の中が 0 件の人はその再標本の和に入らない。どの人も入らなければ nan。
+    """
+    num = np.zeros(M.shape[0])
+    den = np.zeros(M.shape[0])
+    for a, b in cols:
+        Ms = M[:, a:b]
+        n1, n2 = Ms @ t1[a:b], Ms @ t2[a:b]
+        ok = (n1 > 0) & (n2 > 0)
+        d = np.zeros_like(n1)
+        d[ok] = (Ms @ s2[a:b])[ok] / n2[ok] - (Ms @ s1[a:b])[ok] / n1[ok]
+        w = np.zeros_like(n1)
+        if MUTATE == "h2poolall":
+            w[ok] = 1.0
+        else:
+            w[ok] = n1[ok] * n2[ok] / (n1[ok] + n2[ok])
+        num += w * d
+        den += w
+    out = np.full(M.shape[0], np.nan)
+    out[den > 0] = num[den > 0] / den[den > 0]
+    return out
+
+
+def _cols(nds):
+    cols, off = [], 0
+    for nd in nds:
+        cols.append((off, off + nd))
+        off += nd
+    return cols
+
+
+def judge_diff(M, s1, t1, s2, t2, nds=None):
+    """H2（S1-C2）: C2 − C1 の詰まりの時間の割合の差。s・t は日ごと（C1・C2 の中と数えた回答）。
+
+    nds: 人ごとの日の数（つないだ順）。人ごとの差を差の有効な件数で重みづけて合わせる（人の中の量・判断 69）。
+    None なら 1 人。下限（判断 64・65）は合わせた件数に当てる。
+    """
     s1, t1, s2, t2 = (np.asarray(x, float) for x in (s1, t1, s2, t2))
+    nds = [len(s1)] if nds is None else list(nds)
+    cols = _cols(nds)
     k1, k2 = s1.sum(), s2.sum()
     out = {"k_c1": int(k1), "k_c2": int(k2), "n_c1": int(t1.sum()), "n_c2": int(t2.sum()),
            "est": None, "lo": None, "hi": None}
     each = 0 if MUTATE == "h2each" else H2_FLOOR_EACH
     if k1 + k2 < H2_FLOOR_TOTAL or k1 < each or k2 < each:
         return {**out, "verdict": UNDET, "reason": "floor"}
-    if t1.sum() == 0 or t2.sum() == 0:
+    one = np.ones((1, len(s1)))
+    est = _diff_pooled(one, s1, t1, s2, t2, cols)[0]
+    out["persons_with_both"] = int(sum(1 for a, b in cols if t1[a:b].sum() > 0 and t2[a:b].sum() > 0))
+    if not np.isfinite(est):
         return {**out, "verdict": UNDET, "reason": "empty"}
-    d1, d2 = M @ t1, M @ t2
-    ok = (d1 > 0) & (d2 > 0)
-    diff = (M @ s2)[ok] / d2[ok] - (M @ s1)[ok] / d1[ok]
+    diff = _diff_pooled(M, s1, t1, s2, t2, cols)
+    diff = diff[np.isfinite(diff)]
     sd = _sd(diff)
-    est = float(k2 / t2.sum() - k1 / t1.sum())
-    out["est"] = est
+    out["est"] = float(est)
     if sd == 0:
         return {**out, "verdict": UNDET, "reason": "sd0"}
     lo, hi = est - Z * sd, est + Z * sd
@@ -198,32 +257,52 @@ def auc_ties(y, score):
     return float(G.mean())
 
 
-def judge_auc(M, day, y, score):
-    """day: 申告ごとのつないだ日の番号（M の列）・y: 1/0・score: 詰まりの側を高くした手がかり。
+def judge_auc(M, day, y, score, person=None):
+    """H3（S1-C3）。day: 申告ごとのつないだ日の番号（M の列）・y: 1/0・score: 詰まりの側を高くした手がかり。
 
-    下限（詰まり・詰まりでないがそれぞれ 10 件以上・判断 64）・1 クラスだけの再標本は捨てて数を出す（S1-E5）・
-    使える再標本が 100 未満なら判定不能。
+    person: 申告ごとの人の番号。人の中の対（同じ人の詰まり × 詰まりでない）だけで AUC を出す（判断 69）。
+    これは人ごとの AUC を対の数（詰まりの数 × 詰まりでないの数）で重みづけて合わせたものと同じ。None なら 1 人。
+    下限（詰まり・詰まりでないがそれぞれ 10 件以上・判断 64）は合わせた件数に当てる。人の中の対が無い再標本は
+    捨てて数を出す（S1-E5 の 1 クラスだけの再標本）・使える再標本が 100 未満なら判定不能。
     """
     y = np.asarray(y)
     day = np.asarray(day, int)
     score = np.asarray(score, float)
+    person = np.zeros(len(y), int) if person is None else np.asarray(person, int)
+    if MUTATE == "h3poolall":
+        person = np.zeros(len(y), int)
     pos, neg = y == 1, y == 0
     out = {"n_pos": int(pos.sum()), "n_neg": int(neg.sum()), "est": None, "lo": None, "hi": None}
     floor = 1 if MUTATE == "h3floor" else H3_FLOOR
     if pos.sum() < floor or neg.sum() < floor:
         return {**out, "verdict": UNDET, "reason": "floor"}
-    G = (score[pos][:, None] > score[neg][None, :]).astype(float) + 0.5 * (score[pos][:, None] == score[neg][None, :])
-    if MUTATE == "noties":
-        G = (score[pos][:, None] > score[neg][None, :]).astype(float)
-    wp, wn = M[:, day[pos]], M[:, day[neg]]
-    sp, sn = wp.sum(1), wn.sum(1)
-    ok = (sp > 0) & (sn > 0)
+    num = np.zeros(M.shape[0])
+    den = np.zeros(M.shape[0])
+    enum = eden = 0.0
+    used = 0
+    for q in np.unique(person):
+        pp, nn = pos & (person == q), neg & (person == q)
+        if pp.sum() == 0 or nn.sum() == 0:
+            continue
+        used += 1
+        G = (score[pp][:, None] > score[nn][None, :]).astype(float)
+        if MUTATE != "noties":
+            G += 0.5 * (score[pp][:, None] == score[nn][None, :])
+        enum += G.sum()
+        eden += G.size
+        wp, wn = M[:, day[pp]], M[:, day[nn]]
+        num += np.einsum("ri,ij,rj->r", wp, G, wn)
+        den += wp.sum(1) * wn.sum(1)
+    out["persons_with_pairs"] = used
+    if eden == 0:
+        return {**out, "verdict": UNDET, "reason": "no_within_pairs"}
+    ok = den > 0
     out["resamples_discarded_one_class"] = int((~ok).sum())
-    est = float(G.mean())
+    est = float(enum / eden)
     out["est"] = est
     if ok.sum() < MIN_OK:
         return {**out, "verdict": UNDET, "reason": "resamples"}
-    a = np.einsum("ri,ij,rj->r", wp[ok], G, wn[ok]) / (sp[ok] * sn[ok])
+    a = num[ok] / den[ok]
     sd = _sd(a)
     lo, hi = est - Z * sd, est + Z * sd
     out.update(lo=float(lo), hi=float(hi))
@@ -257,6 +336,38 @@ def combine_flip(main, flips):
     if any(f != main for f in flips):
         return UNDET
     return main
+
+
+# ---------------------------------------------------------------- 読みの規則（判断 69）
+REPLICATED, NOT_REPLICATED, PARTIAL = "replicated", "not_replicated", "partial"
+H3_CUE_FOUND = "anticipating_cue_found"
+
+
+def read_h1(verdicts):
+    """H1 を人をまたいで読む。verdicts: 前期を終えた人の H1 の判定（S1-A7 の後）。
+
+    全員が支持なら「再現」・1 人でも反証なら「再現しない」・それ以外は「一部」。前期を終えた人が 2 名未満なら判定不能
+    （H2・H3 の合わせる人の下限と同じ・判断 65）。
+    """
+    v = list(verdicts)
+    if len(v) < MIN_POOL:
+        return UNDET
+    if any(x == REFUTE for x in v):
+        return NOT_REPLICATED
+    if all(x == SUPPORT for x in v) and MUTATE != "readh1":
+        return REPLICATED
+    return PARTIAL
+
+
+def read_h3(verdicts):
+    """H3 を 4 つの手がかりをまたいで読む。1 つでも反証なら「先回りできる手がかりがあった」・全部支持なら「支持」・
+    それ以外は「判定不能」。"""
+    v = list(verdicts)
+    if any(x == REFUTE for x in v):
+        return H3_CUE_FOUND
+    if v and all(x == SUPPORT for x in v):
+        return SUPPORT
+    return UNDET
 
 
 # ---------------------------------------------------------------- H4b（S1-D3）
