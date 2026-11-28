@@ -45,20 +45,21 @@ def fig_question():
 # ---------------------------------------------------------------- 2 位置づけの移り
 def fig_history():
     sk = Sk(1500, 620, 602)
-    steps = [(ORANGE, "〜10 月", ["推定して介入", "詰まる前に推定し、", "身体回帰へ招待する"]),
+    steps = [(ORANGE, "〜10 月", ["推定して介入", "詰まる前に推定し", "身体回帰へ招待"]),
              (PLUM, "10-31〜11-04", ["推定が崩れた", "公開データ 3 つで", "手前を見分けない"]),
-             (TEAL, "11-15", ["3 つの検査", "どこまで言えるかを", "予測・定義・漏れで"]),
-             (INDIGO, "11-26", ["表を組み直す", "場＝相棒・二つの時計", "裏の厳密さは残す"])]
+             (TEAL, "11-15", ["3 つの検査", "どこまで言えるか", "予測・定義・漏れ"]),
+             (INDIGO, "11-26", ["表を組み直す", "描かない・二つの時計", "裏の厳密さは残す"]),
+             (OLIVE, "11-28", ["余白としおり", "本人が区切りを", "挟み、戻す"])]
     for i, (c, when, ls) in enumerate(steps):
-        x = 20 + i * 370
-        sk.text(x + 165, 40, when, 26, c, "mm")
-        box(sk, x, 80, 330, 230, c, ls, 30, 23)
-        if i < 3:
-            harrow(sk, x + 335, 195, x + 365)
+        x = 20 + i * 296
+        sk.text(x + 130, 40, when, 26, c, "mm")
+        box(sk, x, 80, 260, 230, c, ls, 28, 22)
+        if i < 4:
+            harrow(sk, x + 263, 195, x + 293)
     sk.text(750, 370, "外したもの: 「詰まる前に」・Wall・Nudge を本体で出すこと・EH3 の実施", 25, INK, "mm")
     sk.text(750, 420, "残したもの: 本文を保存しない観測・招待は採点しない・推定は契機を作らない", 25, INK, "mm")
     sk.text(750, 470, "そして今: 推定（Mh-D）の弱さと、申告の聞き方が、いちばんの課題として残る", 25, ORANGE, "mm")
-    sk.text(750, 560, "出どころ: research-positioning §1.4・ADR-015・040・047・049・054・コンセプトの判断 1〜14", 21, GRAY, "mm")
+    sk.text(750, 560, "出どころ: research-positioning §1.4・ADR-015・040・047・049・054・コンセプトの判断 1〜19", 21, GRAY, "mm")
     sk.save(OUT + "fig_all_history.png")
 
 
@@ -87,9 +88,9 @@ def chart_release():
 def fig_layers():
     sk = Sk(1500, 680, 604)
     sk.rect(30, 20, 1440, 260, ORANGE, 3, fill=PALE[ORANGE])
-    sk.text(70, 60, "表（人が触れる面）", 30, ORANGE, "lm")
+    sk.text(70, 60, "表（余白・人が触れる面）", 30, ORANGE, "lm")
     for i, (a, b) in enumerate([("手跡", "行為の性質だけ"), ("同居者", "止まると見えてくる"),
-                                ("仕組みの面", "開いたときだけ"), ("招待（段 2）", "採点しない")]):
+                                ("しおり", "本人が挟み、戻す"), ("仕組みの面", "開いたときだけ")]):
         box(sk, 70 + i * 345, 110, 315, 140, ORANGE, [a, b], 28, 22, fill=False)
     varrow(sk, 400, 380, 290, ORANGE)
     varrow(sk, 1100, 380, 290, ORANGE)
@@ -129,28 +130,6 @@ def fig_unease():
     sk.save(OUT + "fig_all_unease.png")
 
 
-# ---------------------------------------------------------------- 6 場は描かない・現れる 3 つ
-def fig_field():
-    sk = Sk(1500, 700, 606)
-    # 場: 描かない（点線の約束の縁だけ）
-    for k in range(0, 1400, 36):
-        sk.line(50 + k, 30, 50 + k + 18, 30, GRAY, 3, passes=1)
-        sk.line(50 + k, 560, 50 + k + 18, 560, GRAY, 3, passes=1)
-    for k in range(30, 560, 36):
-        sk.line(50, k, 50, k + 18, GRAY, 3, passes=1)
-        sk.line(1450, k, 1450, k + 18, GRAY, 3, passes=1)
-    sk.text(750, 70, "場 ＝ 絵ではなく、何が現れ、何が現れず、何を判断しないかの約束の総体（描かない）", 25, INK, "mm")
-    items = [(TEAL, "手（手跡）", "手が動くと自分の跡が立つ", "時計: 作業の時間", "運ばない: 量・累計"),
-             (OLIVE, "同居者", "止まると見えてくる", "時計: 二つが出会う所", "運ばない: 経過・日数・判断"),
-             (PLUM, "仕組みの面", "開いたときだけ答え合わせ", "時計を持たない", "運ばない: 本人の量")]
-    for i, (c, a, b, d, e) in enumerate(items):
-        x = 110 + i * 445
-        box(sk, x, 140, 400, 360, c, [a, b, "", d, e], 32, 23)
-    sk.text(750, 610, "相棒はインタフェースそのもの。キャラクターとしても層としても描かない（判断 3・9）", 24, GRAY, "mm")
-    sk.text(750, 655, "場は本人の状態を判断せず、自分の仕組み（何を見て、何を見ないか）だけを明かす", 24, GRAY, "mm")
-    sk.save(OUT + "fig_all_field.png")
-
-
 # ---------------------------------------------------------------- 7 二つの時計
 def fig_clocks():
     sk = Sk(1500, 640, 607)
@@ -172,7 +151,7 @@ def fig_prune():
     sk = Sk(1500, 660, 608)
     cols = [(TEAL, "残す（段 1 で使う）", ["観測と記録・申告のカード", "手跡（背景・帯・止まりの層）", "HMM 0.5.0（床と手がかり）",
                                          "再生・提出・自己記述", "介入判断のロジック（評価用）"]),
-            (INDIGO, "凍結する", ["壁紙に書く層（場の運び手の候補）", "招待の図像（段 2 で作り直す）", "層 A（スマホ側）",
+            (INDIGO, "凍結する", ["壁紙に書く層（同居者を書く手段）", "招待の図像（しおりの後に比べる）", "層 A（スマホ側）",
                                  "使っていない Proposed の ADR", "G1（過去の検査の器）"]),
             (ORANGE, "削る候補（別のタスク）", ["Nudge のカードの面", "EH3 の割り当て・台帳・肖像", "メイン画面の計器盤の形",
                                             "3 状態の名前の残り", "古いリンクハブ"])]
@@ -195,7 +174,7 @@ def fig_plan():
              (PLUM, ["3 名の確認", "事前登録を凍結", "C4 で H1〜H3"]),
              (INDIGO, ["Mh-D を直す", "C4 で学ぶ", "床・新・上限"]),
              (TEAL, ["採択後の群", "同じ事前登録で", "直接の再現"]),
-             (OLIVE, ["段 2", "招待あり／なし", "1 人の中で無作為"])]
+             (OLIVE, ["段 2（案）", "しおりあり／なし", "招待の比べは後"])]
     for i, (c, ls) in enumerate(steps):
         x = 20 + i * 296
         box(sk, x, 60, 260, 210, c, ls, 30, 23)
@@ -207,7 +186,7 @@ def fig_plan():
     side = [(TEAL, ["3 つの検査の道具", "4 面の地図を出す", "手跡が最初の利用例"]),
             (PLUM, ["漏れの机上の検査", "手跡・同居者の姿が", "何を運ぶか"]),
             (INDIGO, ["論文の組み直し", "予測と定義を 1 本の", "方法の論文に"]),
-            (GRAY, ["表の設計", "同居者の姿・仕組みの面", "（未決が多い）"])]
+            (GRAY, ["表の設計", "しおりの媒体・見た目", "同居者の姿・仕組みの面"])]
     for i, (c, ls) in enumerate(side):
         x = 40 + i * 365
         box(sk, x, 420, 330, 200, c, ls, 28, 22)
@@ -258,7 +237,7 @@ def fig_weak():
 # ---------------------------------------------------------------- 12 申告の板挟み
 def fig_probe_tension():
     sk = Sk(1500, 560, 612)
-    box(sk, 40, 60, 560, 260, ORANGE, ["割り込むカード", "無作為の時刻に出る", "場は描かない・関わり方は", "場が少し変わる、と食い違う"], 30, 23)
+    box(sk, 40, 60, 560, 260, ORANGE, ["割り込むカード", "無作為の時刻に出る", "関わりは本人が起こす", "という余白の形と食い違う"], 30, 23)
     box(sk, 900, 60, 560, 260, INDIGO, ["無作為の時刻の枠", "答えた停滞の偏りを避ける", "ラベルの主の枠（ADR-043 D5）", "減らすと質が落ちうる"], 30, 23)
     sk.arrow(610, 190, 890, 190, GRAY, 4, 16)
     sk.arrow(890, 220, 610, 220, GRAY, 4, 16)
@@ -290,8 +269,186 @@ def fig_dropped():
     sk.save(OUT + "fig_all_dropped.png")
 
 
+# ---------------------------------------------------------------- 14 余白は描かない・現れる 4 つ
+def dotted_frame(sk, x1, y1, x2, y2, col=GRAY):
+    for k in range(int(x1), int(x2) - 10, 36):
+        sk.line(k, y1, min(k + 18, x2), y1, col, 3, passes=1)
+        sk.line(k, y2, min(k + 18, x2), y2, col, 3, passes=1)
+    for k in range(int(y1), int(y2) - 10, 36):
+        sk.line(x1, k, x1, min(k + 18, y2), col, 3, passes=1)
+        sk.line(x2, k, x2, min(k + 18, y2), col, 3, passes=1)
+
+
+def trace(sk, x, y, w, col=TEAL, width=5, amp=14, seed=0):
+    import math
+    pts = [(x + t, y + amp * math.sin(t / 26.0 + seed) + amp * 0.5 * math.sin(t / 9.0 + 2 * seed)) for t in range(0, int(w), 8)]
+    sk.curve(pts, col, width)
+
+
+def ribbon(sk, x, y, w=46, h=110, col=ORANGE):
+    pts = [(x, y), (x + w, y), (x + w, y + h), (x + w / 2, y + h - 22), (x, y + h), (x, y)]
+    sk.path(pts, col, 5)
+
+
+def cohab(sk, x, y, col=OLIVE):
+    for dx, dy, r in ((0, 0, 13), (40, -18, 9), (70, 10, 11), (28, 30, 7)):
+        sk.ellipse(x + dx, y + dy, r, r, col, 3, fill=PALE[col])
+
+
+def fig_margin():
+    sk = Sk(1500, 720, 614)
+    dotted_frame(sk, 40, 30, 1460, 580)
+    sk.text(750, 72, "余白 ＝ 絵ではなく、何が現れ、何が現れず、何を判断しないかの約束の総体（描かない）", 25, INK, "mm")
+    items = [(TEAL, "手（手跡）", ["手が動くと自分の跡", "時計: 作業の時間", "運ばない: 量・累計"]),
+             (OLIVE, "同居者", ["止まると見えてくる", "姿は暦の日付だけ", "運ばない: 経過・判断"]),
+             (ORANGE, "しおり", ["本人が一手で挟み、戻す", "余白が静かになる", "ラベルにしない"]),
+             (PLUM, "仕組みの面", ["開いたときだけ", "短い答え合わせ", "運ばない: 本人の量"])]
+    for i, (c, a, ls) in enumerate(items):
+        x = 80 + i * 345
+        sk.rect(x, 120, 315, 420, c, 3, fill=PALE[c])
+        sk.text(x + 157, 165, a, 30, INK, "mm")
+        if i == 0:
+            trace(sk, x + 40, 255, 235)
+        elif i == 1:
+            cohab(sk, x + 110, 250)
+        elif i == 2:
+            ribbon(sk, x + 134, 205, col=ORANGE)
+        else:
+            sk.rect(x + 95, 215, 125, 85, PLUM, 3, fill=WHITE)
+            for j in range(3):
+                sk.line(x + 112, 237 + j * 22, x + 200, 237 + j * 22, GRAY, 3, passes=1)
+        for j, l in enumerate(ls):
+            sk.text(x + 157, 375 + j * 50, l, 23, INK if j == 0 else GRAY, "mm")
+    sk.text(750, 625, "余白は本人の状態を判断せず、自分の仕組みだけを明かす。キャラクターも層も描かない（判断 9・16・18）", 24, GRAY, "mm")
+    sk.text(750, 672, "表は、裏が「許した」と実測した量だけを使う（前提の約束）", 24, GRAY, "mm")
+    sk.save(OUT + "fig_all_margin.png")
+
+
+# ---------------------------------------------------------------- 15 しおりの体験の核（4 つの段）
+def fig_bookmark():
+    sk = Sk(1500, 700, 615)
+    steps = [(TEAL, "1. 手を動かす", "行為に応じて手跡が立つ", "状態名・点数・累計は出さない"),
+             (OLIVE, "2. 手が止まる", "跡が静まり、同居者が見える", "考え中か離席かを決めない"),
+             (ORANGE, "3. しおりを挟む", "本人が一手で区切りを作る", "余白は静かに。応答を求めない"),
+             (INDIGO, "4. 戻す", "挟んだ時の手跡を一度見せ", "今の手へ移る。理由を聞かない")]
+    for i, (c, t, a, b) in enumerate(steps):
+        x = 20 + i * 370
+        sk.rect(x, 30, 330, 290, c, 3, fill=WHITE)
+        sk.text(x + 165, 70, t, 29, c, "mm")
+        if i == 0:
+            trace(sk, x + 40, 190, 250, TEAL, 6)
+        elif i == 1:
+            trace(sk, x + 40, 170, 120, TEAL, 3, amp=6)
+            cohab(sk, x + 200, 200)
+        elif i == 2:
+            ribbon(sk, x + 140, 120, w=50, h=130, col=ORANGE)
+            sk.text(x + 165, 290, "（記録は止めない）", 21, GRAY, "mm")
+        else:
+            for k in range(x + 30, x + 150, 22):
+                sk.line(k, 140, k + 11, 140, GRAY, 2, passes=1)
+                sk.line(k, 240, k + 11, 240, GRAY, 2, passes=1)
+            sk.line(x + 30, 140, x + 30, 240, GRAY, 2, passes=1)
+            sk.line(x + 150, 140, x + 150, 240, GRAY, 2, passes=1)
+            trace(sk, x + 40, 190, 100, TEAL, 3, amp=8, seed=1)
+            sk.arrow(x + 160, 190, x + 200, 190, GRAY, 3, 12)
+            trace(sk, x + 210, 190, 95, TEAL, 6, amp=10, seed=2)
+        sk.text(x + 165, 370, a, 24, INK, "mm")
+        sk.text(x + 165, 415, b, 22, GRAY, "mm")
+        if i < 3:
+            harrow(sk, x + 333, 175, x + 367)
+    sk.text(750, 500, "「しおりを挟む」は、作業が未完でも自分で区切りを作れる操作の比喩", 26, INK, "mm")
+    sk.text(750, 548, "詰まりの申告・休憩の完了・集中の採点にはしない。離れる長さと戻る時は本人が決める（ADR-018 D2）", 23, GRAY, "mm")
+    sk.text(750, 610, "媒体の候補: キー・画面の縁を引く動き・机上の小さな二位置の道具（未決）", 23, GRAY, "mm")
+    sk.text(750, 655, "どの媒体でも、短い操作で戻せ、作業アプリの入力を妨げないこと", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_bookmark.png")
+
+
+# ---------------------------------------------------------------- 16 しおりの 3 つの約束（判断 19）
+def fig_bookmark_rules():
+    sk = Sk(1500, 640, 616)
+    cols = [(INDIGO, "一時停止と分ける", ["しおりの間も記録は続く", "変えるのは表示だけ", "記録の稼働の表示はそのまま", "止めたいときは一時停止"]),
+            (TEAL, "記録は時刻だけ", ["挟む・戻すの時刻だけ", "推定の入力にもラベルにも", "使わない（ADR-023 D2）", "再開はあり・なしで分けて報告"]),
+            (ORANGE, "戻すと、挟んだ時の手跡", ["1 枚だけ保ち、一度見せる", "次に挟むと上書きする", "離れた長さは表さない", "根拠: 直前を指す目立つ手がかり"])]
+    for i, (c, t, ls) in enumerate(cols):
+        x = 30 + i * 490
+        sk.rect(x, 20, 450, 470, c, 3, fill=PALE[c])
+        sk.text(x + 225, 70, t, 29, INK, "mm")
+        for j, l in enumerate(ls):
+            sk.text(x + 225, 160 + j * 80, l, 23, INK if j < 2 else GRAY, "mm")
+    sk.text(750, 545, "確かめること: 手跡を 1 枚保つことが「育たず溜まらない」（ADR-048）に当たらないかを、漏れの検査で", 23, ORANGE, "mm")
+    sk.text(750, 595, "評価で避けること: 再開の速さを良し悪しにしない・しおりを使った回数を成功として読まない", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_bookmark_rules.png")
+
+
+# ---------------------------------------------------------------- 17 誰が起こすか
+def fig_origin():
+    sk = Sk(1500, 620, 617)
+    rows = [(TEAL, "作業の行為", "手跡と同居者の現れ方が変わる", "今ある（段 1 の後期）", "状態の判定や休む指示として読まれないか"),
+            (ORANGE, "本人", "しおりを挟む・戻す", "最初に作る核", "直感的に使え、作業への復帰に役立つか"),
+            (INDIGO, "余白の側", "しおりを使える機会を控えめに示す", "核を確かめた後に比べる", "招待の利益が割り込みの負担を上回るか")]
+    sk.text(170, 40, "起点", 24, GRAY, "mm")
+    sk.text(560, 40, "候補", 24, GRAY, "mm")
+    sk.text(930, 40, "順番", 24, GRAY, "mm")
+    sk.text(1260, 40, "まだ言えないこと", 24, GRAY, "mm")
+    for i, (c, a, b, o, q) in enumerate(rows):
+        y = 75 + i * 150
+        sk.rect(30, y, 1440, 125, c, 3, fill=PALE[c] if i == 1 else WHITE)
+        sk.text(170, y + 62, a, 29, INK, "mm")
+        sk.text(560, y + 62, b, 24, INK, "mm")
+        sk.text(930, y + 62, o, 24, c, "mm")
+        sk.text(1262, y + 62, q, 20, GRAY, "mm")
+    sk.text(750, 545, "右上の Nudge のカードと招待の図像は中心に置かない。研究用の質問カードは介入と用途が違うので別に扱う", 23, INK, "mm")
+    sk.text(750, 590, "招待の効果は、招待のなし／ありを比べないと分からない（自発の場面だけでは言えない）", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_origin.png")
+
+
+# ---------------------------------------------------------------- 18 全体のどこが動くか
+def fig_ripple():
+    sk = Sk(1500, 860, 618)
+    rows = [("表（余白）", "現れる 4 つ（手・同居者・しおり・仕組みの面）", "描かない・量を返さない", ORANGE),
+            ("入力", "しおりの操作の入口が 1 つ増える", "打鍵の観測・本文を保存しない", ORANGE),
+            ("記録", "挟む・戻すの時刻の事象が増える", "一時停止・削除・提出の流れ", ORANGE),
+            ("推定（Mh-D）", "なし（しおりを入力にもラベルにもしない）", "推定は契機を作らない", INDIGO),
+            ("介入の判定", "働きかけは「しおりの機会」を示す候補に", "判断のロジックは評価に残す", ORANGE),
+            ("申告（C4）", "なし", "無作為の時刻の枠・段 1 のカード", INDIGO),
+            ("アウトカム", "再開をしおりあり・なしで分ける", "再開の定義（時計の事実）", ORANGE),
+            ("漏れの検査", "保った手跡 1 枚を対象に足す", "描き直しと 2 つの予測器", ORANGE),
+            ("研究計画", "段 2 の中身の候補: しおりあり／なし", "段 1 は今の形のまま", ORANGE)]
+    sk.text(180, 30, "層", 24, GRAY, "mm")
+    sk.text(700, 30, "動く", 24, ORANGE, "mm")
+    sk.text(1205, 30, "変わらない", 24, INDIGO, "mm")
+    for i, (a, b, c, col) in enumerate(rows):
+        y = 60 + i * 82
+        sk.rect(30, y, 300, 68, col, 3, fill=PALE[col])
+        sk.text(180, y + 34, a, 25, INK, "mm")
+        sk.rect(350, y, 700, 68, col, 2, fill=WHITE if col == INDIGO else PALE[ORANGE])
+        sk.text(700, y + 34, b, 22, INK if col == ORANGE else GRAY, "mm")
+        sk.rect(1070, y, 400, 68, INDIGO, 2, fill=WHITE)
+        sk.text(1270, y + 34, c, 21, INK, "mm")
+    sk.text(750, 825, "裏の厳密さ（観測・推定・3 つの検査）は変えない。動くのは表の構成・入力と記録に 1 つずつ・段 2・言葉", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_ripple.png")
+
+
+# ---------------------------------------------------------------- 19 研究として確かめること
+def fig_bookcheck():
+    sk = Sk(1500, 600, 619)
+    cards = [(TEAL, "意味", ["説明の前に触れて", "何が起きたと思うか", "監視・指示・成績と", "読まれないか"]),
+             (OLIVE, "操作", ["使いたい場面・", "使わない理由・誤操作", "戻る負担", "キー・縁・実物の差"]),
+             (ORANGE, "しおりの効果", ["あり／なしを", "人の中で日ごとに", "無作為に比べる", "招待はその後"]),
+             (INDIGO, "質問の負担", ["無作為の問いの", "延期・無回答・復帰", "しおりを正解の", "ラベルにしない"]),
+             (PLUM, "表現の境界", ["手跡・同居者・", "保った 1 枚から", "判断や本人の量が", "読めないか"])]
+    for i, (c, t, ls) in enumerate(cards):
+        x = 20 + i * 296
+        sk.rect(x, 30, 270, 440, c, 3, fill=PALE[c])
+        sk.text(x + 135, 80, t, 29, INK, "mm")
+        for j, l in enumerate(ls):
+            sk.text(x + 135, 170 + j * 70, l, 22, INK if j < 2 else GRAY, "mm")
+    sk.text(750, 530, "意味と操作は機械の検査では分からない。表現の境界は記録から描き直して机上で先に回せる", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_bookcheck.png")
+
+
 if __name__ == "__main__":
-    for f in (fig_question, fig_history, chart_release, fig_layers, fig_unease, fig_field, fig_clocks, fig_prune,
+    for f in (fig_question, fig_history, chart_release, fig_layers, fig_unease, fig_margin, fig_bookmark, fig_bookmark_rules, fig_origin, fig_ripple, fig_bookcheck, fig_clocks, fig_prune,
               fig_plan, fig_smalln, fig_weak, fig_probe_tension, fig_dropped):
         f()
         print(f.__name__)
