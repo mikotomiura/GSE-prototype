@@ -76,3 +76,20 @@ export const ACTIVITY_CHOICES: ReadonlyArray<{
   { value: "away", label: "離席", note: "その場を離れていた" },
   { value: "cannot_answer", label: "回答不能", note: "思い出せない・当てはまらない" },
 ];
+
+/** 段 1 の手応えのカードの値（backend `logger::ProgressFeel` と同じ・2026-11-28 の判断 23・24）。 */
+export type ProgressFeel = "not_progressed" | "slightly" | "progressed" | "away_from_task";
+
+/**
+ * 手応えのカードの押し場所。進みの 3 つは一本の軸に並べ、「作業から離れていた」は離して置く。
+ * ⚠️ 選択肢を足さない・自由記述を置かない（data-privacy ルール 7）。
+ */
+export const PROGRESS_CHOICES: ReadonlyArray<{ value: ProgressFeel; label: string }> = [
+  { value: "not_progressed", label: "進まなかった" },
+  { value: "slightly", label: "少し" },
+  { value: "progressed", label: "進んだ" },
+];
+export const PROGRESS_AWAY: { value: ProgressFeel; label: string } = {
+  value: "away_from_task",
+  label: "作業から離れていた",
+};

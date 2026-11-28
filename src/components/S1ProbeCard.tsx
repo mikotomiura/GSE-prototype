@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { ActivityCategory, SkipReason } from "../probeTypes";
-import { ACTIVITY_CHOICES } from "../probeTypes";
+import type { ProgressFeel, SkipReason } from "../probeTypes";
+import { PROGRESS_AWAY, PROGRESS_CHOICES } from "../probeTypes";
 
 interface S1ProbeCardProps {
   probeId: string;
@@ -12,14 +12,12 @@ interface S1ProbeCardProps {
 }
 
 /**
- * 段 1 のプローブのカード（3 問を 1 枚: 摩擦・前進・6 択）。
+ * 段 1 のプローブのカード（2026-11-28 の判断 23・24: 「作業は進みましたか」を 1 回押すだけ）。
+ * 何をしていたか（活動の類）は聞かない。1 回押せば送って閉じる。送るボタンは無い。
  * ★ 判断は backend（どのカードを出すか・`stratum`・窓）。ここは答えを送るだけ。
  * ⚠️ 自由記述を置かない・理由を問わない（ADR-031 D3・data-privacy ルール 7）。
  */
 const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) => {
-  const [q1, setQ1] = useState(3);
-  const [q2, setQ2] = useState(3);
-  const [category, setCategory] = useState<ActivityCategory | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
@@ -42,21 +40,19 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
     };
   }, [onResize]);
 
-  const submitAnswer = async () => {
-    if (submitting || category === null) return;
+  const submitProgress = async (progress: ProgressFeel) => {
+    if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      await invoke("record_probe_response", {
+      await invoke("record_probe_progress", {
         probeId,
-        q1Friction: q1,
-        q2Progress: q2,
-        category,
+        progress,
         latencyMs: Date.now() - shownAt.current,
       });
       onDone();
     } catch (e) {
-      console.error("record_probe_response failed (keeping card for retry):", e);
+      console.error("record_probe_progress failed (keeping card for retry):", e);
       setError(typeof e === "string" ? e : "記録に失敗しました。もう一度お試しください。");
     } finally {
       setSubmitting(false);
@@ -82,31 +78,25 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
     }
   };
 
-  const slider = (
-    value: number,
-    setValue: (v: number) => void,
-    lowLabel: string,
-    highLabel: string,
-    ariaLabel: string
-  ) => (
-    <div style={{ margin: "0.3rem 0" }}>
-      <input
-        type="range"
-        min={1}
-        max={5}
-        step={1}
-        value={value}
-        aria-label={ariaLabel}
-        onChange={(e) => setValue(Number(e.target.value))}
-        style={{ width: "100%" }}
-      />
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", opacity: 0.7 }}>
-        <span>{lowLabel}</span>
-        <strong style={{ opacity: 1 }}>{value}</strong>
-        <span>{highLabel}</span>
-      </div>
-    </div>
-  );
+  const choiceStyle: React.CSSProperties = {
+    flex: 1,
+    padding: "0.7rem 0.3rem",
+    fontSize: "0.92rem",
+    cursor: "pointer",
+    borderRadius: "8px",
+    border: "1px solid rgba(255,255,255,0.25)",
+    background: "rgba(255,255,255,0.06)",
+    color: "#f2f2f4",
+  };
+  const linkStyle: React.CSSProperties = {
+    background: "none",
+    border: "none",
+    color: "#f2f2f4",
+    opacity: 0.6,
+    fontSize: "0.74rem",
+    cursor: "pointer",
+    padding: "0.2rem 0.3rem",
+  };
 
   return (
     <div
@@ -116,10 +106,8 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
         position: "absolute",
         right: 0,
         top: 0,
-        width: "340px",
-        maxHeight: "640px",
-        overflowY: "auto",
-        padding: "1rem 1.2rem",
+        width: "360px",
+        padding: "1rem 1.1rem 0.7rem",
         background: "rgba(28, 30, 38, 0.97)",
         color: "#f2f2f4",
         borderRadius: "12px",
@@ -128,69 +116,37 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
         zIndex: 9999,
       }}
     >
-      <div style={{ fontWeight: 600, marginBottom: "0.5rem" }}>直前の30秒について教えてください</div>
+      <div style={{ fontWeight: 600, fontSize: "1rem" }}>作業は進みましたか</div>
+      <div style={{ fontSize: "0.76rem", opacity: 0.7, marginBottom: "0.7rem" }}>カードが出る前の30秒について</div>
 
-      <div style={{ fontSize: "0.82rem" }}>Q1. どれだけ詰まっていた感覚ですか?</div>
-      {slider(q1, setQ1, "詰まってない", "とても詰まった", "Q1 詰まり")}
-
-      <div style={{ fontSize: "0.82rem", marginTop: "0.4rem" }}>Q2. どれだけ前に進んでいる感覚ですか?</div>
-      {slider(q2, setQ2, "進んでない", "とても進んだ", "Q2 前進")}
-
-      <div style={{ fontSize: "0.82rem", margin: "0.5rem 0 0.3rem" }}>Q3. 直前の30秒、何をしていましたか?</div>
-      <div role="radiogroup" aria-label="Q3 何をしていたか" style={{ display: "grid", gap: "0.25rem" }}>
-        {ACTIVITY_CHOICES.map((c) => (
-          <label
-            key={c.value}
-            style={{
-              display: "flex",
-              gap: "0.4rem",
-              alignItems: "baseline",
-              cursor: "pointer",
-              fontSize: "0.82rem",
-            }}
-          >
-            <input
-              type="radio"
-              name="s1-activity"
-              value={c.value}
-              checked={category === c.value}
-              onChange={() => setCategory(c.value)}
-            />
-            <span>
-              <strong>{c.label}</strong>
-              <span style={{ opacity: 0.75 }}>（{c.note}）</span>
-            </span>
-          </label>
+      <div role="group" aria-label="作業の進み" style={{ display: "flex", gap: "0.4rem" }}>
+        {PROGRESS_CHOICES.map((c) => (
+          <button key={c.value} onClick={() => submitProgress(c.value)} disabled={submitting} style={choiceStyle}>
+            {c.label}
+          </button>
         ))}
       </div>
-
-      <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.8rem" }}>
+      <div style={{ marginTop: "0.5rem" }}>
         <button
-          onClick={submitAnswer}
-          disabled={submitting || category === null}
-          style={{ flex: 1, padding: "0.5rem", cursor: "pointer" }}
-          title={category === null ? "Q3 を選ぶと送れます" : undefined}
-        >
-          回答する
-        </button>
-        <button
-          onClick={() => submitSkip("dont_remember")}
+          onClick={() => submitProgress(PROGRESS_AWAY.value)}
           disabled={submitting}
-          style={{ padding: "0.5rem", cursor: "pointer" }}
+          style={{ ...choiceStyle, width: "100%", flex: "none", fontSize: "0.85rem" }}
         >
+          {PROGRESS_AWAY.label}
+        </button>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.4rem", marginTop: "0.5rem" }}>
+        <button onClick={() => submitSkip("dont_remember")} disabled={submitting} style={linkStyle}>
           思い出せない
         </button>
-        <button
-          onClick={() => submitSkip("dismissed")}
-          disabled={submitting}
-          style={{ padding: "0.5rem", cursor: "pointer" }}
-        >
+        <button onClick={() => submitSkip("dismissed")} disabled={submitting} style={linkStyle}>
           閉じる
         </button>
       </div>
 
       {error && (
-        <div role="alert" style={{ marginTop: "0.6rem", fontSize: "0.78rem", color: "#ffb4b4", lineHeight: 1.4 }}>
+        <div role="alert" style={{ marginTop: "0.5rem", fontSize: "0.78rem", color: "#ffb4b4", lineHeight: 1.4 }}>
           {error}
         </div>
       )}

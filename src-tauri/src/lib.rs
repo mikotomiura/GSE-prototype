@@ -2969,6 +2969,65 @@ fn s1_answer_gate() -> Result<(), String> {
     Ok(())
 }
 
+/// 段 1 のプローブへの回答（手応えのカード・2026-11-28 の判断 23）。★ `realtime_label`（answered・q は null）と
+/// `progress_label` を同じ `probe_id` で 2 行。閉じた・思い出せないは `record_probe_skip`。
+#[tauri::command]
+fn record_probe_progress(
+    app: tauri::AppHandle,
+    log: State<'_, Arc<Mutex<LogState>>>,
+    probe_id: String,
+    progress: String,
+    latency_ms: u64,
+) -> Result<(), String> {
+    s1_answer_gate()?;
+    let progress = crate::logger::ProgressFeel::parse(&progress)
+        .ok_or_else(|| format!("invalid progress: {:?}", progress))?;
+    let consent = crate::o1::activity_label_allowed(
+        crate::s1::is_s1(),
+        crate::submission::s1_probe_consent_acknowledged(),
+    )
+    .ok_or_else(|| "問いへの同意がありません。".to_string())?;
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    let now = epoch_ms();
+    with_s1_driver(&app, &log_tx, |d| {
+        let Some(card) = d.probe_card(&probe_id).cloned() else {
+            return (
+                Err("このカードはもう閉じています。".to_string()),
+                Vec::new(),
+            );
+        };
+        let probe = ProbeRef::RandomProbe {
+            probe_id: card.probe_id.clone(),
+        };
+        let realtime = LogEntry::realtime_label_s1_answered(
+            now,
+            &probe,
+            latency_ms,
+            card.window_start_ms,
+            card.window_end_ms,
+        );
+        // ★ 1 行目が送れなければカードを残す（再押下でやり直せる）
+        if let Err(e) = log_tx.try_send(realtime.with_s1_debug(card.debug)) {
+            return (Err(log_send_error(e)), Vec::new());
+        }
+        let label = LogEntry::progress_label_answered(
+            &consent,
+            now,
+            Some(card.probe_id.as_str()),
+            progress,
+            latency_ms,
+            card.window_start_ms,
+            card.window_end_ms,
+        );
+        // ⚠️ 2 行目が送れなくてもカードは閉じる（やり直すと 1 行目が二重になる）
+        let res = log_tx
+            .try_send(label.with_s1_debug(card.debug))
+            .map_err(log_send_error);
+        (res, d.close_probe(&card.probe_id))
+    })
+    .unwrap_or_else(|| Err("段 1 の駆動役が動いていません。".to_string()))
+}
+
 /// 段 1 のプローブへの回答（3 問を 1 枚: 摩擦・前進・6 択）。★ `realtime_label` と `activity_label` を同じ `probe_id` で 2 行。
 #[tauri::command]
 fn record_probe_response(
@@ -7432,6 +7491,7 @@ pub fn run() {
             acknowledge_s1_probe_consent,
             revoke_s1_probe_consent,
             record_probe_response,
+            record_probe_progress,
             record_probe_skip,
             record_day_question,
             debug_force_s1_probe,
@@ -8373,8 +8433,9 @@ mod s1_driver_wiring_tests {
             .match_indices(needle)
             .map(|(i, _)| &code[i..])
             .collect();
-        // ★ 対照: 送出元の 3 か所（差し替え・回答・未回答）が見つかる（0 件なら探し方が壊れている）
-        assert_eq!(calls.len(), 3, "6 択の門の呼び出しの数が想定と違う");
+        // ★ 対照: 送出元の 4 か所（差し替え・回答・未回答・手応えの回答〔2026-11-28 の判断 23〕）が見つかる
+        //   （0 件なら探し方が壊れている）
+        assert_eq!(calls.len(), 4, "6 択の門の呼び出しの数が想定と違う");
         for call in calls {
             assert!(
                 call.starts_with(
@@ -8419,6 +8480,27 @@ mod s1_driver_wiring_tests {
             }
         }
         assert_eq!(found, 3, "6 択の行の構築の数が想定と違う（対照）");
+    }
+
+    /// 手応えの行（`progress_label`）を組むのは、同意の門を通す `record_probe_progress` の中だけ（判断 23）。
+    #[test]
+    fn progress_label_rows_are_built_only_behind_the_s1_gate() {
+        let code = production_code();
+        let mut found = 0;
+        for (i, _) in code.match_indices("progress_label_answered(") {
+            found += 1;
+            let before = &code[..i];
+            let owner = before
+                .rfind("\nfn ")
+                .map(|k| &before[k + 1..])
+                .unwrap_or_default();
+            assert!(
+                owner.starts_with("fn record_probe_progress("),
+                "手応えの行が門の外で組まれている: {}",
+                &owner[..owner.len().min(60)]
+            );
+        }
+        assert_eq!(found, 1, "手応えの行の構築の数が想定と違う（対照）");
     }
 
     /// `power::start` は 1 回しか登録できない（2 回目は黙って何もしない）ので、`lib.rs` で 1 か所だけ呼ぶ。
