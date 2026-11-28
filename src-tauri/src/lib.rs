@@ -3028,7 +3028,9 @@ fn record_probe_progress(
     .unwrap_or_else(|| Err("段 1 の駆動役が動いていません。".to_string()))
 }
 
-/// 段 1 のプローブへの回答（3 問を 1 枚: 摩擦・前進・6 択）。★ `realtime_label` と `activity_label` を同じ `probe_id` で 2 行。
+/// 段 1 のプローブへの回答（3 問を 1 枚: 摩擦・前進・6 択）。
+/// ⚠️ 2026-11-28 から画面は呼ばない（手応えのカード `record_probe_progress` に替えた・判断 23）。
+/// 前の版の記録の形と検査を残すために登録したまま置く。★ `realtime_label` と `activity_label` を同じ `probe_id` で 2 行。
 #[tauri::command]
 fn record_probe_response(
     app: tauri::AppHandle,

@@ -885,9 +885,14 @@ fn format_realtime_label_line(
     analysis_window_start_ms: u64,
     analysis_window_end_ms: u64,
 ) -> String {
-    // 段 1 の手応えのカード（判断 23）の答えは q を持たない（`realtime_label_s1_answered`）。
+    // q は両方ある（較正・自己マーカー・前の版の段 1）か、両方 null（skip と、段 1 の手応えのカード〔判断 23〕の答え）。
+    debug_assert_eq!(
+        q1_friction.is_some(),
+        q2_progress.is_some(),
+        "realtime_label: q1/q2 の有無が不一致"
+    );
     debug_assert!(
-        answered || (q1_friction.is_none() && q2_progress.is_none()),
+        answered || q1_friction.is_none(),
         "realtime_label: skip なのに q がある"
     );
     debug_assert!(
@@ -1525,7 +1530,8 @@ impl LogEntry {
 
     /// `RealtimeLabel`（段 1 の手応えのカードで答えた）を構築する。q1/q2 は null（判断 23）。
     ///
-    /// 答えた中身は対の `progress_label` にある。main の `realtime_label_s1_answered` と同じ形の行を書く。
+    /// 答えた中身は対の `progress_label` にある。行の形（answered・q は null）は main の同じ名前の関数の行と同じだが、
+    /// 関数の引数は違う（main は q を `Option<u8>` で受ける 7 引数）。枝の間で写すときは名前の衝突に注意。
     pub fn realtime_label_s1_answered(
         timestamp: u64,
         probe: &ProbeRef,
@@ -4723,9 +4729,9 @@ mod tests {
         assert_eq!(mark_debug("not json".to_string(), true), "not json");
     }
 
-    /// `with_s1_debug` は印を持つ 4 行種だけに立て、偽なら何も変えない。
+    /// `with_s1_debug` は印を持つ 5 行種だけに立て、偽なら何も変えない。
     #[test]
-    fn with_s1_debug_marks_only_the_four_row_types() {
+    fn with_s1_debug_marks_only_the_five_row_types() {
         let probe = ProbeRef::RandomProbe {
             probe_id: "p-1".to_string(),
         };
@@ -4743,6 +4749,26 @@ mod tests {
         assert!(matches!(
             act.with_s1_debug(true),
             LogEntry::ActivityLabel { debug: true, .. }
+        ));
+        // 段 1 の手応えのカード（2026-11-28 の判断 23）: 確かめ用のカードの答えが本物に混ざらない
+        let prog = || {
+            LogEntry::progress_label_answered(
+                &gate,
+                1,
+                Some("p-1"),
+                ProgressFeel::Slightly,
+                0,
+                0,
+                1,
+            )
+        };
+        assert!(matches!(
+            prog().with_s1_debug(true),
+            LogEntry::ProgressLabel { debug: true, .. }
+        ));
+        assert!(matches!(
+            prog().with_s1_debug(false),
+            LogEntry::ProgressLabel { debug: false, .. }
         ));
         let LogEntry::DayQuestion(row) =
             LogEntry::DayQuestion(sample_day_question_row()).with_s1_debug(true)
@@ -4930,6 +4956,16 @@ mod tests {
                 1,
                 Some("p-1"),
                 ActivityCategory::Conversation,
+                10,
+                0,
+                1,
+            ),
+            // 段 1 の手応えのカード（2026-11-28 の判断 23）。
+            LogEntry::progress_label_answered(
+                &crate::o1::activity_label_allowed(true, true).expect("門を通る"),
+                1,
+                Some("p-1"),
+                ProgressFeel::Slightly,
                 10,
                 0,
                 1,
