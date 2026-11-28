@@ -2999,17 +2999,10 @@ fn record_probe_progress(
         let probe = ProbeRef::RandomProbe {
             probe_id: card.probe_id.clone(),
         };
-        let realtime = LogEntry::realtime_label_s1_answered(
-            now,
-            &probe,
-            latency_ms,
-            card.window_start_ms,
-            card.window_end_ms,
-        );
-        // ★ 1 行目が送れなければカードを残す（再押下でやり直せる）
-        if let Err(e) = log_tx.try_send(realtime.with_s1_debug(card.debug)) {
-            return (Err(log_send_error(e)), Vec::new());
-        }
+        // ★ 答えの中身（`progress_label`）を先に送る（/cross-review の両者一致の指摘・2026-11-28）。
+        //   送れなければカードを残し、再押下でやり直せる（何も書いていないので二重にならない）。
+        //   前の版の順（`realtime_label` が先）だと、2 行目が落ちたとき q が null の
+        //   `realtime_label` だけが残り、答えの中身がどこにも残らなかった。
         let label = LogEntry::progress_label_answered(
             &consent,
             now,
@@ -3019,9 +3012,20 @@ fn record_probe_progress(
             card.window_start_ms,
             card.window_end_ms,
         );
-        // ⚠️ 2 行目が送れなくてもカードは閉じる（やり直すと 1 行目が二重になる）
+        if let Err(e) = log_tx.try_send(label.with_s1_debug(card.debug)) {
+            return (Err(log_send_error(e)), Vec::new());
+        }
+        let realtime = LogEntry::realtime_label_s1_answered(
+            now,
+            &probe,
+            latency_ms,
+            card.window_start_ms,
+            card.window_end_ms,
+        );
+        // ⚠️ 2 行目が送れなくてもカードは閉じる（やり直すと答えの行が二重になる）。
+        //   その場合は答えの行だけが残り、s1_replay はこのカードを答えなしとして数える（まれ・キューが満杯のとき）。
         let res = log_tx
-            .try_send(label.with_s1_debug(card.debug))
+            .try_send(realtime.with_s1_debug(card.debug))
             .map_err(log_send_error);
         (res, d.close_probe(&card.probe_id))
     })
@@ -8503,6 +8507,11 @@ mod s1_driver_wiring_tests {
             );
         }
         assert_eq!(found, 1, "手応えの行の構築の数が想定と違う（対照）");
+        // 型の門を迂回して variant を直接組む経路が無いこと（`ActivityLabel` の抜け道と同じ網・o1.rs）
+        assert!(
+            !code.contains("LogEntry::ProgressLabel {"),
+            "手応えの行を同意の門を通さずに直接組んでいる"
+        );
     }
 
     /// `power::start` は 1 回しか登録できない（2 回目は黙って何もしない）ので、`lib.rs` で 1 か所だけ呼ぶ。

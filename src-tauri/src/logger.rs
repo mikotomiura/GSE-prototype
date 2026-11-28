@@ -4440,10 +4440,6 @@ mod tests {
         assert_eq!(ProbeStratum::parse(""), None);
     }
 
-    /// ⚠️★★★ **未回答は行を書かないのではなく `cannot_answer` で残す** (ADR-031 D7)。
-    ///
-    /// ★ 書かないと「**問いが出たのに答えなかった**」と「**問いが出なかった**」が
-    /// 区別できず、`.idea` §16 が O1 で測れと言っている **回答率 / MNAR** が出せない。
     #[test]
     fn progress_label_line_has_t_window_and_one_of_four_values() {
         // 段 1 の手応えのカード（2026-11-28 の判断 23）: 時刻キーは t、窓を持ち、値は 4 つのどれか
@@ -4480,6 +4476,10 @@ mod tests {
         }
     }
 
+    /// ⚠️★★★ **未回答は行を書かないのではなく `cannot_answer` で残す** (ADR-031 D7)。
+    ///
+    /// ★ 書かないと「**問いが出たのに答えなかった**」と「**問いが出なかった**」が
+    /// 区別できず、`.idea` §16 が O1 で測れと言っている **回答率 / MNAR** が出せない。
     #[test]
     fn activity_label_skipped_is_recorded_as_cannot_answer() {
         // ★ 門を通した証拠が無いと**コンパイルできない**（ADR-031 / `/cross-review` HIGH-2）。
