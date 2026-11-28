@@ -447,8 +447,70 @@ def fig_bookcheck():
     sk.save(OUT + "fig_all_bookcheck.png")
 
 
+# ---------------------------------------------------------------- 11-28 一般向けの 1 章
+def fig_oneline():
+    from sketch import person, laptop, desk, cloud
+    sk = Sk(1500, 640, 620)
+    desk(sk, 40, 470, 400)
+    laptop(sk, 260, 400, 170)
+    person(sk, 170, 270, 1.6, arms="chin")
+    cloud(sk, 150, 110, 230, 110)
+    sk.text(150, 110, "考えている？", 26, INK, "mm")
+    cloud(sk, 380, 170, 250, 110)
+    sk.text(380, 170, "行き詰まった？", 26, INK, "mm")
+    sk.text(255, 460, "手が止まった", 26, GRAY, "mm")
+    harrow(sk, 520, 300, 640)
+    box(sk, 650, 210, 330, 180, INDIGO, ["ツールは", "見分けられる？", "どこまで？"], 32, 26)
+    sk.arrow(990, 260, 1110, 150, TEAL, 4, 16)
+    sk.arrow(990, 340, 1110, 450, ORANGE, 4, 16)
+    box(sk, 1120, 60, 360, 170, TEAL, ["見分けられる所", "だけで手を出す"], 30, 26)
+    box(sk, 1120, 370, 360, 170, ORANGE, ["見分けられない所は", "口を出さず本人に任せる"], 28, 24)
+    sk.text(750, 600, "記録するのは打鍵の時刻と種類だけ。書いた文章は残さない", 26, INK, "mm")
+    sk.save(OUT + "fig_all_oneline.png")
+
+
+def fig_diff():
+    sk = Sk(1500, 760, 621)
+    rows = [("止まり", "悪いもの・減らす対象", "考える時間も入っている。一律に消さない"),
+            ("ツールの役", "状態を当てて、先回りで知らせる", "当てられる所だけで動き、他は本人に返す"),
+            ("確かめ方", "当てる精度を 1 つの数で示す", "定義を変えても残るか・中身が漏れないかまで測る"),
+            ("記録", "中身を見ないから安全、とみなす", "時刻と種類だけでも漏れうると測り、出す量を絞る"),
+            ("本人に返すもの", "点数・集中度・作業時間", "点数は返さない。手の跡と、自分で挟むしおり")]
+    sk.text(190, 30, "", 24, GRAY, "mm")
+    sk.text(590, 30, "これまでの発想", 28, GRAY, "mm")
+    sk.text(1170, 30, "GSE", 30, ORANGE, "mm")
+    for i, (a, b, c) in enumerate(rows):
+        y = 70 + i * 130
+        sk.rect(30, y, 300, 110, INDIGO, 3, fill=PALE[INDIGO])
+        sk.text(180, y + 55, a, 27, INK, "mm")
+        sk.rect(350, y, 480, 110, GRAY, 2, fill=WHITE)
+        sk.text(590, y + 55, b, 23, GRAY, "mm")
+        harrow(sk, 835, y + 55, 865)
+        sk.rect(870, y, 600, 110, ORANGE, 3, fill=PALE[ORANGE])
+        sk.text(1170, y + 55, c, 23, INK, "mm")
+    sk.text(750, 735, "「これまでの発想」は特定の製品ではなく、よくある設計の考え方（2026-10 までの GSE 自身も含む）", 21, GRAY, "mm")
+    sk.save(OUT + "fig_all_diff.png")
+
+
+def fig_value():
+    sk = Sk(1500, 700, 622)
+    cols = [(TEAL, "使う人に", "狙い（これから確かめる）", ["見張られている感じが少ない", "考える時間を邪魔されにくい", "自分で区切れて、戻りやすい"]),
+            (INDIGO, "作る人・研究に", "すでに示したこと", ["推定で止まりの手前は当てられなかった", "止まりの定義で結論が動く", "中身を残さなくても漏れうる"]),
+            (ORANGE, "これから出せるもの", "道具と地図", ["どこまで言えるかの地図", "同じ検査を回す道具", "控えめに関わる画面の形"])]
+    for i, (c, t, sub, items) in enumerate(cols):
+        x = 30 + i * 490
+        sk.rect(x, 20, 450, 600, c, 3, fill=PALE[c])
+        sk.text(x + 225, 70, t, 32, INK, "mm")
+        sk.text(x + 225, 115, sub, 23, c, "mm")
+        for j, it in enumerate(items):
+            sk.rect(x + 25, 160 + j * 145, 400, 115, c, 2, fill=WHITE)
+            sk.text(x + 225, 217 + j * 145, it, 23, INK, "mm")
+    sk.text(750, 665, "使う人への効き目はまだ確かめていない。言えるのは、検査で示したことと、作れる道具まで", 23, GRAY, "mm")
+    sk.save(OUT + "fig_all_value.png")
+
+
 if __name__ == "__main__":
-    for f in (fig_question, fig_history, chart_release, fig_layers, fig_unease, fig_margin, fig_bookmark, fig_bookmark_rules, fig_origin, fig_ripple, fig_bookcheck, fig_clocks, fig_prune,
+    for f in (fig_oneline, fig_diff, fig_value, fig_question, fig_history, chart_release, fig_layers, fig_unease, fig_margin, fig_bookmark, fig_bookmark_rules, fig_origin, fig_ripple, fig_bookcheck, fig_clocks, fig_prune,
               fig_plan, fig_smalln, fig_weak, fig_probe_tension, fig_dropped):
         f()
         print(f.__name__)
