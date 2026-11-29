@@ -14,7 +14,7 @@
 ## 2. 設計
 - [x] design.md（案 1 → `design-v1.md`）
 - [x] `/reimagine` で比べる → ハイブリッドを採用（判断 6・`design-comparison.md`）
-- [ ] conditions.md の値（Σ・門の閾値・種の番号・SEED）を書く（次）
+- [ ] conditions.md の値（Σ・門の閾値・種の番号・SEED）を書く（次のセッション・引き継ぎ `next-session-per-person-power-stage1-conditions.md`）
 
 ## 3. 取り置き
 - [ ] 数え方を conditions.md に書いてコミット
