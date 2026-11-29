@@ -2329,11 +2329,14 @@ fn s1_input_is_comeback(prev: u64, t: u64) -> bool {
 /// 戻った時刻 `came_back`（0 は無し）でキーを付け直すか（★ 純関数）。付け直したら付けた時刻を `came_back`
 /// にする（期限はそこから 2 分）。カードが無い・戻りが付けた時刻より前なら付け直さない。★ カードを出した後に
 /// 戻ったなら、出してから 2 分の内でも戻りの時刻から数え直す（離席中に出たカードに、戻った人が答えられるように）。
-fn s1_answer_rearm_at(card: &mut Option<(String, u64)>, came_back: u64) -> bool {
+fn s1_answer_rearm_at(card: &mut Option<(String, u64)>, came_back: u64, now: u64) -> bool {
     let Some((_, armed)) = card.as_mut() else {
         return false;
     };
-    if came_back == 0 || came_back <= *armed {
+    // ★ 壁時計が戻った（付けた時刻が今より後）なら、付けた時刻は当てにしない（戻り前の時刻に張り付いて、
+    //   カードが閉じるまで付け直しが効かなくならないように・/cross-review の Codex）
+    let stale = *armed > now;
+    if came_back == 0 || (!stale && came_back <= *armed) {
         return false;
     }
     *armed = came_back;
@@ -2477,7 +2480,7 @@ fn s1_tick_answer_keys(app: &tauri::AppHandle, now: u64) {
     let came_back = S1_CAME_BACK_MS.swap(0, Ordering::Relaxed);
     let rearmed = {
         let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
-        let rearmed = s1_answer_rearm_at(&mut card, came_back)
+        let rearmed = s1_answer_rearm_at(&mut card, came_back, now)
             && card
                 .as_ref()
                 .is_some_and(|(_, armed)| !s1_answer_keys_expired(*armed, now));
@@ -9202,10 +9205,11 @@ mod s1_driver_wiring_tests {
         use crate::s1_driver::S1CardView;
         let shown = 1_000_000;
         let mut card = Some(("a".to_string(), shown));
-        assert!(!s1_answer_rearm_at(&mut card, 0));
-        assert!(!s1_answer_rearm_at(&mut card, shown));
+        let now = shown + 60 * 60_000;
+        assert!(!s1_answer_rearm_at(&mut card, 0, now));
+        assert!(!s1_answer_rearm_at(&mut card, shown, now));
         let back = shown + 30 * 60_000;
-        assert!(s1_answer_rearm_at(&mut card, back));
+        assert!(s1_answer_rearm_at(&mut card, back, now));
         assert_eq!(card, Some(("a".to_string(), back)));
         let probe = S1CardView::Probe {
             probe_id: "a".to_string(),
@@ -9215,7 +9219,15 @@ mod s1_driver_wiring_tests {
         assert_eq!(s1_answer_digits_at(&probe, &mut card, back + 1).len(), 5);
         assert!(s1_answer_digits_at(&probe, &mut card, back + S1_ANSWER_KEYS_FOR_MS).is_empty());
         let mut none = None;
-        assert!(!s1_answer_rearm_at(&mut none, back));
+        assert!(!s1_answer_rearm_at(&mut none, back, now));
+        // ★ 壁時計が 1 時間戻った後: 付けた時刻（戻り前）より前の戻りでも付け直す
+        let mut rolled = Some(("r".to_string(), shown + 3_600_000));
+        assert!(s1_answer_rearm_at(
+            &mut rolled,
+            shown + 60_000,
+            shown + 60_000
+        ));
+        assert_eq!(rolled, Some(("r".to_string(), shown + 60_000)));
     }
 
     /// 答えのキーは修飾キー 1 つ＋数字だけ。研究者用の 6 本（3 つの修飾キー＋文字）とは重ならない。

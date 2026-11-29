@@ -2106,21 +2106,14 @@ mod tests {
                 let t = at + after;
                 if t <= wall && !paused {
                     if let Some(card) = d.probe_card(&id).cloned() {
-                        let probe = ProbeRef::RandomProbe {
-                            probe_id: card.probe_id.clone(),
-                        };
-                        out.push(
-                            LogEntry::realtime_label_answered(
-                                t,
-                                &probe,
-                                3,
-                                3,
-                                after,
-                                card.window_start_ms,
-                                card.window_end_ms,
-                            )
-                            .with_s1_debug(card.debug),
-                        );
+                        // ★ 本物と同じ 2 行（`progress_label` と q が null の `realtime_label`・ADR-058）
+                        let consent = crate::o1::activity_label_allowed(true, true).unwrap();
+                        out.extend(crate::s1_probe_answer_rows(
+                            &consent,
+                            t,
+                            &card,
+                            crate::logger::ProgressFeel::Slightly,
+                        ));
                         d.close_probe(&id);
                     }
                     opened_at = None;

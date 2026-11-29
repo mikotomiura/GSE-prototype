@@ -913,10 +913,6 @@ fn format_realtime_label_line(
         "realtime_label: skip なのに q がある"
     );
     debug_assert!(
-        answered || q1_friction.is_none(),
-        "realtime_label: skip なのに q がある"
-    );
-    debug_assert!(
         q1_friction.is_none_or(|v| (1..=5).contains(&v)),
         "realtime_label: q1_friction が 1..=5 外"
     );
