@@ -23,10 +23,10 @@
 - [x] 画面のカードをハーネスで見た（キーの印つき・押すと answer_s1_probe {probeId, progress}・閉じるは record_probe_skip）
 - [x] ADR-058（Proposed）・ADR の索引・data-privacy・functional-design の追記・agent-shared の ADR の範囲
 - [x] 同意文書の注 D・同意の項目 7・配る前の条件 1・13 を直し、承認の印を外した。アプリの同意の画面と正本フォームのスクリプト・フォームのテスト（368 件）もそろえた
-- [ ] 研究者が同意文書の注 D を読んで承認し、承認の印を入れ直す（その時に ADR-058 を Accepted に）
-- [ ] /cross-review
-- [ ] gse-dataset の schema の写し（ローカルの gse-dataset を fetch してから）
-- [ ] push・PR（研究者に確かめてから）
+- [x] 研究者が同意文書の注 D を読んで承認し、承認の印を入れ直した（2026-11-29・ADR-058 を Accepted に。§2 の作業の種類の段落は前のまま）
+- [x] /cross-review（判断 7・fddcb8ec）
+- [x] gse-dataset の schema の写し（gse-dataset PR #14・マージ済み）
+- [x] push・PR #446・CI 緑でマージ（a29b1e80・マージ後の main の CI も緑）
 - [ ] 後に回す: 作業の種類の宣言の扱い（記録から分ける方向・カードの後に事前登録と一緒に決める・研究者 2026-11-29）
 
 ### 記録（本人の版）
