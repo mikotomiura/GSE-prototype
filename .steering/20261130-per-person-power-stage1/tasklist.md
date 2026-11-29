@@ -12,8 +12,9 @@
 - [x] 止める条件の判定 → **当たった**（判断 4）。研究者の判断待ち
 
 ## 2. 設計
-- [ ] design.md（生成器 2 種・差の種類・2 つの物差し・長さの格子 1〜20 時間・出力・計算の置き場と時間）
-- [ ] `/reimagine` で比べる
+- [x] design.md（案 1 → `design-v1.md`）
+- [x] `/reimagine` で比べる → ハイブリッドを採用（判断 6・`design-comparison.md`）
+- [ ] conditions.md の値（Σ・門の閾値・種の番号・SEED）を書く（次）
 
 ## 3. 取り置き
 - [ ] 数え方を conditions.md に書いてコミット
