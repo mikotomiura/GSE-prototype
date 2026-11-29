@@ -6,10 +6,10 @@
 - [x] 研究者に確かめる 3 点 → decisions.md 判断 1〜3
 
 ## 1. de-risk: Q1 の記録した検索
-- [ ] `/literature-review` 1 ラウンド（打鍵の個人化・推薦・歩容・心理測定）
-- [ ] 記録した検索の表（OpenAlex・arXiv）
-- [ ] references.md に [V582] から append（メインが直列）
-- [ ] 止める条件の判定
+- [x] `/literature-review` 1 ラウンド（打鍵の個人化・推薦・歩容・心理測定）→ `docs/literature/20261130-identifiability-vs-personalization-recorded-search.md`
+- [x] 記録した検索の表（OpenAlex・arXiv・メインが API を直接叩いた 14 本）
+- [x] references.md に [V582]〜[V584] を append（メインが直列）。check_citations は今回の追加で新しい違反なし。枝に元からある V の欠番（main の 388〜495・539〜553）の 1 件は残る
+- [x] 止める条件の判定 → **当たった**（判断 4）。研究者の判断待ち
 
 ## 2. 設計
 - [ ] design.md（生成器 2 種・差の種類・2 つの物差し・長さの格子 1〜20 時間・出力・計算の置き場と時間）
