@@ -43,7 +43,7 @@
   - 起動のとき applog に `liveness: keyboard raw input registered (INPUTSINK, header only)` が 1 行出た。`falling back to GetLastInputInfo` は出ていない。
   - 合成のマウス（`mouse_event`）だけを 3 分 40 秒動かした（キーに触れない・`pointer_bin` 221 行・`key` 0 行）。「the system saw input but the hook was not called」の ERROR は 0 回。フックと生存監視の WARN も無い。
   - 対照: そのあと研究者が手で打鍵し、`key` 行が増えた（フックは生きている）。
-  - 起動から約 18 分（マウスだけの時間と研究者の打鍵を含む）で ERROR は 0 回。前（main `f986d3b9`・11-29）は約 1 時間に 10 回ほどだった。30 分の普段どおりの使用は通しては測っていない。
+  - 起動から約 18 分（マウスだけの時間と研究者の打鍵を含む）で ERROR は 0 回。前（main `f986d3b9`・11-29）は約 1 時間に 10 回ほどだった。閉じるまでの通し（2026-11-30 00:16:41〜00:46:11 JST・約 29.5 分・マウスだけの 3 分 40 秒と研究者の試しを含む）でも ERROR は 0 回（applog の `hook was not called` 0 件・ERROR の行 0 件）。普段どおりの作業だけの 30 分ではない。
 - **3 キーの案内（判断 1・研究者の手の打鍵）**:
   - 研究者がメモ帳を前面にして、実際のキーで Ctrl を押したまま Alt、2 の順に押した。離す順ア（2→Alt→Ctrl）・イ（2→Ctrl→Alt）を各 3 回（研究者の申告）。
   - 結果: **ア 3 回中 0 回・イ 3 回中 0 回出た**。答えた直後に打った次の 1 文字は毎回メモ帳に入った（研究者の申告）。
