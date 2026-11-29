@@ -2557,7 +2557,14 @@ fn s1_on_answer_key(
     else {
         return;
     };
-    let latency_ms = epoch_ms().saturating_sub(opened);
+    let now = epoch_ms();
+    // ★ 期限をここでも見る（sync が印を上げ直すのと tick が下ろすのが競ると、期限の後の 1 秒ほど
+    //   印が立ったままになりうる・/cross-review の両者一致）
+    if s1_answer_keys_expired(opened, now) {
+        tracing::info!("stage 1: an answer key after its time limit was ignored");
+        return;
+    }
+    let latency_ms = now.saturating_sub(opened);
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let res = match meaning {
         S1AnswerKey::Dismiss => {

@@ -36,19 +36,24 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
   useEffect(() => {
     let alive = true;
     let unlisten: (() => void) | null = null;
-    invoke<AnswerKeys>("get_s1_answer_keys")
-      .then((k) => {
-        if (alive) setKeys(k);
-      })
-      .catch((e) => console.error("get_s1_answer_keys failed:", e));
+    // ★ 受け口を先に開いてから今の状態を読む。読んだ結果は通知がまだ来ていないときだけ使う
+    //   （後から来た通知を古い読みで巻き戻さない・/cross-review の Codex）。
+    let heard = false;
     listen<AnswerKeys>("s1_answer_keys", (ev) => {
+      heard = true;
       if (alive) setKeys(ev.payload);
     })
       .then((u) => {
-        if (alive) unlisten = u;
-        else u();
+        if (!alive) {
+          u();
+          return;
+        }
+        unlisten = u;
+        return invoke<AnswerKeys>("get_s1_answer_keys").then((k) => {
+          if (alive && !heard) setKeys(k);
+        });
       })
-      .catch((e) => console.error("listen s1_answer_keys failed:", e));
+      .catch((e) => console.error("s1 answer keys state failed:", e));
     return () => {
       alive = false;
       unlisten?.();
