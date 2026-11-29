@@ -2429,6 +2429,59 @@ static S1_ANSWER_KEYS: Mutex<S1AnswerKeys> = Mutex::new(S1AnswerKeys {
 /// 押したまま離していない答えの数字（ビット）。★ 押しっぱなしの繰り返しで次の問いに同じ答えが入らないように。
 static S1_ANSWER_HELD: AtomicU16 = AtomicU16::new(0);
 
+/// 答えの数字ごとの、押し始めた時刻（押したままのキーを外すのを待つ上限に使う。添字が数字）。
+/// ★ キーごとに持つ（1 つにまとめると、別の数字の押下で待つ上限が延びる・/cross-review の Codex）。
+static S1_ANSWER_HELD_SINCE_MS: [AtomicU64; 5] = [
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+];
+
+/// `want` に無いのに登録が残っているか（押したままで外すのを待っている・外すのに失敗した）。
+/// ★ 立っているあいだは tick が毎回そろえ直す（離しの知らせを取りこぼしても、上限で外れる）。
+static S1_ANSWER_LEFTOVER: AtomicBool = AtomicBool::new(false);
+
+/// 押したままの答えのキーを外すのを待つ上限。★ 離しはプラグインが数字のキーの状態を見て必ず知らせるので
+/// （global-hotkey 0.7.0 の Windows は `GetAsyncKeyState` で待つ）、上限は知らせが来なかったときの備え。
+const S1_ANSWER_RELEASE_WAIT_MS: u64 = 10_000;
+
+/// 登録している数字のうち、いま外す数字（★ 純関数）。`want` に無い数字を外すが、押したままの数字は
+/// 離すまで（上限まで）残す（`s1_answer_release_waits`）。
+fn s1_answer_keys_to_unregister(
+    registered: &[u8],
+    want: &[u8],
+    held: u16,
+    held_since: &[u64; 5],
+    now: u64,
+) -> Vec<u8> {
+    registered
+        .iter()
+        .copied()
+        .filter(|d| !want.contains(d))
+        .filter(|&d| {
+            let since = held_since.get(usize::from(d)).copied().unwrap_or(0);
+            !s1_answer_release_waits(held, d, since, now)
+        })
+        .collect()
+}
+
+/// 外したい答えのキー `digit` を、離すまで登録したままにするか（★ 純関数）。
+///
+/// ★ 答えるとカードが閉じてキーを外すが、押したままの数字の自動の繰り返しは、外した後は前面の窓に届く
+/// （2026-11-30 の G-GEAR: 11 回中 7 回、2 を 0.4〜3 秒押し続け、メモ帳で Ctrl＋Alt＋2 の見出しの書式に
+/// なったと推定）。登録したままなら繰り返しは登録の側で受ける（`S1_ANSWER_ACCEPT` は下ろすので答えにはならない）。
+/// 押し始めから上限を過ぎた・壁時計が戻ったときは待たない（キーを奪い続けない）。
+fn s1_answer_release_waits(held: u16, digit: u8, held_since: u64, now: u64) -> bool {
+    held & (1u16 << digit) != 0 && !s1_answer_release_wait_over(held_since, now)
+}
+
+/// 押し始めから外すのを待つ上限を過ぎたか（★ 純関数。壁時計が戻ったときも過ぎた扱い）。
+fn s1_answer_release_wait_over(held_since: u64, now: u64) -> bool {
+    now < held_since || now - held_since >= S1_ANSWER_RELEASE_WAIT_MS
+}
+
 /// 画面に送る答えのキーの状態（`s1_answer_keys`・`get_s1_answer_keys`）。
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 struct S1AnswerKeysView {
@@ -2494,6 +2547,11 @@ fn s1_tick_answer_keys(app: &tauri::AppHandle, now: u64) {
         tracing::info!("stage 1: answer keys armed again after a pause in input");
         s1_post_answer_keys_sync(app);
         return;
+    }
+    // ★ want に無い登録が残っていれば（押したままで待っている・外すのに失敗した）、そろえ直す。
+    //   上限を過ぎたかは sync の側で見る（`s1_answer_keys_to_unregister`）
+    if S1_ANSWER_LEFTOVER.load(Ordering::SeqCst) {
+        s1_post_answer_keys_sync(app);
     }
     s1_expire_answer_keys(app, now);
 }
@@ -2567,10 +2625,12 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
         // ★ 外したキーの離しは届かないので、押したままの印も消す
         S1_ANSWER_HELD.fetch_and(!(1u16 << d), Ordering::Relaxed);
     };
-    for d in st.registered.clone() {
-        if !want.contains(&d) {
-            unregister(&mut st, d);
-        }
+    // ★ 離しは別のスレッドから来る（下の `s1_on_answer_key`）。ここで読んだ後に離されても、離しの側が
+    //   いつも sync を投げ直すので、次の sync（メインスレッドで順に走る）が外す
+    let held = S1_ANSWER_HELD.load(Ordering::SeqCst);
+    let held_since = std::array::from_fn(|i| S1_ANSWER_HELD_SINCE_MS[i].load(Ordering::SeqCst));
+    for d in s1_answer_keys_to_unregister(&st.registered, want, held, &held_since, epoch_ms()) {
+        unregister(&mut st, d);
     }
     let mut failed = false;
     for &d in want {
@@ -2591,6 +2651,8 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
             unregister(&mut st, d);
         }
     }
+    let leftover = st.registered.iter().any(|d| !want.contains(d));
+    S1_ANSWER_LEFTOVER.store(leftover, Ordering::SeqCst);
     let active = !want.is_empty() && !failed;
     let changed = st.active != active;
     st.active = active;
@@ -2603,7 +2665,13 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
     }
 }
 
-/// 答えのキーが押された・離された（共通のハンドラから。メインスレッド）。
+/// 答えのキーが押された・離された（共通のハンドラから）。
+///
+/// ⚠️ 押下はメインスレッド（`WM_HOTKEY` の窓）から来るが、Windows の離しは global-hotkey 0.7.0 が
+/// `GetAsyncKeyState` で待つ別のスレッドから来る（`platform_impl/windows/mod.rs`）。どちらもプラグインが
+/// 登録表のロックを持ったまま呼ぶ。→ 離しの側では Atomic と `s1_post_answer_keys_sync`（スレッドを作るだけ）
+/// 以外をしない。`S1_ANSWER_KEYS` や `log` のロックを取ると、そのロックを持ったまま `unregister`
+/// （登録表のロックを待つ）を呼ぶメインスレッドの sync と待ち合う。
 fn s1_on_answer_key(
     app: &tauri::AppHandle,
     log: &Arc<Mutex<LogState>>,
@@ -2612,10 +2680,20 @@ fn s1_on_answer_key(
 ) {
     let bit = 1u16 << digit;
     if state == tauri_plugin_global_shortcut::ShortcutState::Released {
-        S1_ANSWER_HELD.fetch_and(!bit, Ordering::Relaxed);
+        S1_ANSWER_HELD.fetch_and(!bit, Ordering::SeqCst);
+        // ★ 離すまで外すのを待っていたキーを外す。待っているかは見ずに、いつも投げる（見てから投げると、
+        //   sync が押したままと読んでから待つ印を書くまでの間に離されたとき、取り残す・/cross-review）
+        s1_post_answer_keys_sync(app);
         return;
     }
-    if S1_ANSWER_HELD.fetch_or(bit, Ordering::Relaxed) & bit != 0 {
+    // ★ 時刻を先に書いてから押したままの印を立てる（sync が印だけを見て古い時刻で判じないように）
+    if S1_ANSWER_HELD.load(Ordering::SeqCst) & bit != 0 {
+        return;
+    }
+    if let Some(since) = S1_ANSWER_HELD_SINCE_MS.get(usize::from(digit)) {
+        since.store(epoch_ms(), Ordering::SeqCst);
+    }
+    if S1_ANSWER_HELD.fetch_or(bit, Ordering::SeqCst) & bit != 0 {
         return;
     }
     if !S1_ANSWER_ACCEPT.load(Ordering::Relaxed) {
@@ -8970,8 +9048,9 @@ mod invitation_reset_tests {
 mod s1_driver_wiring_tests {
     use super::{
         s1_answer_digit_of, s1_answer_digits, s1_answer_digits_at, s1_answer_key_meaning,
-        s1_answer_rearm_at, s1_input_is_comeback, S1AnswerKey, S1_ANSWER_CODES,
-        S1_ANSWER_KEYS_FOR_MS, S1_ANSWER_MODS, S1_ANSWER_REARM_IDLE_MS,
+        s1_answer_keys_to_unregister, s1_answer_rearm_at, s1_answer_release_wait_over,
+        s1_answer_release_waits, s1_input_is_comeback, S1AnswerKey, S1_ANSWER_CODES,
+        S1_ANSWER_KEYS_FOR_MS, S1_ANSWER_MODS, S1_ANSWER_REARM_IDLE_MS, S1_ANSWER_RELEASE_WAIT_MS,
     };
 
     fn production_code() -> String {
@@ -9298,6 +9377,91 @@ mod s1_driver_wiring_tests {
         // ★ 壁時計が戻ったら過ぎた扱い（戻した分だけ長く持たない）
         assert_eq!(s1_answer_digits_at(&probe("c"), &mut card, t0).len(), 5);
         assert!(s1_answer_digits_at(&probe("c"), &mut card, t0 - 1).is_empty());
+    }
+
+    /// 答えた数字を押したままなら、離すまで（上限まで）キーを外さない（2026-11-30 の G-GEAR・判断 5）。
+    #[test]
+    fn a_held_answer_key_stays_registered_until_released() {
+        let t0 = 1_000_000;
+        let held_2 = 1u16 << 2;
+        // 押したままの数字だけ待つ（他の数字はすぐ外す）
+        assert!(s1_answer_release_waits(held_2, 2, t0, t0 + 3_000));
+        assert!(!s1_answer_release_waits(held_2, 1, t0, t0 + 3_000));
+        // 離せば待たない
+        assert!(!s1_answer_release_waits(0, 2, t0, t0 + 3_000));
+        // 上限の直前までは待ち、上限で外す
+        let last = t0 + S1_ANSWER_RELEASE_WAIT_MS - 1;
+        assert!(s1_answer_release_waits(held_2, 2, t0, last));
+        assert!(!s1_answer_release_waits(
+            held_2,
+            2,
+            t0,
+            t0 + S1_ANSWER_RELEASE_WAIT_MS
+        ));
+        // ★ 壁時計が戻ったら待たない（キーを奪い続けない）
+        assert!(!s1_answer_release_waits(held_2, 2, t0, t0 - 1));
+        assert!(s1_answer_release_wait_over(t0, t0 - 1));
+    }
+
+    /// 答えた後の順序（★ 外す集合の純関数）: 押したまま→待つ、離す→外す、上限→外す、次のカード→残す。
+    #[test]
+    fn answer_keys_to_unregister_follow_hold_release_and_the_next_card() {
+        let all: Vec<u8> = (0..5).collect();
+        let t0 = 1_000_000;
+        let mut since = [0u64; 5];
+        since[2] = t0;
+        let held_2 = 1u16 << 2;
+        // 答えてカードが閉じた（want 空）。2 を押したままなら 2 だけ残し、他は外す
+        assert_eq!(
+            s1_answer_keys_to_unregister(&all, &[], held_2, &since, t0 + 500),
+            vec![0, 1, 3, 4]
+        );
+        // 残りは 2 だけ。離せば外す
+        assert_eq!(
+            s1_answer_keys_to_unregister(&[2], &[], 0, &since, t0 + 900),
+            vec![2]
+        );
+        // 離しの知らせが来なくても上限で外す
+        assert!(s1_answer_keys_to_unregister(&[2], &[], held_2, &since, t0 + 9_999).is_empty());
+        assert_eq!(
+            s1_answer_keys_to_unregister(&[2], &[], held_2, &since, t0 + S1_ANSWER_RELEASE_WAIT_MS),
+            vec![2]
+        );
+        // 待つあいだに次のカードが出た（want に戻る）なら外さない
+        assert!(s1_answer_keys_to_unregister(&all, &all, held_2, &since, t0 + 500).is_empty());
+        // ★ 上限はキーごと: 別の数字の新しい押し始めで 2 の待ちは延びない
+        let mut since2 = since;
+        since2[3] = t0 + 9_000;
+        let held_23 = held_2 | (1u16 << 3);
+        assert_eq!(
+            s1_answer_keys_to_unregister(
+                &[2, 3],
+                &[],
+                held_23,
+                &since2,
+                t0 + S1_ANSWER_RELEASE_WAIT_MS
+            ),
+            vec![2]
+        );
+    }
+
+    /// 外す前に押したままかを見る・離しはいつも sync を投げ直す・残りがあれば tick がそろえ直す（★ 配線）。
+    #[test]
+    fn held_answer_keys_are_released_on_key_up_or_after_the_wait() {
+        let code = squash(&production_code());
+        assert!(code.contains(
+            "fordins1_answer_keys_to_unregister(&st.registered,want,held,&held_since,epoch_ms()){unregister(&mutst,d);}"
+        ));
+        // ★ 離しは待っているかを見ずに投げる（見てから投げると取り残す・/cross-review）
+        assert!(code.contains(
+            "S1_ANSWER_HELD.fetch_and(!bit,Ordering::SeqCst);s1_post_answer_keys_sync(app);return;"
+        ));
+        assert!(code.contains(
+            "letleftover=st.registered.iter().any(|d|!want.contains(d));S1_ANSWER_LEFTOVER.store(leftover,Ordering::SeqCst);"
+        ));
+        assert!(code.contains(
+            "ifS1_ANSWER_LEFTOVER.load(Ordering::SeqCst){s1_post_answer_keys_sync(app);}"
+        ));
     }
 
     /// 画面（webview）に global-shortcut の権限を与えない（ADR-057 D5・判断 6）。
