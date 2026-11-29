@@ -158,7 +158,8 @@ else
   #   ★★★ **最後の砦は型である** —— `LogEntry::activity_label_*` は
   #     `o1::EsmConsent`（`activity_label_allowed` からしか作れない）を要求するので、
   #     ⚠️ **門を通さない送出はコンパイルできない**。本検査は二重の網である。
-  elif grep -qE 'activity_label_(answered|skipped)\(' <<< "$esm_src"; then
+  # ★ 2026-11-28: 段 1 の手応えのカード（`progress_label_answered(`）も同じ同意の門を通す送出元として見る。
+  elif grep -qE '(activity_label_(answered|skipped)|progress_label_answered)\(' <<< "$esm_src"; then
     # ★ 2026-11-07（M5 の 2 本目・decisions 判断 4）: 6 択の送出元は段 1 のために作った。
     #   同意の門の呼び出しが **すべて** 第 1 引数に段 1 の判定（`crate::s1::is_s1()`）を渡しているなら、
     #   印の無い O1 は 6 択を出さない（ADR-043 D8）ので、O1 の同意の ESM 追補の承認を求めない。

@@ -273,6 +273,62 @@ impl ActivityCategory {
     }
 }
 
+/// `progress_label` の進みの手応え（段 1 の問いのカード・2026-11-28 の判断 23・24）。固定 4 つ。
+///
+/// 「作業は進みましたか」に一手で答える。何をしていたか（活動の類）は聞かない。
+/// ⚠️ 1 つも足さない（足すには別の判断が要る）。自由記述を置かない（data-privacy ルール 7）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgressFeel {
+    /// 進まなかった。
+    NotProgressed,
+    /// 少し。
+    Slightly,
+    /// 進んだ。
+    Progressed,
+    /// 作業から離れていた（離席・会話を含む。PC の外で作業していたときは進みで答える）。
+    AwayFromTask,
+}
+
+impl ProgressFeel {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NotProgressed => "not_progressed",
+            Self::Slightly => "slightly",
+            Self::Progressed => "progressed",
+            Self::AwayFromTask => "away_from_task",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "not_progressed" => Some(Self::NotProgressed),
+            "slightly" => Some(Self::Slightly),
+            "progressed" => Some(Self::Progressed),
+            "away_from_task" => Some(Self::AwayFromTask),
+            _ => None,
+        }
+    }
+
+    /// 4 つの全列挙（テストと UI の単一の出所）。
+    pub const ALL: [Self; 4] = [
+        Self::NotProgressed,
+        Self::Slightly,
+        Self::Progressed,
+        Self::AwayFromTask,
+    ];
+
+    /// `ALL` の網羅をコンパイラに守らせるための関数（`ActivityCategory::exhaustive_marker` と同じ作り）。
+    #[allow(dead_code)]
+    fn exhaustive_marker(self) -> usize {
+        match self {
+            Self::NotProgressed => 0,
+            Self::Slightly => 1,
+            Self::Progressed => 2,
+            Self::AwayFromTask => 3,
+        }
+    }
+}
+
 /// `realtime_label` の出所 (source)。`random_probe` = backend が割当てたランダムプローブ、
 /// `self_marker` = ユーザー自発の hotkey マーカー (副データ)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -809,6 +865,29 @@ fn format_activity_label_line(
     )
 }
 
+/// `LogEntry::ProgressLabel` の NDJSON 1 行を生成する純粋関数（判断 23）。
+///
+/// 時刻キーは `"t"`、`recall_window_*` は区間指定削除が拾うために要る（`activity_label` と同じ・ADR-031 D6）。
+/// 答えたときだけ書く（閉じた・思い出せないは `realtime_label` の skip で表す）。
+fn format_progress_label_line(
+    timestamp: u64,
+    probe_id: Option<&str>,
+    progress: ProgressFeel,
+    latency_ms: u64,
+    recall_window_start_ms: u64,
+    recall_window_end_ms: u64,
+) -> String {
+    format!(
+        r#"{{"type":"progress_label","t":{},"probe_id":{},"progress":"{}","latency_ms":{},"recall_window_start_ms":{},"recall_window_end_ms":{}}}"#,
+        timestamp,
+        json_opt_str(probe_id),
+        progress.as_str(),
+        latency_ms,
+        recall_window_start_ms,
+        recall_window_end_ms,
+    )
+}
+
 /// `LogEntry::RealtimeLabel` の NDJSON 1 行を生成する純粋関数。
 /// 不変条件 (skip⇒q1/q2=null, q があれば 1..=5, self_marker⇒probe_id=null) は
 /// `LogEntry::realtime_label_*` コンストラクタ側で保証する。本関数は安全網として
@@ -1251,6 +1330,21 @@ pub enum LogEntry {
         /// 段 1 の研究者の画面の確かめ用のカード（M5 の 3 本目の判断 3）。★ 真のときだけ行に `"debug":true`。
         debug: bool,
     },
+    /// 段 1 の問いのカードの進みの手応え（2026-11-28 の判断 23・24）。答えたときだけ書く。
+    ///
+    /// `activity_label` と別の行種にするのは同じ理由（ADR-031 D4: 計器の有無を行種で宣言する）。
+    /// 時刻キーは `"t"`、`recall_window_*` は区間指定削除のため（ADR-031 D6）。
+    /// content-free: 持つのは時刻と 4 つのどれかだけ。
+    ProgressLabel {
+        timestamp: u64,
+        probe_id: Option<String>,
+        progress: ProgressFeel,
+        latency_ms: u64,
+        recall_window_start_ms: u64,
+        recall_window_end_ms: u64,
+        /// 段 1 の研究者の画面の確かめ用のカード。真のときだけ行に `"debug":true`。
+        debug: bool,
+    },
     /// ⚠️★★★ **記録の一時停止 / 再開の遷移マーカー** (O1 / ADR-014 **D7-ii**)。
     ///
     /// ★ 被験者が「止める」「再開する」を押した**瞬間**に 1 行だけ書く。
@@ -1368,7 +1462,8 @@ impl LogEntry {
             match &mut self {
                 LogEntry::ProbeAssignment { debug: d, .. }
                 | LogEntry::RealtimeLabel { debug: d, .. }
-                | LogEntry::ActivityLabel { debug: d, .. } => *d = true,
+                | LogEntry::ActivityLabel { debug: d, .. }
+                | LogEntry::ProgressLabel { debug: d, .. } => *d = true,
                 LogEntry::DayQuestion(row) => row.debug = true,
                 _ => {}
             }
@@ -1403,6 +1498,7 @@ impl LogEntry {
             LogEntry::RealtimeLabel { .. } => "realtime_label",
             LogEntry::VignetteResponse { .. } => "vignette_response",
             LogEntry::ActivityLabel { .. } => "activity_label",
+            LogEntry::ProgressLabel { .. } => "progress_label",
             LogEntry::InterventionDecision { .. } => "intervention_decision",
             LogEntry::InterventionResponse { .. } => "intervention_response",
             LogEntry::RecordingPause { .. } => "recording_pause",
@@ -1482,6 +1578,30 @@ impl LogEntry {
             latency_ms,
             analysis_window_start_ms,
             analysis_window_end_ms,
+            debug: false,
+        }
+    }
+
+    /// `ProgressLabel`（答えた）を構築する（判断 23）。
+    ///
+    /// ⚠️ 同意の門（`o1::activity_label_allowed` の戻り値）の参照を要求する。理由や自由記述の引数を足さない。
+    /// `recall_window_*` は必須（区間指定削除の約束）。
+    pub fn progress_label_answered(
+        _consent: &crate::o1::EsmConsent,
+        timestamp: u64,
+        probe_id: Option<&str>,
+        progress: ProgressFeel,
+        latency_ms: u64,
+        recall_window_start_ms: u64,
+        recall_window_end_ms: u64,
+    ) -> Self {
+        LogEntry::ProgressLabel {
+            timestamp,
+            probe_id: probe_id.map(str::to_string),
+            progress,
+            latency_ms,
+            recall_window_start_ms,
+            recall_window_end_ms,
             debug: false,
         }
     }
@@ -2734,6 +2854,32 @@ impl SessionLogger {
                                             probe_id.as_deref(),
                                             category,
                                             answered,
+                                            latency_ms,
+                                            recall_window_start_ms,
+                                            recall_window_end_ms
+                                        ),
+                                        debug
+                                    ),
+                                );
+                                dirty = true;
+                            }
+                            LogEntry::ProgressLabel {
+                                timestamp,
+                                probe_id,
+                                progress,
+                                latency_ms,
+                                recall_window_start_ms,
+                                recall_window_end_ms,
+                                debug,
+                            } => {
+                                let _ = writeln!(
+                                    writer,
+                                    "{}",
+                                    mark_debug(
+                                        format_progress_label_line(
+                                            timestamp,
+                                            probe_id.as_deref(),
+                                            progress,
                                             latency_ms,
                                             recall_window_start_ms,
                                             recall_window_end_ms
@@ -4360,6 +4506,42 @@ mod tests {
         );
     }
 
+    #[test]
+    fn progress_label_line_has_t_window_and_one_of_four_values() {
+        // 段 1 の手応えのカード（2026-11-28 の判断 23）: 時刻キーは t、窓を持ち、値は 4 つのどれか
+        for p in ProgressFeel::ALL {
+            let line = format_progress_label_line(5000, Some("p-1"), p, 120, 4700, 4990);
+            let v: serde_json::Value = serde_json::from_str(&line).expect("json");
+            assert_eq!(v["type"], "progress_label");
+            assert_eq!(v["t"], 5000);
+            assert_eq!(v["probe_id"], "p-1");
+            assert_eq!(v["progress"], p.as_str());
+            assert_eq!(ProgressFeel::parse(p.as_str()), Some(p));
+            assert_eq!(v["recall_window_start_ms"], 4700);
+            assert_eq!(v["recall_window_end_ms"], 4990);
+            assert!(v.get("ts").is_none(), "ts にすると区間指定削除で消えない");
+        }
+        assert_eq!(ProgressFeel::parse("stuck"), None);
+        // 答えた realtime_label は q が null（答えは対の progress_label）
+        let probe = ProbeRef::RandomProbe {
+            probe_id: "p-1".to_string(),
+        };
+        match LogEntry::realtime_label_s1_answered(1, &probe, None, None, 9, 0, 0) {
+            LogEntry::RealtimeLabel {
+                q1_friction,
+                q2_progress,
+                answered,
+                skip_reason,
+                ..
+            } => {
+                assert!(answered);
+                assert!(q1_friction.is_none() && q2_progress.is_none());
+                assert_eq!(skip_reason, SkipReason::None);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
     /// ⚠️★★★ **未回答は行を書かないのではなく `cannot_answer` で残す** (ADR-031 D7)。
     ///
     /// ★ 書かないと「**問いが出たのに答えなかった**」と「**問いが出なかった**」が
@@ -4616,7 +4798,6 @@ mod tests {
         assert_eq!(mark_debug("not json".to_string(), true), "not json");
     }
 
-    /// `with_s1_debug` は印を持つ 4 行種だけに立て、偽なら何も変えない。
     /// 段 1 の 3 名の版: answered でも q は答えた分だけ（ADR-057 D3）。較正の書き手は今どおり。
     #[test]
     fn s1_answered_realtime_label_keeps_only_what_was_answered() {
@@ -4688,8 +4869,9 @@ mod tests {
         assert_eq!(asked, ["deliberating", "stuck", "working"]);
     }
 
+    /// `with_s1_debug` は印を持つ 5 行種だけに立て、偽なら何も変えない。
     #[test]
-    fn with_s1_debug_marks_only_the_four_row_types() {
+    fn with_s1_debug_marks_only_the_five_row_types() {
         let probe = ProbeRef::RandomProbe {
             probe_id: "p-1".to_string(),
         };
@@ -4707,6 +4889,26 @@ mod tests {
         assert!(matches!(
             act.with_s1_debug(true),
             LogEntry::ActivityLabel { debug: true, .. }
+        ));
+        // 段 1 の手応えのカード（2026-11-28 の判断 23）: 確かめ用のカードの答えが本物に混ざらない
+        let prog = || {
+            LogEntry::progress_label_answered(
+                &gate,
+                1,
+                Some("p-1"),
+                ProgressFeel::Slightly,
+                0,
+                0,
+                1,
+            )
+        };
+        assert!(matches!(
+            prog().with_s1_debug(true),
+            LogEntry::ProgressLabel { debug: true, .. }
+        ));
+        assert!(matches!(
+            prog().with_s1_debug(false),
+            LogEntry::ProgressLabel { debug: false, .. }
         ));
         let LogEntry::DayQuestion(row) =
             LogEntry::DayQuestion(sample_day_question_row()).with_s1_debug(true)
@@ -4894,6 +5096,16 @@ mod tests {
                 1,
                 Some("p-1"),
                 ActivityCategory::Conversation,
+                10,
+                0,
+                1,
+            ),
+            // 段 1 の手応えのカード（2026-11-28 の判断 23）。
+            LogEntry::progress_label_answered(
+                &crate::o1::activity_label_allowed(true, true).expect("門を通る"),
+                1,
+                Some("p-1"),
+                ProgressFeel::Slightly,
                 10,
                 0,
                 1,
