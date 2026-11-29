@@ -82,6 +82,8 @@ pub const KNOWN_LINE_TYPES: &[&str] = &[
     //   ★ `realtime_label` (主データ) とは**別の行種**にしてある —— ⚠️ フィールドとして足すと
     //   `capabilities` に現れず、**「計器が無い」と「答えなかった」が分離できない**。
     "activity_label",
+    // 段 1 の問いのカードの進みの手応え（2026-11-28 の判断 23）。`activity_label` と同じ理由で別の行種。
+    "progress_label",
     "intervention_decision",
     "intervention_response",
     // ⚠️★★★ O1 (R3): 被験者が記録を止めた / 再開した遷移 (ADR-014 D7-ii)。
@@ -310,6 +312,7 @@ fn s1_line_types(s1: bool) -> Vec<&'static str> {
             "handmark_day",
             "probe_frame",
             "probe_suppressed",
+            "progress_label",
         ]
     } else {
         Vec::new()
@@ -536,6 +539,7 @@ mod tests {
             "handmark_day",
             "probe_frame",
             "probe_suppressed",
+            "progress_label",
         ];
 
         let mut lhs: BTreeSet<&str> = declared();
@@ -561,7 +565,8 @@ mod tests {
                 "day_question",
                 "handmark_day",
                 "probe_frame",
-                "probe_suppressed"
+                "probe_suppressed",
+                "progress_label"
             ]
         );
         // 送出元が lib.rs に実在する
@@ -571,8 +576,9 @@ mod tests {
             "LogEntry::ProbeSuppressed {",
             "LogEntry::DayQuestion(",
             "LogEntry::HandmarkDay(",
-            "LogEntry::activity_label_answered(",
+            // ★ ADR-058 から段 1 は答えた 6 択を書かない（答えは progress_label）。未回答の 6 択は書く
             "LogEntry::activity_label_skipped(",
+            "LogEntry::progress_label_answered(",
         ] {
             assert!(lib.contains(ctor), "{ctor} の送出元が lib.rs に無い");
         }

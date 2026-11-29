@@ -435,6 +435,7 @@ pub enum LogEntryDto {
     /// - 較正と自己マーカーの `answered=true` ⇒ `q1_friction`/`q2_progress` は 1..=5
     /// - 段 1（3 名の版・ADR-057）の `answered=true` は、答えた分だけ q が入り残りは null
     ///   （Q3 の選択肢によって Q1・Q2 を聞かない、または答える前に閉じた。対の `activity_label` で分かる）
+    /// - 段 1 の手応えのカード（2026-11-28 の判断 23）の `answered=true` は q が null（答えは対の `progress_label`）
     /// - `source=self_marker` ⇒ `probe_id` は null
     ///
     /// `logger.rs` の `LogEntry::realtime_label_answered` / `..._s1_answered` / `..._skipped`
@@ -498,6 +499,26 @@ pub enum LogEntryDto {
         recall_window_end_ms: u64,
         t: u64,
         /// 段 1 の研究者の画面の確かめ用のカード（M5 の 3 本目の判断 3）。本物の行には無く、確かめの行だけ `true`。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        debug: Option<bool>,
+    },
+    /// 段 1 の問いのカードの進みの手応え（2026-11-28 の判断 23・24）。答えたときだけ出る。
+    ///
+    /// `activity_label` と別の行種にするのは同じ理由（ADR-031 D4）。カードを閉じた・思い出せないは
+    /// 対の `realtime_label` の skip だけで表し、この行は出ない。答えたときは対の `realtime_label` が
+    /// `answered=true`・q は null で出る。
+    ///
+    /// content-free: 持つのは時刻と 4 つのどれかだけ。時刻キーは `t`（区間指定削除は窓 ∪ `t`・ADR-031 D6）。
+    ProgressLabel {
+        probe_id: Option<String>,
+        progress: ProgressFeelDto,
+        latency_ms: u64,
+        /// この回答が指している区間の開始 (ms)。区間指定削除がこの行を拾うために要る。
+        recall_window_start_ms: u64,
+        /// この回答が指している区間の終了 (ms)。
+        recall_window_end_ms: u64,
+        t: u64,
+        /// 段 1 の研究者の画面の確かめ用のカード。本物の行には無く、確かめの行だけ `true`。
         #[serde(skip_serializing_if = "Option::is_none")]
         debug: Option<bool>,
     },
@@ -922,6 +943,20 @@ pub enum ActivityCategoryDto {
     Working,
     /// 回答不能: 思い出せない・当てはまらない。
     CannotAnswer,
+}
+
+/// `progress_label` の進みの手応え（2026-11-28 の判断 23・24）。固定 4 つ。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgressFeelDto {
+    /// 進まなかった。
+    NotProgressed,
+    /// 少し。
+    Slightly,
+    /// 進んだ。
+    Progressed,
+    /// 作業から離れていた（離席・会話を含む。PC の外で作業していたときは進みで答える）。
+    AwayFromTask,
 }
 
 /// `realtime_label` の出所。`random_probe` = backend 割当、`self_marker` = 自発 hotkey。
