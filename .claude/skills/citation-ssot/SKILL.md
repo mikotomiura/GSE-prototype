@@ -72,6 +72,7 @@ DOI / arXiv ID / 正規化 URL を key にして二重登録を防ぐ。
 是正手段は tombstone）。→ ★ 機械検算は `python scripts/check_citations.py`。
 ### ルール 5: 書誌未確定は provisional
 DOI/版/URL が未確認なら状態を `provisional` で登録し、確認後 `active` に上げる（捏造した URL を書かない）。
+本文を読まずに主張の根拠に使わない。有料の文献は `literature-card` ルール 5 の順で無料の版を探して読み、取れなければ備考に「一次全文未取得・試した道: …」と書く。
 ### ルール 6: 整合
 本文の全 [n] が references.md に実在し、references.md の各 active 行に「使用箇所」がある。
 
@@ -87,6 +88,7 @@ DOI/版/URL が未確認なら状態を `provisional` で登録し、確認後 `
 - [ ] key（DOI/arXiv/URL）で重複していないか
 - [ ] 本文の [n] が references.md に実在するか
 - [ ] 書誌未確定は provisional にしたか（捏造していないか）
+- [ ] 根拠に使った文献の本文を読んだか（有料なら `literature-card` ルール 5 で探したか・取れなければ試した道を備考に書いたか）
 
 ## 補足資料
 - `examples.md` — 良い引用 / 悪い引用の具体例集
