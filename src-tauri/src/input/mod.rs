@@ -26,6 +26,9 @@ pub mod ime_compose;
 //   **macOS 側の複製が無テストのまま意味がずれていた** (2026-09-12 に実機で発覚)。
 pub mod ime_mode;
 pub mod liveness;
+// 生存監視の鍵盤だけの源（Raw Input の見出しの数・本体は読まない・2026-11-29）。
+#[cfg(target_os = "windows")]
+pub mod liveness_windows;
 // ⚠️★★★ O1 (R3-a) の非打鍵チャネル (ADR-014 D4 の段 1)。
 //   ★ OS 依存は `observe_{windows,macos}.rs` に閉じ、ここ (`observe.rs`) は受け口だけ。
 pub mod observe;

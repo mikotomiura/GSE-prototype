@@ -239,8 +239,11 @@ fn register_raw_mouse(hwnd: HWND) -> bool {
     let rid = RAWINPUTDEVICE {
         usUsagePage: HID_USAGE_PAGE_GENERIC,
         usUsage: HID_USAGE_GENERIC_MOUSE,
-        // ⚠️ **キーボードは登録しない。** ★ 打鍵は既存の `WH_KEYBOARD_LL` が見ており、
-        //   二重に取る必要が無い (`data-privacy`: 取らなくてよいものは取らない)。
+        // ⚠️ **ここ（ポインタの窓）ではキーボードを登録しない。** ★ 打鍵は既存の
+        //   `WH_KEYBOARD_LL` が見ており、二重に取る必要が無い (`data-privacy`: 取らなくてよいものは取らない)。
+        //   このスレッドは `GetRawInputBuffer` で本体ごと読むので、ここに足すと打鍵の本体を読む経路になる。
+        //   生存監視のための鍵盤の数は、別のスレッド・別の窓で見出しだけを読む
+        //   (`input/liveness_windows.rs`・2026-11-29)。
         dwFlags: RIDEV_INPUTSINK,
         hwndTarget: hwnd,
     };
