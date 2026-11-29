@@ -77,3 +77,14 @@
 - **Raw Input の登録を他に取られたことを検知しない（Codex）**: 取られると源が「入力なし」のまま止まり、飢えの検出が黙って止まる（誤検知ではなく見逃しの側）。いまプロセスの中で鍵盤を登録し直すものは無い（tao は event loop の生成時だけ・design.md）。`GetRegisteredRawInputDevices` で登録先を定期的に確かめる案は、登録するものを足すときに入れる。
 - **macOS の keyDown・keyUp の問い合わせに Input Monitoring の権限がかかるか（Claude・要確認）**: 確かめていない。かかるなら、権限を外されたときに旧い源なら出ていた Down が出ない。tap の側の検出は残る。macOS の実機で権限を外して 1 回見る。
 - **テストが「このテストのプロセスでは `liveness_windows::start()` を呼ばない」に依存する（Claude・LOW）**: いまは呼ぶテストが無い。呼ぶテストを足すときに分ける。
+
+## G-GEAR の確かめ 2（2026-11-30・判断 5 の押したままの数字）
+
+- **版**: 枝 `fix/s1-windows-answer-key` の `a1e628c4`・開発版（`npx tauri dev`・`GSE_O1_MODE=1`・`GSE_S1_MODE=1`・`GSE_DEBUG=1`・`VITE_GSE_DEBUG=1`・`USERPROFILE`・`HOME`・`GSE_DATASET` は一時フォルダ）。Windows 11 Home build 26300.10075・メモ帳 11.2609.11.0・配列は JIS。見たのは G-GEAR の Claude（行の種類と数・applog）と研究者（画面・手の打鍵）。行の中身と個々の答えは見ていない（数と時刻だけ）。
+- **ビルドとテスト**: `cargo test --lib s1_driver_wiring_tests` 19 件通過・`cargo test --lib liveness` 51 件通過・`cargo clippy --lib --tests` 警告 0。
+- **押したままの数字**（研究者の手・カードは 2026-11-30 01:25〜01:27 JST に 6 回出て、答えの `realtime_label` は 6 行）:
+  - 答えた後に 2 を 2〜3 秒押し続けてから離す: 3 回とも、メモ帳の文字の大きさ・書式は変わらなかった（前は 11 回中 7 回の押し続けで見出し 2 の書式になった）。
+  - 対照（答えた後すぐ 2 を離す）: 1 回、変わらなかった。
+  - 答えてから約 10 秒待ってメモ帳で Ctrl＋Alt＋2: 書式が変わった（メモ帳の見出しが効いた）。キーは外れていた。10 秒より前のどの時点で外れたかは測っていない。
+  - applog に `answer key ... not unregistered` の warn は 0 件。ERROR も 0 件（55 行）。
+- **読み**: 判断 5 の直し（離すまで登録を外さない）で、押し続けの繰り返しが前面の窓に届かなくなった、と 3 回の観察は合う。押し続けの回数は 3 回だけで、前の 11 回の条件（0.4〜3 秒）を全部は覆っていない。
