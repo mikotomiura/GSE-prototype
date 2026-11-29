@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { ProgressFeel, SkipReason } from "../probeTypes";
 import { PROGRESS_AWAY, PROGRESS_CHOICES } from "../probeTypes";
+
+/** 答えのキーの状態（backend の `S1AnswerKeysView`）。 */
+interface AnswerKeys {
+  active: boolean;
+  modifier: string;
+}
 
 interface S1ProbeCardProps {
   probeId: string;
@@ -16,12 +23,44 @@ interface S1ProbeCardProps {
  * 何をしていたか（活動の類）は聞かない。1 回押せば送って閉じる。送るボタンは無い。
  * ★ 判断は backend（どのカードを出すか・`stratum`・窓）。ここは答えを送るだけ。
  * ⚠️ 自由記述を置かない・理由を問わない（ADR-031 D3・data-privacy ルール 7）。
+ * ★ 答えのキー（macOS ⌥・Windows Ctrl＋Alt と 1〜4、0 で閉じる）は backend が登録して答える。ここは
+ *   登録できているあいだだけキーの印を出す（`s1_answer_keys`。登録に失敗・2 分の期限の後はボタンだけ）。
  */
 const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [keys, setKeys] = useState<AnswerKeys>({ active: false, modifier: "" });
+
+  useEffect(() => {
+    let alive = true;
+    let unlisten: (() => void) | null = null;
+    invoke<AnswerKeys>("get_s1_answer_keys")
+      .then((k) => {
+        if (alive) setKeys(k);
+      })
+      .catch((e) => console.error("get_s1_answer_keys failed:", e));
+    listen<AnswerKeys>("s1_answer_keys", (ev) => {
+      if (alive) setKeys(ev.payload);
+    })
+      .then((u) => {
+        if (alive) unlisten = u;
+        else u();
+      })
+      .catch((e) => console.error("listen s1_answer_keys failed:", e));
+    return () => {
+      alive = false;
+      unlisten?.();
+    };
+  }, []);
+  const keyHint = (digit: number) =>
+    keys.active ? (
+      <span style={{ display: "block", fontSize: "0.68rem", opacity: 0.55, marginTop: "0.15rem" }}>
+        {keys.modifier}
+        {digit}
+      </span>
+    ) : null;
 
   useEffect(() => {
     const el = cardRef.current;
@@ -120,9 +159,10 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
       <div style={{ fontSize: "0.76rem", opacity: 0.7, marginBottom: "0.7rem" }}>カードが出る前の30秒について</div>
 
       <div role="group" aria-label="作業の進み" style={{ display: "flex", gap: "0.4rem" }}>
-        {PROGRESS_CHOICES.map((c) => (
+        {PROGRESS_CHOICES.map((c, i) => (
           <button key={c.value} onClick={() => submitProgress(c.value)} disabled={submitting} style={choiceStyle}>
             {c.label}
+            {keyHint(i + 1)}
           </button>
         ))}
       </div>
@@ -133,6 +173,12 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
           style={{ ...choiceStyle, width: "100%", flex: "none", fontSize: "0.85rem" }}
         >
           {PROGRESS_AWAY.label}
+          {keys.active && (
+            <span style={{ fontSize: "0.68rem", opacity: 0.55, marginLeft: "0.5rem" }}>
+              {keys.modifier}
+              {PROGRESS_CHOICES.length + 1}
+            </span>
+          )}
         </button>
       </div>
 
@@ -141,7 +187,7 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
           思い出せない
         </button>
         <button onClick={() => submitSkip("dismissed")} disabled={submitting} style={linkStyle}>
-          閉じる
+          閉じる{keys.active ? `（${keys.modifier}0）` : ""}
         </button>
       </div>
 

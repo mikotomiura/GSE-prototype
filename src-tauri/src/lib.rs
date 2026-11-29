@@ -96,7 +96,7 @@ use crossbeam_channel::{self, Receiver, RecvTimeoutError, Sender};
 #[allow(unused_imports)]
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -2246,6 +2246,8 @@ fn run_s1_effects(
         if let Err(e) = app.emit("s1_card_state", view) {
             tracing::warn!("s1_card_state emit failed: {}", e);
         }
+        // ★ カードの開閉の全経路がここを通る。答えのキーをカードに合わせる（main の ADR-057 D5 を移した）
+        s1_request_answer_keys(app, view);
     }
     outcome
 }
@@ -2260,6 +2262,319 @@ struct S1EffectOutcome {
     frame_failed: bool,
     /// 状態ファイルを書けなかった（次の tick で書き直す）。
     save_failed: bool,
+}
+
+// ---------------------------------------------------------------------------
+// 段 1 の答えのキー（main の ADR-057 D5 を本人の版の手応えのカードに移した・2026-11-29）。
+// カードが出ているあいだだけ、修飾キー＋数字（1〜4 が手応えの 4 つ・0 が閉じる）を登録する。
+//
+// ★ 登録の真実はカードの真実と同じ側（`run_s1_effects` が出す view）から決める。
+// ⚠️ プラグインの `register` は呼んだスレッドからメインスレッドへ投げて終わるまで待つ
+//   （`run_main_thread!`）。`S1_DRIVER` のロックを持つ tick のスレッドから呼ぶと、ロックを待つ同期の
+//   コマンド（メインスレッドで走る）と待ち合って止まりうる。→ メインスレッドへ非同期に投げ、その中で呼ぶ。
+// ⚠️ O1 の形で研究者用の 6 本を登録しない理由（setup の注釈）とは別物: 登録はカードを出してから
+//   長くて 2 分（`S1_ANSWER_KEYS_FOR_MS`）で、ハンドラが書くのはボタンと同じ行（`progress_label`・
+//   `realtime_label`、閉じるなら `realtime_label`・`activity_label` の skip）だけ。
+// ---------------------------------------------------------------------------
+
+/// 答えの修飾キー（macOS ⌥・Windows Ctrl＋Alt）。
+/// ⚠️ Windows の Ctrl＋数字はブラウザのタブや VSCode のエディタの移動でふだん使われるので Ctrl＋Alt。
+#[cfg(target_os = "macos")]
+const S1_ANSWER_MODS: tauri_plugin_global_shortcut::Modifiers =
+    tauri_plugin_global_shortcut::Modifiers::ALT;
+#[cfg(not(target_os = "macos"))]
+const S1_ANSWER_MODS: tauri_plugin_global_shortcut::Modifiers =
+    tauri_plugin_global_shortcut::Modifiers::CONTROL
+        .union(tauri_plugin_global_shortcut::Modifiers::ALT);
+
+/// 画面に出す修飾キーの名前。
+#[cfg(target_os = "macos")]
+const S1_ANSWER_MOD_LABEL: &str = "⌥";
+#[cfg(not(target_os = "macos"))]
+const S1_ANSWER_MOD_LABEL: &str = "Ctrl＋Alt";
+
+/// 答えのキーを登録しておく長さ（カードを出してから）。過ぎたらキーだけ外し、カードとボタンは残す
+/// （カードには期限が無く、答えるか閉じるまで出たままなので、キーを何時間も奪わないように）。
+const S1_ANSWER_KEYS_FOR_MS: u64 = 120_000;
+
+/// キーの期限を数えているカード（probe_id と、キーを付けた時刻＝カードを出した時刻）。
+/// ★ キーで答えたときの `latency_ms` はこの時刻から数える（ボタンは画面の時計で描いた時刻から）。
+static S1_ANSWER_CARD: Mutex<Option<(String, u64)>> = Mutex::new(None);
+
+/// 答えの数字のキー（添字が数字。0 は閉じる、1〜4 は `ProgressFeel::ALL` の順）。
+const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 5] = {
+    use tauri_plugin_global_shortcut::Code;
+    [
+        Code::Digit0,
+        Code::Digit1,
+        Code::Digit2,
+        Code::Digit3,
+        Code::Digit4,
+    ]
+};
+
+/// view と期限から、いま登録しておく数字（★ 純関数。`card` は期限を数えているカードで、ここで更新する）。
+/// プローブのカードなら 0〜4。それ以外（カードなし・日の問い）は空（＝全部外す）。
+fn s1_answer_digits_at(
+    view: &crate::s1_driver::S1CardView,
+    card: &mut Option<(String, u64)>,
+    now: u64,
+) -> Vec<u8> {
+    let crate::s1_driver::S1CardView::Probe { probe_id, .. } = view else {
+        *card = None;
+        return Vec::new();
+    };
+    if card.as_ref().map(|(id, _)| id.as_str()) != Some(probe_id.as_str()) {
+        *card = Some((probe_id.clone(), now));
+    }
+    let opened = card.as_ref().map_or(now, |(_, t)| *t);
+    if s1_answer_keys_expired(opened, now) {
+        return Vec::new();
+    }
+    (0..S1_ANSWER_CODES.len() as u8).collect()
+}
+
+/// キーの期限が過ぎたか。★ 壁時計が戻った（今 < 付けた時刻）ときも過ぎた扱いにする。
+fn s1_answer_keys_expired(opened: u64, now: u64) -> bool {
+    now < opened || now - opened >= S1_ANSWER_KEYS_FOR_MS
+}
+
+/// 押されたショートカットが答えのキーなら、その数字。
+fn s1_answer_digit_of(shortcut: &tauri_plugin_global_shortcut::Shortcut) -> Option<u8> {
+    S1_ANSWER_CODES
+        .iter()
+        .position(|c| shortcut.matches(S1_ANSWER_MODS, *c))
+        .map(|i| i as u8)
+}
+
+/// 数字が何の答えか（★ 純関数）。0 は閉じる、1〜4 は手応え。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum S1AnswerKey {
+    Dismiss,
+    Progress(crate::logger::ProgressFeel),
+}
+
+fn s1_answer_key_meaning(digit: u8) -> Option<S1AnswerKey> {
+    if digit == 0 {
+        return Some(S1AnswerKey::Dismiss);
+    }
+    crate::logger::ProgressFeel::ALL
+        .get(usize::from(digit) - 1)
+        .map(|p| S1AnswerKey::Progress(*p))
+}
+
+/// 登録した答えの数字と、画面に知らせた状態。
+#[derive(Debug, Default)]
+struct S1AnswerKeys {
+    registered: Vec<u8>,
+    active: bool,
+}
+
+static S1_ANSWER_KEYS: Mutex<S1AnswerKeys> = Mutex::new(S1AnswerKeys {
+    registered: Vec::new(),
+    active: false,
+});
+
+/// 押したまま離していない答えの数字（ビット）。★ 押しっぱなしの繰り返しで次のカードに同じ答えが入らないように。
+static S1_ANSWER_HELD: AtomicU16 = AtomicU16::new(0);
+
+/// 画面に送る答えのキーの状態（`s1_answer_keys`・`get_s1_answer_keys`）。
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+struct S1AnswerKeysView {
+    /// 登録できていて、キーで答えられる（★ `false` ならキーの表示を消し、ボタンで答える）。
+    active: bool,
+    modifier: &'static str,
+}
+
+fn s1_answer_keys_view() -> S1AnswerKeysView {
+    S1AnswerKeysView {
+        active: S1_ANSWER_KEYS
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .active,
+        modifier: S1_ANSWER_MOD_LABEL,
+    }
+}
+
+/// いま登録しておきたい答えの数字（最新の view から）。`S1_ANSWER_KEYS` とは別のロックにする
+/// （答えのキーのハンドラはプラグインのロックを持ったまま、これを書きに来る）。
+static S1_ANSWER_WANT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+/// 答えのキーの押下を答えとして受けるか（登録できていて期限の内）。★ ハンドラはこれだけを見る
+/// （外すのに失敗して OS 側に残ったキーの押下を、期限の後に答えにしない）。
+static S1_ANSWER_ACCEPT: AtomicBool = AtomicBool::new(false);
+
+/// view に合わせて答えのキーを登録・解除するよう、メインスレッドに頼む（★ 待たない）。
+///
+/// ⚠️ メインスレッドから `run_on_main_thread` を呼ぶとその場で走る。答えのキーのハンドラは
+/// global-shortcut のプラグインが登録表のロックを持ったまま呼ぶので、その場で `unregister` すると
+/// 同じロックを待って止まる（main の 2026-11-25 の実機で固まった）。そこで短いスレッドから投げ、
+/// ハンドラが返った後に走らせる。投げた順が入れ替わっても、走るときに最新の `want` にそろえる。
+fn s1_request_answer_keys(app: &tauri::AppHandle, view: &crate::s1_driver::S1CardView) {
+    let want = {
+        let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
+        s1_answer_digits_at(view, &mut card, epoch_ms())
+    };
+    if want.is_empty() {
+        S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+    }
+    *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = want;
+    s1_post_answer_keys_sync(app);
+}
+
+/// 答えのキーの期限が過ぎていれば、キーだけ外す（tick から・駆動役のロックの外で）。
+fn s1_expire_answer_keys(app: &tauri::AppHandle, now: u64) {
+    let expired = S1_ANSWER_CARD
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .as_ref()
+        .is_some_and(|(_, opened)| s1_answer_keys_expired(*opened, now));
+    if !expired {
+        return;
+    }
+    // ★ 期限の後は、ハンドラが答えを受けないようにすぐ印を下ろす（外すのはメインスレッドで後から）
+    S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+    let mut want = S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner());
+    if want.is_empty() {
+        drop(want);
+        // ★ 外すのに失敗したキーが残っていれば、外し直す（次にカードが替わるまで待たない）
+        let leftover = !S1_ANSWER_KEYS
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .registered
+            .is_empty();
+        if leftover {
+            s1_post_answer_keys_sync(app);
+        }
+        return;
+    }
+    want.clear();
+    drop(want);
+    tracing::info!("stage 1: answer keys released after the time limit (answer by clicking)");
+    s1_post_answer_keys_sync(app);
+}
+
+/// 最新の `want` にそろえるよう、別のスレッドからメインスレッドへ投げる（理由は `s1_request_answer_keys`）。
+fn s1_post_answer_keys_sync(app: &tauri::AppHandle) {
+    let handle = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("s1-answer-keys".into())
+        .spawn(move || {
+            let inner = handle.clone();
+            if let Err(e) = handle.run_on_main_thread(move || s1_sync_answer_keys(&inner)) {
+                tracing::warn!("stage 1: answer keys not synced: {e}");
+            }
+        });
+    if let Err(e) = spawned {
+        tracing::warn!("stage 1: answer keys not synced (thread): {e}");
+    }
+}
+
+/// メインスレッドで、登録している数字を最新の `want` にそろえる。1 つでも登録できなければ全部外し、
+/// キーの表示を消す（ボタンで答える）。
+fn s1_sync_answer_keys(app: &tauri::AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+    let want_owned = S1_ANSWER_WANT
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    let want: &[u8] = &want_owned;
+    let sc = |d: u8| Shortcut::new(Some(S1_ANSWER_MODS), S1_ANSWER_CODES[usize::from(d)]);
+    let gs = app.global_shortcut();
+    let mut st = S1_ANSWER_KEYS.lock().unwrap_or_else(|p| p.into_inner());
+    let unregister = |st: &mut S1AnswerKeys, d: u8| {
+        match gs.unregister(sc(d)) {
+            Ok(()) => st.registered.retain(|&x| x != d),
+            // ★ 一覧に残し、次にそろえるときに外し直す（消すと OS 側に残ったまま忘れる）
+            Err(e) => tracing::warn!("stage 1: answer key {d} not unregistered (will retry): {e}"),
+        }
+        // ★ 外したキーの離しは届かないので、押したままの印も消す
+        S1_ANSWER_HELD.fetch_and(!(1u16 << d), Ordering::Relaxed);
+    };
+    for d in st.registered.clone() {
+        if !want.contains(&d) {
+            unregister(&mut st, d);
+        }
+    }
+    let mut failed = false;
+    for &d in want {
+        if st.registered.contains(&d) {
+            continue;
+        }
+        match gs.register(sc(d)) {
+            Ok(()) => st.registered.push(d),
+            Err(e) => {
+                tracing::warn!("stage 1: answer key {d} not registered (answer by clicking): {e}");
+                failed = true;
+                break;
+            }
+        }
+    }
+    if failed {
+        for d in st.registered.clone() {
+            unregister(&mut st, d);
+        }
+    }
+    let active = !want.is_empty() && !failed;
+    let changed = st.active != active;
+    st.active = active;
+    S1_ANSWER_ACCEPT.store(active, Ordering::Relaxed);
+    drop(st);
+    if changed || active {
+        if let Err(e) = app.emit("s1_answer_keys", s1_answer_keys_view()) {
+            tracing::warn!("s1_answer_keys emit failed: {}", e);
+        }
+    }
+}
+
+/// 答えのキーが押された・離された（共通のハンドラから。メインスレッド）。
+fn s1_on_answer_key(
+    app: &tauri::AppHandle,
+    log: &Arc<Mutex<LogState>>,
+    digit: u8,
+    state: tauri_plugin_global_shortcut::ShortcutState,
+) {
+    let bit = 1u16 << digit;
+    if state == tauri_plugin_global_shortcut::ShortcutState::Released {
+        S1_ANSWER_HELD.fetch_and(!bit, Ordering::Relaxed);
+        return;
+    }
+    if S1_ANSWER_HELD.fetch_or(bit, Ordering::Relaxed) & bit != 0 {
+        return;
+    }
+    if !S1_ANSWER_ACCEPT.load(Ordering::Relaxed) {
+        tracing::info!("stage 1: an answer key outside its time was ignored");
+        return;
+    }
+    let Some(meaning) = s1_answer_key_meaning(digit) else {
+        return;
+    };
+    // ★ キーは今出ているカードに当たる（期限を数えているカード＝画面のカード）
+    let Some((probe_id, opened)) = S1_ANSWER_CARD
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+    else {
+        return;
+    };
+    let latency_ms = epoch_ms().saturating_sub(opened);
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    let res = match meaning {
+        S1AnswerKey::Dismiss => {
+            s1_record_skip(app, &log_tx, &probe_id, SkipReason::Dismissed, latency_ms)
+        }
+        S1AnswerKey::Progress(p) => s1_record_progress(app, &log_tx, &probe_id, p, latency_ms),
+    };
+    if let Err(e) = res {
+        // ⚠️ 数字・答えは書かない（取り消しの後にも答えが applog に残る）
+        tracing::info!("stage 1: an answer key was ignored: {e}");
+    }
+}
+
+/// 段 1 の答えのキーの状態（カードが描かれたときに 1 度読む）。
+#[tauri::command]
+fn get_s1_answer_keys() -> S1AnswerKeysView {
+    s1_answer_keys_view()
 }
 
 /// 段 1: ロックを持ったまま出来事を実行し、結果を駆動役に返す。`view` を省けば今のカードを送る。
@@ -2792,6 +3107,8 @@ fn spawn_s1_driver(
                 }));
                 s1_apply_locked(&app, &log_tx, d, fx, None);
             }
+            // ★ 駆動役のロックの外で、答えのキーの期限を見る
+            s1_expire_answer_keys(&app, epoch_ms());
             let dropped = S1_INPUT_DROPPED.load(Ordering::Relaxed);
             if dropped != last_dropped {
                 tracing::warn!("stage 1: {} input events dropped (channel full)", dropped);
@@ -2979,18 +3296,29 @@ fn record_probe_progress(
     progress: String,
     latency_ms: u64,
 ) -> Result<(), String> {
-    s1_answer_gate()?;
     let progress = crate::logger::ProgressFeel::parse(&progress)
         .ok_or_else(|| format!("invalid progress: {:?}", progress))?;
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    s1_record_progress(&app, &log_tx, &probe_id, progress, latency_ms)
+}
+
+/// 手応えの答えを記録する（ボタンと答えのキーの共通の道）。★ 門・同意の確かめはここで行う。
+fn s1_record_progress(
+    app: &tauri::AppHandle,
+    log_tx: &Sender<LogEntry>,
+    probe_id: &str,
+    progress: crate::logger::ProgressFeel,
+    latency_ms: u64,
+) -> Result<(), String> {
+    s1_answer_gate()?;
     let consent = crate::o1::activity_label_allowed(
         crate::s1::is_s1(),
         crate::submission::s1_probe_consent_acknowledged(),
     )
     .ok_or_else(|| "問いへの同意がありません。".to_string())?;
-    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let now = epoch_ms();
-    with_s1_driver(&app, &log_tx, |d| {
-        let Some(card) = d.probe_card(&probe_id).cloned() else {
+    with_s1_driver(app, log_tx, |d| {
+        let Some(card) = d.probe_card(probe_id).cloned() else {
             return (
                 Err("このカードはもう閉じています。".to_string()),
                 Vec::new(),
@@ -3109,20 +3437,34 @@ fn record_probe_skip(
     skip_reason: String,
     latency_ms: u64,
 ) -> Result<(), String> {
-    s1_answer_gate()?;
     let reason = match SkipReason::parse(&skip_reason) {
         Some(r @ (SkipReason::DontRemember | SkipReason::Dismissed)) => r,
         _ => return Err(format!("invalid skip_reason: {:?}", skip_reason)),
     };
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    s1_record_skip(&app, &log_tx, &probe_id, reason, latency_ms)
+}
+
+/// プローブを答えずに閉じる（ボタンと答えのキーの共通の道・`dont_remember`・`dismissed` だけ）。
+fn s1_record_skip(
+    app: &tauri::AppHandle,
+    log_tx: &Sender<LogEntry>,
+    probe_id: &str,
+    reason: SkipReason,
+    latency_ms: u64,
+) -> Result<(), String> {
+    s1_answer_gate()?;
+    if !matches!(reason, SkipReason::DontRemember | SkipReason::Dismissed) {
+        return Err(format!("invalid skip_reason: {:?}", reason));
+    }
     let consent = crate::o1::activity_label_allowed(
         crate::s1::is_s1(),
         crate::submission::s1_probe_consent_acknowledged(),
     )
     .ok_or_else(|| "問いへの同意がありません。".to_string())?;
-    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let now = epoch_ms();
-    with_s1_driver(&app, &log_tx, |d| {
-        let Some(card) = d.probe_card(&probe_id).cloned() else {
+    with_s1_driver(app, log_tx, |d| {
+        let Some(card) = d.probe_card(probe_id).cloned() else {
             return (
                 Err("このカードはもう閉じています。".to_string()),
                 Vec::new(),
@@ -6110,6 +6452,11 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
                     use tauri_plugin_global_shortcut::{Code, Modifiers, ShortcutState};
+                    // 段 1 の答えのキー（★ 押す・離すの両方を見る）
+                    if let Some(digit) = s1_answer_digit_of(shortcut) {
+                        s1_on_answer_key(app, &log_state_for_shortcut, digit, event.state());
+                        return;
+                    }
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
@@ -7499,6 +7846,7 @@ pub fn run() {
             record_probe_response,
             record_probe_progress,
             record_probe_skip,
+            get_s1_answer_keys,
             record_day_question,
             debug_force_s1_probe,
             debug_force_s1_day_question,
@@ -8460,14 +8808,14 @@ mod s1_driver_wiring_tests {
         );
     }
 
-    /// 6 択の行を組むのは、同意の門を通す 3 つの関数の中だけ。
+    /// 6 択の行を組むのは、同意の門を通す 3 つの関数の中だけ（閉じるはボタンとキーの共通の `s1_record_skip`）。
     #[test]
     fn activity_label_rows_are_built_only_behind_the_s1_gate() {
         let code = production_code();
         let allowed = [
             "fn emit_s1_superseded(",
             "fn record_probe_response(",
-            "fn record_probe_skip(",
+            "fn s1_record_skip(",
         ];
         let mut found = 0;
         for ctor in ["activity_label_answered(", "activity_label_skipped("] {
@@ -8488,7 +8836,8 @@ mod s1_driver_wiring_tests {
         assert_eq!(found, 3, "6 択の行の構築の数が想定と違う（対照）");
     }
 
-    /// 手応えの行（`progress_label`）を組むのは、同意の門を通す `record_probe_progress` の中だけ（判断 23）。
+    /// 手応えの行（`progress_label`）を組むのは、同意の門を通す `s1_record_progress` の中だけ（判断 23。
+    /// ボタンの `record_probe_progress` と答えのキーの `s1_on_answer_key` はどちらもここを通る）。
     #[test]
     fn progress_label_rows_are_built_only_behind_the_s1_gate() {
         let code = production_code();
@@ -8501,7 +8850,7 @@ mod s1_driver_wiring_tests {
                 .map(|k| &before[k + 1..])
                 .unwrap_or_default();
             assert!(
-                owner.starts_with("fn record_probe_progress("),
+                owner.starts_with("fn s1_record_progress("),
                 "手応えの行が門の外で組まれている: {}",
                 &owner[..owner.len().min(60)]
             );
@@ -8598,5 +8947,123 @@ mod handmark_wiring_tests {
             ),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod s1_answer_key_tests {
+    use super::*;
+    use crate::logger::ProgressFeel;
+    use crate::s1_driver::S1CardView;
+
+    fn probe(id: &str) -> S1CardView {
+        S1CardView::Probe {
+            probe_id: id.to_string(),
+            window_start_ms: 0,
+            window_end_ms: 30_000,
+        }
+    }
+
+    /// 1〜4 は `ProgressFeel::ALL` の順（画面のボタンの並び）、0 は閉じる、5 以上は無い。
+    #[test]
+    fn answer_digits_map_to_the_four_progress_choices_and_dismiss() {
+        assert_eq!(s1_answer_key_meaning(0), Some(S1AnswerKey::Dismiss));
+        assert_eq!(
+            s1_answer_key_meaning(1),
+            Some(S1AnswerKey::Progress(ProgressFeel::NotProgressed))
+        );
+        assert_eq!(
+            s1_answer_key_meaning(2),
+            Some(S1AnswerKey::Progress(ProgressFeel::Slightly))
+        );
+        assert_eq!(
+            s1_answer_key_meaning(3),
+            Some(S1AnswerKey::Progress(ProgressFeel::Progressed))
+        );
+        assert_eq!(
+            s1_answer_key_meaning(4),
+            Some(S1AnswerKey::Progress(ProgressFeel::AwayFromTask))
+        );
+        assert_eq!(s1_answer_key_meaning(5), None);
+        // ★ 登録する数字は意味のある数字と同じだけ（対照: 5 本）
+        assert_eq!(S1_ANSWER_CODES.len(), 5);
+        for d in 0..S1_ANSWER_CODES.len() as u8 {
+            assert!(s1_answer_key_meaning(d).is_some(), "digit {d}");
+        }
+    }
+
+    /// プローブのカードの間だけ 0〜4 を登録し、カードを出してから 2 分で外す。日の問い・カードなしは空。
+    #[test]
+    fn keys_follow_the_probe_card_and_expire_after_two_minutes() {
+        let mut card = None;
+        assert_eq!(
+            s1_answer_digits_at(&probe("a"), &mut card, 1_000),
+            vec![0, 1, 2, 3, 4]
+        );
+        assert_eq!(card, Some(("a".to_string(), 1_000)));
+        // 同じカードなら起点は動かない
+        assert_eq!(
+            s1_answer_digits_at(&probe("a"), &mut card, 1_000 + S1_ANSWER_KEYS_FOR_MS - 1).len(),
+            5
+        );
+        assert!(
+            s1_answer_digits_at(&probe("a"), &mut card, 1_000 + S1_ANSWER_KEYS_FOR_MS).is_empty()
+        );
+        // 新しいカードなら起点を付け直す
+        assert_eq!(
+            s1_answer_digits_at(&probe("b"), &mut card, 500_000).len(),
+            5
+        );
+        assert_eq!(card, Some(("b".to_string(), 500_000)));
+        // 日の問い・カードなしは全部外し、起点も消す
+        let day = S1CardView::Day {
+            card_id: 1,
+            delayed: false,
+            quit_flow: false,
+        };
+        assert!(s1_answer_digits_at(&day, &mut card, 500_001).is_empty());
+        assert_eq!(card, None);
+        assert!(s1_answer_digits_at(&S1CardView::None, &mut card, 1).is_empty());
+    }
+
+    /// 壁時計が戻ったら過ぎた扱い（戻した分だけキーを長く持たない）。
+    #[test]
+    fn a_clock_going_back_expires_the_keys() {
+        assert!(s1_answer_keys_expired(10_000, 9_999));
+        assert!(!s1_answer_keys_expired(10_000, 10_000));
+    }
+
+    /// 答えのキーのハンドラは、ボタンと同じ門の通る関数だけを呼ぶ（行を自分で組まない）。
+    #[test]
+    fn the_key_handler_records_only_through_the_shared_gated_functions() {
+        let src = include_str!("lib.rs");
+        let start = src.find("\nfn s1_on_answer_key(").expect("handler");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end")];
+        assert!(body.contains("s1_record_progress("));
+        assert!(body.contains("s1_record_skip("));
+        for ctor in [
+            "progress_label_answered(",
+            "activity_label_",
+            "realtime_label_",
+            "try_send(",
+        ] {
+            assert!(!body.contains(ctor), "handler builds rows itself: {ctor}");
+        }
+        // ★ 共通の関数はどちらも段 1 の門と 6 択の同意の門を通す
+        for f in ["\nfn s1_record_progress(", "\nfn s1_record_skip("] {
+            let s = src.find(f).expect(f);
+            let b = &src[s..];
+            let b = &b[..b.find("\n}\n").expect("end")];
+            assert!(b.contains("s1_answer_gate()?"), "{f}");
+            assert!(b.contains("activity_label_allowed("), "{f}");
+        }
+    }
+
+    /// webview から global-shortcut の登録の権限を外した（キーは backend だけが付け外しする）。
+    #[test]
+    fn the_webview_cannot_register_global_shortcuts() {
+        let cap = include_str!("../capabilities/default.json");
+        assert!(!cap.contains("global-shortcut:"), "{cap}");
     }
 }

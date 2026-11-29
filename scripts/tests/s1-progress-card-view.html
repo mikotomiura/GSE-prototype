@@ -12,6 +12,7 @@
       // 使い方: worktree で `npx vite --port 5179` を起動し、
       //   http://localhost:5179/scripts/tests/s1-progress-card-view.html
       // window.__GSE_CALLS に invoke の呼び出し（コマンド名と引数）が溜まる。
+      // ?keys=0 で答えのキーが登録できなかったとき（印なし）を見る。
       window.__GSE_CALLS = [];
       window.__TAURI_INTERNALS__ = {
         metadata: {
@@ -25,6 +26,11 @@
         },
         invoke: async (cmd, args) => {
           window.__GSE_CALLS.push({ cmd, args });
+          if (cmd === "get_s1_answer_keys") {
+            const off = new URLSearchParams(location.search).get("keys") === "0";
+            return { active: !off, modifier: "⌥" };
+          }
+          if (cmd === "plugin:event|listen") return 1;
           return null;
         },
       };
