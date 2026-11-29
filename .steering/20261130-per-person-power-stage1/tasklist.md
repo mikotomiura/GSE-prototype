@@ -14,10 +14,10 @@
 ## 2. 設計
 - [x] design.md（案 1 → `design-v1.md`）
 - [x] `/reimagine` で比べる → ハイブリッドを採用（判断 6・`design-comparison.md`）
-- [ ] conditions.md の値（Σ・門の閾値・種の番号・SEED）を書く（次のセッション・引き継ぎ `next-session-per-person-power-stage1-conditions.md`）
+- [x] conditions.md の値（Σ・門の閾値・種の番号・SEED）を書く（2026-11-30・G-GEAR・判断 7。書く前の試作の値は conditions.md の末尾に開示）
 
 ## 3. 取り置き
-- [ ] 数え方を conditions.md に書いてコミット
+- [x] 数え方を conditions.md に書いてコミット（D9）
 - [ ] Mac か HP Z2 で人数だけ数える
 
 ## 4. 事前登録と凍結
