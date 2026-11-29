@@ -24,5 +24,5 @@
 
 ## 仕上げ
 - [x] `/cross-review` 1 巡目（2026-11-30）→ 4 点を直した・3 点は記録だけ（decisions.md）
-- [ ] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認）
-- [ ] push・PR（研究者に確かめてから）
+- [ ] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認・2026-11-30 研究者: PR を先に出し、配る版の前の確かめとして残す）
+- [x] push・PR（2026-11-30 研究者が PR を出すと決めた。merge は CI が緑になってから改めて聞く）
