@@ -27,12 +27,20 @@
 //! - **配線する**: `lib.rs` の 1 Hz 監視スレッド。⚠️ ★ **トレイのスレッドには載せない**
 //!   (トレイは生成に失敗しうるので、そこに載せると検知ごと消える)。
 //!
-//! ## ⚠️ 既知の限界 (★ 隠さずテストで固定してある)
+//! ## 源は鍵盤だけ (2026-11-29 に替えた)
 //!
-//! `GetLastInputInfo` は **マウスも含む**。したがって「2 分間ずっと読んで
-//! スクロールしていただけ」も **starvation として数えられる** (= 誤検知しうる)。
-//! ★ だから NDJSON には**判断ではなく測った量** (`starved_ms`) を残し、
-//! 後から閾値を変えて再解釈できるようにする。
+//! 2026-11-28 までの源 (Windows の `GetLastInputInfo`・macOS の `kCGAnyInputEventType`) は
+//! **マウスも含んでいた**ので、「2 分間ずっと読んでスクロールしていただけ」も starvation と数えた
+//! (G-GEAR で約 1 時間に 10 回の ERROR・`.steering/20261129-s1-windows-answer-key-fixes/`)。
+//! いまは鍵盤だけを見る:
+//! - Windows: 鍵盤の Raw Input の見出しの数 (`liveness_windows`・本体は読まない)。
+//!   登録に失敗したら `GetLastInputInfo` に戻る (そのときはマウスでの誤検知が残る)。
+//! - macOS: `kCGEventKeyDown` / `kCGEventKeyUp` の最終入力時刻 (tap の mask と同じ 2 種類)。
+//!
+//! 残る限界: タッチ・ペン・音声入力などフックを通らない鍵盤以外の文字入力は、源にも
+//! フックにも来ないので数えない (誤検知にはならない)。NDJSON には今までどおり
+//! **判断ではなく測った量** (`starved_ms`) を残し、後から閾値を変えて再解釈できるようにする。
+//! なお 2026-11-28 以前の版の `hook_health` は、マウスだけの時間を含みうる。
 
 /// フックの健康状態。★ 認知状態ではない (盲検)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,8 +92,8 @@ pub struct Starvation {
 /// 1 tick 分の状態遷移。★ **純関数**。時計もグローバルも触らない。
 ///
 /// - `session_active`: 計測中か。⚠️ 非計測中は打鍵が無くて当たり前なので数えない。
-/// - `system_input_seen`: この tick の間に **OS 側の最終入力時刻が変化した**か
-///   (= 誰かがキーかマウスを触った)。
+/// - `system_input_seen`: この tick の間に **フックとは別の源で鍵盤の入力が見えた**か
+///   (= 誰かが鍵盤を触った。2026-11-28 まではマウスも含んでいた・モジュール doc)。
 /// - `hook_event_seen`: この tick の間に **自前のフックが呼ばれた**か。
 /// - `tick_ms`: この tick の長さ。
 ///
@@ -137,9 +145,10 @@ pub fn health(s: Starvation, th: Thresholds) -> HookHealth {
 /// 2. `request_reinstall()` = **フックの再設置** (＋ NDJSON の `alive:false`)
 ///
 /// ⚠️ O1 (R3-a・自然作業の常時収集) の宣言 5 択 (ADR-037) には「デザイン・映像・制作作業」があり、
-/// ★ そこでは「マウスだけで数分」が**常態**である
-/// (下の `mouse_only_work_is_a_known_false_positive` が**仕様として固定している既知の誤検知**)。
+/// ★ そこでは「マウスだけで数分」が**常態**である。
 /// → ⚠️ 2 分で警告を出すと、**正常な作業のたびに嘘の警告を被験者へ見せる**ことになる。
+/// (2026-11-29 に源を鍵盤だけにしたので、マウスだけの時間はもう飢えと数えない。
+///  ただし登録に失敗して `GetLastInputInfo` に戻った Windows では残るので、この遅延は残す。)
 ///
 /// ★ かといって `down_after_ms` を伸ばすと、⚠️ **本当に死んだときの再設置まで同じだけ遅れる**。
 /// → ★ したがって **見せる閾値だけ**を別に取る。⚠️ ログ・再設置・NDJSON は 1 つも変えない。
@@ -174,6 +183,20 @@ pub fn participant_visible_starved(
 /// `system_input_seen = false` として扱う (= starvation を進めない = 安全側)。
 #[cfg(target_os = "windows")]
 pub fn last_system_input_tick() -> Option<u32> {
+    // 鍵盤だけの源（Raw Input の見出しの数・`liveness_windows`）が登録済みならそれを使う
+    // （2026-11-29・`.steering/20261129-s1-windows-answer-key-fixes/` 判断 2）。
+    // 登録の前後で源が替わる tick は値が食い違って 1 tick だけ「入力あり」になるが、
+    // 進むのはその 1 tick（約 1 秒）だけである。
+    // 登録に失敗した・まだ起動していない: 旧い源（マウスを含む）に戻る。
+    pick_input_source(
+        super::liveness_windows::key_input_tick(),
+        get_last_input_info_tick,
+    )
+}
+
+/// 旧い源: `GetLastInputInfo`（マウスを含む）。
+#[cfg(target_os = "windows")]
+fn get_last_input_info_tick() -> Option<u32> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 
     let mut lii = LASTINPUTINFO {
@@ -187,6 +210,18 @@ pub fn last_system_input_tick() -> Option<u32> {
         Some(lii.dwTime)
     } else {
         None
+    }
+}
+
+/// 鍵盤だけの源があればそれを使い、無いときだけ旧い源を読む（純関数・OS 非依存）。
+///
+/// 旧い源は鍵盤だけの源があるときは**呼ばない**（混ぜると、マウスの入力で値が動いて
+/// 誤検知が戻る）。`fallback` を閉包で受けるのは、呼ばれないことをテストで縛るためである。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn pick_input_source(key_only: Option<u32>, fallback: impl FnOnce() -> Option<u32>) -> Option<u32> {
+    match key_only {
+        Some(n) => Some(n),
+        None => fallback(),
     }
 }
 
@@ -262,10 +297,15 @@ pub(crate) fn last_input_tick_ms(now_ms: u64, since_secs: f64) -> Option<u32> {
 pub fn last_system_input_tick() -> Option<u32> {
     /// `kCGEventSourceStateCombinedSessionState`。
     const COMBINED_SESSION_STATE: i32 = 0;
-    /// `kCGAnyInputEventType` (= `~0`)。キーだけでなくマウスも「システム入力」に数える。
-    /// ⚠️ ★ ここをキーだけに絞ってはならない。`step` の意図は
-    /// 「**人は居るのにフックだけ黙っている**」の検出であり、マウス操作も在席の証拠である。
-    const ANY_INPUT_EVENT_TYPE: u32 = u32::MAX;
+    /// `kCGEventKeyDown` / `kCGEventKeyUp`。tap の mask（`hook_macos.rs`）と同じ 2 種類である。
+    ///
+    /// 2026-11-29 に `kCGAnyInputEventType` から絞った（`.steering/20261129-s1-windows-answer-key-fixes/`
+    /// 判断 2）。旧い注記は「マウス操作も在席の証拠だから絞ってはならない」としていたが、
+    /// `step` が見たいのは「鍵盤を触ったのにフックが呼ばれていない」であり、マウスはフックを呼ばない。
+    /// マウスを含めると、マウスだけで読んでいる時間を飢えと数える（約 1 時間に 10 回の ERROR）。
+    /// 修飾キー（`kCGEventFlagsChanged`）は tap に来ないので、ここにも入れない。
+    const KEY_DOWN: u32 = 10;
+    const KEY_UP: u32 = 11;
 
     #[link(name = "ApplicationServices", kind = "framework")]
     extern "C" {
@@ -274,14 +314,33 @@ pub fn last_system_input_tick() -> Option<u32> {
 
     // SAFETY: 引数は 2 つとも値渡しの整数で、API は **読み取りのみ** を行い
     // ポインタを保持しない (pure read-only の問い合わせ)。権限も要らない。
-    let since_secs = unsafe {
-        CGEventSourceSecondsSinceLastEventType(COMBINED_SESSION_STATE, ANY_INPUT_EVENT_TYPE)
+    let (since_down, since_up) = unsafe {
+        (
+            CGEventSourceSecondsSinceLastEventType(COMBINED_SESSION_STATE, KEY_DOWN),
+            CGEventSourceSecondsSinceLastEventType(COMBINED_SESSION_STATE, KEY_UP),
+        )
     };
+    let since_secs = most_recent_since(since_down, since_up);
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_millis() as u64;
     last_input_tick_ms(now_ms, since_secs)
+}
+
+/// 2 種類の「最後の入力からの秒数」のうち、最近のほう（小さいほう）を返す純関数。
+///
+/// 異常値（非有限・負）は無いものとして扱う。両方が異常値なら `NAN` を返し、
+/// `last_input_tick_ms` が `None`（判断材料が無い＝飢えを進めない）に倒す。
+#[cfg(target_os = "macos")]
+pub(crate) fn most_recent_since(a: f64, b: f64) -> f64 {
+    let ok = |x: f64| x.is_finite() && x >= 0.0;
+    match (ok(a), ok(b)) {
+        (true, true) => a.min(b),
+        (true, false) => a,
+        (false, true) => b,
+        (false, false) => f64::NAN,
+    }
 }
 
 /// Windows / macOS 以外: 判断材料が無い。
@@ -369,7 +428,7 @@ pub fn starved_ms_carried_into_new_window(new_block_epoch: bool, prev_starved_ms
 ///
 /// | tick | 何が起きるか | `prev` | `now` | 結果 |
 /// |---|---|---|---|---|
-/// | N (押下) | マウスなので `step` は進める | 8000 | 9000 | ★ 抑止が効いて計上なし |
+/// | N (押下) | マウスなので `step` は進める (2026-11-29 に源を鍵盤だけにした後は進めずに据え置く。どちらでも 0 にはならない) | 8000 | 9000 | ★ 抑止が効いて計上なし |
 /// | N+1 (打鍵) | ここで初めて 0 に落ちる | **9000** | 0 | ⚠️★★★ **前ブロックの 9000 ms が新窓へ計上される** |
 ///
 /// → ★ **エポックで累積そのものを 0 に戻す。** これは通常のブロック境界で
@@ -690,23 +749,16 @@ mod tests {
         assert_eq!(health(s, th()), HookHealth::Down, "120 秒ちょうどで Down");
     }
 
-    /// ⚠️★ **既知の誤検知を仕様として固定する**: マウスだけ動かしている人も Down になる。
-    ///
-    /// ★ `GetLastInputInfo` はマウスを含むので、キーボードだけを見分けることはできない。
-    /// この挙動を「バグ」ではなく「限界」として明示的に残す。
-    /// → だから NDJSON には `starved_ms` を載せ、**後から再解釈できる**ようにしてある。
+    /// 源が「鍵盤の入力があった」と言い続け、フックが呼ばれなければ 2 分で Down になる
+    /// (2026-11-28 までは源がマウスを含んでいたので、マウスだけの作業もここに来ていた)。
     #[test]
-    fn mouse_only_work_is_a_known_false_positive() {
+    fn key_input_without_hook_calls_reaches_down() {
         let mut s = Starvation::default();
         for _ in 0..120 {
-            // system_input_seen = true (マウス) / hook_event_seen = false (打鍵なし)
+            // system_input_seen = true (鍵盤) / hook_event_seen = false (フックが呼ばれない)
             s = step(s, true, true, false, TICK);
         }
-        assert_eq!(
-            health(s, th()),
-            HookHealth::Down,
-            "マウスのみの作業は Down に化ける (既知の限界)"
-        );
+        assert_eq!(health(s, th()), HookHealth::Down);
     }
 
     /// ★ O1 の既定値 (`lib.rs` の `O1_LIVENESS_TRAY_AFTER_MS`)。⚠️ ここは**テスト側の写し**なので、
@@ -720,7 +772,8 @@ mod tests {
     fn o1_delays_what_the_participant_sees_but_not_the_reinstall() {
         let mut s = Starvation::default();
         for _ in 0..120 {
-            // マウスだけ動いている (system_input_seen = true / hook_event_seen = false)
+            // 源には入力がある (system_input_seen = true / hook_event_seen = false)。
+            // 旧い源 (`GetLastInputInfo` に戻った Windows) ではマウスだけでもここに来る。
             s = step(s, true, true, false, TICK);
         }
         assert_eq!(s.starved_ms, 120_000);
@@ -735,7 +788,7 @@ mod tests {
         // ⚠️ しかし被験者に見えるもの (トレイ ＋ アプリ内バッジ) は、O1 では**まだ変えない**。
         assert!(
             !participant_visible_starved(health(s, th()), s, Some(O1_TRAY_AFTER_MS)),
-            "O1 でマウスのみ 2 分の誤警告を出してはならない"
+            "O1 で 2 分の飢えだけで被験者に警告を見せてはならない"
         );
 
         // ★ 通常運用 / G1 は**従来どおり**出す (挙動を変えていないことの対照)。
@@ -1099,7 +1152,7 @@ mod tests {
         let mut trace = Vec::new();
         for (i, &seen) in hook_seen.iter().enumerate() {
             let prev = starv.starved_ms;
-            // ★ システム入力は常にあり (マウスを動かしている)。
+            // ★ 源には入力が常にある (2026-11-28 までの源ではマウスでもここに来た)。
             starv = step(starv, true, true, seen, TICK);
             let epoch = epoch_at == Some(i);
             starv = reset_starvation_at_new_block(epoch, starv);
@@ -1377,6 +1430,44 @@ mod windows_tick_tests {
     fn an_unchanged_tick_is_not_input() {
         assert!(!system_input_seen(Some(42), Some(42)));
     }
+
+    /// 鍵盤だけの源の数（押下と離しで 1 ずつ増える）は、1 つ増えれば入力と読む。
+    #[test]
+    fn one_key_event_on_the_key_only_source_is_input() {
+        assert!(system_input_seen(Some(7), Some(8)));
+    }
+
+    /// 鍵盤だけの源が登録されていないテストのプロセスでは、旧い源に戻って値を返す。
+    #[test]
+    fn falls_back_to_get_last_input_info_without_the_sink() {
+        assert_eq!(super::super::liveness_windows::key_input_tick(), None);
+        assert!(last_system_input_tick().is_some());
+    }
+}
+
+/// 源の選び方（OS 非依存の純関数）。
+#[cfg(test)]
+mod source_pick_tests {
+    use super::*;
+
+    /// 鍵盤だけの源があるとき、旧い源（マウスを含む）は呼ばない。
+    #[test]
+    fn the_fallback_is_not_called_when_the_key_only_source_exists() {
+        let called = std::cell::Cell::new(false);
+        let got = pick_input_source(Some(5), || {
+            called.set(true);
+            Some(999)
+        });
+        assert_eq!(got, Some(5));
+        assert!(!called.get(), "鍵盤だけの源があるのに旧い源を読んだ");
+    }
+
+    /// 鍵盤だけの源が無いときは旧い源の値を返す。
+    #[test]
+    fn the_fallback_is_used_without_the_key_only_source() {
+        assert_eq!(pick_input_source(None, || Some(999)), Some(999));
+        assert_eq!(pick_input_source(None, || None), None);
+    }
 }
 
 // ⚠️★★ **`target_os = "macos"` で閉じる。** ここのテストは macOS の比較規則
@@ -1434,6 +1525,22 @@ mod macos_tick_tests {
             }
             prev = tick;
         }
+    }
+
+    /// KeyDown と KeyUp の秒数のうち、最近のほう（小さいほう）を選ぶ。
+    #[test]
+    fn the_more_recent_of_key_down_and_key_up_wins() {
+        assert_eq!(most_recent_since(3.0, 0.5), 0.5);
+        assert_eq!(most_recent_since(0.2, 4.0), 0.2);
+    }
+
+    /// 片方が異常値なら他方を使い、両方が異常値なら `None` に倒れる値を返す。
+    #[test]
+    fn a_bogus_side_is_ignored_and_both_bogus_fall_back_to_none() {
+        assert_eq!(most_recent_since(f64::NAN, 2.0), 2.0);
+        assert_eq!(most_recent_since(1.5, -1.0), 1.5);
+        let both = most_recent_since(f64::INFINITY, f64::NAN);
+        assert_eq!(last_input_tick_ms(1_786_338_800_000, both), None);
     }
 
     /// ⚠️ 異常値は `None` に倒す。★ 進めるより凍結するほうが安全である。
