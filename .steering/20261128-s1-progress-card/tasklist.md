@@ -57,3 +57,18 @@
 - [x] dmg `gse-next_0.1.48_aarch64.dmg`（SHA-256 60a3e95130c883e5f2dc4c0cfc6f1da30f123e43a912d33345e25447010c4113）: 版 0.1.48・`s1-self-trial-1` 1 件・`s1-n3-1` 0 件・付け直しの文字列 1 件・codesign の確認が通る。門は通過 20・未達 2（タグの節）
 - [x] 入れ替え 2026-11-29T13:52:42+0900。v0.1.47 は `~/GSE-app-backups/gse-next-v0.1.47.app` に退避。残す 6 ファイルの SHA-256 は前後で同じ
 - [ ] 起動の確かめ・戻ったときにキーの印が出ることを実機で見る
+
+## Windows の確かめ（G-GEAR・2026-11-29・引き継ぎ `next-session-ggear-s1-n3-windows-record.md`）
+
+- [x] 研究者の答え: 前に確かめた版は使わず、今の main で確かめ直す
+- [x] 開発版（main `f986d3b9`・`npx tauri dev`・`GSE_O1_MODE=1`・`GSE_S1_MODE=1`・`GSE_DEBUG=1`・`VITE_GSE_DEBUG=1`・`USERPROFILE` と `GSE_DATASET` は一時フォルダ）で起動し、問いに同意した
+- [x] 研究者が実際のキーとボタンで答えた・0 で閉じた（行: 答えると `progress_label`＋`realtime_label`、閉じると `realtime_label`＋`activity_label`）
+- [x] Claude が合成の入力（`keybd_event`・`mouse_event`・研究者の依頼）で: キーで答える・メモ帳に文字が入らない・前面が変わらない・2 分で外れる・外れた後は答えにならない・2 分 35 秒の空きの後のマウスで付け直される（applog の armed again）
+- [x] 配列は JIS（`PCAT_106KEY`）
+- [x] 同意文書の配る前の条件 4・10・12〜15 の出所の欄に書いた（古い枝 `docs/s1-n3-windows-checks` の 11-28 の行の形と数の記録を移し、条件 13 は ADR-058 の文に合わせた）
+- [ ] 配る版で確かめる: カードの表示・トレイの「やめる」「描く」（条件 10）・どけて `reveal_count` が増える（条件 4・開発版は手跡の表が無く表示が出ない）・一時停止中の後半の表示（条件 12）
+- [ ] Mac 側で決める（気づいたこと）:
+  - キーで答えた直後、メモ帳にキーの案内（F・E・V など）が出た（合成の入力で見た・実際のキーでは未確認）。次の 1 打鍵が文字にならない
+  - フックの ERROR「the system saw input but the hook was not called」が、マウスだけを動かしている間などに繰り返し出て、数秒〜数分で「delivering events again」に戻る（約 1 時間で 10 回ほど）。誤検知の疑い
+  - 合成の打鍵が `key` 行になった（10-11 の記録「合成の打鍵は key 行にならない」と違う）
+  - カードの窓は取り込みから外れ（`WDA_EXCLUDEFROMCAPTURE`）、画面の撮影に写らない（設計どおり）
