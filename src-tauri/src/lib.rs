@@ -702,6 +702,7 @@ static S1_INPUT_DROPPED: AtomicU64 = AtomicU64::new(0);
 
 /// 段 1: 駆動役へ押下を送る（段 1 でなければ口が無いので何もしない）。
 fn s1_send_press(t_ms: u64) {
+    s1_note_input(t_ms);
     if let Some(tx) = S1_PRESS_TX.get() {
         if tx.try_send(t_ms).is_err() {
             S1_INPUT_DROPPED.fetch_add(1, Ordering::Relaxed);
@@ -2297,9 +2298,31 @@ const S1_ANSWER_MOD_LABEL: &str = "Ctrl＋Alt";
 /// （カードには期限が無く、答えるか閉じるまで出たままなので、キーを何時間も奪わないように）。
 const S1_ANSWER_KEYS_FOR_MS: u64 = 120_000;
 
-/// キーの期限を数えているカード（probe_id と、キーを付けた時刻＝カードを出した時刻）。
-/// ★ キーで答えたときの `latency_ms` はこの時刻から数える（ボタンは画面の時計で描いた時刻から）。
-static S1_ANSWER_CARD: Mutex<Option<(String, u64)>> = Mutex::new(None);
+/// 戻ってきたとみなす、触れていなかった長さ（★ この長さ以上キーボードにもマウスにも触れず、次に触れたら
+/// キーを付け直す・2026-11-29 の判断 6）。
+const S1_ANSWER_REARM_IDLE_MS: u64 = 120_000;
+
+/// キーの期限を数えているカード。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct S1AnswerCard {
+    probe_id: String,
+    /// カードを出した時刻。★ キーで答えたときの `latency_ms` はここから（ボタンは画面の時計で描いた時刻から）。
+    shown_at: u64,
+    /// キーを付けた時刻（出した時刻か、戻ってきて付け直した時刻）。期限はここから数える。
+    armed_at: u64,
+}
+
+static S1_ANSWER_CARD: Mutex<Option<S1AnswerCard>> = Mutex::new(None);
+
+/// 段 1: 最後にキーボードかマウスに触れた時刻（キーを付け直す判定に使う）。★ 時刻だけで中身は持たない。
+static S1_LAST_INPUT_MS: AtomicU64 = AtomicU64::new(0);
+/// 前の tick で見た `S1_LAST_INPUT_MS`（間の空きを測る）。
+static S1_SEEN_INPUT_MS: AtomicU64 = AtomicU64::new(0);
+
+/// 触れた時刻を覚える（押下の経路とポインタのビンの経路から）。
+fn s1_note_input(t_ms: u64) {
+    S1_LAST_INPUT_MS.fetch_max(t_ms, Ordering::Relaxed);
+}
 
 /// 答えの数字のキー（添字が数字。0 は閉じる、1〜4 は `ProgressFeel::ALL` の順）。
 const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 5] = {
@@ -2317,21 +2340,48 @@ const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 5] = {
 /// プローブのカードなら 0〜4。それ以外（カードなし・日の問い）は空（＝全部外す）。
 fn s1_answer_digits_at(
     view: &crate::s1_driver::S1CardView,
-    card: &mut Option<(String, u64)>,
+    card: &mut Option<S1AnswerCard>,
     now: u64,
 ) -> Vec<u8> {
     let crate::s1_driver::S1CardView::Probe { probe_id, .. } = view else {
         *card = None;
         return Vec::new();
     };
-    if card.as_ref().map(|(id, _)| id.as_str()) != Some(probe_id.as_str()) {
-        *card = Some((probe_id.clone(), now));
+    if card.as_ref().map(|c| c.probe_id.as_str()) != Some(probe_id.as_str()) {
+        *card = Some(S1AnswerCard {
+            probe_id: probe_id.clone(),
+            shown_at: now,
+            armed_at: now,
+        });
     }
-    let opened = card.as_ref().map_or(now, |(_, t)| *t);
-    if s1_answer_keys_expired(opened, now) {
+    let armed = card.as_ref().map_or(now, |c| c.armed_at);
+    if s1_answer_keys_expired(armed, now) {
         return Vec::new();
     }
+    s1_all_answer_digits()
+}
+
+/// プローブのカードで登録する数字の全部（0〜4）。
+fn s1_all_answer_digits() -> Vec<u8> {
     (0..S1_ANSWER_CODES.len() as u8).collect()
+}
+
+/// 戻ってきたか（★ 純関数）。前に見た最後の入力から `input` までが `S1_ANSWER_REARM_IDLE_MS` 以上空いていれば
+/// 付け直す。カードが無い・入力が増えていない・壁時計が戻ったときは付け直さない。付け直したら `armed_at` を
+/// `input` にする（期限はそこから 2 分）。
+fn s1_answer_rearm_at(card: &mut Option<S1AnswerCard>, seen_input: u64, input: u64) -> bool {
+    let Some(c) = card.as_mut() else {
+        return false;
+    };
+    if input <= seen_input || input - seen_input < S1_ANSWER_REARM_IDLE_MS {
+        return false;
+    }
+    // ★ カードを出す前の入力では付け直さない（出す前の戻りは出した時刻の付けで足りる）
+    if input <= c.armed_at {
+        return false;
+    }
+    c.armed_at = input;
+    true
 }
 
 /// キーの期限が過ぎたか。★ 壁時計が戻った（今 < 付けた時刻）ときも過ぎた扱いにする。
@@ -2411,24 +2461,49 @@ static S1_ANSWER_ACCEPT: AtomicBool = AtomicBool::new(false);
 /// 同じロックを待って止まる（main の 2026-11-25 の実機で固まった）。そこで短いスレッドから投げ、
 /// ハンドラが返った後に走らせる。投げた順が入れ替わっても、走るときに最新の `want` にそろえる。
 fn s1_request_answer_keys(app: &tauri::AppHandle, view: &crate::s1_driver::S1CardView) {
-    let want = {
+    {
+        // ★ ロックの順はいつも `S1_ANSWER_CARD` → `S1_ANSWER_WANT`。カードのロックを持ったまま want を書く
+        //   （付け直しの tick と、カードが閉じた知らせが競って、カードの無いときにキーが残らないように）
         let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
-        s1_answer_digits_at(view, &mut card, epoch_ms())
-    };
-    if want.is_empty() {
-        S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+        let want = s1_answer_digits_at(view, &mut card, epoch_ms());
+        if want.is_empty() {
+            S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+        }
+        *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = want;
     }
-    *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = want;
     s1_post_answer_keys_sync(app);
 }
 
-/// 答えのキーの期限が過ぎていれば、キーだけ外す（tick から・駆動役のロックの外で）。
+/// 答えのキーを tick ごとに見直す（駆動役のロックの外で）。戻ってきたら付け直し、期限が過ぎたら外す。
+fn s1_tick_answer_keys(app: &tauri::AppHandle, now: u64) {
+    let input = S1_LAST_INPUT_MS.load(Ordering::Relaxed);
+    let seen = S1_SEEN_INPUT_MS.swap(input, Ordering::Relaxed);
+    let rearmed = {
+        let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
+        let rearmed = s1_answer_rearm_at(&mut card, seen, input)
+            && card
+                .as_ref()
+                .is_some_and(|c| !s1_answer_keys_expired(c.armed_at, now));
+        if rearmed {
+            *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = s1_all_answer_digits();
+        }
+        rearmed
+    };
+    if rearmed {
+        tracing::info!("stage 1: answer keys armed again after a pause in input");
+        s1_post_answer_keys_sync(app);
+        return;
+    }
+    s1_expire_answer_keys(app, now);
+}
+
+/// 答えのキーの期限が過ぎていれば、キーだけ外す。
 fn s1_expire_answer_keys(app: &tauri::AppHandle, now: u64) {
     let expired = S1_ANSWER_CARD
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .as_ref()
-        .is_some_and(|(_, opened)| s1_answer_keys_expired(*opened, now));
+        .is_some_and(|c| s1_answer_keys_expired(c.armed_at, now));
     if !expired {
         return;
     }
@@ -2550,7 +2625,11 @@ fn s1_on_answer_key(
         return;
     };
     // ★ キーは今出ているカードに当たる（期限を数えているカード＝画面のカード）
-    let Some((probe_id, opened)) = S1_ANSWER_CARD
+    let Some(S1AnswerCard {
+        probe_id,
+        shown_at,
+        armed_at,
+    }) = S1_ANSWER_CARD
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .clone()
@@ -2560,11 +2639,11 @@ fn s1_on_answer_key(
     let now = epoch_ms();
     // ★ 期限をここでも見る（sync が印を上げ直すのと tick が下ろすのが競ると、期限の後の 1 秒ほど
     //   印が立ったままになりうる・/cross-review の両者一致）
-    if s1_answer_keys_expired(opened, now) {
+    if s1_answer_keys_expired(armed_at, now) {
         tracing::info!("stage 1: an answer key after its time limit was ignored");
         return;
     }
-    let latency_ms = now.saturating_sub(opened);
+    let latency_ms = now.saturating_sub(shown_at);
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let res = match meaning {
         S1AnswerKey::Dismiss => {
@@ -3115,7 +3194,7 @@ fn spawn_s1_driver(
                 s1_apply_locked(&app, &log_tx, d, fx, None);
             }
             // ★ 駆動役のロックの外で、答えのキーの期限を見る
-            s1_expire_answer_keys(&app, epoch_ms());
+            s1_tick_answer_keys(&app, epoch_ms());
             let dropped = S1_INPUT_DROPPED.load(Ordering::Relaxed);
             if dropped != last_dropped {
                 tracing::warn!("stage 1: {} input events dropped (channel full)", dropped);
@@ -6767,6 +6846,8 @@ pub fn run() {
                     },
                     recv(pointer_rx) -> msg => match msg {
                         Ok(bin) => {
+                            // ★ 段 1 の答えのキーを戻ってきたときに付け直すための時刻だけ（ゼロ抑制のビン＝動いた）
+                            s1_note_input(bin.timestamp);
                             let _ = log_tx_observe.try_send(LogEntry::PointerBin {
                                 timestamp: bin.timestamp,
                                 moved: bin.moved,
@@ -9007,7 +9088,10 @@ mod s1_answer_key_tests {
             s1_answer_digits_at(&probe("a"), &mut card, 1_000),
             vec![0, 1, 2, 3, 4]
         );
-        assert_eq!(card, Some(("a".to_string(), 1_000)));
+        assert_eq!(
+            card.as_ref().map(|c| (c.probe_id.as_str(), c.armed_at)),
+            Some(("a", 1_000))
+        );
         // 同じカードなら起点は動かない
         assert_eq!(
             s1_answer_digits_at(&probe("a"), &mut card, 1_000 + S1_ANSWER_KEYS_FOR_MS - 1).len(),
@@ -9021,7 +9105,10 @@ mod s1_answer_key_tests {
             s1_answer_digits_at(&probe("b"), &mut card, 500_000).len(),
             5
         );
-        assert_eq!(card, Some(("b".to_string(), 500_000)));
+        assert_eq!(
+            card.as_ref().map(|c| (c.probe_id.as_str(), c.armed_at)),
+            Some(("b", 500_000))
+        );
         // 日の問い・カードなしは全部外し、起点も消す
         let day = S1CardView::Day {
             card_id: 1,
@@ -9031,6 +9118,46 @@ mod s1_answer_key_tests {
         assert!(s1_answer_digits_at(&day, &mut card, 500_001).is_empty());
         assert_eq!(card, None);
         assert!(s1_answer_digits_at(&S1CardView::None, &mut card, 1).is_empty());
+    }
+
+    /// 2 分以上触れずにいて次に触れたら付け直す。続けて触れているあいだ・カードが無いとき・出す前の入力では付け直さない。
+    #[test]
+    fn keys_are_armed_again_when_the_person_comes_back() {
+        let shown = 1_000_000;
+        let mut card = Some(S1AnswerCard {
+            probe_id: "a".into(),
+            shown_at: shown,
+            armed_at: shown,
+        });
+        // 続けて触れている（空きが 2 分未満）
+        assert!(!s1_answer_rearm_at(
+            &mut card,
+            shown + 10_000,
+            shown + 20_000
+        ));
+        // 入力が増えていない
+        assert!(!s1_answer_rearm_at(
+            &mut card,
+            shown + 20_000,
+            shown + 20_000
+        ));
+        // 2 分以上空いて触れた → 付け直す（出した時刻は動かない）
+        let back = shown + 20_000 + S1_ANSWER_REARM_IDLE_MS;
+        assert!(s1_answer_rearm_at(&mut card, shown + 20_000, back));
+        let c = card.clone().unwrap();
+        assert_eq!((c.shown_at, c.armed_at), (shown, back));
+        let mut v = card.clone();
+        assert_eq!(s1_answer_digits_at(&probe("a"), &mut v, back + 1).len(), 5);
+        // カードを出す前の戻り（出した時刻の付けで足りる）
+        let mut early = Some(S1AnswerCard {
+            probe_id: "b".into(),
+            shown_at: shown,
+            armed_at: shown,
+        });
+        assert!(!s1_answer_rearm_at(&mut early, 0, shown));
+        // カードが無い
+        let mut none = None;
+        assert!(!s1_answer_rearm_at(&mut none, 0, shown));
     }
 
     /// 壁時計が戻ったら過ぎた扱い（戻した分だけキーを長く持たない）。
