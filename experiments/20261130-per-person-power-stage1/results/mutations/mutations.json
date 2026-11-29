@@ -1,0 +1,89 @@
+{
+ "ok": false,
+ "mutations": {
+  "x1": {
+   "named": "P-NODUP",
+   "red": [
+    "P-NODUP"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x2": {
+   "named": "P-DIFF",
+   "red": [
+    "P-DIFF"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x3": {
+   "named": "P-DRIFT",
+   "red": [
+    "P-DRIFT"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x4": {
+   "named": "P-ORACLE",
+   "red": [
+    "P-ORACLE"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x5": {
+   "named": "P-VOL",
+   "red": [
+    "P-VOL"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x6": {
+   "named": "P-MATCH",
+   "red": [
+    "P-MATCH"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x7": {
+   "named": "P-ID",
+   "red": [
+    "P-ID",
+    "P-PLANT0"
+   ],
+   "expected_also": [
+    "P-PLANT0"
+   ],
+   "ok": true
+  },
+  "x8": {
+   "named": "P-SPLIT",
+   "red": [
+    "P-MATCH",
+    "P-SPLIT"
+   ],
+   "expected_also": [],
+   "ok": false
+  },
+  "x9": {
+   "named": "P-RULE",
+   "red": [
+    "P-RULE"
+   ],
+   "expected_also": [],
+   "ok": true
+  },
+  "x10": {
+   "named": "P-CRN",
+   "red": [
+    "P-CRN"
+   ],
+   "expected_also": [],
+   "ok": true
+  }
+ }
+}

@@ -21,9 +21,10 @@
 - [ ] Mac か HP Z2 で人数だけ数える
 
 ## 4. 事前登録と凍結
-- [ ] conditions.md
-- [ ] attack-me（minor まで）
-- [ ] selftest と変異の門
+- [x] conditions.md（9a26604d・細部は「条件の後の変更」）
+- [x] コード（d35d0a36）
+- [ ] attack-me（minor まで）→ 引き継ぎ `next-session-per-person-power-stage1-freeze.md`
+- [ ] selftest と変異の門（2026-11-30 G-GEAR: quick 緑・変異 x1〜x10 通過。全部の selftest は results/selftest.json。凍結の後に回し直す）
 - [ ] 凍結（凍結の前の値を全部開示）
 
 ## 5. 本計算と終わり方
