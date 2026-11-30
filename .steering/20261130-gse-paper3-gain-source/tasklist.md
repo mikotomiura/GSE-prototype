@@ -6,6 +6,7 @@
 - [x] conditions.md 第 1 版を書く
 - [x] attack-me round 1（major）→ 第 2 版（判断 2）
 - [x] attack-me round 2（major）→ 第 3 版（判断 3）
+- [x] attack-me round 3（major）→ 第 4 版（判断 4）
 - [ ] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
 - [ ] 凍結
 - [ ] コード・selftest・変異
