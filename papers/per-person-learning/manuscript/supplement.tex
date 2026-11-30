@@ -302,7 +302,7 @@ For every analysis and check, the conditions (rows, grids, readings, and how eac
 \item the extended grid of $\tau$ and the joint choice;
 \item the prior mode and the smoothing effect.
 \end{enumerate}
-The thirteen later checks, counted as listed:
+The fourteen later checks, counted as listed:
 \begin{enumerate}
 \item unsmoothed and non-overlapping symbolizations with pseudo-residuals (S13);
 \item structure compensation (S12);
@@ -317,6 +317,7 @@ The thirteen later checks, counted as listed:
 \item the second null (S10);
 \item the score without first symbols (S4);
 \item identification in one-state transition tables (exploratory; its reading committed before the data were read; S14).
+\item the comparison of steps in unsmoothed symbols (its conditions, readings and main-text sentences committed before the code and the data, after the ends were known; S15).
 \end{enumerate}
 Six changes were made after seeing results: (a) the extension of the $\tau$ grid, after the second analysis chose the top of its grid; (b) the change of structure families in the third analysis; both bear on the main result. (c) The symmetric refit was added, and read as the comparison bearing on a designer's decision, after the shared-only refit had made the remainder vanish; (d) its controls, with the report of the chosen $\tau$, were added after seeing the symmetric refit; (e) the second null was added after reviewing how the first null behaved; (f) the score without first symbols was added last. Changes (c) to (f) are marked post hoc in the paper; the controls and the score without first symbols report $k=5$ and 15, the points fixed in their conditions. Readings were committed before computation also for these additions.
 
@@ -345,7 +346,7 @@ The median difference between choosing on the other half and on the reported hal
 
 \paragraph{Shared-only refit} (15-session panel; only the shared model is refitted, as the $\tau=\infty$ candidate and as the comparison). Remainder (share): 0 (0.00) at $k=1$, 2, 3; 0 (0.12) at $k=5$ and 8; \e{-1.05}{-3} (0.29) at $k=12$, where all writers were given $\tau=10^6$; 0 (0.18) at $k=15$. The shared model itself was chosen for 16 or 17 writers at $k\le3$ and for 8 or 9 at $k=5$, 8 and 15.
 
-\paragraph{Symmetric refit} (post hoc; 15-session panel; \arthree{}; $\alpha=0.03$ on both sides; $\bar S$ and the prior mode from the refitted shared model). The weight is $N/(N+\tau)$ at the median number of training symbols, a conversion, not an estimate of what the data are worth.
+\paragraph{Symmetric refit} (post hoc; 15-session panel; \arthree{}; $\alpha=0.03$ on both sides; $\bar S$ and the prior mode from the refitted shared model). The weight is $N/(N+\tau)$ at the median number of training symbols, a conversion, not an estimate of what the data are worth. The refit is conditional on an $\alpha$ chosen for the shared model, and the same prior counts weigh differently against a writer's few symbols and the other writers' many.
 \begin{center}\small
 \begin{tabular}{rllll}
 \toprule
@@ -604,6 +605,53 @@ $n_A$ and $n_B$ are the totals after thinning. ``Amounts'' compares them with th
 \item ``Own'' includes everything constant within a writer: device, keyboard and setting, the way of working (the share and runs of pause seconds; the pause share ranges from 0.082 to 0.900 over CS1 writers, S6) and the combination of topics or assignments in $A$ and $B$. It is not read as a person-specific typing difference. The frequency baseline reflects marginal differences such as the pause share; no statement is made about the difference between it and the cross-likelihood.
 \item Writer level, descriptive. The number of writers whose gain of $p^A_v$ over $S$ on $B$ exceeds the synthetic 95\% point $c$ (one per cell, all negative): CoAuthor 14, 16, 17, 14 and 15 of 17 ($c=-0.0065$ to $-0.0005$), with a largest per-writer false-alarm rate of 0.050 in the synthetic no-difference strands; CS1, outside the range of amounts, 23, 15, 23 and 20 of 23. Exceeding a negative $c$ does not mean that the writer's table predicted $B$ better than $S$, and the counts are not read as signs of writer differences.
 \end{itemize}
+
+% ---------------------------------------------------------------------------
+\Ssec{15}{Comparison of steps in unsmoothed symbols}
+
+\paragraph{Question and design.} The step between consecutive symbols changes window overlap, prediction horizon and the time covered by the same number of symbols at once; this check does not separate them. From the unsmoothed symbols $u$ of S13 (15-session panel, $k=5$ and 15, the same 17 writers and evaluation as there) it builds, for steps $s\in\{1,5,10,15,30\}$\,s, a coarser grid (column A: the symbols at $t_0+s\cdot j$), a contiguous stretch at the 1-second step with the same number of symbols in the middle of the session (column C), the same stretch in the first or third quarter (C$'$1, C$'$3), and $s$ phase-shifted coarser grids pooled (column B, about the number of symbols of the 1-second step; descriptive only). Per writer: $G$, per-person minus shared \hmmthree{} ($\tau$ chosen on others); $\mathrm{shrink}_G(s)$, the median over writers of $G_{A1}-G_{As}$; $\mathrm{stay}_G(s)$, the median of $G_{Cs}-G_{As}$; $\varphi(s)=\mathrm{stay}_G(s)/\mathrm{shrink}_G(s)$, a ratio of medians, not a share. The conditions, the cut points ($\tfrac12$, $\tfrac14$, 1.5, three of four steps, 12 of 17 writers), the type table and the English sentences of the main text were committed before the code and the data (repository branch \texttt{exp/gse-per-person-window-overlap}, commit 298d56e7), after the ends $s=1$ and 30 were known from S13. Before computing, the construction check had to pass: the lag-1 mutual information minus that of within-sequence shuffles ($M-M_{\mathrm{shuf}}$, Miller--Madow) falls from the 1-second to the 30-second step in column A, and is positive and above column A in column C at three of four steps. The reading rules were not checked on synthetic data; positive controls and 21 mutants of the code were.
+
+\paragraph{Result.} The construction check passed; $D_s$ (shared \arone{} minus shared \hmmthree{}) and the residual autocorrelation $\rho_h$ of the shared \hmmthree{} were higher in column C than in column A at all four steps, as expected from the construction. Word in both cells: the gap shrank about as much at an equal number of symbols (type 2).
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$k=5$} & \multicolumn{3}{c}{$k=15$} \\
+Step & shrink$_G$ & stay$_G$ & $\varphi$ & shrink$_G$ & stay$_G$ & $\varphi$ \\
+\midrule
+5\,s & 0.094 & $-$0.003 & $-$0.03 & 0.043 & 0.032 & 0.74 \\
+10\,s & 0.109 & $-$0.066 & $-$0.60 & 0.035 & $-$0.011 & $-$0.30 \\
+15\,s & 0.139 & $-$0.020 & $-$0.15 & 0.006 & $-$0.040 & $-$6.70 \\
+30\,s & 0.173 & $-$0.008 & $-$0.05 & 0.111 & $-$0.005 & $-$0.05 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Leave-one-writer-out: the same word in 17 of 17 ($k=5$) and 8 of 17 ($k=15$) medians, below the cut point of 12 at $k=15$; the scores were not refitted. Bootstrap interval of $\mathrm{stay}_G(30)$ (2,000 resamples of writers): [$-$0.052, 0.063] and [$-$0.152, 0.189]. The word is the same without the first symbol of each sequence and with $\tau$ fixed at $10^4$. The word changes with the position of the stretch: the two cells disagreed (first quarter) and the two cells disagreed (third quarter). At $k=15$ the denominator $\mathrm{shrink}_G(15)=0.006$ is small and $\varphi(15)$ is unstable; no lower bound on the denominator was set.
+
+\paragraph{Construction quantities} (medians; $k$ does not enter):
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Column & $M-M_{\mathrm{shuf}}$ & $D_s$ & $\rho_h$ $x$ & $\rho_h$ $y$ & constant sequences & entropy (nats) \\
+\midrule
+1\,s & 1.191 & 0.717 & 0.315 & 0.525 & 0.000 & 1.785 \\
+coarser, 5\,s & 0.525 & 0.356 & 0.221 & 0.356 & 0.000 & 1.765 \\
+coarser, 10\,s & 0.274 & 0.178 & 0.115 & 0.166 & 0.000 & 1.764 \\
+coarser, 15\,s & 0.113 & 0.111 & 0.169 & 0.095 & 0.000 & 1.758 \\
+coarser, 30\,s & 0.041 & $-$0.038 & 0.037 & 0.012 & 0.000 & 1.725 \\
+stretch, 5\,s & 1.125 & 0.691 & 0.294 & 0.505 & 0.000 & 1.693 \\
+stretch, 10\,s & 0.884 & 0.722 & 0.255 & 0.503 & 0.000 & 1.583 \\
+stretch, 15\,s & 0.814 & 0.684 & 0.350 & 0.464 & 0.035 & 1.560 \\
+stretch, 30\,s & 0.534 & 0.641 & 0.522 & 0.203 & 0.165 & 1.233 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The contiguous stretch at the 30-second step lasts 21\,s in the median, shorter than one window. Only the 1-second step has sequences longer than the 900-symbol chunk of the fit (45 of 875).
+
+\paragraph{Fixed \arthree{} and data weights.} The per-person minus shared \arthree{} ($R_{\mathrm{ar3}}$) is described only and does not decide the type: its medians in columns A and C are 0.0006 to 0.0141 at $k=5$ and 15. The median weight of the writer's data, $N/(N+\tau)$ with $N$ the median number of training symbols, is \e{1.0}{-4} / 0.031 and \e{3.5}{-4} / 0.001 in the 30-second columns with $\tau$ chosen on others (0.010 / 0.031 and 0.010 / 0.031 at $\tau$ = 10,000), and for the \hmmthree{} that decides the type 0.512 / 1.000 and 0.095 / 1.000 ($k=5$ / $k=15$). The joint choice picks the \hmmthree{} for every writer in column A at 30\,s and the \arone{} for every writer in column C at 30\,s ($k=5$).
+
+\paragraph{Recommendation (1) by step} (column A, sign of the median of per-person \hmmthree{} minus own chain in the two cells; steps 1, 5, 10, 15, 30\,s): neither cell positive, neither cell positive, mixed, both positive, both positive. Own chain minus shared \hmmthree{} at the same steps: both positive, both positive, both positive, mixed, neither cell positive. Share of writers favouring the per-person \hmmthree{} at 15\,s: 0.94 and 0.65.
+
+\paragraph{Records.} Two deviations before any result of the comparison was read. (a) In 139 of 875 CoAuthor units, 147 consecutive feature rows were 2\,s apart instead of 1\,s (one missing row; 0.025\% of rows); the prespecified check stopped the run, and the researcher allowed a 2-second difference. The coarser grids and phases are defined by time and are unaffected; a contiguous stretch with a missing row covers one second more. (b) The first run, on another machine, failed the prespecified reproduction of the two ends against S13 at a relative tolerance of $10^{-9}$ (116 and 144 of about 6,800 values; on that machine the code of S13 itself differed from S13 at the same values, and this check's code matched it exactly); as prespecified, everything was rerun on the machine of S13, where both ends reproduced with no difference.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
