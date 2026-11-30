@@ -61,6 +61,16 @@ def check():
         raise AssertionError("lists of different lengths must stop")
     except SystemExit:
         pass
+    # joint choice: fold 0 writers do best with A2scan, fold 1 writers with A2 (R7(0.25), N = 1,000)
+    res2 = [writer("p0", "w%d" % i, [("A2", "R7(0.25)", 1000, [0.2, 0.2, 0.2, 0.2]),
+                                     ("A2scan", "R7(0.25)", 1000, [0.9, 0.1, 0.1, 0.1])]) for i in range(3)]
+    res2 += [writer("p1", "v%d" % i, [("A2", "R7(0.25)", 1000, [0.8, 0.1, 0.1, 0.1]),
+                                      ("A2scan", "R7(0.25)", 1000, [0.3, 0.1, 0.1, 0.1])]) for i in range(3)]
+    jt = C.joint_table(res2, fold)
+    assert jt[("R7(0.25)", 1000, 0)] == ("A2", 2), "fold 0 takes the pair best on fold 1"
+    assert jt[("R7(0.25)", 1000, 1)] == ("A2scan", 2), "fold 1 takes the pair best on fold 0"
+    jr, jm = C.build_joint(res2, fold, jt)
+    assert jm == 0 and jr[0]["full"][("full", "R7(0.25)", "Acv", 1000)]["acc"] == 0.2
     tj = C.table_json(table)
     text = repr(tj)
     assert not any(w in text for w in ("w0", "w1", "v0", "v1")), "no writer ID in the table"

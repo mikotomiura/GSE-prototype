@@ -121,6 +121,47 @@ def chosen_table(res, fold):
     return out
 
 
+def joint_table(res, fold):
+    """{(form, N, evaluated fold): (family, lambda)} chosen together on the other fold (the supplement to analysis 8):
+    the highest mean over the training writers; ties: lambda closer to 8, then the larger, then the family order."""
+    out = {}
+    order = {fam: i for i, (fam, _) in enumerate(FAMILIES)}
+    for f in FORMS:
+        for N in NS:
+            for ev in (0, 1):
+                train = ev if mutate() == "own_fold" else 1 - ev
+                best = None
+                for fam, _ in FAMILIES:
+                    for lam in LAMS:
+                        key = ("full", f, X.name(fam, lam), N)
+                        vals = [r["full"][key]["acc"] for r in res if fold[r["prompt"]] == train and key in r["full"]]
+                        if not vals:
+                            continue
+                        rank = (float(np.mean(vals)), -abs(lam - 8), lam, -order[fam])
+                        if best is None or rank > best[0]:
+                            best = (rank, (fam, lam))
+                if best is not None:
+                    out[(f, N, ev)] = best[1]
+    return out
+
+
+def build_joint(res, fold, jt):
+    """Per writer: the cell of Acv, the chosen (family, lambda) of its fold."""
+    out, missing = [], 0
+    for r in res:
+        full = {}
+        for (f, N, ev), (fam, lam) in jt.items():
+            if fold[r["prompt"]] != ev:
+                continue
+            src = r["full"].get(("full", f, X.name(fam, lam), N))
+            if src is None:
+                missing += 1
+                continue
+            full[("full", f, "Acv", N)] = src
+        out.append({"prompt": r["prompt"], "writer": r["writer"], "full": full, "window": {}})
+    return out, missing
+
+
 def build(res, fold, table):
     """Per writer: the cv attackers' cells, taken from the chosen lambda's cell of the same writer."""
     out, missing = [], 0
@@ -232,6 +273,9 @@ def run(args):
     bad["families with a lambda missing for some writer"] = incomplete(lam_res)
     table = chosen_table(lam_res, fold)
     cv_res, missing = build(lam_res, fold, table)
+    jt = joint_table(lam_res, fold)
+    joint_res, jmissing = build_joint(lam_res, fold, jt)
+    missing += jmissing
     bad["evaluated writers without the chosen lambda"] = ["%d cells" % missing] if missing else []
     for k, v in bad.items():
         print("positive control %s: %s" % (k, "%d differ" % len(v) if v else "identical"), flush=True)
@@ -239,6 +283,7 @@ def run(args):
         raise SystemExit(2)
     names = [cv_name(fam) for fam, _ in FAMILIES]
     cells, _, _ = aggregate.summarise_cells(cv_res, R, {"full": (), "window": ()})
+    joint_cells, _, _ = aggregate.summarise_cells(joint_res, R, {"full": (), "window": ()})
     all_best = X.best_of(merge_full(main_res, cv_res), R, tuple(evaluate.STRONGEST_FULL) + tuple(names))
     new_best = X.best_of(cv_res, R, tuple(names))
     out = dict(here, source=args.source, sample="main500", sample_sizes=want["sample_sizes"], forms=FORMS,
@@ -253,6 +298,12 @@ def run(args):
                                  "controls again and their cells formed again equal exploratory_lambda.json and "
                                  "exploratory_scan.json; every writer of both folds has every lambda of every family that applies; the "
                                  "intervals are conditional on the chosen lambda (the choice is not repeated in each resample)"),
+               chosen_joint={"%s|%d" % (f, N): [list(jt.get((f, N, 0), (None, None))), list(jt.get((f, N, 1), (None, None)))]
+                             for f in FORMS for N in NS},
+               joint_note=("supplement to analysis 8, decided after its results: the attacker Acv chooses the family "
+                           "and lambda together on the other fold; intervals conditional on the chosen pair; Acv is "
+                           "not added to the strongest attacker"),
+               joint_cells=joint_cells,
                cells=cells, strongest=X.strongest_report(base_best, all_best, new_best),
                strongest_attackers=list(evaluate.STRONGEST_FULL) + names)
     if mutate():
