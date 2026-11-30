@@ -17,4 +17,4 @@
 - [x] ADR-059・functional-design・glossary
 - [x] /cross-review（判断 8）
 - [ ] /finish-task（/cross-review に Codex を加える・gse-dataset を fetch してから照合）
-- [ ] 引き継ぎ: 机上の描き直しにしおりの区間（判断 6）・main への移し・事前登録 A5 への行の形
+- [x] 引き継ぎ: 机上の描き直しにしおりの区間（判断 6）・main への移し・事前登録 A5 への行の形（`/Users/johnd/GSE-prototype/.steering/_handoff/next-session-gse-shiori-release-and-prereg-rest.md`）
