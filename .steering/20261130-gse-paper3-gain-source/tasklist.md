@@ -4,6 +4,8 @@
 - [x] 枝 `exp/gse-per-person-gain-source`（worktree `~/GSE-prototype-gain-source`）を切る
 - [x] 既存のコードの出どころを確かめる（tau-extend の ml・hmm2・data、第 2 の null の複製の出力）
 - [x] conditions.md 第 1 版を書く
+- [x] attack-me round 1（major）→ 第 2 版（判断 2）
+- [x] attack-me round 2（major）→ 第 3 版（判断 3）
 - [ ] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
 - [ ] 凍結
 - [ ] コード・selftest・変異
