@@ -15,7 +15,7 @@
 - [x] macOS: `kCGEventKeyDown`/`kCGEventKeyUp` の最近のほう
 - [x] `liveness.rs` の doc・テスト（源の選び方の純関数・旧い源を呼ばないことを差し替えで縛る・macOS の対）
 - [x] macOS で `cargo test --lib liveness`（47 件緑）・clippy 緑
-- [ ] Windows の CI（Mac からの Windows 向けの check は tauri のビルドスクリプトで止まる）
+- [x] Windows の CI（Mac からの Windows 向けの check は tauri のビルドスクリプトで止まる）（PR #449 の CI と merge 後の main の CI（run 46288079420）で `check (gse-win-selfhosted)` が緑）
   - [x] G-GEAR で手元のコンパイル・`cargo test --lib liveness` 51 件緑（新しい 8 件を含む）・`cargo clippy --lib --tests` 警告 0（2026-11-30）。CI そのものは PR を出してから
 - [x] 実機: G-GEAR でマウスだけ 3 分で ERROR が出ない・applog に `keyboard raw input registered`（2026-11-30・合成のマウスだけ 3 分 40 秒で ERROR 0 回・その後の手の打鍵で `key` 行が増えた）
 
@@ -24,5 +24,5 @@
 
 ## 仕上げ
 - [x] `/cross-review` 1 巡目（2026-11-30）→ 4 点を直した・3 点は記録だけ（decisions.md）
-- [ ] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認・2026-11-30 研究者: PR を先に出し、配る版の前の確かめとして残す）
+- [x] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認・2026-11-30 研究者: PR を先に出し、配る版の前の確かめとして残す）→ 止まらない（2026-11-30・decisions.md「macOS の確かめ（入力監視の権限なし）」）
 - [x] push・PR（2026-11-30 研究者が PR を出すと決めた。merge は CI が緑になってから改めて聞く）

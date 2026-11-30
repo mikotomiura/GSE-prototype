@@ -44,4 +44,4 @@ G-GEAR の確かめ（PR #448・`.steering/20261128-s1-progress-card/tasklist.md
 - 同意文書 `.steering/20261114-gse-stage1-n3-consent/consent-draft-s1.md` の注 A・注 D・配る前の条件 14
 
 ## 運用メモ
-- /reimagine 適用: 未定（研究者に聞く）
+- /reimagine 適用: No（実装後・判断 2 は研究者が選んだ）
