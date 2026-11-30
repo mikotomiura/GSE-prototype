@@ -2,7 +2,8 @@
 
 返り値の単位は ml の形 `dict(seqs=[記号の列], pflag=[すべて True])`。書き手はパネル 0..P−1 → 共有だけの書き手の順。
 
-変異: x1 R の袋を書き手の中で復元抽出・x2 δ_w を全員で 1 つ・x3 漂いの ρ を 0・x5 量の帰無の m_w を 1・x10 土台を段の番号で引き直す。
+変異: x1 R の袋を書き手の中で復元抽出・x2 δ_w を全員で 1 つ・x3 漂いの ρ を 0・x5 量の帰無の m_w を 1・x10 土台を段の番号で引き直す・
+x11 R の評価の単位を、ほかの単位を引く池から外さない。
 """
 import math
 import os
@@ -51,6 +52,13 @@ def base_draw(b, h, seed, shape, bag=None, volume=False, li=0):
         r5 = np.random.default_rng([SEED + 5, b, h, seed])
         mw = [1.0 if "x5" in MUT else float(math.exp(r5.uniform(math.log(0.5), math.log(2.0)))) for _ in range(N)]
     sess, idx = [], []
+    if b == B_R:
+        # 評価の単位（パネルの書き手の後ろの H）は袋から重複なしで先に引き、その複製のほかのどの単位にも使わない（D1）。
+        # x11 は評価の単位を池から外さない（評価の土台が他人の単位に入りうる）。
+        P_ = shape["P"]
+        ev_all = rng.choice(len(bag), P_ * H_EVAL, replace=False).tolist()
+        ev_set = set(ev_all)
+        rest = list(range(len(bag))) if "x11" in MUT else [j for j in range(len(bag)) if j not in ev_set]
     for i in range(N):
         if b == B_P:
             units = []
@@ -62,7 +70,10 @@ def base_draw(b, h, seed, shape, bag=None, volume=False, li=0):
             sess.append(units)
             idx.append(None)
         else:
-            ids = rng.choice(len(bag), nu[i], replace=("x1" in MUT)).tolist()
+            n_tr = nu[i] - H_EVAL if i < P_ else nu[i]
+            ids = [rest[j] for j in rng.choice(len(rest), n_tr, replace=("x1" in MUT)).tolist()]
+            if i < P_:
+                ids += ev_all[i * H_EVAL:(i + 1) * H_EVAL]
             units = []
             for j in ids:
                 pr = bag[j]
@@ -140,6 +151,17 @@ def build(row, lam, bag=None, jobs=1, ex=None):
     info = dict(lams=lams, mw=D["mw"], overlap=overlap(D["idx"], shape) if b == B_R else None,
                 delta=[d.tolist() for d in D["delta"]])
     return writers, shape["P"], info, D
+
+
+def len_delta_corr(writers, deltas):
+    """記述: 書き手ごとの記号の総数と δ_w の各成分（速さ・直し・休止）の相関（R1-7・並べるだけ）。"""
+    tot = np.array([sum(len(u["seqs"][0]) for u in ws) for ws in writers], dtype=float)
+    D = np.array(deltas, dtype=float)
+    out = []
+    for c in range(3):
+        x = D[:, c]
+        out.append(None if tot.std() == 0 or x.std() == 0 else float(np.corrcoef(tot, x)[0, 1]))
+    return out
 
 
 def overlap(idx, shape):

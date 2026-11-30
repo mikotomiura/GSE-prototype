@@ -2,7 +2,7 @@
 
 使い方: python3 -I selftest.py <out.json> <jobs> [--quick] [--mut xN]
 --quick は時間のかかる門（P-CENTER・P-CAL・P-POS）を外す（変異の回しに使う）。
-変異: x1〜x10（conditions.md V1）。x8 は tau-extend の m6（評価の単位を学習に 1 つ混ぜる）。
+変異: x1〜x12（conditions.md V1）。x8 は tau-extend の m6（評価の単位を学習に 1 つ混ぜる）。
 """
 import json
 import math
@@ -18,6 +18,7 @@ import base_p as BP  # noqa: E402
 import oracle as OR  # noqa: E402
 import pinned7 as W  # noqa: E402
 import rep as RP  # noqa: E402
+import run_plan as RPL  # noqa: E402
 import summarize as SM  # noqa: E402
 import transform as TR  # noqa: E402
 import writers as WR  # noqa: E402
@@ -32,7 +33,7 @@ def set_mut(m):
         mod.MUT.clear()
     if m is None:
         return
-    target = dict(x1=WR, x2=WR, x3=WR, x4=OR, x5=WR, x6=RP, x7=TR, x9=SM, x10=WR)
+    target = dict(x1=WR, x2=WR, x3=WR, x4=OR, x5=WR, x6=RP, x7=TR, x9=SM, x10=WR, x11=WR, x12=OR)
     if m == "x8":
         W.ml.set_mut({"m6"})
     else:
@@ -48,6 +49,7 @@ HAND = [(100, "alphabetic"), (400, "alphabetic"), (2600, "backspace"), (2700, "b
         (6000, "space")]
 HAND2 = [(0, "alphabetic"), (50, "navigation"), (3000, "delete"), (3100, "alphabetic")]
 HAND3 = [(5000, "space")]
+HAND4 = [(100, "alphabetic"), (300, "backspace"), (400, "backspace"), (3000, "alphabetic"), (3200, "space")]
 
 
 class FakeRng:
@@ -63,7 +65,7 @@ class FakeRng:
 # ---------------------------------------------------------------- 門
 def g_id(sess):
     ok = True
-    for pr in sess + [HAND, HAND2, HAND3]:
+    for pr in sess + [HAND, HAND2, HAND3, HAND4]:
         for face in (TR.SPEED, TR.CORR, TR.PAUSE, TR.MIX):
             out = TR.apply(pr, 0.0, np.array([1.0, -1.0, 0.5]), face, np.random.default_rng(1))
             ok = ok and out == list(pr)
@@ -79,7 +81,7 @@ def gaps(pr):
 
 
 def g_face(sess):
-    ok_s = ok_p = True
+    ok_s = ok_p = ok_c = True
     up = down = before = 0
     for pr in sess:
         g0 = gaps(pr)
@@ -89,9 +91,13 @@ def g_face(sess):
         ok_p = ok_p and len(gp) == len(g0) and all(b == a for a, b in zip(g0, gp) if a < 2000)
         nd = sum(1 for _, c in pr if c in DEL)
         before += nd
-        up += sum(1 for _, c in TR.check(TR.correct(pr, 1.0, np.random.default_rng(2))) if c in DEL)
+        cu = TR.check(TR.correct(pr, 1.0, np.random.default_rng(2)))
+        up += sum(1 for _, c in cu if c in DEL)
+        # 直しの追加は 2 秒以上の間隔の数を変えない（足す押下の間隔は 2 秒未満・R1-3）
+        ok_c = ok_c and sum(1 for d in gaps(cu) if d >= 2000) == sum(1 for d in g0 if d >= 2000)
         down += sum(1 for _, c in TR.check(TR.correct(pr, -1.0, np.random.default_rng(3))) if c in DEL)
-    return dict(ok=ok_s and ok_p and up > before > down, speed=ok_s, pause=ok_p, dels=[down, before, up])
+    return dict(ok=ok_s and ok_p and ok_c and up > before > down, speed=ok_s, pause=ok_p, corr_pauses=ok_c,
+                dels=[down, before, up])
 
 
 def g_hand():
@@ -99,12 +105,15 @@ def g_hand():
     want_speed = [(200, a), (800, a), (3000, "backspace"), (3200, "backspace"), (3600, a), (6700, "space")]
     want_pause = [(100, a), (400, a), (2400, "backspace"), (2500, "backspace"), (2700, a), (4700, "space")]
     want_drop = [(100, a), (400, a), (2600, a), (5700, "space")]
+    # 連なりの後の間隔（2600）が前の間隔（200）より大きいので、つないだ間隔は 2600（休止を残す）
+    want_drop2 = [(100, a), (2700, a), (2900, "space")]
     bs = "backspace"
-    want_add = [(100, a), (400, bs), (700, a), (1000, a), (2999, bs), (4998, a), (7198, bs), (7298, bs), (7498, a),
-                (9497, bs), (11496, a), (14596, "space")]
+    # 足す間隔は 2 秒未満の間隔（100・300・100・200）の中央値 150
+    want_add = [(100, a), (250, bs), (400, a), (700, a), (850, bs), (1000, a), (3200, bs), (3300, bs), (3500, a),
+                (3650, bs), (3800, a), (6900, "space")]
     got = dict(speed=TR.speed(HAND, 2.0), pause=TR.pause(HAND, 0.5), drop=TR.correct(HAND, -math.inf, np.random.default_rng(4)),
-               add=TR.correct(HAND, 50.0, FakeRng()))
-    want = dict(speed=want_speed, pause=want_pause, drop=want_drop, add=want_add)
+               drop2=TR.correct(HAND4, -math.inf, np.random.default_rng(4)), add=TR.correct(HAND, 50.0, FakeRng()))
+    want = dict(speed=want_speed, pause=want_pause, drop=want_drop, drop2=want_drop2, add=want_add)
     res = {k: got[k] == want[k] for k in want}
     return dict(ok=all(res.values()), parts=res)
 
@@ -125,6 +134,27 @@ def g_nodup(bag):
             B = set(ids[j] for j in W.EY.b_idx(n, WR.H_EVAL))
             ok = ok and not (A & B)
     return dict(ok=ok)
+
+
+def g_bagsplit(bag):
+    """R の評価の土台が、その複製のほかの単位にも、神託の誰の長い記録にも入らない（R1-2・x11・x12）。"""
+    D = WR.base_draw(WR.B_R, 0, 9010, WR.SHAPES[0], bag=bag)
+    P, n = WR.SHAPES[0]["P"], WR.SHAPES[0]["Pu"]
+    ev = {(i, j) for i in range(P) for j in range(n - WR.H_EVAL, n)}
+    ev_ids = [D["idx"][i][j] for i, j in ev]
+    other = [x for i, ids in enumerate(D["idx"]) for j, x in enumerate(ids) if (i, j) not in ev]
+    rep_ok = len(set(ev_ids)) == len(ev_ids) and not (set(ev_ids) & set(other))
+    keep = (OR.N_CAL, OR.EVAL_ROWS, OR.LONG_ROWS, OR.N_EVPOOL)
+    OR.N_CAL, OR.EVAL_ROWS, OR.LONG_ROWS, OR.N_EVPOOL = 6, 3000, 30000, 60
+    try:
+        rows = [len(WR.symbols_of(pr)) for pr in bag]
+        recs = OR.cal_writers(WR.B_R, bag=bag, bag_rows=rows)
+    finally:
+        OR.N_CAL, OR.EVAL_ROWS, OR.LONG_ROWS, OR.N_EVPOOL = keep
+    ev_all = {j for r in recs for j in r["ev_ids"]}
+    long_all = {j for r in recs for j in r["long_ids"]}
+    or_ok = not (ev_all & long_all)
+    return dict(ok=rep_ok and or_ok, rep=rep_ok, oracle=or_ok)
 
 
 def small_shape(P=4, Pu=11, O=3, Ou=5, ks=(5,)):
@@ -284,33 +314,55 @@ def g_rule():
     # 量の帰無 15: 見分け 1 種（p = 0.01）・予測 2 種（中央値 0.02 > U・良い側 0.8）
     for s in range(15):
         add(0.0, s, 0.01 if s == 0 else 0.6, 0.02 if s in (0, 1) else 0.0, 0.8, struct=5)
-    # 段: 1e-3 は見分け 7/10・予測 0/10、3e-3 は見分け 8/10・予測 10/10（中央値ちょうど U の種 0 は検出しない → 9/10）、
-    #     1e-2 は 見分け 10/10・予測 7/10、3e-2 は 見分け 10/10・予測 10/10
+    # 段: 1e-3 は見分け 7/10・予測 0/10、3e-3 は見分け 8/10・予測 6/10（中央値ちょうど U の種 0 は検出しない・良い側ちょうど
+    #     0.8 の種 1〜6 は検出する）、1e-2 は見分け 10/10・予測 5/10（ちょうど 0.5 は「≤ 0.5」）、3e-2 は両方 10/10
     for s in range(10):
         add(1e-3, s, 0.01 if s < 7 else 0.2, 0.02, 0.5)
-        add(3e-3, s, 0.01 if s < 8 else 0.2, 0.010 if s == 0 else 0.02, 0.8)
-        add(1e-2, s, 0.01, 0.02, 0.8 if s < 7 else 0.79)
+        add(3e-3, s, 0.01 if s < 8 else 0.2, 0.010 if s == 0 else 0.02, 0.8 if s < 7 else 0.5)
+        add(1e-2, s, 0.01, 0.02, 0.8 if s < 5 else 0.79)
         add(3e-2, s, 0.01, 0.03, 0.95)
     S = SM.summarize(reps)
     nl = S["null"]["1_0_50"]
     g = S["groups"]["1_4_0_0_50"]
     dv = S["divergence"]["1_4_0_0_50"]
+    dm = S["divergence_matched"]["1_4_0_0_50"]
     vol = S["volume"]["1_0_50"]
+    L = [repr(x) for x in SM.LEVELS]
     checks = dict(
-        U=nl["U"] == 0.010,
+        U=nl["U"] == 0.010 and nl["Ue"] == 0.5,
         eye_FA=nl["eye_FA"]["k"] == 1 and nl["eye_FA"]["n"] == 10,
         pred_FA=nl["pred_FA"]["k"] == 0,
-        vol=vol["eye_FA_vol"]["k"] == 1 and vol["pred_FA_vol"]["k"] == 2 and vol["pred_FA_vol"]["n"] == 15,
-        dr=[g["levels"][repr(x)]["eye"]["k"] for x in SM.LEVELS] == [7, 8, 10, 10]
-        and [g["levels"][repr(x)]["pred"]["k"] for x in SM.LEVELS] == [0, 9, 7, 10],
-        L80=g["L80_eye"] == 3e-3 and g["L80_pred"] == 3e-2,
-        # 1e-2 は見分けだけ。見分けの FA はちょうど 0.1（種 5 の p = 0.05）で、0.1 を超えないので数える。FA_vol は 1/15
-        div=[dv[repr(x)]["kind"] for x in SM.LEVELS] == ["neither", "both", "eye_only", "both"]
-        and dv[repr(1e-2)]["counted"] is True,
+        eye_m_FA=nl["eye_m_FA"]["k"] == 1,
+        vol=vol["eye_FA_vol"]["k"] == 1 and vol["pred_FA_vol"]["k"] == 2 and vol["pred_FA_vol"]["n"] == 15
+        and vol["eye_m_FA_vol"]["k"] == 1,
+        dr=[g["levels"][x]["eye"]["k"] for x in L] == [7, 8, 10, 10]
+        and [g["levels"][x]["pred"]["k"] for x in L] == [0, 6, 5, 10]
+        and [g["levels"][x]["eye_m"]["k"] for x in L] == [10, 10, 10, 10],
+        L80=g["L80_eye"] == 3e-3 and g["L80_pred"] == 3e-2 and g["L80_eye_m"] == 1e-3,
+        # 1e-2 は見分けだけ（予測ちょうど 0.5）。見分けの FA はちょうど 0.1（種 5 の p = 0.05）で数える。3e-3 は境い目
+        div=[dv[x]["kind"] for x in L] == ["neither", "border_eye", "eye_only", "both"] and dv[L[2]]["counted"] is True,
+        div_m=[dm[x]["kind"] for x in L] == ["eye_only", "border_eye", "eye_only", "both"] and dm[L[0]]["counted"] is True,
+        mcse=abs(g["levels"][L[0]]["eye"]["mcse"] - math.sqrt(0.21 / 10)) < 1e-12,
+        median=SM.median([3, 1, 10, 2]) == 2.5 and SM.median([5, 1, 3]) == 3,
+        report_complete=_report_refuses_missing(),
     )
     lo, hi = SM.clopper_pearson(8, 10)
     checks["cp"] = abs(lo - 0.44390454) < 1e-6 and abs(hi - 0.97478927) < 1e-6
     return dict(ok=all(checks.values()), parts=checks)
+
+
+def _report_refuses_missing():
+    """kept の複製が欠けたら report が止まる（R3-3）。"""
+    import tempfile
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "replicates"))
+    with open(os.path.join(d, "plan.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(kept=[0], code_hash="x", base="P"), f)
+    try:
+        RPL.load_reps(d)
+    except SystemExit:
+        return RPL.load_reps(d, partial=True)[2] == [0]
+    return False
 
 
 def g_pos(jobs):
@@ -321,7 +373,7 @@ def g_pos(jobs):
     e = RP.run_eye(writers, P, WR.H_EVAL, sh["ks"], row, SEED)
     res, _, _ = RP.run_pred(writers, P, WR.H_EVAL, sh["ks"], SEED, 9009, jobs)
     pc, _ = RP.pred_cell(res, 50, 3e-2, [False] * P)
-    return dict(ok=e["50"]["p"] <= 0.05 and pc["median"] > 0 and pc["share"] >= 0.75, eye_p=e["50"]["p"],
+    return dict(ok=e["50"]["p"] <= 0.05 and pc["median"] > 0 and pc["share"] >= 0.8, eye_p=e["50"]["p"],
                 pred_median=pc["median"], pred_share=pc["share"])
 
 
@@ -365,11 +417,13 @@ def main():
         G["P-CAL"] = g_cal(jobs)
     G["P-MATCH"] = g_match(jobs)
     G["P-SPLIT"] = g_split()
+    G["P-BAGSPLIT"] = g_bagsplit(bag)
     G["P-RULE"] = g_rule()
     if not quick:
         G["P-POS"] = g_pos(jobs)
-    res = dict(mut=mut, quick=quick, seconds=time.time() - t0, gates=G, ok=all(g["ok"] for g in G.values()),
-               red=sorted(k for k, g in G.items() if not g["ok"]))
+    res = dict(mut=mut, quick=quick, seconds=time.time() - t0, code_hash=RPL.code_hash(),
+               git_head=os.environ.get("GSE_GIT_HEAD"), git_dirty=os.environ.get("GSE_GIT_DIRTY"),
+               gates=G, ok=all(g["ok"] for g in G.values()), red=sorted(k for k, g in G.items() if not g["ok"]))
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(res, f, indent=1, default=float)
     print("selftest: %s（赤: %s）%.0f 秒" % ("緑" if res["ok"] else "赤", res["red"], res["seconds"]), flush=True)

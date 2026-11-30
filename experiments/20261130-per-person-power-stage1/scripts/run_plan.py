@@ -3,8 +3,9 @@
 使い方:
   python3 -I run_plan.py cal <土台 R|P> <out_dir> <jobs> [--bag PATH]
   python3 -I run_plan.py null-gate <土台> <out_dir> <jobs> [--bag PATH]
-  python3 -I run_plan.py run <土台> <out_dir> <jobs> [--bag PATH] [--budget-hours 240] [--run-id ID]
-  python3 -I run_plan.py report <out_dir_P> <out_dir_R> <summary_out>
+  python3 -I run_plan.py run <土台> <out_dir> <jobs> [--bag PATH] [--run-id ID]
+  python3 -I run_plan.py report <out_dir_P> <out_dir_R> <summary_out> [--partial]
+予算（240 時間）はコマンドラインで変えない（R3-8）。report は kept の複製が全部そろわなければ止める（--partial は逸脱）。
 複製の値は run では要約も表示もしない（D7: 時間だけを見て削りを決める）。
 R の out_dir は repo の外に置く（D0）。report は集計だけを repo に書く。
 """
@@ -53,8 +54,8 @@ def plan():
                 rows.append(dict(group=group, base=base, face=face, struct=struct, shape=shape, level=g, seed=s))
     LV = WR.LEVELS[1:]
     for b in (WR.B_R, WR.B_P):
-        add("null", b, WR.F_NONE, WR.S_STABLE, 0, [0.0], range(15))
-        add("map", b, WR.F_MIX, WR.S_STABLE, 0, LV, range(10))
+        add("null", b, WR.F_NONE, WR.S_STABLE, 0, [0.0], range(25))
+        add("map", b, WR.F_MIX, WR.S_STABLE, 0, LV, range(20))
     for f in (WR.F_SPEED, WR.F_CORR, WR.F_PAUSE):
         add("face", WR.B_R, f, WR.S_STABLE, 0, [3e-3, 1e-2, 3e-2], range(6))
     for s in (WR.S_FEW, WR.S_WOBBLE, WR.S_DRIFT05, WR.S_DRIFT09):
@@ -69,11 +70,12 @@ def plan():
 
 
 def cuts(rows):
-    """D7 の削る順: (1) 漂い 0.5・(2) 面の 3e-3・(3) 頑健性（形 1）。"""
+    """D7 の削る順: (1) 漂い 0.5・(2) 面の 3e-3・(3) 頑健性（形 1）・(4) 主の地図の種 10〜19 と主の陰性対照の種 15〜24。"""
     c1 = {r["no"] for r in rows if r["struct"] == WR.S_DRIFT05}
     c2 = {r["no"] for r in rows if r["group"] == "face" and r["level"] == 3e-3}
     c3 = {r["no"] for r in rows if r["shape"] == 1}
-    return [c1, c2, c3]
+    c4 = {r["no"] for r in rows if (r["group"] == "map" and r["seed"] >= 10) or (r["group"] == "null" and r["seed"] >= 15)}
+    return [c1, c2, c3, c4]
 
 
 def lam_of(row, cal):
@@ -113,7 +115,8 @@ def run_one(row, lam, bag, jobs, keep_values):
         pred[str(k)], values[str(k)] = RP.pred_cell(res, k, row["level"], planted)
     out = dict(rep=row, lam=lam, eye=eye, pred=pred, pool_full_diag=diag,
                info=dict(overlap=info["overlap"], planted_n=sum(planted),
-                         train_symbols_median={str(k): pred[str(k)]["n_train_median"] for k in sh["ks"]}),
+                         train_symbols_median={str(k): pred[str(k)]["n_train_median"] for k in sh["ks"]},
+                         len_delta_corr=WR.len_delta_corr(writers, info["delta"])),
                seconds=dict(build=t1 - t0, eye=t2 - t1, pred=sec, total=time.time() - t0))
     if keep_values:  # 土台 P だけ（合成の書き手ごとの値・実データではない）
         out["values"] = values
@@ -137,7 +140,7 @@ def gate_ok(out, base):
         sys.exit("帰無の門が通っていないか、コードのハッシュが違う（D8: R なら止めて研究者に聞く）")
 
 
-def run(base, out, jobs, bag_path, budget, run_id):
+def run(base, out, jobs, bag_path, run_id, budget=BUDGET_H):
     b = BASE[base]
     bag, _, bag_sha = load_bag(bag_path) if b == WR.B_R else (None, None, None)
     if b == WR.B_R and bag is None:
@@ -151,7 +154,7 @@ def run(base, out, jobs, bag_path, budget, run_id):
     os.makedirs(os.path.join(out, "replicates"), exist_ok=True)
     rows = [r for r in plan() if r["base"] == b]
     P = dict(run_id=run_id, base=base, seed=SEED, code_hash=ch, bag_sha256=bag_sha, budget_hours=budget, reused=[],
-             unreachable=[], seconds={})
+             unreachable=[], seconds={}, retried=[])
     lams = {}
     for r in rows:
         lams[r["no"]] = lam_of(r, cal)
@@ -166,7 +169,15 @@ def run(base, out, jobs, bag_path, budget, run_id):
                 sys.exit("複製 %03d の seed・コードのハッシュ・行が今回と違う（消してからやり直す）" % r["no"])
             P["reused"].append(r["no"])
             return old["seconds"]["total"]
-        R = run_one(r, lams[r["no"]], bag, jobs, keep_values=(b == WR.B_P))
+        try:
+            R = run_one(r, lams[r["no"]], bag, jobs, keep_values=(b == WR.B_P))
+        except Exception as e:  # 同じ鍵で 1 回だけ回し直し、また落ちたら止める（R3-3）
+            P["retried"].append(dict(no=r["no"], error=type(e).__name__))
+            write_json(P, os.path.join(out, "plan.json"))
+            try:
+                R = run_one(r, lams[r["no"]], bag, jobs, keep_values=(b == WR.B_P))
+            except Exception as e2:
+                sys.exit("複製 %03d が 2 回落ちた（%s）。止めて研究者に聞く" % (r["no"], type(e2).__name__))
         R.update(run_id=run_id, seed=SEED, code_hash=ch)
         write_json(R, p)
         print("複製 %03d（%s）%.0f 秒" % (r["no"], r["group"], R["seconds"]["total"]), flush=True)
@@ -194,6 +205,8 @@ def run(base, out, jobs, bag_path, budget, run_id):
         if r["no"] in keep:
             do(r)
             write_json(P, os.path.join(out, "plan.json"))
+            if sum(P["seconds"].values()) / 3600 > budget:  # 途中で予算を超えたら止めて聞く（R3-8）
+                sys.exit("回した時間が予算 %.0f 時間を超えた。止めて研究者に聞く" % budget)
 
 
 # ---------------------------------------------------------------- 較正
@@ -254,30 +267,43 @@ def null_gate(base, out, jobs, bag_path, seeds=GATE_SEEDS):
 
 
 # ---------------------------------------------------------------- report（集計だけ）
-def load_reps(out):
+def load_reps(out, partial=False):
+    """kept の複製が全部そろわなければ止める（R3-3）。partial のときだけ、欠けた番号を返して続ける（逸脱）。"""
     pl = json.load(open(os.path.join(out, "plan.json"), encoding="utf-8"))
-    reps = []
+    reps, missing = [], []
     for n in pl["kept"]:
         p = os.path.join(out, "replicates", "%03d.json" % n)
         if not os.path.exists(p):
+            missing.append(n)
             continue
         R = json.load(open(p, encoding="utf-8"))
         if R["code_hash"] != pl["code_hash"]:
             sys.exit("複製 %03d のコードのハッシュが plan と違う" % n)
         r = dict(R["rep"])
-        r.update(eye=R["eye"], pred={k: dict(median=v["median"], share=v["share"]) for k, v in R["pred"].items()})
+        r.update(eye=R["eye"], lam=R.get("lam"),
+                 pred={k: dict(median=v["median"], share=v["share"], planted_median=(v.get("planted") or {}).get("median"))
+                       for k, v in R["pred"].items()},
+                 train_symbols=R["info"].get("train_symbols_median"), len_delta_corr=R["info"].get("len_delta_corr"),
+                 overlap=R["info"].get("overlap"))
         reps.append(r)
-    return reps, pl
+    if missing and not partial:
+        sys.exit("kept の複製が %d 本欠けている（%s）。そろえるか、--partial で逸脱として出す" % (len(missing), missing[:10]))
+    return reps, pl, missing
 
 
-def report(outs, dst):
+def report(outs, dst, partial=False):
     reps, plans = [], {}
     for o in outs:
         if o and os.path.exists(os.path.join(o, "plan.json")):
-            rs, pl = load_reps(o)
+            rs, pl, missing = load_reps(o, partial)
             reps += rs
             plans[pl["base"]] = dict(kept=len(pl["kept"]), unreachable=pl["unreachable"], cuts_applied=pl["cuts_applied"],
-                            estimate_hours=pl["estimate_hours"], bag_sha256=pl.get("bag_sha256"))
+                                     estimate_hours=pl["estimate_hours"], bag_sha256=pl.get("bag_sha256"),
+                                     missing=missing, retried=pl.get("retried", []))
+            cp = os.path.join(o, "calibration.json")  # λ・g_cal・区間・符号ごとの g（集計だけ・書き手ごとの値は持たない）
+            if os.path.exists(cp):
+                plans[pl["base"]]["calibration"] = {k: v for k, v in json.load(open(cp, encoding="utf-8")).items()
+                                                    if k in ("cal", "struct", "n_writers", "code_hash")}
     S = SM.summarize(reps)
     S["plans"] = plans
     write_json(S, dst)
@@ -294,17 +320,19 @@ def main():
             return v
         return default
     bag = opt("--bag")
-    budget = opt("--budget-hours", BUDGET_H, float)
     run_id = opt("--run-id")
+    partial = "--partial" in a
+    if partial:
+        a.remove("--partial")
     cmd = a[0]
     if cmd == "cal":
         cal(a[1], a[2], int(a[3]), bag)
     elif cmd == "null-gate":
         null_gate(a[1], a[2], int(a[3]), bag)
     elif cmd == "run":
-        run(a[1], a[2], int(a[3]), bag, budget, run_id)
+        run(a[1], a[2], int(a[3]), bag, run_id)
     elif cmd == "report":
-        report([a[1], a[2]], a[3])
+        report([a[1], a[2]], a[3], partial)
     else:
         sys.exit(__doc__)
 

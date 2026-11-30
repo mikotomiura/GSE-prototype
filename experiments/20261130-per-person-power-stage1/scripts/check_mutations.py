@@ -9,8 +9,10 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import run_plan as RPL  # noqa: E402
 NAMED = dict(x1="P-NODUP", x2="P-DIFF", x3="P-DRIFT", x4="P-ORACLE", x5="P-VOL", x6="P-MATCH", x7="P-ID",
-             x8="P-SPLIT", x9="P-RULE", x10="P-CRN")
+             x8="P-SPLIT", x9="P-RULE", x10="P-CRN", x11="P-BAGSPLIT", x12="P-BAGSPLIT")
 # 名指しの門のほかに赤になる門（変異を一度回して確かめ、理由を添えた一覧）
 ALSO = dict(
     x1=[],
@@ -23,6 +25,8 @@ ALSO = dict(
     x8=["P-MATCH"],    # 学習に評価の単位が漏れ、m6 を渡さない sens の run_rep と値が変わる
     x9=[],
     x10=[],
+    x11=["P-NODUP"],   # 評価の単位を池から外さないので、同じ書き手の学習の単位と同じ袋のセッションになりうる
+    x12=[],
 )
 
 
@@ -38,10 +42,11 @@ def main():
         red = set(d["red"])
         good = gate in red and red - {gate} == set(ALSO[m])
         ok = ok and good
-        res[m] = dict(named=gate, red=sorted(red), expected_also=ALSO[m], ok=good)
+        res[m] = dict(named=gate, red=sorted(red), expected_also=ALSO[m], ok=good, code_hash=d.get("code_hash"))
         print("%s: %s（赤 %s）" % (m, "通った" if good else "外れた", sorted(red)), flush=True)
     with open(os.path.join(out, "mutations.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump(dict(ok=ok, mutations=res), f, indent=1)
+        json.dump(dict(ok=ok, code_hash=RPL.code_hash(), git_head=os.environ.get("GSE_GIT_HEAD"),
+                       git_dirty=os.environ.get("GSE_GIT_DIRTY"), mutations=res), f, indent=1)
     print("変異: %s" % ("すべて通った" if ok else "外れたものがある"))
     return 0 if ok else 1
 

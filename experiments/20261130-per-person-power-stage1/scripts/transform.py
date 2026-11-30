@@ -51,6 +51,16 @@ def runs(pr):
     return out
 
 
+def add_gap(pr):
+    """足す押下の間隔: そのセッションの 2 秒未満の間隔の中央値（四捨五入・1〜1999）。無ければ 1999（R1-3）。"""
+    gs = sorted(d for d in (b[0] - a[0] for a, b in zip([(0, None)] + list(pr[:-1]), pr)) if d < PAUSE_MS)
+    if not gs:
+        return PAUSE_MS - 1
+    n = len(gs)
+    m = gs[n // 2] if n % 2 else 0.5 * (gs[n // 2 - 1] + gs[n // 2])
+    return max(1, min(int(math.floor(m + 0.5)), PAUSE_MS - 1))
+
+
 def correct(pr, c, rng):
     """削除の連なりの頻度を exp(c) 倍にする（D2）。乱数は列の頭から順に引く。"""
     if c == 0 and "x7" not in MUT:
@@ -63,7 +73,10 @@ def correct(pr, c, rng):
             if rng.random() < prm:
                 drop.update(range(i, j + 1))
                 if j + 1 < len(pr):
-                    shift_at[j + 1] = shift_at.get(j + 1, 0) + (pr[j + 1][0] - pr[i][0])
+                    # つないだ間隔は、連なりの前の間隔と後の間隔の大きい方を残す（休止を消さない・R1-3）
+                    t_prev = pr[i - 1][0] if i > 0 else 0
+                    keep = max(pr[i][0] - t_prev, pr[j + 1][0] - pr[j][0])
+                    shift_at[j + 1] = shift_at.get(j + 1, 0) + (pr[j + 1][0] - t_prev - keep)
         out, sh = [], 0
         for k, (t, cat) in enumerate(pr):
             sh += shift_at.get(k, 0)
@@ -75,6 +88,7 @@ def correct(pr, c, rng):
     r = (len(rs) + 0.5) / (len(cand) + 1)
     q = min(1.0, r * math.exp(c)) if "x7" in MUT else min(1.0, r * (math.exp(c) - 1.0))
     cs = set(cand)
+    g = add_gap(pr)
     out, sh = [], 0
     for k, (t, cat) in enumerate(pr):
         out.append((t + sh, cat))
@@ -82,7 +96,6 @@ def correct(pr, c, rng):
             continue
         if rng.random() < q:
             n = int(rng.geometric(0.5))
-            g = max(1, min(pr[k + 1][0] - t, PAUSE_MS - 1))
             base = t + sh
             for m in range(n):
                 out.append((base + g * (m + 1), "backspace"))

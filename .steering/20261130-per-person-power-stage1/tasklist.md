@@ -18,12 +18,16 @@
 
 ## 3. 取り置き
 - [x] 数え方を conditions.md に書いてコミット（D9）
-- [ ] Mac か HP Z2 で人数だけ数える
+- [x] Mac か HP Z2 で人数だけ数える（ea2f3856・18 人・20 セッション以上 4 人）→ 段 1 では開けない（判断 8）
+- [x] 土台 R の袋と P-RBAG（ea2f3856・875 件・真）
+- [ ] λ の目安（`run.sh anchor`・Mac か HP Z2・凍結の後でよい・記述だけ）
 
 ## 4. 事前登録と凍結
 - [x] conditions.md（9a26604d・細部は「条件の後の変更」）
 - [x] コード（d35d0a36）
 - [ ] attack-me（minor まで）→ 引き継ぎ `next-session-per-person-power-stage1-freeze.md`
+  - [x] round 1（major・A1〜A20 を直した・判断 9）
+  - [ ] round 2（Codex を加える）
 - [ ] selftest と変異の門（2026-11-30 G-GEAR: quick 緑・変異 x1〜x10 通過。全部の selftest は results/selftest.json。凍結の後に回し直す）
 - [ ] 凍結（凍結の前の値を全部開示）
 

@@ -3,7 +3,7 @@
 - 較正の書き手 20 人: 評価の記録（変換の前の記号が 36,000 以上）と長い記録（360,000 以上）。
 - g_w(λ) = w の評価の記録での「w の長い記録の 1 次連鎖 − w を除く 19 人の長い記録の連鎖」の 1 遷移あたりの対数尤度の差。
 - g_w^net(λ) = g_w(λ) − g_w(0)。g_cal(λ) = 中央値（少数は λ を持つ書き手だけの中央値）。
-変異: x4 連鎖を w を除かずに作る。
+変異: x4 連鎖を w を除かずに作る・x12 R の長い記録を評価の池と分けずに袋の全体から引く。
 """
 import json
 import os
@@ -21,6 +21,8 @@ SEED = WR.SEED
 MUT = set()
 N_CAL = 20
 EVAL_ROWS, LONG_ROWS = 36000, 360000
+N_EVPOOL = 300  # R の評価の池のセッションの数（袋 875 件のうち）
+N_BOOT = 1000
 LAM_MAX, ITERS, TOL = 2.0, 20, 0.10
 
 
@@ -56,6 +58,7 @@ def cal_writers(b, bag=None, bag_rows=None, n=N_CAL):
     """返り値: 書き手ごとの dict(ev=[押下の列], long=[押下の列], delta)。鍵 [SEED + 20, 土台]。"""
     rng = np.random.default_rng([SEED + 20, b])
     out = []
+    split = None
     for _ in range(n):
         if b == WR.B_P:
             ev, long_, rows = [], [], 0
@@ -70,19 +73,26 @@ def cal_writers(b, bag=None, bag_rows=None, n=N_CAL):
                 rows += len(WR.W.SZ.symbolize(0, pr, WR.W.CONST))
             out.append(dict(ev=ev, long=long_))
         else:
-            perm = rng.permutation(len(bag)).tolist()
+            if split is None:
+                # 袋を一度だけ並べ、先頭 N_EVPOOL を評価の池、残りを長い記録の池に分ける（D3・R1-2）。
+                # 誰の評価の記録も、誰の長い記録にも入らない。x12 は長い記録を袋の全体から引く。
+                perm0 = rng.permutation(len(bag)).tolist()
+                split = (perm0[:N_EVPOOL], list(range(len(bag))) if "x12" in MUT else perm0[N_EVPOOL:])
+            ev_pool, long_pool = split
+            perm = rng.permutation(len(ev_pool)).tolist()
             ev_ids, rows, k = [], 0, 0
             while rows < EVAL_ROWS:
-                ev_ids.append(perm[k])
-                rows += bag_rows[perm[k]]
+                j = ev_pool[perm[k]]
+                ev_ids.append(j)
+                rows += bag_rows[j]
                 k += 1
-            rest = perm[k:]
             long_ids, rows = [], 0
             while rows < LONG_ROWS:
-                j = rest[int(rng.integers(len(rest)))]
+                j = long_pool[int(rng.integers(len(long_pool)))]
                 long_ids.append(j)
                 rows += bag_rows[j]
-            out.append(dict(ev=[bag[j] for j in ev_ids], long=[bag[j] for j in long_ids]))
+            out.append(dict(ev=[bag[j] for j in ev_ids], long=[bag[j] for j in long_ids], ev_ids=ev_ids,
+                            long_ids=long_ids))
     for w in out:
         w["delta"] = rng.standard_normal(3)
     return out
@@ -142,7 +152,8 @@ class Calib:
         if g_hi < (1 - TOL) * target:
             return dict(lam=None, g=None, ok=True, reach=False, g_hi=g_hi, target=target)
         if g_hi < target:
-            return dict(lam=LAM_MAX, g=g_hi, ok=True, reach=True, g_hi=g_hi, target=target)
+            return dict(lam=LAM_MAX, g=g_hi, ok=True, reach=True, g_hi=g_hi, target=target,
+                        **self.describe(LAM_MAX, face, target))
         lo, hi = 0.0, LAM_MAX
         for _ in range(ITERS):
             mid = 0.5 * (lo + hi)
@@ -152,7 +163,22 @@ class Calib:
                 hi = mid
         lam = 0.5 * (lo + hi)
         g, _ = self.g_net(lam, face)
-        return dict(lam=lam, g=g, ok=bool(abs(g / target - 1) <= TOL), reach=True, g_hi=g_hi, target=target)
+        return dict(lam=lam, g=g, ok=bool(abs(g / target - 1) <= TOL), reach=True, g_hi=g_hi, target=target,
+                    **self.describe(lam, face, target))
+
+    def describe(self, lam, face, target):
+        """並べる量（判定に使わない）: 較正の書き手のブートストラップの g_cal の 95% 区間（[SEED + 23, 土台, 面, 段の番号]）と、
+        面の成分（混ぜは速さ）の δ の符号ごとの g_net の中央値（R1-5・R3-9）。"""
+        _, net = self.g_net(lam, face)
+        net = np.array(net)
+        rng = np.random.default_rng([SEED + 23, self.b, face, WR.level_no(target)])
+        boot = np.median(net[rng.integers(0, len(net), size=(N_BOOT, len(net)))], axis=1)
+        c = {WR.F_SPEED: 0, WR.F_CORR: 1, WR.F_PAUSE: 2}.get(face, 0)
+        sg = np.array([r["delta"][c] for r in self.recs])
+        pos, neg = net[sg > 0], net[sg <= 0]
+        return dict(g_boot_ci95=[float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))],
+                    sign_component=c, g_pos_median=float(np.median(pos)) if len(pos) else None, n_pos=int(len(pos)),
+                    g_neg_median=float(np.median(neg)) if len(neg) else None, n_neg=int(len(neg)))
 
 
 def plan_cal():

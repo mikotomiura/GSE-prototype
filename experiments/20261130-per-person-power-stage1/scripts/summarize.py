@@ -13,9 +13,10 @@ import pinned7 as W  # noqa: E402
 
 MUT = set()
 U_SEEDS = list(range(5))
-FA_SEEDS = list(range(5, 15))
+FA_FROM = 5  # FA は陰性対照の種 5 以上（主は 5〜24・頑健性は 5〜14）
 P_EYE = 0.05
 DR_MIN = 0.8
+DR_OTHER_MAX = 0.5  # 分かれる領域: 片方 ≥ 0.8 かつもう片方 ≤ 0.5（その間は「境い目」）
 FA_MAX = 0.1
 LEVELS = [1e-3, 3e-3, 1e-2, 3e-2]
 F_NONE, F_MIX = 0, 4
@@ -47,12 +48,31 @@ def clopper_pearson(k, n, a=0.05):
 def rate(flags):
     k, n = sum(bool(x) for x in flags), len(flags)
     lo, hi = clopper_pearson(k, n)
-    return dict(k=k, n=n, rate=(k / n) if n else None, ci95=[lo, hi])
+    r = (k / n) if n else None
+    return dict(k=k, n=n, rate=r, ci95=[lo, hi], mcse=math.sqrt(r * (1 - r) / n) if n else None)
+
+
+def median(xs):
+    s = sorted(xs)
+    n = len(s)
+    if n == 0:
+        return None
+    return s[n // 2] if n % 2 else 0.5 * (s[n // 2 - 1] + s[n // 2])
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
 
 
 # ---------------------------------------------------------------- 検出
 def eye_det(c):
     return c["p"] <= P_EYE
+
+
+def eye_det_matched(c, Ue):
+    """副の地図: E1 を予測と同じ作りで読む（陰性対照の種 0〜4 の p の最小より小さければ検出・交換可能なら名目の上限 1/6）。"""
+    return Ue is not None and c["p"] < Ue
 
 
 def pred_det(c, U):
@@ -69,6 +89,13 @@ def U_of(nulls, k):
     if not use:
         return None
     return max(r["pred"][k]["median"] for r in use)
+
+
+def Ue_of(nulls, k):
+    use = nulls if "x9" in MUT else [r for r in nulls if r["seed"] in U_SEEDS]
+    if not use:
+        return None
+    return min(r["eye"][k]["p"] for r in use)
 
 
 def l80(dr_by_level):
@@ -88,7 +115,7 @@ def groups(reps):
 
 def summarize(reps):
     ks = sorted({k for r in reps for k in r["eye"]}, key=int)
-    res = dict(null={}, volume={}, groups={}, divergence={})
+    res = dict(null={}, volume={}, groups={}, divergence={}, divergence_matched={})
     Us = {}
     for base in sorted({r["base"] for r in reps}):
         for shape in sorted({r["shape"] for r in reps if r["base"] == base}):
@@ -98,49 +125,71 @@ def summarize(reps):
             for k in ks:
                 if not all(k in r["eye"] for r in nl):
                     continue
-                U = U_of(nl, k)
-                Us[(base, shape, k)] = U
-                fa_set = [r for r in nl if r["seed"] in FA_SEEDS]
+                U, Ue = U_of(nl, k), Ue_of(nl, k)
+                Us[(base, shape, k)] = (U, Ue)
+                fa_set = [r for r in nl if r["seed"] >= FA_FROM]
                 res["null"]["%d_%d_%s" % (base, shape, k)] = dict(
-                    U=U, eye_FA=rate([eye_det(r["eye"][k]) for r in fa_set]),
+                    U=U, Ue=Ue, eye_FA=rate([eye_det(r["eye"][k]) for r in fa_set]),
                     pred_FA=rate([pred_det(r["pred"][k], U) for r in fa_set]),
-                    eye_FA_all15=rate([eye_det(r["eye"][k]) for r in nl]),
+                    eye_m_FA=rate([eye_det_matched(r["eye"][k], Ue) for r in fa_set]),
                     eye_p=sorted(r["eye"][k]["p"] for r in nl), pred_median=sorted(r["pred"][k]["median"] for r in nl))
                 vol = [r for r in reps if r["base"] == base and r["shape"] == shape and r["struct"] == S_VOLUME]
                 if vol:
                     res["volume"]["%d_%d_%s" % (base, shape, k)] = dict(
                         eye_FA_vol=rate([eye_det(r["eye"][k]) for r in vol]),
-                        pred_FA_vol=rate([pred_det(r["pred"][k], U) for r in vol]))
+                        pred_FA_vol=rate([pred_det(r["pred"][k], U) for r in vol]),
+                        eye_m_FA_vol=rate([eye_det_matched(r["eye"][k], Ue) for r in vol]))
     for (base, face, struct, shape), rs in sorted(groups(reps).items()):
         for k in ks:
             if (base, shape, k) not in Us or not all(k in r["eye"] for r in rs):
                 continue
-            U = Us[(base, shape, k)]
+            U, Ue = Us[(base, shape, k)]
             lv = {}
             for g in LEVELS:
                 cs = [r for r in rs if r["level"] == g]
                 if not cs:
                     continue
+                pm = [r["pred"][k]["median"] for r in cs]
                 lv[g] = dict(eye=rate([eye_det(r["eye"][k]) for r in cs]), pred=rate([pred_det(r["pred"][k], U) for r in cs]),
-                             eye_p_median=sorted(r["eye"][k]["p"] for r in cs)[len(cs) // 2],
-                             pred_median_mean=sum(r["pred"][k]["median"] for r in cs) / len(cs))
+                             eye_m=rate([eye_det_matched(r["eye"][k], Ue) for r in cs]),
+                             eye_p_median=median([r["eye"][k]["p"] for r in cs]),
+                             pred_median_mean=mean(pm), pred_median_range=[min(pm), max(pm)],
+                             planted_pred_median_mean=mean([r["pred"][k].get("planted_median") for r in cs]),
+                             lam=mean([r.get("lam") for r in cs]),
+                             train_symbols_median_mean=mean([(r.get("train_symbols") or {}).get(k) for r in cs]),
+                             len_delta_corr_mean=[mean([(r.get("len_delta_corr") or [None] * 3)[c] for r in cs])
+                                                  for c in range(3)],
+                             overlap_pair_share_mean=mean([(r.get("overlap") or {}).get("pair_share") for r in cs]),
+                             overlap_max_uses_max=max([(r.get("overlap") or {}).get("max_uses", 0) for r in cs]))
             key = "%d_%d_%d_%d_%s" % (base, face, struct, shape, k)
             res["groups"][key] = dict(levels={repr(g): v for g, v in lv.items()},
                                       L80_eye=l80({g: v["eye"]["rate"] for g, v in lv.items()}),
-                                      L80_pred=l80({g: v["pred"]["rate"] for g, v in lv.items()}))
+                                      L80_pred=l80({g: v["pred"]["rate"] for g, v in lv.items()}),
+                                      L80_eye_m=l80({g: v["eye_m"]["rate"] for g, v in lv.items()}))
             if face == F_MIX and struct == S_STABLE and shape == 0:  # 分かれる領域は主の地図だけ（D8）
-                res["divergence"][key] = divergence(lv, res["null"]["%d_%d_%s" % (base, shape, k)],
-                                                    res["volume"].get("%d_%d_%s" % (base, shape, k)))
+                nk = "%d_%d_%s" % (base, shape, k)
+                res["divergence"][key] = divergence(lv, res["null"][nk], res["volume"].get(nk), "eye")
+                res["divergence_matched"][key] = divergence(lv, res["null"][nk], res["volume"].get(nk), "eye_m")
     return res
 
 
-def divergence(lv, null, vol):
-    """主の地図の 1 つの（土台・形・k）の段ごとの分かれ（D8）。検出した側の FA と FA_vol が 0.1 以下のときだけ数える。"""
+def divergence(lv, null, vol, eye_key="eye"):
+    """主の地図の 1 つの（土台・形・k）の段ごとの分かれ（D8）。
+    見分けだけ: 見分けの DR ≥ 0.8 かつ予測の DR ≤ 0.5（予測だけはその逆）。片方 ≥ 0.8 でもう片方が 0.5 を超え 0.8 未満は
+    「境い目」。検出した側の FA と FA_vol が 0.1 以下のときだけ数える。eye_key = "eye_m" は名目をそろえた副の地図。"""
     out = {}
     for g, v in lv.items():
-        e, p = v["eye"]["rate"] >= DR_MIN, v["pred"]["rate"] >= DR_MIN
-        kind = "both" if e and p else "eye_only" if e else "pred_only" if p else "neither"
-        side = "eye" if kind == "eye_only" else "pred" if kind == "pred_only" else None
+        er, pr_ = v[eye_key]["rate"], v["pred"]["rate"]
+        e, p = er >= DR_MIN, pr_ >= DR_MIN
+        if e and p:
+            kind = "both"
+        elif e:
+            kind = "eye_only" if pr_ <= DR_OTHER_MAX else "border_eye"
+        elif p:
+            kind = "pred_only" if er <= DR_OTHER_MAX else "border_pred"
+        else:
+            kind = "neither"
+        side = eye_key if kind == "eye_only" else "pred" if kind == "pred_only" else None
         counted = True
         why = None
         if side is not None:
@@ -150,5 +199,6 @@ def divergence(lv, null, vol):
                 counted, why = False, "%s の偽陽性率か量の帰無が無い" % side
             elif fa > FA_MAX or fv > FA_MAX:
                 counted, why = False, "%s の偽陽性率が 0.1 を超える" % side
-        out[repr(g)] = dict(kind=kind, counted=counted, why=why)
+        out[repr(g)] = dict(kind=kind, counted=counted, why=why,
+                            FA=dict(eye=null[eye_key + "_FA"], pred=null["pred_FA"]))
     return out

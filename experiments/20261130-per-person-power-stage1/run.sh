@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # 段 1（conditions.md）。段ごとに回す（D7 の回す順。コミットは段の間に人が行う）。
-#   bash run.sh selftest                         V1 の門（合成だけ）→ 変異 x1〜x10 → provenance
+#   bash run.sh selftest                         V1 の門（合成だけ）→ 変異 x1〜x12 → provenance
 #   bash run.sh calibrate-p | pnull | plan-p     土台 P の較正・E1 だけの帰無の門・複製（どの機械でも）
 #   DATA_DIR=… bash run.sh count-holdout         取り置きの人数（D9・Mac か HP Z2）
 #   DATA_DIR=… bash run.sh rbag                  土台 R の袋と P-RBAG（Mac か HP Z2）
+#   DATA_DIR=… bash run.sh anchor                袋の書き手の間の標準偏差（λ の目安・記述だけ・Mac か HP Z2）
 #   DATA_DIR=… bash run.sh calibrate-r | rnull | plan-r   土台 R（Mac か HP Z2・出力は repo の外）
 #   DATA_DIR=… bash run.sh report                集計だけを results/summary.json に
 set -euo pipefail
@@ -22,7 +23,10 @@ R_OUT="${R_OUT:-$LAND/stage1/r}"
 BAG="$LAND/stage1/bag.pkl"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 RUN_ID="${RUN_ID:-$(date +%Y%m%dT%H%M%S)-$$}"
-STAGE="${1:?段を渡す（selftest・calibrate-p・pnull・plan-p・count-holdout・rbag・calibrate-r・rnull・plan-r・report）}"
+GSE_GIT_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+GSE_GIT_DIRTY="$(cd "$REPO_ROOT" && git status --porcelain -- experiments/20261130-per-person-power-stage1 | tr '\n' ';')"
+export GSE_GIT_HEAD GSE_GIT_DIRTY
+STAGE="${1:?段を渡す（selftest・calibrate-p・pnull・plan-p・count-holdout・rbag・anchor・calibrate-r・rnull・plan-r・report）}"
 [ "$(cat "$EXP_DIR/SEED")" = 2026113001 ] || { echo "SEED が条件の値と違う" >&2; exit 1; }
 mkdir -p "$OUT/p"
 "$PY" -I -X utf8 -c "import sys; sys.path.insert(0, '$SC'); import pinned7"   # 読み込む先の SHA-256（外れれば止める）
@@ -68,6 +72,7 @@ case "$STAGE" in
   rbag)
     need_data; mkdir -p "$LAND/stage1"
     "$PY" -I -X utf8 "$SC/base_r.py" "$CZIP" "$HOLD" "$BAG" "$OUT/bag_info.json" "${META[@]}" ;;
+  anchor) need_data; "$PY" -I -X utf8 "$SC/anchor.py" "$BAG" "$OUT/anchor.json" "${META[@]}" ;;
   calibrate-r) need_data; mkdir -p "$R_OUT"; "$PY" -I -X utf8 "$SC/run_plan.py" cal R "$R_OUT" "$JOBS" --bag "$BAG"; prov "$OUT/provenance_cal_r.json" ;;
   rnull) need_data; "$PY" -I -X utf8 "$SC/run_plan.py" null-gate R "$R_OUT" "$JOBS" --bag "$BAG"; cp "$R_OUT/null_gate.json" "$OUT/rnull_gate.json"; prov "$OUT/provenance_rnull.json" ;;
   plan-r) need_data; "$PY" -I -X utf8 "$SC/run_plan.py" run R "$R_OUT" "$JOBS" --bag "$BAG" --run-id "$RUN_ID"; prov "$OUT/provenance_run_r.json" ;;
