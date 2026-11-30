@@ -95,6 +95,20 @@ that a variant won were won with $\lambda = 2$, the lowest value of the grid, an
 (Table~\ref{tab:app:stronger}); a lighter penalty might match more, and was not tried. The process measures do not
 change, since the forms do not.
 
+\paragraph{$\lambda$ chosen on the other pair of prompts.}
+The eighth analysis follows the registered split (\S\ref{sec:protocol:candidates}): for the writers of one pair of
+prompts, each family (A2, A1$'$ and A2-scan) takes the $\lambda$ in $\{2, 4, 8, 16\}$ with the highest mean accuracy
+over the sampled writers of the other pair, at the same form and $N$ (ties go to the value closer to 8, then the
+larger), and the pairs are then swapped. Its values are those of the sixth and seventh analyses at the chosen
+$\lambda$, read from their per-writer results; no alignment and no random number is added, and the positive controls
+(the main strongest attacker, the caches and cells of the sixth and seventh analyses) all passed. At $N = 1{,}000$,
+$\lambda = 2$ was chosen in both folds for every family and form, except $\lambda = 8$ for A2 and A2-scan on R4(8) and
+for A2-scan on R7(0.5), and $\lambda = 4$ in one fold for A1$'$ on R7(0.5). The strongest attacker with these
+attackers reached 98.5\% on R3 and R4(1), 92.3\% on R4(2), 48.2\% on R4(4), 2.4\% on R4(8), 93.0\% on R7(0.1) and
+62.3\% on R7(0.25), by A2-scan except A2 on R7(0.25); on R7(0.5) it stayed at A0 (2.2\%), the best of them reaching
+1.0\%. The intervals are conditional on the chosen $\lambda$, and the strongest family is still chosen on the evaluated
+logs.
+
 \paragraph{Tables.}
 % The computation of R-DP (run_main.py --forms dp) ran R3 and R-DP without R0, so the summaries of the process measures
 % relative to R0 were empty in exploratory_dp.json (notes.md, D5). They were recomputed from the caches with R0 of the

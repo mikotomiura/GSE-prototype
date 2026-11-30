@@ -98,8 +98,11 @@ attackers (differences of 48 to 88 points); of the frontier forms run in the exp
 R4(8) rose by 2.3 points [1.1, 3.4] to 2.4\%. These variants were selected on the logs they were evaluated on and had
 no negative control; R3-u was not run against them. A third analysis, also decided after these results, removes the
 selection of $\lambda$ on the evaluated logs, though the strongest family is still chosen on them: under the registered split, each family (A2, A1$'$ and A2 on chunks) takes the $\lambda$ that matched best on the writers of the
-other pair of prompts, as the threat model allows an attacker to learn on texts it holds. %CV-RESULT
-None of these analyses changes the answers to the four questions.
+other pair of prompts, as the threat model allows an attacker to learn on texts it holds. The choice was $\lambda = 2$ in
+both folds for every family on every coarse form except R4(8) and R7(0.5), and the strongest attacker reached the values of the exploration: 98.5\%
+[97.4, 99.4] on R3 and R4(1), 92.3\% on R4(2), 48.2\% [43.9, 52.4] on R4(4), 2.4\% on R4(8), 93.0\% on R7(0.1) and
+62.3\% [58.1, 66.3] on R7(0.25) at $N = 1{,}000$, while R7(0.5) stayed at A0 (Appendix~\ref{app:exploratory}). So the
+higher values on these forms do not come from choosing $\lambda$ on the evaluated logs. None of these analyses changes the answers to the four questions.
 
 \subsection{The cost to the process measures}
 \label{sec:results:utility}
