@@ -29,7 +29,7 @@ export GSE_GIT_HEAD GSE_GIT_DIRTY
 STAGE="${1:?段を渡す（selftest・calibrate-p・pnull・plan-p・count-holdout・rbag・anchor・calibrate-r・rnull・plan-r・report）}"
 [ "$(cat "$EXP_DIR/SEED")" = 2026113001 ] || { echo "SEED が条件の値と違う" >&2; exit 1; }
 mkdir -p "$OUT/p"
-"$PY" -I -X utf8 -c "import sys; sys.path.insert(0, '$SC'); import pinned7"   # 読み込む先の SHA-256（外れれば止める）
+"$PY" -I -X utf8 -c "import sys; sys.path.insert(0, sys.argv[1]); import pinned7" "$SC"   # 読み込む先の SHA-256（外れれば止める・パスは引数で渡す〔git-bash のパスの書き換えが効くように〕）
 prov() {
 "$PY" -I -X utf8 - "$(git -C "$REPO_ROOT" rev-parse HEAD)" \
   "$(cd "$REPO_ROOT" && git status --porcelain -- experiments/20261130-per-person-power-stage1)" \

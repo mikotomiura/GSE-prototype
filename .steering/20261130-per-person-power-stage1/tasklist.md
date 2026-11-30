@@ -27,7 +27,7 @@
 - [x] コード（d35d0a36）
 - [ ] attack-me（minor まで）→ 引き継ぎ `next-session-per-person-power-stage1-freeze.md`
   - [x] round 1（major・A1〜A20 を直した・判断 9）
-  - [ ] round 2（Codex を加える）
+  - [x] round 2（Codex を加えた・査読者 3 人 minor・Codex major・B1〜B15 を直した・判断 10）→ round 3 は回さない
 - [ ] selftest と変異の門（2026-11-30 G-GEAR: quick 緑・変異 x1〜x10 通過。全部の selftest は results/selftest.json。凍結の後に回し直す）
 - [ ] 凍結（凍結の前の値を全部開示）
 
