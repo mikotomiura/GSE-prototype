@@ -8,8 +8,9 @@
 - [x] attack-me round 2（major）→ 第 3 版（判断 3）
 - [x] attack-me round 3（major）→ 第 4 版（判断 4）
 - [x] attack-me round 4（minor 1 回目）→ 第 5 版（判断 5）
-- [ ] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
-- [ ] 凍結
+- [x] attack-me round 5（minor 2 回目）→ 閉じて第 6 版で凍結（判断 6）
+- [x] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
+- [x] 凍結（第 6 版・判断 6）
 - [ ] コード・selftest・変異
 - [ ] 本計算（Mac）
 - [ ] notes・/cross-review

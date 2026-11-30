@@ -1,6 +1,6 @@
-# 得 0.19 の大きさを 2 つの見方で並べる計算の条件（題は第 4 版まで「出どころを確かめる」）（コードと計算の前にコミットする・2026-11-30・第 5 版）
+# 得 0.19 の大きさを 2 つの見方で並べる計算の条件（題は第 4 版まで「出どころを確かめる」）（コードと計算の前にコミットする・2026-11-30・第 6 版・凍結の版）
 
-作業記録は `.steering/20261130-gse-paper3-gain-source/`（判断 1〜5）。論文 3 の判断 8 の 2。第 1 版（2deccb67）・第 2 版（1dbe1f4e）・第 3 版（e01661a8）・第 4 版（b4bda001）は attack-me prereg round 1〜4 を受け、研究者の選択（判断 2〜5）でこの第 5 版に書き直した。この試験は論文 3 の主張の根拠ではなく、得の大きさを 2 つの見方で並べる（下の「読まないこと」と D5）。どの計算も結果を見た後に足すもの（post hoc）で、本文にそう書く。
+作業記録は `.steering/20261130-gse-paper3-gain-source/`（判断 1〜6）。論文 3 の判断 8 の 2。第 1 版（2deccb67）・第 2 版（1dbe1f4e）・第 3 版（e01661a8）・第 4 版（b4bda001）・第 5 版（a73e3a41）は attack-me prereg round 1〜5（major が 3 回の後 minor が 2 回続いた）を受け、研究者の選択（判断 2〜6）でこの第 6 版に書き直し、凍結した。この試験は論文 3 の主張の根拠ではなく、得の大きさを 2 つの見方で並べる（下の「読まないこと」と D5）。どの計算も結果を見た後に足すもの（post hoc）で、本文にそう書く。
 
 得 = CoAuthor の 15-session パネル（17 人）で、本人の 3 状態 HMM（τ を他人で選ぶ）− w を除く共有の 3 状態 HMM の評価の対数尤度（1 記号あたり）の書き手の中央値。k = 5 で 0.18814…・k = 15 で 0.16493…（tau-extend の summary）。
 
@@ -46,7 +46,7 @@
 ## D1 F: 周辺を合わせて傾けた共有 hmm3（HP Z2・実データ）
 
 - 共有 hmm3（w を除く共通）: tau-extend と同じ手順で当て直す。全員の共通 = `ml.fit_pool_full(dict(ds="coauthor", si=0, seed=2026110401))`、w を除く共通 = `ml.fit_pool_excl(dict(ds="coauthor", w=w, start=全員の共通))`。読み込みは `ml.load("coauthor", 経路, 2026110401)`。
-- 再現の門（P-REPRO）: 当て直した共有 hmm3 の評価の値が、tau-extend の本計算の書き手ごとの値（HP Z2 の `$DATA_DIR/landscape/timeseries_tau_extend_writer_values.coauthor.json` の `em.pool.hmm3[0]`）と、17 人とも相対 1e-9 以内で一致する。外れれば F を止める。
+- 再現の門（P-REPRO）: 当て直した共有 hmm3 の評価の値が、tau-extend の本計算の書き手ごとの値（HP Z2 の `$DATA_DIR/landscape/timeseries_tau_extend_writer_values.coauthor.json` の `em.pool.hmm3[0]`）と、17 人とも相対 1e-9 以内で一致する（tau-extend の本計算と同じ Python 3.11.9・numpy 2.4.4 で回す。版が違えば回さない）。外れれば F を止める。
 - 共有 hmm3 の記号の周辺 m̄: 共有 hmm3 の状態の事前の分布を、書き手の訓練の全系列の全時点で合わせた q = Σ_seq Σ_{t<len(seq)} π A^t / Σ_seq len(seq)（π・A は共有 hmm3 のもの。n_w を全記号で数えるのと同じ重み）と、m̄(s) = Σ_k q_k B_k(s)。
 - 本人の目標の頻度: p_w^τ(s) = (n_w(s) + 0.5 + τ · m̄(s)) / (N_w + 13 + τ)。n_w は訓練の k 単位の記号 s の数、N_w はその合計（基の擬似度数 0.5 は主の解析の放出と同じ）。τ → ∞ で p_w^τ → m̄。
 - 傾け: π・A は共有 hmm3 のまま、各状態の放出を B'_k(s) = B_k(s) v(s) / Σ_s' B_k(s') v(s') にする。共通の記号の重み v は、傾けたモデルの周辺 Σ_k q_k B'_k(s) が p_w^τ(s) に一致するように反復で解く（v ← v · p_w^τ / 周辺・初めは v = 1・止めるのは全記号で |周辺 − p_w^τ| < 1e-10 か 10,000 回。10,000 回で届かないか、途中で有限でない値が出たら「解けない」とし、1 件でもあれば F を止める〔P-TILTRUN〕。F の駆動は、全書き手・全 τ の傾けが解けるまで GF の値を書かず表示もしない。止まったら解き方を変えて凍結し直さず、F は止めたままにする）。τ = ∞ は共有 hmm3 そのもの（v = 1・得 0）。当てはめ（EM）はしない。
@@ -73,9 +73,9 @@
 
 - 複製 r・k ∈ {5, 15}・書き手 w（パネル 17 人）ごとに、G3null_w = 本人 hmm3(τ を他人で選ぶ・`ml.select_other`) − w を除く共有 hmm3。複製の中央値 m_r。中央値はこの試験のどこでも `numpy.quantile(…, 0.5, method="inverted_cdf")`（偶数の個数では下の中央値）。
 - 中央値の書き分け: この試験が新しく数える中央値（m_r・M・U・φ の分子と分母・GF と G3 の書き手の中央値・種の中央値）は上の inverted_cdf。τ の選びの中の中央値は `ml.select_other` のまま（`np.median`・偶数の個数では平均）で、主の解析と同じにする。
-- 主の量（k ごと・g* = 3e-2）: 種 s（0〜9）ごとに、持ち越さない違い I を対照にした対の差 U_{c,s} = (m_{c,s} − m_{I,s}) / g*（c = W・P）。同じ種・同じ段の W・P・I は、長さ・系列の一様乱数・当てはめの乱数を共有し、違いは単位ごとの D の入れ替わりだけなので、I の単位も W・P と同じ大きさの違いを持つが、評価の単位の違いは訓練の単位から読めない（本人の当てはめが使えない違い）。U は「本人の当てはめが使える違い」が得に映った分を、植えた大きさで割ったもの。主の量 U_c = 10 種の U_{c,s} の中央値。
-- 補足に必ず並べる量（読みの語は付けない）: 構造の合った ar3 での同じ対の差 U^{ar3}_c（G3null を本人 ar3 − 共有 ar3 に替えたもの・τ は他人で選ぶ）、対照の損 (M_I − M_N)/g*、書き手ごとの差の中央値 median_w(G_{c,w} − G_{I,w}) の種の中央値 / g*、評価の単位の D を共有する訓練の記号の割合（解析の期待値と、生成から数えた実際の値）、作りごとの本人 hmm3 と共有 hmm3 それぞれの評価の値の中央値、選ばれた τ の人数（上の端 10^6 と ∞ の人数を含む）。
-- 並べる量（補足だけ）: g* = 1e-2 の段の U、N からの増え方 A_c = (M_c − M_N) / g*（M は複製の m_r の中央値・N は種 0〜14 で当てはめの乱数が違う）、種ごとの (m_P − m_W) / g* の中央値、作りごとの本人 hmm3 と共有 hmm3 それぞれの評価の値の中央値（得の変化が本人の側か共有の側か）、作りごとの実現した違いの大きさ（評価の単位ごとの真の母数 − m0 の評価の値〔sens の `gain` と同じ量〕を、評価と同じ記号の重みで合わせた書き手の中央値・較正の目標 g* と並べる）、m_r の最小・最大、選ばれた τ の人数（τ = 0・∞ の人数を含む）、書き手の値の良い側の割合、実データとの比 ν_c = M_c / 実データの得（N を含む）、作りごとの「hmm3 の得 / 2 段の残り」の比の中央値（実データは 2 段〔他人〕の残り 5.531×10^-4・4.136×10^-4 に対して約 340・400）、M_c(k = 15) / M_c(k = 5)（実データは 0.877）、合成の訓練の記号の数の中央値（実データは k = 5 で 3,234・15 で 9,673）。
+- 主の量（k ごと・g* = 3e-2）: 種 s（0〜9）ごとに、持ち越さない違い I を対照にした対の差 U_{c,s} = (m_{c,s} − m_{I,s}) / g*（c = W・P）。同じ種・同じ段の W・P・I は、長さ・系列の一様乱数・当てはめの乱数を共有し、違いは単位ごとの D の入れ替わりだけなので、I の単位も W・P と同じ大きさの違いを持つが、評価の単位の違いは訓練の単位から読めない（本人の当てはめが使えない違い）。U は「本人の当てはめが使える違い」が得に映った分を、植えた大きさで割ったもの（使える割合では割らない）。主の量 U_c = 10 種の U_{c,s} の中央値（10 種では下の中央値＝小さい方から第 5 順位、D2 の削りの 5 種では第 3 順位）。U は、この試験が決めた乱数の結び方（同じ種で長さ・系列・当てはめの乱数を共有する）に条件付きの量である。
+- 補足に必ず並べる量（読みの語は付けない）: 構造の合った ar3 での同じ対の差 U^{ar3}_c（G3null を本人 ar3 − 共有 ar3 に替えたもの・τ は他人で選ぶ）、対照の損 (M_I − M_N)/g*、書き手ごとの差の中央値 median_w(G_{c,w} − G_{I,w}) の種の中央値 / g*、評価の単位の D を共有する訓練の記号の割合（解析の期待値と、生成から数えた実際の値）、作りごとの本人 hmm3 と共有 hmm3 それぞれの評価の値の中央値、選ばれた τ の人数（0・上の端 10^6・∞ の人数を含む）を U と同じ表の同じ行に、対の差の平均 mean_s(U_{c,s}) と、作りごとの中央値どうしの差 (M_c − M_I)/g*（乱数の結び方に依らない量の診断）、F の傾けの周辺と評価の系列の長さで重み付けした周辺の差（記号ごとの絶対差の最大の書き手の中央値）。
+- 並べる量（補足だけ）: g* = 1e-2 の段の U、N からの増え方 A_c = (M_c − M_N) / g*（M は複製の m_r の中央値・N は種 0〜14 で当てはめの乱数が違う）、種ごとの (m_P − m_W) / g* の中央値、作りごとの実現した違いの大きさ（評価の単位ごとの真の母数 − m0 の評価の値〔sens の `gain` と同じ量〕を、評価と同じ記号の重みで合わせた書き手の中央値・較正の目標 g* と並べる）、m_r の最小・最大、書き手の値の良い側の割合、実データとの比 ν_c = M_c / 実データの得（N を含む）、作りごとの「hmm3 の得 / 2 段の残り」の比の中央値（実データは 2 段〔他人〕の残り 5.531×10^-4・4.136×10^-4 に対して約 340・400）、M_c(k = 15) / M_c(k = 5)（実データは 0.877）、合成の訓練の記号の数の中央値（実データは k = 5 で 3,234・15 で 9,673）。
 
 ## D4 読み（結果を見る前に決める・区切りは言い方の区切り）
 
@@ -88,7 +88,9 @@
 | 0 < U < 1 | less than the planted size |
 | U ≤ 0 | not above the non-persisting differences |
 
-- 種の安定: 種の数 n_s（既定 10・D2 の削りでは 5）のうち、U_{c,s} が中央値 U_c と同じ行に入る種が 8（n_s = 5 では 4）未満なら、語の後に " (not stable across seeds: <n> of <n_s> seeds in this band)" を付ける。英文の種の数は語形で書く（10 は "ten"、5 は "five"）。
+- 上の端の印: W か P のセルで、そのセルの全複製の書き手（10 種 × 17 人）のうち半分以上が τ = 10^6 か ∞ を選んだ k には印を付ける（本文の語には入れず、S16 の表に "most writers were given the largest shrinkage" と書く）。
+- 種の安定: 種の数 n_s（既定 10・D2 の削りでは 5）のうち、U_{c,s} が中央値 U_c と同じ行に入る種が 8（n_s = 5 では 4）未満なら印を付ける（本文の語には入れず、S16 の表に "not stable across seeds, <n> of <n_s> in this band" と書く）。
+- 本文の印の文: W か P のどれかのセルに上の端の印か種の安定の印が付けば、S の文の後に "Some of these words are not stable across seeds or rest on the largest shrinkage (\Sref{16})." を足す。どれにも付かなければ足さない。英文の種の数は語形で書く（10 は "ten"、5 は "five"）。
 
 ### F の語（φ・k ごと）
 
@@ -104,7 +106,7 @@
 
 ### 2 つの k の合わせ方（どの語でも同じ）
 
-- 2 つの k で語（安定の句を含む）が同じならその語、違えば "<k = 5 の語> at k = 5 and <k = 15 の語> at k = 15"（片方の k だけ当たった語を、当たらなかった側に入れない）。
+- 2 つの k で語が同じならその語、違えば "<k = 5 の語> at k = 5 and <k = 15 の語> at k = 15"（片方の k だけ当たった語を、当たらなかった側に入れない）。
 
 ## D5 本文への持ち込み（英文で固定・<> は数を入れる所・k = 5 と 15 は「k = 5 / k = 15」の順）
 
@@ -117,29 +119,35 @@ F・S の結果は、貢献 (1) と考察の文の根拠にも反証にもしな
 - 貢献 (1) の "since the per-person \hmmthree{} itself loses to the own chain for every writer, the gain mostly measures how weak the same-structure shared model is" を "since the per-person \hmmthree{} itself loses to the own chain for every writer, the gain does not show that per-person modelling of sequence structure is needed; two post hoc checks report its size against a frequency tilt and in synthetic writers but do not test this reading (Section~\ref{sec:res-source})" に替える。
 - 考察の第 1 文の "most of the per-person gain that a same-structure comparison shows is a product of that comparison" を "the per-person gain that a same-structure comparison shows is not evidence for per-person modelling of sequence structure" に替える。
 - 節 3.5（main.tex の "The study consists of four analyses …" の段落）: "fourteen later checks" を "fifteen later checks"、"Six changes" を "Seven changes"、"four additions" を "five additions"、"and the score without first symbols" を ", the score without first symbols and the checks of Section~\ref{sec:res-source}"、2 か所の "not counted among the six changes" を "not counted among the seven changes" にする。
-- 補足 S8: "The fourteen later checks, counted as listed:" を "The fifteen later checks, counted as listed:" にし、列（enumerate）の最後に `\item` で "Two checks of what the same-structure gain reflects, counted as one later check: a frequency tilt of the shared model and synthetic writers with differences of three kinds (S16)." を足す（補足では節を "S16" の地の文で書く）。"Six changes were made after seeing results:" を "Seven changes were made after seeing results:" にし、"(f) the score without first symbols was added last." の後に " (g) The checks of S16 were added after a review of the revised manuscript." を足し、"Changes (c) to (f) are marked post hoc" を "Changes (c) to (g) are marked post hoc" にする。
+- 補足 S8: "The fourteen later checks, counted as listed:" を "The fifteen later checks, counted as listed:" にし、列（enumerate）の最後に `\item` で "Sizes of the same-structure gain: a frequency tilt and synthetic writers, two checks counted as one later check (S16)." を足す（補足では節を "S16" の地の文で書く）。"Six changes were made after seeing results:" を "Seven changes were made after seeing results:" にし、"(f) the score without first symbols was added last." の後に " (g) The checks of S16 were added after a review of the revised manuscript." を足し、"Changes (c) to (f) are marked post hoc" を "Changes (c) to (g) are marked post hoc" にする。
 - 限界の "the symmetric refit, its controls, the second null and the ratios to the smoothing effect came after seeing results" の "and the ratios to the smoothing effect" を ", the ratios to the smoothing effect and the checks of Section~\ref{sec:res-source}" に替える。
 - Code availability の 1 文目の "other than \Sref{14} and \Sref{15}" を "other than \Sref{14} to \Sref{16}" に、2 文目の "The code and aggregate values of \Sref{14} and \Sref{15}" を "The code and aggregate values of \Sref{14} to \Sref{16}" に替える。
 - 補足の節の一覧: main.tex の "contains sections S1--S15:" を "contains sections S1--S16:" にし、その一覧の最後に "; S16, two post hoc checks: a frequency tilt and synthetic writers" を足す（一覧の最後の句点の前）。main.tex の注の "S1--S15" も "S1--S16" にする。
 - 限界の合成の項の "it has no variation between writers in record shape or topic and no drift between sessions; only transition differences were planted" を "it has no variation between writers in record shape or topic and no drift between sessions; only transition differences were planted (the synthetic writers of Section~\ref{sec:res-source} add differences between sessions)" に替える。
-- 要旨: 窓の歩みの比べ（第 7 版）が固定した post hoc の一覧の文は変えない。その文の直後に "Two further checks, a frequency tilt of the shared model and synthetic writers with differences between sessions, were also added after seeing results." を足す。
+- 要旨: 窓の歩みの比べ（第 7 版）が固定した post hoc の一覧の文は変えない。その文の直後に "Two further checks were also added after seeing results." を足す。
 
 ### 新しい小節（置き場は 1 か所）
 
 - 節 4.6 の後に置く。見出し "Two post hoc checks: a frequency tilt and synthetic writers"・label `sec:res-source`。
-- 第 1 段落: 節 4.6 の最初の段落（"Two earlier checks bear on why the same-structure comparison is weak." で始まり "(\Sref{13})." で終わる段落）を、最初の文だけ "Two earlier checks bear on the same-structure gain." に替えて移す（第 7・8 版が固定した置き場〔要旨・貢献・考察・136・337 行〕の外）。
+- 第 1 段落: 節 4.6 の最初の段落（"Two earlier checks bear on why the same-structure comparison is weak." で始まる 3 文）のうち、最初の 2 文を、最初の文を "An earlier check bears on the same-structure gain." に替えて移す。3 文目 "Without the smoothing … with non-overlapping windows it shrank (\Sref{13})." は節 4.6 の最初の段落として残す（4.6 の後の文がこの縮みを前提にするため）。移すのは第 7・8 版が固定した置き場〔要旨・貢献・考察・136・337 行〕の外。
 - 第 2 段落（定義と地位と留保・どの結果でも同じ文）:
-  "We added two checks after seeing the results (post hoc); their conditions, reading rules and the sentences below were committed before their computation, and per-cell details are in \Sref{16}. They report sizes and do not test the reading of Section~\ref{sec:res-chain}. First, we tilted the emissions of the shared \hmmthree{}, without refitting it, so that its symbol frequencies match the writer's own (from training units, shrunk toward the shared model's frequencies with $\tau$ chosen on other writers in the same way), and compared its gain over the same shared model with the per-person gain (a predictive gain, unlike the ranking of \Sref{14}); this is one tilt, not a fitted adaptation, the tilted gain is not a part of the per-person gain, and frequencies differ between writers also through device, task, topic and closeness in time. Second, we built synthetic writers from one shared model (the generator of the second null, Section~\ref{sec:res-sens}) with differences of $3\times10^{-2}$ nats per symbol in the generator that are stable for a writer, change between sessions but persist over about ten sessions, or change with every session; differences of the last kind are not available to a per-person fit from earlier sessions and serve as the control, though they may also hurt that fit, and the comparison includes such losses and the choice of shrinkage, which can keep a planted difference from showing. At full mixing this generator plants a median difference of about 0.06 nats per symbol, about a third of the real gain, so the synthetic gains are read relative to the planted size, not compared with the real gain; these synthetic writers have no topics or devices, the generator smooths about 2.4 times as strongly as the real panel, and the planted sizes are a grid, not estimates of real differences."
+  "We added two checks after seeing the results (post hoc); their conditions, reading rules and these sentences were committed before their computation (details in \Sref{16}). They report sizes and do not test the reading of Section~\ref{sec:res-chain}. First, we tilted the emissions of the shared \hmmthree{}, without refitting, so that its symbol frequencies match the writer's training frequencies shrunk toward the shared model's ($\tau$ chosen on other writers). Its gain over the same shared model is a cheap per-person baseline, not a part of the per-person gain; frequencies also differ through device, task, topic and time. Second, we built synthetic writers from the generator of the second null (Section~\ref{sec:res-sens}) with differences of $3\times10^{-2}$ nats per symbol that are stable for a writer, persist over about ten sessions, or change with every session. The last kind is not available to a per-person fit from earlier sessions and serves as the control; the paired comparison also includes losses it causes and the choice of shrinkage. About 0.60 / 0.39 of a persisting difference is shared with the evaluation sessions at $k=5$ / 15. This generator plants at most about 0.06 nats per symbol (median at full mixing), smooths about 2.4 times as strongly as the real panel and has no topics or devices, so synthetic gains are read relative to the planted size, not against the real gain."
 - 第 3 段落（結果）:
   - F の文: "The tilted shared model gained <GF_5> / <GF_15> nats per symbol over the shared \hmmthree{}, <φ_5> / <φ_15> times the per-person gain of 0.188 / 0.165 (ratio of medians over the same 17 writers; per writer, the per-person gain minus the tilted one had a median of <D_5> / <D_15> and was positive for <n_5> and <n_15> of 17 writers): <F の語>."（"not comparable" のときは "The tilted shared model gained <GF_5> / <GF_15> nats per symbol over the shared \hmmthree{}; the ratio is not reported because the per-person gain was not positive."）
   - S の文: "Against the control, the difference in the per-person \hmmthree{} gain was <U_W5> / <U_W15> times the planted size with stable differences between writers (<W の語>) and <U_P5> / <U_P15> with differences that persist over about ten sessions (<P の語>), at a planted size of $3\times10^{-2}$ (medians over <n_s の語形> seeds paired by generator and fitting)."
-- 門で止まったとき: F が止まれば、第 2 段落の "First, …" の文と第 3 段落の F の文を消し、第 3 段落の頭に "The frequency check stopped at its gate (\Sref{16})." を置き、貢献 (1) の "against a frequency tilt and in synthetic writers" を "in synthetic writers (a frequency check stopped at its gate)" に、要旨に足す文を "A further check with synthetic writers was also added after seeing results." に、第 2 段落の頭の "two checks" を "two checks, one of which stopped at its gate," にする。S の新しい複製が止まれば、第 2 段落の "Second, …" 以下と第 3 段落の S の文を消し、"The synthetic check stopped at its gate (\Sref{16})." を置き、同じく貢献 (1) を "against a frequency tilt (a synthetic check stopped at its gate)" に、要旨の文を "A further check, a frequency tilt of the shared model, was also added after seeing results." にする。S8 の項はどちらの場合も足す（止まったことを書く）。両方止まれば、第 2・第 3 段落を "Two checks of the same-structure gain were planned after seeing the results but stopped at their gates (\Sref{16})." の 1 文にし、貢献 (1) の "; two post hoc checks report … (Section~\ref{sec:res-source})" を消し、要旨に足す文を足さず、節 3.5・S8・限界・Code availability の数え方の直しもしない。
+- 門で止まったとき: F が止まれば、第 2 段落の "First, …" の文と第 3 段落の F の文を消し、第 3 段落の頭に "The frequency check stopped at its gate (\Sref{16})." を置き、貢献 (1) の "against a frequency tilt and in synthetic writers" を "in synthetic writers (a frequency check stopped at its gate)" に、要旨に足す文を "A further check was also added after seeing results." に、第 2 段落の頭の "two checks" を "two checks, one of which stopped at its gate," にする。S の新しい複製が止まれば、第 2 段落の "Second, …" 以下と第 3 段落の S の文を消し、"The synthetic check stopped at its gate (\Sref{16})." を第 3 段落の頭に置き、同じく貢献 (1) を "against a frequency tilt (a synthetic check stopped at its gate)" に、要旨の文を "A further check was also added after seeing results." にし、限界の合成の項に足す括弧を足さない。S8 の項はどちらの場合も足す（止まったことを書く）。両方止まれば、第 2・第 3 段落を "Two checks of the same-structure gain were planned after seeing the results but stopped at their gates (\Sref{16})." の 1 文にし、貢献 (1) の "; two post hoc checks report … (Section~\ref{sec:res-source})" を消し、要旨に足す文を足さず、節 3.5・S8・限界・Code availability の数え方の直しもしない。
 - 結果に依る留保の句は本文に置かない（補足 S16 に置く）。
 - 補足 S16（新しい節）: 題 "Sizes of the same-structure gain: a frequency tilt and synthetic writers (post hoc)"。D1・D3 の量の全部の表・次数の軸の表・P-REPRO・P-REPRO-W・P-G3 の照合・P と I の作り・予想と逸脱。
 
 ### 長さ
 
-- 本文に足すのは新しい小節の第 2・第 3 段落と、上の「結果に依らず変える所」の本文の分（貢献 (1)・考察・節 3.5・限界・要旨の 1 文）だけ（第 1 段落は移すだけ・S8 と Code availability は分量の外）。第 2・第 3 段落の合計は 400 語以下、その他の本文の増分の合計は 70 語以下（どちらも `texcount` で版の前後を数える）。超えたら、次の括弧をこの順で S16 へ移す: (1) F の文の "(ratio of medians over the same 17 writers; per writer, … of 17 writers)"、(2) S の文の "(medians over … seeds paired by generator and fitting)"。語の括弧（"(<W の語>)"・"(<P の語>)"）は移さない。最も長くなる場合（2 つの k で語がすべて割れ、安定の句がすべて付き、数がすべて負の書式）の語数を、凍結の前に P-TEXT で数えて上限以下であることを確かめる（超えるなら凍結の前に固定の文を短くする）。本文の他の節は削らない。増えた語数は論文の枝の length-log に書く。
+- 本文に足すのは新しい小節の第 2・第 3 段落と、上の「結果に依らず変える所」の本文の分（貢献 (1)・考察・節 3.5・限界・要旨の 1 文）だけ（第 1 段落は移すだけ・S8 と Code availability は分量の外）。第 2・第 3 段落の合計は 400 語以下、その他の本文の増分の合計は 70 語以下（どちらも `texcount` で版の前後を数える）。超えたら、次の括弧をこの順で S16 へ移す: (1) F の文の "(ratio of medians over the same 17 writers; per writer, … of 17 writers)"、(2) S の文の "(medians over … seeds paired by generator and fitting)"。語の括弧（"(<W の語>)"・"(<P の語>)"）は移さない。最も長くなる場合（2 つの k で語がすべて割れ、上の端の句と安定の句がすべて付き、数がすべて負の書式）の語数を、凍結の時に手で組んだ文を texcount で数えた（下の「凍結の時の語数」）
+
+### 凍結の時の語数（2026-11-30・texcount -brief・手で組んだ最長の場合）
+
+- 第 2 段落 219 語。第 3 段落の最長の場合（F の数がすべて負・2 つの k で語がすべて割れる・本文の印の文が付く）182 語。合計 401 語で、上の (1) の括弧（約 30 語）を移すと 400 以下に入る。
+- その他の本文の増分: 貢献 (1) +24・考察 +1・節 3.5 +4・限界の列 +4・限界の合成の項 +9・要旨の 1 文 +9・補足の節の一覧 +11 の計 62 語（70 以下）。
+- 第 5 版の第 2 段落（340 語）と句の置き方では最長の場合が 574 語になったので、凍結の前に第 2 段落を短くし、上の端と種の安定の句を S16 へ移して本文には 1 文の印だけを置いた。短くしたとき第 2 段落から外した句（"this is one tilt, not a fitted adaptation"・"the per-person fit at τ = 0 starts from the shared model"）は S16 に置く。。コードの P-TEXT は同じ数え方で同じ上限を確かめる。補足の節の一覧の句は「その他」に数える。その他が 70 語を超える場合も、第 2・第 3 段落と同じく凍結の前に短くする（凍結の時に数えて超えていないことを確かめた）。本文の他の節は削らない。増えた語数は論文の枝の length-log に書く。
 
 ## D6 門
 
@@ -182,8 +190,20 @@ F・S の結果は、貢献 (1) と考察の文の根拠にも反証にもしな
 
 ## D7 実行と出力
 
-- Mac: 門（偽の m0）・変異・N と W の読み直しの試し。HP Z2: P-PIN → 入力の照合（tau-extend の manifest・SHA-256 e0163f1b48e94273a9d2e30fe6e6c76de642eae82311a6ca7c125896a3d74406）→ F（P-REPRO・P-G3 を含む）→ P-REPRO-W → P と I の 40 本 → 集計 → 読み → provenance。
-- `run.sh` 1 本で回し、途中から再開できる（複製は 1 本ずつ書き、再開のときは種・コードの SHA-256 を照らす）。
+- Mac: 門（偽の m0）・変異・N と W の読み直しの試し。HP Z2: P-PIN → 入力の照合（tau-extend の manifest・SHA-256 e0163f1b48e94273a9d2e30fe6e6c76de642eae82311a6ca7c125896a3d74406）→ P-REPRO-W → P と I の 40 本 → F（P-REPRO・P-G3 を含む）→ 集計 → 読み → provenance。S が終わる（か止まる）まで F の値を書かず表示もしない。F の後に S の部分（D2〜D4）を変えない。削りの判断までは `replicates/` を開かず、時間は駆動の記録の秒だけを読む。
+- 門の止まる先と直してよい原因:
+
+| 門 | 外れたとき | 直して回し直してよい原因 |
+|---|---|---|
+| P-PIN・入力の照合 | 全体を止める | 版の取り違え・ファイルの置き場（コードと入力の中身は変えない） |
+| Mac の門（P-SAME・P-NULL・P-PERSIST・P-STREAM・P-TILT・P-TILTRUN の作った例・P-CLOSED・P-SEL・P-G3NULL・P-READ・P-TEXT・P-SMOKE）と変異 | 本計算に入らない | コードの誤り（凍結の前・値を見ていない） |
+| P-REPRO-W | S を止める（F は回す） | 環境の版とコードの誤り（W は作り直さない）。S の値も F の値もまだ無い |
+| S の複製に有限でない値・欠け・例外 | S を止める（部分の集計をしない）。同じ種で 1 回だけ回し直してよいのは、例外が環境（メモリ・中断）によるときだけ | 環境 |
+| P-REPRO・P-G3（HP Z2） | F を止める | 環境の版とコードの誤り。このとき S の値は見えているので、直したことと見えていた値を notes に書く |
+| P-TILTRUN（実データ） | F を止める | 直さない（止めたまま） |
+
+- 止まったときの本文は D5 の「門で止まったとき」の文。
+- `run.sh` 1 本で回し、途中から再開できる（複製は 1 本ずつ書き、再開のときは種・コードの SHA-256 を照らす。再開で読み直した複製の値は表示しない）。
 - 出力（`results/`）: `selftest.json`・`mutations/`・`input_manifest_check.json`・`replicates/`（P と I・合成の値）・`summary.json`（集計だけ）・`readings.json`（語・組み立てた英文・語数）・`tables.md`（summary から作る）・`provenance.json`（git の HEAD・未コミットの変更・スクリプトと読み込んだコードと入力の SHA-256・Python と numpy の版・機械・run_id）。
 
 ## 計算の前に決めたことから外れるときの扱い
