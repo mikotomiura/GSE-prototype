@@ -1,0 +1,9 @@
+{
+ "n_sessions": 875,
+ "mismatched": 0,
+ "holdout_writers_in_bag": 0,
+ "sha256": "b063b74ab9cefb55e1612f733bf72c868c663a827d26d41a9ed2a7b429a70533",
+ "sids_sha256": "e266754a4df39ff93cd2354d0be9d368d410e2d5b0cce0f5ee208f6786736471",
+ "rows_total": 588227,
+ "ok": true
+}

@@ -1,0 +1,6 @@
+{
+ "holdout_writers": 18,
+ "writers_ge_20_sessions": 4,
+ "holdout_sha256": "4986e64c815f16ced2b4e96c13d338ea73b2a695358deed77ceba3bc75003b67",
+ "code_sha256": "313b71fe4fb8aaa4b954764cbc1c8b1c2271883c7136ae522fa0c6c368d7390c"
+}
