@@ -1,30 +1,30 @@
 {
- "run_id": "synth-20261128T120943-p12",
+ "run_id": "synth-20261130T125718-60",
  "mutate": [],
  "P-STRIDE": {
   "passed": true,
   "series_checked": 30,
   "mismatched": 0,
-  "seconds": 0.06374788284301758
+  "seconds": 0.010251760482788086
  },
  "P-BLOCK": {
   "passed": true,
   "series_checked": 156,
   "mismatched": 0,
-  "seconds": 0.00978994369506836
+  "seconds": 0.00744938850402832
  },
  "P-PHASE": {
   "passed": true,
   "series_checked": 24,
   "mismatched": 0,
-  "seconds": 0.0016531944274902344
+  "seconds": 0.0
  },
  "P-TIME": {
   "passed": true,
   "gap_input_stopped": true,
   "clean_input_loaded": true,
   "one_row_skip_loaded": true,
-  "seconds": 0.0763249397277832
+  "seconds": 0.19509673118591309
  },
  "P-MI": {
   "passed": true,
@@ -49,26 +49,26 @@
   "mixture_ok": true,
   "hand_ok": true,
   "shuffle_mean_of_20_ok": true,
-  "seconds": 0.23723602294921875
+  "seconds": 0.17954707145690918
  },
  "P-DS": {
   "passed": true,
   "writers": 2,
   "mismatched": 0,
-  "seconds": 12.998763084411621
+  "seconds": 9.38291597366333
  },
  "P-FIRST": {
   "passed": true,
   "scorers": 3,
   "mismatched": 0,
-  "seconds": 0.1823408603668213
+  "seconds": 0.13718104362487793
  },
  "P-PAIR": {
   "passed": true,
   "common_ok": true,
   "paired_ok": true,
   "missing_word": "欠けがある",
-  "seconds": 0.0014040470123291016
+  "seconds": 0.0
  },
  "P-SWAP": {
   "passed": true,
@@ -77,7 +77,7 @@
   "same_panel": true,
   "child_swap_A5": true,
   "A5_differs_from_u": true,
-  "seconds": 122.96601390838623
+  "seconds": 69.61773920059204
  },
  "P-READ": {
   "passed": true,
@@ -105,9 +105,9 @@
    "supplement_expectation_note": true,
    "supplement_position_note": true
   },
-  "seconds": 0.10778403282165527
+  "seconds": 0.08041930198669434
  },
- "seconds": 136.64507412910461,
+ "seconds": 79.61060047149658,
  "all_passed": true,
  "mutations": {
   "m61": {

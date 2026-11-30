@@ -11,13 +11,13 @@
   "kit/variants.py": "8910312a2c9b067490ac1d746495feccc4b3b74688fc00a46456660130437807"
  },
  "loaded_from": {
-  "S13/fit.py": "experiments/20261107-unsmoothed-residual-check/scripts/fit.py",
-  "S13/residual.py": "experiments/20261107-unsmoothed-residual-check/scripts/residual.py",
-  "S13/load.py": "experiments/20261107-unsmoothed-residual-check/scripts/load.py",
-  "S13/pinned.py": "experiments/20261107-unsmoothed-residual-check/scripts/pinned.py",
-  "tau/hmm2.py": "experiments/20261104-timeseries-tau-extend/scripts/hmm2.py",
-  "tau/data.py": "experiments/20261104-timeseries-tau-extend/scripts/data.py",
-  "tau/ml.py": "experiments/20261104-timeseries-tau-extend/scripts/ml.py",
-  "kit/variants.py": "papers/per-person-learning/kit/symbols/variants.py"
+  "S13/fit.py": "experiments\\20261107-unsmoothed-residual-check\\scripts\\fit.py",
+  "S13/residual.py": "experiments\\20261107-unsmoothed-residual-check\\scripts\\residual.py",
+  "S13/load.py": "experiments\\20261107-unsmoothed-residual-check\\scripts\\load.py",
+  "S13/pinned.py": "experiments\\20261107-unsmoothed-residual-check\\scripts\\pinned.py",
+  "tau/hmm2.py": "experiments\\20261104-timeseries-tau-extend\\scripts\\hmm2.py",
+  "tau/data.py": "experiments\\20261104-timeseries-tau-extend\\scripts\\data.py",
+  "tau/ml.py": "experiments\\20261104-timeseries-tau-extend\\scripts\\ml.py",
+  "kit/variants.py": "papers\\per-person-learning\\kit\\symbols\\variants.py"
  }
 }

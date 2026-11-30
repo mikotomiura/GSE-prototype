@@ -1,5 +1,5 @@
 {
- "run_id": "synth-20261128T120943-p12",
+ "run_id": "synth-20261130T125718-60",
  "mutate": [
   "m81"
  ],
@@ -8,8 +8,8 @@
   "common_ok": false,
   "paired_ok": true,
   "missing_word": "列 A で縮まない",
-  "seconds": 0.00977468490600586
+  "seconds": 0.00957942008972168
  },
- "seconds": 0.009781122207641602,
+ "seconds": 0.00957942008972168,
  "all_passed": false
 }

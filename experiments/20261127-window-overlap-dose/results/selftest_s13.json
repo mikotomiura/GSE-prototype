@@ -1,5 +1,5 @@
 {
- "run_id": "synth-20261128T015108-10701",
+ "run_id": "synth-20261130T125718-60",
  "mutate": [],
  "P-KIT": {
   "passed": true,
@@ -30,21 +30,21 @@
  "P-RES-CAL": {
   "passed": true,
   "x": {
-   "mean": -0.0005342225030931962,
+   "mean": -0.0005342225030931878,
    "var": 0.9991309237350974,
-   "max_lag_median_abs": 0.00631783841678222
+   "max_lag_median_abs": 0.006317838416782188
   },
   "y": {
-   "mean": 0.004038983518511282,
+   "mean": 0.004038983518511291,
    "var": 1.0000675912769703,
-   "max_lag_median_abs": 0.008218086916491951
+   "max_lag_median_abs": 0.008218086916491948
   }
  },
  "P-RES-MIS": {
   "passed": true,
-  "r1_true_median": -0.006150696631762568,
+  "r1_true_median": -0.0061506966317625535,
   "r1_r0_median": 0.5731114816738155,
-  "r1_r0_median_y": 0.0009824941887878512
+  "r1_r0_median_y": 0.0009824941887878527
  },
  "P-CRN": {
   "passed": true,
@@ -69,6 +69,6 @@
   "real_returncode": 0,
   "modified_copy_returncode": 4
  },
- "seconds": 546.921315908432,
+ "seconds": 146.5852677822113,
  "all_passed": true
 }

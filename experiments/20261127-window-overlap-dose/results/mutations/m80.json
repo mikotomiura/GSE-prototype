@@ -1,5 +1,5 @@
 {
- "run_id": "synth-20261128T120943-p12",
+ "run_id": "synth-20261130T125718-60",
  "mutate": [
   "m80"
  ],
@@ -26,8 +26,8 @@
   "mixture_ok": true,
   "hand_ok": true,
   "shuffle_mean_of_20_ok": false,
-  "seconds": 0.12488794326782227
+  "seconds": 0.07882809638977051
  },
- "seconds": 0.12489485740661621,
+ "seconds": 0.07882809638977051,
  "all_passed": false
 }
