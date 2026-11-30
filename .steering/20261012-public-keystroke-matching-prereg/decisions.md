@@ -900,3 +900,17 @@ metadata（研究者が選んだもの）: Topics は Information leakage, side-
 ## 判断 98 の追記 2: Dr. Tian へ下書き 8 を送った（2026-11-18）
 
 研究者が 2026-11-18 に下書き 8（研究者の構成で短くした版・`reply-drafts-20261013.md` §8）を Dr. Tian に送った（G-GEAR のセッションで研究者が「送りました」と伝えた）。添付した PDF の SHA-256 は記録が無い（下書き 8 の指示はプレプリントの版を送る版で取り直すこと）。採否（2 月上旬）まで草稿を伏せるよう頼んだ。次は Dr. Tian の返事を待つ。The Learning Agency Lab への知らせ（下書き 5）は判断 91 でやめている。
+
+## 判断 99: 投稿した版を改まった attack-me（round 6）で見直し、締切の前に差し替える（研究者・AskUserQuestion 1 回・3 問・2026-12-01）
+
+研究者の依頼（2026-11-30）で、投稿後に改まった paper-write と attack-me（枝 chore/skill-venue-scope-check: 範囲の門 3 つ・投稿先の優先と一言の分類・噛み砕き・図・深さ）を投稿した版（064afe5a）に当てた。判断 95 の「round 6 は回さない」はこの依頼で上書き。記録は `.steering/20261020-public-keystroke-matching-manuscript/attack-me/manuscript-matching/round-6/verdict.md`。判定は major revision（R1・R2・R3 major・E 直してから回す・Codex major・偽陽性 0）。指摘は文の直し・移す・まとめるで閉じる。
+研究者の選択（3 問とも推奨）:
+1. 直す順 1〜9 を全部入れて差し替える（締切 2026-11-30 AoE = JST 12-01 20:59）。
+2. 深さ（E の見ること 10・粗い形への答えが「分からない」）は (b): 試した攻撃者の正答率を結び付けの割合の下限として言い直し、「指標を計算できる形の中に単純な攻撃者さえ偶然近くまで落とす形は無かった（最小 2.2%・偶然の 22 倍）」と答える。但し書きの 3 層を畳む。
+3. 競技の主催者への通知は、これまでどおり書かない（判断 91・94・96 のまま）。
+
+### 判断 99 の追記: 直しと /cross-review（2026-12-01 0 時台 JST）
+
+- 研究者の言（2026-12-01）:「客観的にみて一番研究として強い感じで修正しよう. 計算は今日の 20 時までに間に合うならば実行」。→ R1 の major（λ = 8 は学習用の課題で選んでいない）を計算で閉じる探索の分析 8 を足した。手順を先に notes.md に固定し（3005a3be）、台本と自己検査（1695ce3e・1a1efffc）を push した。キャッシュは G-GEAR にだけあるので、実行は G-GEAR（研究者の了承・引き継ぎ `.steering/_handoff/next-session-ggear-matching-analysis8-cv-lambda.md`）。
+- 原稿の直し（round 6 の直す順 1〜9）を入れ、方法の細部を付録へ移して本文を 12 頁に収めた（倫理の節は 13 頁目の先頭から・上限の外）。
+- /cross-review（Claude と Codex・本線の wrapper・rc 0）: 数値は生成表と一致。採ったもの: 下限の言い方に閉じた世界を添え「not measures of the risk in a real release」・"No form we tried"・分析 8 が除くのは λ の選択だけ（族の選択は評価の記録の上に残る）・DP の相関 0.21 は ε = 0.5 に限る・序論に「本計算の後に計算した」と「競技のデータは使っていない」を戻す・Hanisch 2024 は顔と歩容で「weak adversary」・Anonymeter は合成データの記録の linkability。台本: λ のセルが書き手で欠けたら止める（Codex A）・列の長さの検査（E）・区間は選んだ λ に条件づくと出力に書く（C）。自己検査 PASS・変異 2 つ killed。
