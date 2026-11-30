@@ -12,5 +12,5 @@
 - [x] 本計算・端の再現の門（HP Z2・8ed3578f・全部の門が通った）・notes（型 2）
 - [x] /cross-review（Codex を加える・集計値と diff だけ・判断 14）
 - [x] 論文の枝へ要約を持ち込み、本文に仕組みの節と図・S12/S13 の結論（paper-write Step 4・length-log・論文の枝 73d6d051・判断 7）
-- [ ] attack-me round 2（revision-integrated・carryover・Codex に既知の未決）
+- [x] attack-me round 2（major・論文の枝 0aa96400・直しは 9fd7d9ad・条件の第 8 版 8bd96085）。深さの計算 2 つは論文 3 の handoff-gain-source-computations.md へ
 - [ ] venue-fit の当て直し → AskUserQuestion
