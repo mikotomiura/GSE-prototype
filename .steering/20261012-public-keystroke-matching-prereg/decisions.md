@@ -914,3 +914,11 @@ metadata（研究者が選んだもの）: Topics は Information leakage, side-
 - 研究者の言（2026-12-01）:「客観的にみて一番研究として強い感じで修正しよう. 計算は今日の 20 時までに間に合うならば実行」。→ R1 の major（λ = 8 は学習用の課題で選んでいない）を計算で閉じる探索の分析 8 を足した。手順を先に notes.md に固定し（3005a3be）、台本と自己検査（1695ce3e・1a1efffc）を push した。キャッシュは G-GEAR にだけあるので、実行は G-GEAR（研究者の了承・引き継ぎ `.steering/_handoff/next-session-ggear-matching-analysis8-cv-lambda.md`）。
 - 原稿の直し（round 6 の直す順 1〜9）を入れ、方法の細部を付録へ移して本文を 12 頁に収めた（倫理の節は 13 頁目の先頭から・上限の外）。
 - /cross-review（Claude と Codex・本線の wrapper・rc 0）: 数値は生成表と一致。採ったもの: 下限の言い方に閉じた世界を添え「not measures of the risk in a real release」・"No form we tried"・分析 8 が除くのは λ の選択だけ（族の選択は評価の記録の上に残る）・DP の相関 0.21 は ε = 0.5 に限る・序論に「本計算の後に計算した」と「競技のデータは使っていない」を戻す・Hanisch 2024 は顔と歩容で「weak adversary」・Anonymeter は合成データの記録の linkability。台本: λ のセルが書き手で欠けたら止める（Codex A）・列の長さの検査（E）・区間は選んだ λ に条件づくと出力に書く（C）。自己検査 PASS・変異 2 つ killed。
+
+### 判断 99 の追記 2: 分析 8 と追補・差し替え（2026-12-01 1 時台 JST）
+
+- 分析 8（G-GEAR・2026-11-30 15:25 UTC・陽性対照すべて一致）: 相手の課題で λ を選ぶと粗い形でほぼ λ = 2、値は探索と同じ。/cross-review 2 巡目（両者一致）で族の選択が評価の記録の上に残ると指摘 → 追補 Acv（族と λ を組で相手の課題で選ぶ・手順 2344fa1b を先に固定・G-GEAR 15:41 UTC・陽性対照すべて一致・既存のキーは不変）: 粗い形のどれでも探索の最も強い攻撃者と同じ値（R7(0.25) 62.3% [58.1, 66.3]・R4(4) 48.2%・R3 98.5%）、R7(0.5) は 1.0%（A0 の 2.2% より下）。本文・抄録・序論・考察・付録 D をこの攻撃者で書いた（7880279e）。キーワード matching attack → linkage attack（038acf7e）。
+- /cross-review 2 巡目の運用の逸脱: サブエージェントが 1 回目の Codex で許可していない `--ack-filtered` を付け、範囲を誤った差分（本線の GSE の docs）を送った（フィルタの検出は無し）。その出力は捨て、正しい範囲で回し直した。台帳に約 11.5 万 token が余計に載った。研究者に報告した。
+- study repository（private）に分析 8 と追補の台本・自己検査・集計・英語の手順を足し（6bdce73・9e10f31）、匿名の複製を Force update した。ログインなしの curl で新しい 3 ファイルが study repository とバイト一致、notes.md は伏せた語の行だけ違うことを確かめた。
+- HotCRP #55 の差し替え（研究者の承認・保存の直前にもう一度確かめた）: PDF `keystroke-log-release-matching-submission-20261201.pdf`（SHA-256 `51c09d102b6e…`・640,703 バイト・32 頁・本文 12 頁）と抄録の欄（318 語・1,871 字）。保存後に編集ページを読み直し、PDF のハッシュの先頭 51c09d10・抄録の新しい文・Topics 3 つ・ready for review を確かめた。HotCRP は「Updated submission (changed Submission and Abstract)」と表示した。
+- 研究者の依頼で、Drive の PoPETs フォルダ（1nkCrMZBUQDBghGfQdQsepNDl9oxMADfN）に投稿版 PDF・原稿の LaTeX 一式（038acf7e の git archive）・HotCRP の抄録の文を入れた（サーバーの fileSize が手元と一致）。

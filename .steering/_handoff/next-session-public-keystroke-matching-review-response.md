@@ -13,7 +13,7 @@
 ## 今の状態
 
 - PoPETs 2027 Issue 3 の HotCRP に #55 として提出済み（2026-11-18）。https://submit.petsymposium.org/2027.3/paper/55
-- 提出した PDF は `keystroke-log-release-matching-submission-20261117.pdf`（SHA-256 `26c50fc44caf…`・31 頁・本文 12 頁）。経緯は `.steering/20261012-public-keystroke-matching-prereg/decisions.md` の判断 98。
+- 提出した PDF は `keystroke-log-release-matching-submission-20261201.pdf`（SHA-256 `51c09d102b6e…`・32 頁・本文 12 頁・2026-12-01 に差し替え・判断 99）。最初の版は 20261117（26c50fc4・判断 98）。
 - 匿名の複製: https://anonymous.4open.science/r/keystroke-log-release-matching-3E48 （期限 2027-04-17。採否が 2 月なので、改訂が 4 月を越えるなら延ばすか作り直す）。
 - 出席はしない（判断 81 付近: chairs の返事で、出席しなくても掲載され、遠隔の発表は録画も含めて無い）。
 - プレプリントは採否まで出さない（判断 95）。
