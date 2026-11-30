@@ -1,0 +1,51 @@
+{
+ "run_id": "20261130T144031-143269",
+ "stage": "pnull",
+ "git_head": "836cd2a197a75173773cac80200a5663ca79a874",
+ "uncommitted": [
+  "?? experiments/20261130-per-person-power-stage1/results/p/"
+ ],
+ "jobs": 16,
+ "python": "3.11.9",
+ "numpy": "2.4.6",
+ "machine": "Windows-10-10.0.26300-SP0",
+ "scripts": {
+  "anchor.py": "dbb0a09b9d3c09176d917aaebc37d1989dc0c430115d4d7ca56b718321619c93",
+  "base_p.py": "8ec5554175137f84bf8165271091022d110ec1edab5c0c0418b5e9a5e9c547ff",
+  "base_r.py": "e1444ad5ffd6be8a16c0af16b7f77f87f98939c02cf55f2da6356221ffca6010",
+  "check_mutations.py": "a983a777111e44d3b78d017fffd8f01743c38d94a2e92ad0b6f33e2cb0922d34",
+  "count_holdout.py": "313b71fe4fb8aaa4b954764cbc1c8b1c2271883c7136ae522fa0c6c368d7390c",
+  "oracle.py": "3da5b8d8dbbde2049d21e9a4e2412b8465d523b83c9e3829398e8b1e85d42210",
+  "pinned7.py": "425d04e16f77c2ede3687187ed716b7ef4dbe4111439cadee022fb459972b2b6",
+  "rep.py": "3990506201df6d96d020d42446e09c98f7eea4a22ca76e4d2b9d8e1d8d72423f",
+  "run_plan.py": "f594e840ca59f36bc1d828a6f08a13b831b339296181956fa1ca9ae4ed385e38",
+  "selftest.py": "defbe29a23a2a89fd20567c0b4394483a86d433105d58f6665f410f054923b23",
+  "summarize.py": "d0d9c2efd7ca74c20f64127f9136f5d5855fdfbacf185bcdc3985f4fa48c5d38",
+  "transform.py": "9da5999669ab3fee9bf466b62a12da2f665f207de3f57bdde6bcc0edde35bfa6",
+  "writers.py": "9696574c0769391c52b96838611fa68e96612c779c365ded04ec39428847f5e9"
+ },
+ "run_sh": "0dc0dfce6305de5a8f829bf4f43166a75ec14e22fe337c9ddd67c52cdfe8c34c",
+ "conditions": "9ec43d1a6585e1b84e6be9ea3bbd0dc8f2a03a0e6fea831ac644c9bdf8bc85cb",
+ "seed_file": "38f279d4eb0af958a2ca0dc7be94286a5c74789142107c1db8188466bd5ef753",
+ "pinned": {
+  "experiments/20261126-per-person-weight-eye-v2/scripts/eye.py": "0a966e86dcebebe811cc3442f3b96d5bf72707818f3cba1c17c1676010f1e435",
+  "experiments/20261110-per-person-sensitivity/scripts/pinned.py": "02317ec7174be93aa60c18a022ba411d5652cc1f97aab7fd1c0408e254ab8006",
+  "experiments/20261104-timeseries-tau-extend/scripts/hmm2.py": "d71f4c206789b2dd33e2acc1569ac69a75006be2d33de227f7f094456a3966bc",
+  "experiments/20261104-timeseries-tau-extend/scripts/data.py": "dd93d58b5f942e72a89c77023237eb22f9e6cfa5849aa4e318b74990f6d182e5",
+  "experiments/20261104-timeseries-tau-extend/scripts/ml.py": "93a3935cef367f1702d2aa4d51715b428945be3dd29a1962aa7aaecaaf64701c",
+  "experiments/20261104-timeseries-tau-extend/scripts/hmm_b.py": "f86cca1fd864a29998c94c8ca451f6b5d060113ce4538f10f6d3d6d02fffff8a",
+  "experiments/20261110-per-person-sensitivity/scripts/analysis.py": "ce20b5855bbe89cbe635f6af40e6f5993f9cb0ff3e47d8771ccd7bbfdfb3f4ef",
+  "experiments/20261110-per-person-sensitivity/scripts/run_synth.py": "103ad29bcae6eee2b7c95fa117906a7098399effe494203b00775b7f2d951f5f",
+  "experiments/20261110-per-person-sensitivity/scripts/synth.py": "41c60dd5ec954f6d1bd526560c318f96847641533e31f3826f099fb443d64ee3",
+  "experiments/20261112-sensitivity-ten-seeds/scripts/ten.py": "0071816b5d12b73e5a6a96641c579a80830116e0a9165bc890a8fe900fea289a",
+  "experiments/20261112-sensitivity-ten-seeds/scripts/pinned5.py": "7f8674c4fe13befe825bfbacff1309bd58234f13654f3bc8168e2783ab3b8574",
+  "experiments/20261110-per-person-sensitivity/results/calibration.json": "d8c8c55f05e03f70e6c44b49789af4b46c95f3d6f99bcd570851a8bb2fe3f18d",
+  "papers/per-person-learning/kit/symbols/symbolizer.py": "41e469077d56cc27400fbdf987b465b9bc98f90ea95163e08b97458e04df5b4b",
+  "papers/per-person-learning/kit/symbols/constants.json": "02026505567ec2f8d310c84f8fa57a1899ceca6b1d1c77fe41ac45cc1e955eed",
+  "papers/per-person-learning/kit/symbols/adapters/coauthor.py": "f79c03f9fa138d7bb08ca961d7223c5aee5ab290e21918b3e2568439434c6638",
+  "papers/per-person-learning/kit/symbols/adapters/categories.py": "d41ec7a663b194e90969c1f548f00276043da72efcd55e6f9cbcaaeaf9fa30eb",
+  "papers/per-person-learning/kit/symbols/adapters/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "papers/per-person-learning/kit/symbols/hashes/coauthor_sha256.csv": "a4285ba10c5ecd06434bfe904c705cf45186059b8213cc40b889dfbc643c28da"
+ },
+ "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
+}
