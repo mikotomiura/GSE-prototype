@@ -1,5 +1,8 @@
 {
- "ok": false,
+ "ok": true,
+ "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9",
+ "git_head": "d3163812e673e6355764d90f2fbeaa9d540451a2",
+ "git_dirty": "",
  "mutations": {
   "x1": {
    "named": "P-NODUP",
@@ -7,7 +10,8 @@
     "P-NODUP"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x2": {
    "named": "P-DIFF",
@@ -15,7 +19,8 @@
     "P-DIFF"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x3": {
    "named": "P-DRIFT",
@@ -23,7 +28,8 @@
     "P-DRIFT"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x4": {
    "named": "P-ORACLE",
@@ -31,7 +37,8 @@
     "P-ORACLE"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x5": {
    "named": "P-VOL",
@@ -39,7 +46,8 @@
     "P-VOL"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x6": {
    "named": "P-MATCH",
@@ -47,7 +55,8 @@
     "P-MATCH"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x7": {
    "named": "P-ID",
@@ -58,7 +67,8 @@
    "expected_also": [
     "P-PLANT0"
    ],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x8": {
    "named": "P-SPLIT",
@@ -66,8 +76,11 @@
     "P-MATCH",
     "P-SPLIT"
    ],
-   "expected_also": [],
-   "ok": false
+   "expected_also": [
+    "P-MATCH"
+   ],
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x9": {
    "named": "P-RULE",
@@ -75,7 +88,8 @@
     "P-RULE"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   },
   "x10": {
    "named": "P-CRN",
@@ -83,7 +97,29 @@
     "P-CRN"
    ],
    "expected_also": [],
-   "ok": true
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
+  },
+  "x11": {
+   "named": "P-BAGSPLIT",
+   "red": [
+    "P-BAGSPLIT",
+    "P-NODUP"
+   ],
+   "expected_also": [
+    "P-NODUP"
+   ],
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
+  },
+  "x12": {
+   "named": "P-BAGSPLIT",
+   "red": [
+    "P-BAGSPLIT"
+   ],
+   "expected_also": [],
+   "ok": true,
+   "code_hash": "af95c3c55772dc44020bb789b3cc843945b9d3370f17c98dfeabc391bcc0c4f9"
   }
  }
 }
