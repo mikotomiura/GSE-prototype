@@ -137,7 +137,7 @@ None of these analyses changes the answers to the four questions.
   \end{tikzpicture}
   \caption{Every form that keeps the process measures computable was matched at 22 times chance or more; only forms
   that compute no measure came closer to chance. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
-  $\lambda = 8$ (lower left: less matching, fewer measures); the utility axis has no interval, so dominance by a small
+  $\lambda = 8$ (lower left: less matching, fewer measures; 1 on the horizontal axis is chance); the utility axis has no interval, so dominance by a small
   difference rests on the point estimates. Filled: forms that no other form dominates, that is, no other form has a lower or equal
   accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms.}
   \label{fig:tradeoff}
@@ -147,8 +147,8 @@ This part asks what each form costs writing research, measured by the agreement 
 their values in R0 (\S\ref{sec:protocol:utility}). R0 and R1 compute all ten measures as before. R2 and R3 compute the
 P-bursts, the pauses and the variance of the production rate as in R0 and approximate the R-bursts, deletions and
 insertions, with correlations from 0.19 (insertion proportion) to 0.85 (deletion proportion); with the five measures
-computed as in R0, the median is 0.92. The approximation rules do not use the position column of R2, so R2 has the
-values of R3. At $w = 1{,}000$\,ms five measures cannot be computed,
+computed as in R0, the median is 0.92. Our approximation rules do not use the position column of R2, so R2 has the
+values of R3, and the dominance of R3 over R2 below is a property of these rules. At $w = 1{,}000$\,ms five measures cannot be computed,
 R3-u loses the pauses within and between words, and R4 computes none (Table~\ref{tab:main}).
 
 Figure~\ref{fig:tradeoff} plots the two axes. In the main analysis, the forms that no other form dominates are R0 and R1, R3, the three
@@ -202,10 +202,3 @@ are above zero, so by the registered rule matching exceeds chance and A0. Accura
 segments from R3j, R3j-t($w$) and R4(1), so these share its values. The result is
 conditional (\S\ref{sec:discussion:limits}): without any string, the categories of input-method events kept enough
 of a translation's segment structure to choose it in half of the logs.
-
-\subsection{Exploratory analyses}
-\label{sec:results:exploratory}
-
-The exploratory analyses (\S\ref{sec:protocol:exploratory}) are reported in Appendix~\ref{app:exploratory}. Among
-them, on R4(2) and R7(0.5) the matches concentrated on 4.2\% and 1.6\% of writers, matched in every draw, and accuracy
-differed by score band on R3-u and on several coarse forms.
