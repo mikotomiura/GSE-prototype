@@ -34,15 +34,15 @@ the total length to one that rebuilds the final draft and one that scores the pr
 the strongest attacker's accuracy, as a multiple of chance, and how far the ten process measures used with this corpus
 can still be computed. The study was preregistered before any data were acquired.
 
-The accuracies are floors: they show what attackers fixed in advance achieved, not how much more a stronger attacker
-would find. Applied to KLiCKe, the masking was defeated: an attacker that rebuilds the final draft, as the winning
-solution did, chose the true essay among 1,000 for every sampled log (C1, Section~\ref{sec:results:masking}). No form
-that keeps the process measures computable brought matching near chance: the lowest was 2.2\% at $N = 1{,}000$, 22
+With the true text always among the candidates, the accuracies are floors: they show what attackers fixed in advance
+achieved, not how much more a stronger attacker would find or how large the risk is in a real release. Applied to KLiCKe, the masking was defeated: an attacker that rebuilds the final draft, as the winning
+solution did, chose the true essay among 1,000 for every sampled log; the competition data themselves were not used (C1, Section~\ref{sec:results:masking}). No form we
+tried that keeps the process measures computable brought matching near chance: the lowest was 2.2\% at $N = 1{,}000$, 22
 times chance, by suppressing half of the presses, where the total length alone was the strongest attacker, and at $N =
 10$, as in a class, every such form was matched in 57\% or more (C2, Section~\ref{sec:results:forms}). Among the forms
 that no other form dominates, keeping the key categories left 86.7\% with a median correlation of
 0.92 with the unprocessed measures, suppressing a quarter of the presses 14.3\% with 0.81 (51.2\% with the registered
-secondary penalty) and suppressing half 2.2\% with 0.70 (Section~\ref{sec:results:utility}). Attackers tuned after
+secondary penalty, computed after the main results) and suppressing half 2.2\% with 0.70 (Section~\ref{sec:results:utility}). Attackers tuned after
 these results raised most coarse forms, the quarter suppression to 62.3\%, but not the half suppression. Without any
 string, the categories of input-method events chose the true translation in about half of the logs
 (Section~\ref{sec:results:enja}). We frame a threat in which the auxiliary information is the text, held outside the

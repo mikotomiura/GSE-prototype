@@ -1,17 +1,17 @@
 % The abstract, shared by main.tex (the submission) and preprint.tex (the preprint).
   Keystroke logs record how a text was written, and corpora of writing processes are released for research. To
   de-identify such logs, one public release of essay logs masked every letter and digit, with the stated goal of
-  preventing reproduction of the essays. The essays themselves, however, had been collected and scored and existed
-  outside the release. A party that holds them can link a processed log to its text and learn how its writer wrote
-  it, with the pauses, revisions and any score, without any labelled sample of the writer's typing. We evaluate how
-  well forms of processing prevent this linkage, and what each costs the process measures of writing research, in a
-  preregistered study on 500 writers sampled from a public corpus of 4,992 essays with their logs; attackers that
-  know the processing choose the true text among $N$ candidates on the same prompt. Applied to this corpus, the
-  masking was defeated: an attacker that rebuilds the final draft chose the true essay among 1,000 for every sampled
-  log. Keeping only the categories of the pressed keys still left 86.7\%. No form that keeps the process measures
-  computable brought matching near chance: the lowest, 2.2\% among 1,000 (22 times chance), came from suppressing
-  half of the presses and was reached by the total length alone, and among 10 candidates, as in a class, every such
-  form was matched in 57\% or more. These values are floors set by attackers fixed in advance; attackers tuned after
-  these results raised most coarse forms, the quarter suppression from 14.3\% to 62.3\%, but not the half
-  suppression. On Japanese translation logs typed with an input method, matching without any string chose the true
-  translation in 51.6\% of 76 logs among 12 or 13 candidates, against 7.9\% by chance.
+  preventing reproduction of the essays. The essays, however, had been collected and scored and existed outside the
+  release. A party that holds them can link a processed log to its text and learn how its writer wrote it, with the
+  pauses, revisions and any score, without a labelled sample of the writer's typing. In a preregistered study on 500
+  writers sampled from a public corpus of 4,992 essays with their logs, we evaluate how well forms of processing
+  prevent this linkage, against attackers that know the processing and choose the true text among $N$ candidates, and
+  what each form costs the process measures of writing research. Applied to this corpus, the masking was defeated: an
+  attacker that rebuilds the final draft chose the true essay among 1,000 for every sampled log, and keeping only the
+  categories of the pressed keys still left 86.7\%. No form we tried that keeps the measures computable brought
+  matching near chance: the lowest, 2.2\% among 1,000 (22 times chance), came from suppressing half of the presses
+  and was reached by the total length alone, and among 10 candidates, as in a class, every such form was matched in
+  57\% or more. With the true text always among the candidates, these are floors set by attackers fixed in advance,
+  not measures of the risk in a real release; attackers tuned afterwards raised most coarse forms, the quarter
+  suppression from 14.3\% to 62.3\%, but not the half suppression. On Japanese logs typed with an input method,
+  matching without any string chose the true translation in 51.6\% of 76 logs, against 7.9\% by chance.

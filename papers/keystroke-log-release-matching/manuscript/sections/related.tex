@@ -25,8 +25,8 @@ students~\cite{leinonen2017preventing}. A survey of anonymisation for behavioura
 techniques, against identification and for protecting what is typed, and none of those it lists for keystrokes is
 evaluated by matching to texts; it notes that ``most anonymization techniques are only evaluated rudimentarily with
 the assumption of a weak attacker''~\cite{hanisch2021survey}. An evaluation methodology for biometric
-anonymisation in this venue showed that assuming an adversary unaware of the anonymisation grossly overestimates the
-protection, and proposed an adversary aware of it~\cite{hanisch2024false}; our attackers know the processing in this
+anonymisation in this venue showed for faces and gait that assuming a weak adversary grossly overestimates the protection,
+and proposed an adversary aware of the anonymisation~\cite{hanisch2024false}; our attackers know the processing in this
 sense. Our forms are our own definitions after these names.
 
 \paragraph{Auxiliary information and uniqueness.}
@@ -35,8 +35,8 @@ anticipate~\cite{narayanan2008robust}. The share of records that a few known poi
 as a dataset grows~\cite{farzanehfar2021risk}, and whether uniqueness in a sample indicates the likelihood of a
 correct re-identification in the population is disputed~\cite{sanchez2016comment,rocher2019estimating}. A systematisation
 of linkage attacks expresses identification and information gain on a dataset's subjects as data linkage and orders
-their threat models~\cite{powar2023sok}, and attack-based evaluations measure linkability, one of the three risks of
-anonymisation under data protection regulation, for synthetic data~\cite{giomi2023anonymeter}. For processed logs of
+their threat models~\cite{powar2023sok}, and attack-based evaluations of synthetic data measure linkability, one of the three risks of
+anonymisation under data protection regulation, between released and original records~\cite{giomi2023anonymeter}. For processed logs of
 writing, the auxiliary information is the text (Section~\ref{sec:threat-model:auxiliary}).
 
 \paragraph{Releases of keystroke logs of writing and programming.}
