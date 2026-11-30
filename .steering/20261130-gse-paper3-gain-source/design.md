@@ -1,4 +1,4 @@
-# 設計（第 3 版・判断 3 の後）
+# 設計（第 5 版・判断 5 の後）
 
 - 条件は `experiments/20261130-gain-source/conditions.md`（D1 F・D2〜D3 S・D4 読み・D5 本文・D6 門・D7 実行）。
 - F: 共有 hmm3 を HP Z2 で当て直し（tau-extend の書き手ごとの値と照らす）、放出を周辺が本人の頻度に一致するように傾ける（EM なし）。本人 hmm3 の得は HP Z2 の書き手ごとの値から数え直す。
@@ -7,6 +7,6 @@
 
 ## テスト戦略
 
-- Mac で偽の m0 と合成の門・変異 10 個。HP Z2 で P-REPRO・P-REPRO-W・P-G3。
+- Mac で偽の m0 と合成の門・変異 12 個。HP Z2 で P-REPRO・P-REPRO-W・P-G3。
 
 （第 1 版の設計は git の履歴にある）
