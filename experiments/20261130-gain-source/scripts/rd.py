@@ -93,6 +93,8 @@ def fgain(x):
     """得と M: 3 桁の小数（負は $-$0.012）。絶対値 0.001 未満（0 を除く）は a×10^{-b}（2 桁）。"""
     if not math.isfinite(x):
         raise ValueError("有限でない値")
+    if x == 0:
+        x = 0.0                                   # -0.0 を "0.000" にする
     if x != 0 and abs(x) < 1e-3:
         e = int(math.floor(math.log10(abs(x))))
         a = round(abs(x) / 10 ** e, 1)

@@ -289,6 +289,10 @@ def tables(Sm):
                     key, fmt(c["M"]), fmt(c["m_min"]), fmt(c["m_max"]), fmt(c["self_median"], "%.5g"), fmt(c["pool_median"], "%.5g"),
                     t["zero"], t["inside"], t["top_finite"], t["inf"], fmt(c["shared_fraction"]["expected"]),
                     fmt(c["shared_fraction"]["actual"]), fmt(c["realized_median"]), fmt(c["nu"]), fmt(c["ratio_to_remainder"])))
+            L += ["", "| 補足の量 | 値 |", "|---|---|"]
+            for key, u in s["U"].items():
+                if not isinstance(u, dict):
+                    L.append("| %s | %s |" % (key, fmt(u)))
             L.append("")
     L += ["## 門", "", "```", json.dumps(Sm["gates"], ensure_ascii=False, indent=1), "```", ""]
     return "\n".join(L) + "\n"
@@ -307,7 +311,9 @@ def run(out_dir, f_raw, run_id):
     gates["P-REPRO-W"] = json.load(open(rw)) if os.path.exists(rw) else None
     if gates["P-REPRO-W"] and gates["P-REPRO-W"]["passed"] and os.path.exists(pl):
         plan = json.load(open(pl, encoding="utf-8"))
-        if plan.get("done"):
+        if plan.get("code_hash") != base.code_hash():
+            gates["S_load"] = "plan.json のコードのハッシュが今のコードと違う"
+        elif plan.get("done"):
             new, why = load_new(out_dir, plan)
             if new is not None:
                 seeds = plan["seeds"]
@@ -315,10 +321,13 @@ def run(out_dir, f_raw, run_id):
                 seeds_n = list(range(15)) if n_s == 10 else list(range(5))
                 saved = load_saved(seeds_n)
                 gates["P-NULL"] = null_check(saved, seeds_n)
-                reps = dict(new)
-                reps.update({k: v for k, v in saved.items() if k[0] == "N" or k[2] in seeds})
-                Ssum = s_summary(reps, seeds, seeds_n, real_g3, real_rem)
-                s_ok = True
+                if gates["P-NULL"]["passed"]:
+                    reps = dict(new)
+                    reps.update({k: v for k, v in saved.items() if k[0] == "N" or k[2] in seeds})
+                    Ssum = s_summary(reps, seeds, seeds_n, real_g3, real_rem)
+                    s_ok = True
+                else:
+                    why = "P-NULL が外れた"
             gates["S_load"] = why
         else:
             gates["S_load"] = "plan.json が終わっていない（%s）" % plan.get("failed")
@@ -328,10 +337,10 @@ def run(out_dir, f_raw, run_id):
     gates["F"] = json.load(open(fs)) if os.path.exists(fs) else None
     if gates["F"] and gates["F"]["stopped"] is None:
         raw = json.load(open(f_raw, encoding="utf-8"))
-        if base.sha(f_raw) != gates["F"]["raw_sha256"]:
-            sys.exit("F の書き手ごとの値の SHA-256 が f_status.json と違う")
+        if base.sha(f_raw) != gates["F"]["raw_sha256"] or gates["F"].get("code_hash") != base.code_hash():
+            sys.exit("F の書き手ごとの値の SHA-256 かコードのハッシュが f_status.json と違う")
         Fsum = f_summary(raw, g3s, base.SEED)
-        f_ok = all(Fsum[k]["unsolved"] == 0 for k in KS)
+        f_ok = all(Fsum[k]["unsolved"] == 0 and Fsum[k]["g3_matches_summary"] for k in KS)
     Sm = dict(run_id=run_id, code_hash=base.code_hash(), gates=gates, real=dict(g3=real_g3, remainder=real_rem), S=Ssum, F=Fsum,
               n_seeds=n_s, f_ok=f_ok, s_ok=s_ok)
     base.write_json(Sm, os.path.join(out_dir, "summary.json"))

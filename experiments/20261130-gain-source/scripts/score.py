@@ -113,7 +113,8 @@ def run_rep(row, lam, m0, jobs, shape=SHAPE):
     ds, H_ = sh["ds"], sh["H"]
     no = fit_no(row)
     ex = ProcessPoolExecutor(jobs, initializer=RS._init, initargs=(ds, writers, [], []))
-    full = list(ex.map(RS.fit_full, [dict(si=si, seed=base.NULL_SEED, no=no, H=H_) for si in range(len(ml.STRUCTS))]))
+    fj = [dict(si=si, seed=base.NULL_SEED, no=no, H=H_) for si in range(len(ml.STRUCTS))]
+    full = list(ex.map(RS.fit_full, fj))
     pj = [dict(ds=ds, w=w, start=full[si][0]) for w in range(P) for si in range(len(ml.STRUCTS))]
     pres = list(ex.map(RS.fit_excl, pj, chunksize=1))
     pools, it = {}, iter(pres)
@@ -133,7 +134,9 @@ def run_rep(row, lam, m0, jobs, shape=SHAPE):
         r["realized"] = realized(writers[w], models[w], m0, H_)
         r["shared_fraction"] = {str(k): shared_fraction(writers[w], srcs[w], k, H_) for k in sh["ks"]}
     kp = [x for w in range(len(kept)) for x in kept[w]]
-    return dict(rep=row, lam=lam, lams=[lam] * P, planted=[bool(lam > 0)] * P, writers=res, fit_no=no,
+    passed_no = dict(fit_full=sorted({j["no"] for j in fj}), writer_job=sorted({j["no"] for j in wj}),
+                     fit_excl_has_no=any("no" in j for j in pj))   # 実際に RS へ渡した仕事の番号（P-SAME が照らす）
+    return dict(rep=row, lam=lam, lams=[lam] * P, planted=[bool(lam > 0)] * P, writers=res, fit_no=no, passed_no=passed_no,
                 kept=dict(n=len(kp), kept=int(sum(kp))),
                 pool_full_diag={ml.sname(s): dict(winner=d["winner"], nonconv=d["nonconv"]) for s, (_, d) in zip(ml.STRUCTS, full)},
                 seconds=dict(pools=t1 - t0, writers=time.time() - t1, total=time.time() - t0))
@@ -160,10 +163,15 @@ def compare_w(new, old):
         for p in la:
             x, y = la[p], lb[p]
             n += 1
-            d = abs(x - y) if (x is not None and y is not None) else (0.0 if x == y else math.inf)
+            if x is None or y is None:
+                d = 0.0 if x == y else math.inf
+            elif not (math.isfinite(x) and math.isfinite(y)):
+                d = math.inf                      # NaN・Inf は外れ（比べの NaN で門を素通りさせない）
+            else:
+                d = abs(x - y)
             worst = max(worst, d)
-            bad += d > REPRO_W_TOL
-    return bad == 0, n, worst, bad
+            bad += not (d <= REPRO_W_TOL)
+    return bad == 0 and n > 0, n, worst, bad
 
 
 def repro_w(npz, out, jobs, run_id):

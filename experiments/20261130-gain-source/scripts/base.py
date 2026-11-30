@@ -97,6 +97,7 @@ def code_hash():
         h.update(os.path.basename(p).encode() + open(p, "rb").read())
     for k, v in sorted(PIN.items()):
         h.update((k + v).encode())
+    h.update(b"SEED" + open(os.path.join(EXP, "SEED"), "rb").read())
     return h.hexdigest()
 
 

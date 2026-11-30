@@ -1,0 +1,41 @@
+{
+ "mut": [
+  "n10"
+ ],
+ "code_hash": "ecc1180bb01b8bb1d8449219b313de123d12d48789017af116a55ac406d67790",
+ "gates": {
+  "P-PIN": true,
+  "P-SMOKE": true,
+  "P-SAME": true,
+  "P-NULL": true,
+  "P-PERSIST": false,
+  "P-STREAM": true,
+  "P-TILT": true,
+  "P-TILTRUN": true,
+  "P-G3NULL": true,
+  "P-CLOSED": true,
+  "P-SEL": true,
+  "P-G3": true,
+  "P-READ": true,
+  "P-TEXT": true
+ },
+ "all_passed": false,
+ "seconds": {
+  "P-PIN": 0.05,
+  "P-SMOKE": 112.34,
+  "P-SAME": 0.0,
+  "P-NULL": 1.77,
+  "P-PERSIST": 8.31,
+  "P-STREAM": 0.16,
+  "P-TILT": 0.07,
+  "P-TILTRUN": 0.87,
+  "P-G3NULL": 0.01,
+  "P-CLOSED": 0.38,
+  "P-SEL": 0.0,
+  "P-G3": 0.07,
+  "P-READ": 0.0,
+  "P-TEXT": 18.59
+ },
+ "seconds_total": 142.6,
+ "longest_p23_words": 394
+}

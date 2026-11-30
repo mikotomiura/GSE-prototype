@@ -1,6 +1,6 @@
 # HP Z2 での作業: 得の大きさを 2 つの見方で並べる計算（第 6 版）の本計算
 
-> 作成: 2026-11-30（Mac のセッション）。一次は `experiments/20261130-gain-source/conditions.md`（第 6 版・凍結・D2・D6・D7）と `decisions.md`（判断 7）。この手順は回すだけで、コードと条件は直さない。赤・例外が出たらそこで止めて、出力をそのまま研究者に返す。
+> 作成: 2026-11-30（Mac のセッション）。一次は `experiments/20261130-gain-source/conditions.md`（第 6 版・凍結・D2・D6・D7）と `decisions.md`（判断 7・8）。この手順は回すだけで、コードと条件は直さない。赤・例外が出たらそこで止めて、出力をそのまま研究者に返す。
 
 ## 入口の文（HP Z2 の Claude Code に）
 
@@ -27,7 +27,7 @@ GSE-prototype の枝 exp/gse-per-person-gain-source の .steering/20261130-gse-p
    cd <GSE-prototype の本線のチェックアウト> && git fetch origin
    git worktree add ~/GSE-prototype-gain-source exp/gse-per-person-gain-source   # 既にあれば cd して git pull --ff-only
    cd ~/GSE-prototype-gain-source && git config core.autocrlf false && git status --short   # 何も出ないこと
-   git log --oneline -1   # 判断 7 の commit（「HP Z2 の引き継ぎ」）であること
+   git log --oneline -1   # 「Mac の門と変異の結果」の commit（判断 8 の後）であること
    cd experiments/20261130-gain-source
    PY=<Python 3.11.9 のパス>
    "$PY" -I -X utf8 -c "import sys, numpy; print(sys.version.split()[0], numpy.__version__)"   # 3.11.9 2.4.4

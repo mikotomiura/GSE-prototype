@@ -57,7 +57,9 @@ def g_same(smoke):
     wn = SC.w_numbers()
     ok = ok and len(rows) == 40 and all(SC.fit_no(r) == wn[(r["g"], r["seed"])] != r["no"] for r in rows)
     ok = ok and sorted(r["no"] for r in rows) == list(range(400, 440))
-    ok = ok and all(R["fit_no"] == R["rep"]["w_no"] for R in smoke["reps"].values())
+    for R in smoke["reps"].values():
+        pn = R["passed_no"]
+        ok = ok and pn["fit_full"] == [R["rep"]["w_no"]] and pn["writer_job"] == [R["rep"]["w_no"]] and not pn["fit_excl_has_no"]
     return bool(ok)
 
 
@@ -77,8 +79,9 @@ def g_persist():
         _, _, kept, _, srcs, _ = DR.build_drift("persist", 3, 0, 0.3, rho, m0, base.NULL_SEED)
         adj = [(a[u - 1] == a[u]) for a in srcs for u in range(1, len(a))]
         ok = ok and (not any(adj) if want == "diff" else all(adj))
-    _, _, kept, _, _, _ = DR.build_drift("persist", 3, 0, 0.3, 0.9, m0, base.NULL_SEED)
+    _, _, kept, _, srcs9, _ = DR.build_drift("persist", 3, 0, 0.3, 0.9, m0, base.NULL_SEED)
     kp = [x for k in kept for x in k]
+    ok = ok and all((s[u - 1] == s[u]) == k[u - 1] for s, k in zip(srcs9, kept) for u in range(1, len(s)))
     ok = ok and len(kp) == 2000 and abs(np.mean(kp) - 0.9) <= 0.03
     _, models, _, _, _, _ = DR.build_drift("tiny", 3, 0, 0.0, 0.0, m0, base.NULL_SEED)
     ok = ok and all(all(np.array_equal(mu[k], m0[k]) for k in ("pi", "A", "H", "C")) for ms in models for mu in ms)
@@ -206,7 +209,7 @@ def g_tiltrun():
     p0 = (dict(kind="hmm", pi=np.ones(1), A=np.ones((1, 1)), B=u0), dict(pi=np.ones(1), A=np.ones((1, 1)), B=u0), 1)
     with np.errstate(all="ignore"):
         res = {0: FC.f_writer(units, m, p0)}
-    ok = ok and len(FC.unsolved_list(res, [0])) > 0
+    ok = ok and len(FC.unsolved_list(res, [0])) > 0 and not FC.tiltrun_gate(res, [0])["passed"]
     # 反復の上限に届く例: 上限を 2 回にする
     keep = FC.TILT_MAX
     try:
@@ -218,7 +221,7 @@ def g_tiltrun():
         FC.TILT_MAX = keep
     m3 = fake_shared(rng)
     res3 = {0: FC.f_writer(fake_writer_units(rng), m3, p0)}
-    ok = ok and len(FC.unsolved_list(res3, [0])) == 0
+    ok = ok and len(FC.unsolved_list(res3, [0])) == 0 and FC.tiltrun_gate(res3, [0])["passed"]
     return bool(ok)
 
 
@@ -378,6 +381,20 @@ def g_text():
     ok = ok and Tm2["moved_to_s16"] == ["F", "S"] and "paired by generator" not in Tm2["p3"] and "(not above" not in Tm2["p3"]
     ok = ok and "(one to three times the planted size)" in Tm2["p3"]
     g_text.longest = long_n
+    C = open(os.path.join(base.EXP, "conditions.md"), encoding="utf-8").read()
+    fixed = [rd.P2_HEAD + " " + rd.P2_FIRST + " " + rd.P2_SECOND, rd.MARK_SENT, rd.BOTH_STOPPED, rd.F_STOPPED, rd.S_STOPPED,
+             rd.CONTRIB_OLD, rd.CONTRIB_BASE, rd.CONTRIB_TAIL.split("%s")[0], rd.CONTRIB_TAIL.split("%s")[1], rd.CONTRIB_BOTH,
+             rd.CONTRIB_F_STOPPED, rd.CONTRIB_S_STOPPED, rd.DISC[0], rd.DISC[1], rd.LIMIT_LIST[0],
+             rd.LIMIT_SYNTH[0], rd.LIMIT_SYNTH[1], rd.ABSTRACT_TWO, rd.ABSTRACT_ONE, rd.HEADING, rd.S16_TITLE,
+             rd.P2_HEAD_ONE_STOPPED[1].split(", after")[0].replace("We added ", ""), rd.F_PAREN.split("%s")[0],
+             rd.S_PAREN.split("%s")[0], rd.P1_MOVE["first_sentence_new"], rd.P1_MOVE["first_sentence_old"]]
+    fixed += rd.S_WORDS + rd.F_WORDS + [n for _, n in rd.CODE_AV] + [n for o, n in rd.SEC35[:4]]
+    lim_new = ", the ratios to the smoothing effect and the checks of Section~\\ref{sec:res-source}"
+    missing = [t for t in fixed if t not in C]
+    if lim_new not in C or rd.LIMIT_LIST[1] != rd.LIMIT_LIST[0].replace(" and the ratios to the smoothing effect", lim_new):
+        missing.append("limitations, post hoc list")
+    g_text.missing = missing
+    ok = ok and not missing
     return bool(ok)
 
 
@@ -433,7 +450,8 @@ def e2e_analyze():
                              zero={t: float(rng.normal(0.01, 0.01)) for t in ml.TAU_KEYS},
                              eval_marginal_diff={t: 0.001 for t in ml.TAU_KEYS})
                 Fk[k]["GF"][ml.INF] = 0.0
-            raw["writers"][str(w)] = dict(F=dict(k=Fk), G3={k: {t: float(rng.normal(0.17, 0.03)) for t in ml.TAU_KEYS} for k in rd.KS})
+            g3s = FC.read_g3_summary()
+            raw["writers"][str(w)] = dict(F=dict(k=Fk), G3={k: {t: g3s[k]["median"] for t in ml.TAU_KEYS} for k in rd.KS})
         rp = os.path.join(d, "raw.json")
         base.write_json(raw, rp)
         base.write_json(dict(stopped=None, code_hash=ch, raw_sha256=base.sha(rp)), os.path.join(d, "f_status.json"))
@@ -452,8 +470,20 @@ def e2e_analyze():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def nan_gates():
+    """比べの NaN・Inf が門（P-REPRO-W・P-REPRO・P-G3）を素通りしないこと。"""
+    nan = float("nan")
+    w = dict(pool={"hmm3": -2.0}, k={"5": dict(r1=-2.1, n_train=1, self={"hmm3": {"0": -2.0}})})
+    bad = dict(writers=[dict(w, pool={"hmm3": nan})])
+    ok = SC.compare_w(dict(writers=[w]), dict(writers=[w]))[0]
+    ok = ok and not SC.compare_w(bad, dict(writers=[w]))[0] and not SC.compare_w(dict(writers=[w]), bad)[0]
+    ok = ok and FC.all_within([0.0, 1e-13], 1e-12) and not FC.all_within([1e-13, nan], 1e-12) and not FC.all_within([], 1e-12)
+    ok = ok and not FC.all_within([float("inf")], 1e-12)
+    return ok
+
+
 def g_smoke(sm):
-    ok = e2e_analyze()
+    ok = e2e_analyze() and nan_gates()
     for c, R in sm["reps"].items():
         ok = ok and len(R["writers"]) == 6 and R["fit_no"] == R["rep"]["w_no"]
         for w in R["writers"]:
@@ -512,9 +542,15 @@ def main():
             env = dict(os.environ, GS_MUT=m)
             p = os.path.join(out, m + ".json")
             t0 = time.time()
+            if os.path.exists(p):
+                os.remove(p)                          # 前回の結果を読まない
             with open(os.path.join(out, m + ".log"), "w") as lg:
                 subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.abspath(__file__), p, "--jobs", str(jobs)],
                                env=env, check=False, stdout=lg, stderr=subprocess.STDOUT)
+            if not os.path.exists(p):
+                R[m] = dict(named=gate, named_red=False, red=None, expected_red=sorted([gate] + also), hit=False,
+                            error="selftest が結果を書かずに落ちた")
+                continue
             g = json.load(open(p, encoding="utf-8"))["gates"]
             red = sorted(k for k, v in g.items() if v is False)
             want = sorted([gate] + also)

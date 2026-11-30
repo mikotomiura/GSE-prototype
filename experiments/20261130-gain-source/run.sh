@@ -19,12 +19,14 @@ JOBS="${JOBS:-16}"
 PY="${PYTHON:-python3}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 RUN_ID="${RUN_ID:-$(date +%Y%m%dT%H%M%S)-$$}"
+# 変異の切り替え（GS_MUT）は selftest の変異の経路だけのもの。本計算では残っていれば止める（消して回さない）
+[ -z "${GS_MUT:-}" ] || { echo "GS_MUT が設定されている（${GS_MUT}）。本計算は変異なしで回す: unset GS_MUT してからやり直す" >&2; exit 1; }
 sha() { "$PY" -I -X utf8 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
 stamp() { echo "[$(date +%H:%M:%S)] $*"; }
 mkdir -p "$OUT/replicates"
 stamp "版の照合（P-REPRO・P-REPRO-W は保存時と同じ版で回す）"
 VER="$("$PY" -I -c 'import sys,numpy;print(sys.version.split()[0], numpy.__version__)')"
-[ "$VER" = "3.11.9 2.4.4" ] || { echo "Python と numpy の版が条件と違う: $VER（3.11.9 2.4.4 が要る）" >&2; exit 1; }
+[ "$VER" = "3.11.9 2.4.4" ] || { echo "Python と numpy の版が条件と違う: ${VER}（3.11.9 2.4.4 が要る）" >&2; exit 1; }
 stamp "Mac の門と変異が今のコードで通っていること"
 "$PY" -I -X utf8 - "$SC" "$OUT" <<'PY' || { echo "Mac の門（selftest.json・mutations/summary.json）が今のコードで通っていない" >&2; exit 5; }
 import json, os, sys
@@ -75,7 +77,7 @@ if [ "$S_GO" = 1 ]; then
   if [ "$rc" = 7 ]; then stamp "複製で例外: S を止める（環境によるなら同じ種で 1 回だけ回し直してよい）"; elif [ "$rc" != 0 ]; then exit "$rc"; fi
 fi
 # F（S が終わるか止まった後）
-if "$PY" -I -X utf8 -c 'import json,sys,os;sys.path.insert(0,sys.argv[1]);import base;d=json.load(open(sys.argv[2]));sys.exit(0 if d["stopped"] is None and d["code_hash"]==base.code_hash() and os.path.exists(sys.argv[3]) and base.sha(sys.argv[3])==d["raw_sha256"] else 1)' "$SC" "$OUT/f_status.json" "$F_RAW" 2>/dev/null; then
+if "$PY" -I -X utf8 -c 'import json,sys,os;sys.path.insert(0,sys.argv[1]);import base;d=json.load(open(sys.argv[2]));sys.exit(0 if d["stopped"] is None and d["code_hash"]==base.code_hash() and d["seed"]==base.SEED and d["tau_raw_sha256"]==base.sha(sys.argv[4]) and os.path.exists(sys.argv[3]) and base.sha(sys.argv[3])==d["raw_sha256"] else 1)' "$SC" "$OUT/f_status.json" "$F_RAW" "$TAU_RAW" 2>/dev/null; then
   stamp "F は済んでいる（再開）"
 else
   stamp "F（P-REPRO・P-G3・P-TILTRUN を含む）"

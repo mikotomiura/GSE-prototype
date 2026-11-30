@@ -12,8 +12,8 @@
 - [x] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
 - [x] 凍結（第 6 版・判断 6）
 - [x] コードを書く（判断 7・base / drift / score / fcore / analyze / rd / selftest / run.sh）
-- [ ] Mac の門 15 本と変異 n1〜n12・時間を測る
-- [ ] /cross-review（Codex を加える・コードと条件の diff だけ）
+- [x] Mac の門 15 本と変異 n1〜n12・時間を測る（判断 7・8）
+- [x] /cross-review（Codex を加える・コードと条件の diff だけ・判断 8）
 - [x] HP Z2 の引き継ぎ（handoff-hpz2-run.md）
 - [ ] HP Z2 の本計算（研究者）
 - [ ] 本計算（Mac）

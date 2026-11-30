@@ -221,9 +221,9 @@ def _f_job(job):
 def run(coa, tau_raw, out_raw, status_path, jobs, run_id):
     t0 = time.time()
     raw = os.path.realpath(out_raw)
-    if raw.startswith(base.ROOT + os.sep):
+    if raw.startswith(os.path.realpath(base.ROOT) + os.sep):
         sys.exit("書き手ごとの値の置き場が repo の中を指している")
-    st = dict(run_id=run_id, seed=base.SEED, code_hash=base.code_hash(), stopped=None)
+    st = dict(run_id=run_id, seed=base.SEED, code_hash=base.code_hash(), stopped=None, tau_raw_sha256=base.sha(tau_raw))
     writers, _ = ml.load("coauthor", coa, base.SEED)
     ns = [len(u) for u in writers]
     ws = panel_of(ns)
@@ -242,7 +242,8 @@ def run(coa, tau_raw, out_raw, status_path, jobs, run_id):
             ev = ml.Eval(ml.seqs_of([units[i] for i in test]), ml.pflags_of([units[i] for i in test]))
             a, b = ev.ll(pools[w])[0], V[str(w)]["em"]["pool"]["hmm3"][0]
             rel.append(abs(a - b) / abs(b))
-        st["P-REPRO"] = dict(passed=bool(len(ws) == 17 and max(rel) <= REPRO_REL), n=len(ws), max_rel_diff=float(max(rel)))
+        st["P-REPRO"] = dict(passed=bool(len(ws) == 17 and all_within(rel, REPRO_REL)), n=len(ws),
+                             max_rel_diff=float(max(rel)) if np.all(np.isfinite(rel)) else None)
         # P-G3（HP Z2）: 書き手ごとの値から数え直した中央値が summary と 1e-12 以内
         G3 = g3_from_values(V, ws)
         g3s = read_g3_summary()
@@ -250,7 +251,7 @@ def run(coa, tau_raw, out_raw, status_path, jobs, run_id):
         for k in KS:
             ch = pick(G3[k], ws)
             diffs[k] = abs(base_median([G3[k][w][ch[w]] for w in ws]) - g3s[k]["median"])
-        st["P-G3"] = dict(passed=bool(max(diffs.values()) <= G3_TOL), abs_diff=diffs)
+        st["P-G3"] = dict(passed=bool(all_within(list(diffs.values()), G3_TOL)), abs_diff=diffs)
         if not (st["P-REPRO"]["passed"] and st["P-G3"]["passed"]):
             st["stopped"] = "P-REPRO" if not st["P-REPRO"]["passed"] else "P-G3"
             st["seconds"] = time.time() - t0
@@ -261,11 +262,9 @@ def run(coa, tau_raw, out_raw, status_path, jobs, run_id):
         res = dict(ex.map(_f_job, [dict(w=w, pool_m=pools[w]) for w in ws], chunksize=1))
     st["seconds_writers"] = time.time() - t1
     # P-TILTRUN: 全書き手・全 τ の傾けが解けるまで GF を書かない
-    unsolved = unsolved_list(res, ws)
-    st["P-TILTRUN"] = dict(passed=not unsolved, unsolved_n=len(unsolved),
-                           unsolved_writers=len({u[0] for u in unsolved}), unsolved_taus=sorted({u[2] for u in unsolved}))
+    st["P-TILTRUN"] = tiltrun_gate(res, ws)
     st["pool_full_diag"] = dict(winner=full_d["winner"], nonconv=full_d["nonconv"])
-    if unsolved:
+    if not st["P-TILTRUN"]["passed"]:
         st["stopped"] = "P-TILTRUN"
         st["seconds"] = time.time() - t0
         base.write_json(st, status_path)
@@ -278,6 +277,18 @@ def run(coa, tau_raw, out_raw, status_path, jobs, run_id):
     st["seconds"] = time.time() - t0
     base.write_json(st, status_path)
     print("F 済み（%.0f 秒）" % st["seconds"], flush=True)
+
+
+def all_within(xs, tol):
+    """全部が有限で tol 以下（NaN を max で見落とさない）。"""
+    a = np.asarray(xs, dtype=float)
+    return bool(a.size > 0 and np.all(np.isfinite(a)) and np.all(a <= tol))
+
+
+def tiltrun_gate(res, ws):
+    """P-TILTRUN: 1 件でも解けなければ通らない（通らなければ駆動は GF を書かずに止める）。"""
+    u = unsolved_list(res, ws)
+    return dict(passed=not u, unsolved_n=len(u), unsolved_writers=len({x[0] for x in u}), unsolved_taus=sorted({x[2] for x in u}))
 
 
 def base_median(xs):
