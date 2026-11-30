@@ -106,8 +106,13 @@ $\lambda = 2$ was chosen in both folds for every family and form, except $\lambd
 for A2-scan on R7(0.5), and $\lambda = 4$ in one fold for A1$'$ on R7(0.5). The strongest attacker with these
 attackers reached 98.5\% on R3 and R4(1), 92.3\% on R4(2), 48.2\% on R4(4), 2.4\% on R4(8), 93.0\% on R7(0.1) and
 62.3\% on R7(0.25), by A2-scan except A2 on R7(0.25); on R7(0.5) it stayed at A0 (2.2\%), the best of them reaching
-1.0\%. The intervals are conditional on the chosen $\lambda$, and the strongest family is still chosen on the evaluated
-logs.
+1.0\%. In these values the strongest family is still chosen on the evaluated logs. A supplement, decided after these
+values and committed before it was run, removes that choice too: one attacker takes the pair of family and $\lambda$
+with the highest mean accuracy on the other pair of prompts (ties as above, then A2, A1$'$, A2-scan). At $N =
+1{,}000$ and $10$ it chose A2-scan on R3, R4($w$) and R7(0.1) and A2 on R7(0.25) and R7(0.5), with $\lambda = 2$
+except $\lambda = 8$ on R4(8) at $N = 1{,}000$, the same in both folds, and its accuracy equalled the strongest
+attacker above on every form except R7(0.5), where it reached 1.0\%. The intervals are conditional on the chosen
+$\lambda$ or pair, and the grid of $\lambda$ is that of the sixth analysis, set after the main results.
 
 \paragraph{Tables.}
 % The computation of R-DP (run_main.py --forms dp) ran R3 and R-DP without R0, so the summaries of the process measures
