@@ -152,7 +152,11 @@ def promote(cal, e4_ok, dauc=None):
     """
     if not e4_ok:
         return jg.UNDET, "E4"
+    dci = None if dauc is None else dauc.get("ci")
     if cal.get("ci") is None:
+        # 判断 73: 床に届かない（ΔAUC の上端 < 0）なら、較正の区間が無くても不昇格（cross-review の指摘）
+        if MUTATE != "nofloorgate" and dci is not None and dci[1] < 0:
+            return "not_promote", "floor"
         return jg.UNDET, cal.get("reason", "no_ci")
     (il, ih), (sl, sh) = cal["ci"]["intercept"], cal["ci"]["slope"]
     inside = SLOPE_RANGE[0] <= sl and sh <= SLOPE_RANGE[1] and INTER_RANGE[0] <= il and ih <= INTER_RANGE[1]

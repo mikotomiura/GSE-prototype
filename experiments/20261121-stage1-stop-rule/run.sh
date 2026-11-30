@@ -46,7 +46,7 @@ case "$MODE" in
     ARGS=(count --records "$WORK/rec" --manifest "$WORK/manifest.json" --work "$WORK/mid" --replay "$REPLAY" --utc-offset-secs "$UTC_OFFSET_SECS" --out "$OUT" --seed "$SEED")
     [ -n "${VALUES_JSON:-}" ] && ARGS+=(--values "$VALUES_JSON")
     # 確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ（収集中に付けない・判断 74）
-    [ -n "${FINAL:-}" ] && ARGS+=(--final)
+    [ "${FINAL:-}" = "1" ] && ARGS+=(--final)   # FINAL=1 のときだけ（0・false・空では付けない）
     "$PY" -I "$SC/stoprule.py" "${ARGS[@]}"
     ;;
   need)

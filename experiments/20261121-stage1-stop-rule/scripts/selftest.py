@@ -6,6 +6,7 @@ usage: python3 -I selftest.py   （失敗があれば終了コード 1）
 import json
 import os
 import sys
+import subprocess
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -122,6 +123,20 @@ def main():
           c["random_old_instrument"] == 1 and c["random_answered"] == 4)
     check("第 7 版: 陽性は not_progressed だけ・少し・進んだ・離れていたは陰性（分母に入る）",
           c["random_stuck"] == 1 and c["random_nonstuck"] == 3 and c["random_excluded"] == 0)
+    # 窓の外の対の無い答えは数えない（cross-review）
+    tw = day_start_ms(2) + 6 * H
+    cw = run_count([make(3, 0, 1, extra=probe("w1", tw, "random", "progressed", kind="unpaired"))],
+                   [{"C1": [], "C2": []}], max_days=1)
+    check("窓の外の対の無い答えは数えない", cw["random_unpaired_answer"] == 0 and cw["random_unanswered"] == 0)
+    # run.sh の FINAL は 1 のときだけ --final を付ける（0・false・空では付けない・cross-review）
+    line = next(l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "run.sh"),
+                                encoding="utf-8") if "ARGS+=(--final)" in l).split("#")[0].strip()
+    got = {}
+    for v in ("", "0", "false", "1"):
+        out = subprocess.run(["bash", "-c", 'ARGS=(); ' + line + '; echo ${#ARGS[@]}'], env={"FINAL": v, "PATH": "/usr/bin:/bin"},
+                             capture_output=True, text=True).stdout.strip()
+        got[v] = out
+    check("run.sh: FINAL=1 のときだけ --final", got == {"": "0", "0": "0", "false": "0", "1": "1"})
     # 判断 74: 既定の出力はラベルを読まない量だけ（陽性・陰性・C1・C2 の中の回答の数と判定は --final だけ）
     cd = run_count([make(1, 0, 1, extra=extra)], [{"C1": [], "C2": []}], final=False, with_early=False)
     check("判断 74: 既定の出力は DEFAULT_KEYS だけ（陽性・陰性・C1・C2 の数を出さない）",

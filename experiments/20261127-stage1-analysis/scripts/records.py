@@ -91,6 +91,8 @@ def read_rows(path):
                 a, b = o["recall_window_start_ms"], o["recall_window_end_ms"]
                 if not (_int(a) and _int(b)) or a >= b:
                     raise ValueError("回答の窓が壊れている")
+                if _int(o.get("latency_ms")) and o["latency_ms"] < 0:
+                    raise ValueError("回答の遅れが負")   # 終了判定（stoprule.py）とそろえる
                 cat = o.get("category")
                 if o.get("answered") is True and cat not in jg.CATEGORIES:
                     raise ValueError("知らない回答の類")
@@ -103,6 +105,8 @@ def read_rows(path):
                 a, b = o["recall_window_start_ms"], o["recall_window_end_ms"]
                 if not (_int(a) and _int(b)) or a >= b:
                     raise ValueError("手応えの窓が壊れている")
+                if _int(o.get("latency_ms")) and o["latency_ms"] < 0:
+                    raise ValueError("回答の遅れが負")   # 終了判定（stoprule.py）とそろえる
                 pg = o.get("progress")
                 if pg not in jg.PROGRESS:
                     raise ValueError("知らない手応えの値")

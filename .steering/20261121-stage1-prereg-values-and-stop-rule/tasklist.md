@@ -63,8 +63,9 @@
 - [x] round 2 の major の本文の直し（判断 74〜76: 収集中の出力・凍結の順・段 b・S1-J1 の下限・合わせる人の下限・H1 の読みの語・H3 の (4) を記述に）
 - [x] S1-A1・S1-F3・S1-F9 にしおりの扱い、S1-F12（しおりの受け入れの記述）を足す
 - [x] 解析と終了判定の script を手応えのカードと判断 72〜76 に切り替える（selftest・変異。解析は変異 11・終了判定は 5 を足し、どちらも SELFTEST PASS・MUTATIONS PASS）
-- [ ] /cross-review（script の差分だけ）と直し
+- [x] /cross-review（script の差分 ca366658 だけ・Codex は experiments の差分だけ）と直し（判断 77）
 - [ ] 本人の記録での件数の確かめをやり直す（gse-replay のビルドが要る・ディスクの空きが CI の下限 8 GiB を下回っているので見送った）
 - [ ] round 2 の minor と nit を 1 行ずつ当て直す（verdict の 3。ラベルが変わって要らなくなった行を落とす）
 - [ ] S1-F12 の終わりの質問の受け入れの項目（先行を当たってから・[P116] ほか）と、判断 66 の同期・共存の質問の文・別の同意の文
 - [ ] しおりの記録の行の形が決まったら、S1-F12 と S1-F9 のしおりの量を解析の script に入れる
+- [ ] 被覆の模擬（`experiments/20261128-stage1-interval-coverage/`）と要る率の模擬（`20261127-stage1-required-stuck-rate/`）は judge_diff・judge_auc の下限が変わる前の結果。回し直すか注記するかを決める（cross-review の 5）

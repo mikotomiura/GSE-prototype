@@ -317,6 +317,27 @@ def t_floor():
           and mhd.promote(cal, True, None)[0] == jg.UNDET)
     check("E3 ΔAUC の上端 < 0 は不昇格", mhd.promote(cal, True, {"ci": (-0.3, -0.01)})[0] == "not_promote")
     check("E3 E4 の門は先に当てる（床が良くても）", mhd.promote(cal, False, {"ci": (0.1, 0.2)}) == (jg.UNDET, "E4"))
+    check("E3 較正の区間が無くても床に届かなければ不昇格（cross-review）",
+          mhd.promote({"ci": None, "reason": "x"}, True, {"ci": (-0.3, -0.01)}) == ("not_promote", "floor")
+          and mhd.promote({"ci": None, "reason": "x"}, True, {"ci": (-0.1, 0.2)}) == (jg.UNDET, "x"))
+    # 負の回答の遅れは止める（終了判定の stoprule.py とそろえる・cross-review）
+    tmp = tempfile.mkdtemp()
+    rows, _ = synth_day(20_100, np.random.default_rng(2), 0.0, 0.0, "N")
+    pt = next(o for o in rows if o["type"] == "meta")["session_start"] + 3_000_000
+    for ty, extra in (("progress_label", {"progress": "progressed"}),
+                      ("activity_label", {"category": "cannot_answer", "answered": False})):
+        bad = dict(type=ty, probe_id="neg", recall_window_start_ms=pt - 31_000, recall_window_end_ms=pt - 1_000,
+                   latency_ms=-5, t=pt, **extra)
+        p = os.path.join(tmp, ty + ".ndjson")
+        with open(p, "w", encoding="utf-8") as f:
+            for o in rows + [{"type": "probe_assignment", "probe_id": "neg", "scheduled_ts": pt, "stratum": "random"}, bad]:
+                f.write(json.dumps(o) + "\n")
+        try:
+            rc.read_rows(p)
+            ok = False
+        except ValueError:
+            ok = True
+        check(f"負の回答の遅れは止める（{ty}）", ok)
 
 
 def t_j1_floor():

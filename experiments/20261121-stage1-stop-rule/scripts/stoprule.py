@@ -181,7 +181,7 @@ def read_record(path):
     # カード（解析の records.build_person と同じ: 表示 ＝ 窓の終わり ＋ 1 秒・回答の行が無ければ予定の時刻）
     cards = [((card_end[p] + 1000) if p in card_end else card_sched[p], card_close.get(p)) for p in sorted(card_sched)]
     return dict(probes=probes, debug_ids=debug_ids, labels=labels, unpaired=unpaired, hm=hm, times=times,
-                session_start=session_start, late_starts=late_starts, cards=cards)
+                session_start=session_start, late_starts=late_starts, cards=cards, sched=card_sched)
 
 
 def read_table(path):
@@ -329,6 +329,9 @@ def count(records, episodes, utc_offset_secs, max_days=None, rule=IN_STALL, tabl
         for pid in rec["unpaired"]:
             # 答えた realtime_label に対の progress_label が無い問い: 無回答に数え、件数を出す（ADR-058）
             if pid in rec["debug_ids"] or rec["probes"].get(pid) != "random":
+                continue
+            # 窓の外の問いは数えない（ほかの回答と同じ。cross-review の指摘）。時刻は予定の時刻
+            if not in_window(local_day(rec["sched"][pid], utc_offset_secs)):
                 continue
             n_unpaired += 1
             n_unanswered_random += 1
