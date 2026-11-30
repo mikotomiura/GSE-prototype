@@ -114,6 +114,9 @@
 - /cross-review（Claude と Codex・判断 14）: 数・語・型・英文 27 文の転記は一致と確かめられた。和文 2 か所（列 B の「ほぼ」・shrink_G の量の言い方）を直した。門の側の指摘 2 つ（run.sh の合成の門が selftest_inherited・repro_check_selftest と各出力の run_id を照らさない／P-SWAP の子の失敗を比べの外れと区別しない）は、本計算の後なのでコードを直さず、今回の出力で事後に確かめた: 合成の門の 4 つの出力（selftest・selftest_s13・selftest_inherited と、合成の実行 ID）は同じ `synth-20261130T125718-60` で全部緑、repro_check_selftest も true。変異 21 本はすべて終了コード 3・ログに例外なしで、名指しの対照が比べで外れた（m68 の P-SWAP は 51 セル中 21 が違った）。コードは次の試験で直す。
 - 図の元の CSV（`results/figure_medians.csv`）は `.gitignore`（`experiments/**/*.csv`）で HP Z2 から push されていない。summary と readings だけから作れるので、論文の図は Mac で `analyze.write_figure_csv` と同じ規則で作り直す（中央値だけ）。
 
+計算の後（値を見た後・第 8 版・逸脱）:
+- 判断 15: 論文 3 の attack-me round 2 を受けて、研究者の選択で条件を第 8 版として凍結し直した。英文の語・読みの規則・型・数は変えず、論文 3 の本文での置き場だけを変えた（留保の括弧は新しい節の 1 か所・データの重みの文は S15・勧め (1) の境の段は新しい節の最後へ・境の段の中で "At that step" を括弧の前へ）。結果（型 2）を見た後の変更である。
+
 ## 言えること・言えないこと
 
 言えること（CoAuthor P15・平滑を外した u・この構造の族について）:
