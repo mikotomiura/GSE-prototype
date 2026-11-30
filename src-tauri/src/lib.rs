@@ -713,6 +713,7 @@ static S1_INPUT_DROPPED: AtomicU64 = AtomicU64::new(0);
 
 /// 段 1: 駆動役へ押下を送る（段 1 でなければ口が無いので何もしない）。
 fn s1_send_press(t_ms: u64) {
+    s1_note_input(t_ms);
     if let Some(tx) = S1_PRESS_TX.get() {
         if tx.try_send(t_ms).is_err() {
             S1_INPUT_DROPPED.fetch_add(1, Ordering::Relaxed);
@@ -2047,8 +2048,8 @@ fn acknowledge_o1_enrollment(participant_id: String) -> Result<(), String> {
 // 段 1（ADR-043・M5 の 2 本目）: 駆動役の副作用と IPC
 //
 // ★ 判断と状態は純粋な `s1_driver.rs`。ここは `Effect` を行（`LogEntry`）・画面（emit）・状態ファイルに
-//   変えるだけ。6 択（`activity_label`）の行を組むのは、ここの `emit_s1_superseded` と
-//   `s1_probe_answer_rows`・`s1_skip_probe` の 3 か所だけで、どれも同意の門
+//   変えるだけ。答えの行（`progress_label`・ADR-058）を組むのは `s1_probe_answer_rows` だけ、
+//   6 択の未回答（`activity_label`）の行を組むのは `emit_s1_superseded`・`s1_skip_probe` だけで、どれも同意の門
 //   `o1::activity_label_allowed(s1::is_s1(), s1_probe_consent_acknowledged())` を通す
 //   （`o1::is_o1()` を渡さない・`s1_esm_gate_passes_stage1_not_o1` が本文で縛る）。
 // ===========================================================================
@@ -2195,7 +2196,6 @@ fn run_s1_effects(
             | Effect::Suppressed { .. }
             | Effect::Assigned { .. }
             | Effect::DayRow(_)
-            | Effect::ProbeAnswered { .. }
                 if !consent =>
             {
                 None
@@ -2211,15 +2211,6 @@ fn run_s1_effects(
             }
             Effect::Superseded { t, card } => {
                 emit_s1_superseded(log_tx, t, &card);
-                None
-            }
-            // ⚠️ 止まった後に気づいた（tick の予備の）一時停止では書けない（ロガーの停止ゲートが落とす）。
-            Effect::ProbeAnswered { .. } if paused => {
-                tracing::info!("stage 1: partly answered card closed while paused; no row written");
-                None
-            }
-            Effect::ProbeAnswered { t, card } => {
-                emit_s1_probe_answered(log_tx, t, &card);
                 None
             }
             e @ Effect::DayRow(_) => s1_effect_row(e),
@@ -2306,8 +2297,51 @@ const S1_ANSWER_MOD_LABEL: &str = "Ctrl＋Alt";
 /// （カードには期限が無く、答えるか閉じるまで出たままなので、キーを何時間も奪わないように・判断 8）。
 const S1_ANSWER_KEYS_FOR_MS: u64 = 120_000;
 
-/// キーの期限を数えているカード（probe_id と、キーを付けた時刻）。
+/// キーの期限を数えているカード（probe_id と、キーを付けた時刻＝出した時刻か、戻ってきて付け直した時刻）。
+/// ★ 回答の遅れ（`latency_ms`）はここではなく駆動役のカードの `shown_ts` から数える（ADR-057 D4）。
 static S1_ANSWER_CARD: Mutex<Option<(String, u64)>> = Mutex::new(None);
+
+/// 戻ってきたとみなす、触れていなかった長さ（★ この長さ以上キーボードにもマウスにも触れず、次に触れたら
+/// キーを付け直す・ADR-058 D4。本人の版の 2026-11-29 の判断 6）。
+const S1_ANSWER_REARM_IDLE_MS: u64 = 120_000;
+
+/// 段 1: 最後にキーボードかマウスに触れた時刻（キーを付け直す判定に使う）。★ 時刻だけで中身は持たない。
+static S1_LAST_INPUT_MS: AtomicU64 = AtomicU64::new(0);
+/// 段 1: 2 分以上空いてから触れた時刻（tick が読んで 0 に戻す）。0 は「戻りなし」。
+static S1_CAME_BACK_MS: AtomicU64 = AtomicU64::new(0);
+
+/// 触れた時刻を覚える（押下の経路とポインタのビンの経路から）。★ 空きは入力の側で測る
+/// （tick が止まっても続けて触れている人を「戻った」と数えない・本人の版の /cross-review）。
+fn s1_note_input(t_ms: u64) {
+    let prev = S1_LAST_INPUT_MS.swap(t_ms, Ordering::Relaxed);
+    if s1_input_is_comeback(prev, t_ms) {
+        S1_CAME_BACK_MS.store(t_ms, Ordering::Relaxed);
+    }
+}
+
+/// 前の入力 `prev` から `t` までが戻りか（★ 純関数）。起動後の最初の入力（`prev` が 0）と、壁時計が
+/// 戻った・順が入れ替わった（`t <= prev`）ときは戻りとしない。★ `swap` で覚えるので、時計が戻っても
+/// 次の入力からは新しい時刻で測り直す（過去の最大値に張り付かない）。
+fn s1_input_is_comeback(prev: u64, t: u64) -> bool {
+    prev != 0 && t > prev && t - prev >= S1_ANSWER_REARM_IDLE_MS
+}
+
+/// 戻った時刻 `came_back`（0 は無し）でキーを付け直すか（★ 純関数）。付け直したら付けた時刻を `came_back`
+/// にする（期限はそこから 2 分）。カードが無い・戻りが付けた時刻より前なら付け直さない。★ カードを出した後に
+/// 戻ったなら、出してから 2 分の内でも戻りの時刻から数え直す（離席中に出たカードに、戻った人が答えられるように）。
+fn s1_answer_rearm_at(card: &mut Option<(String, u64)>, came_back: u64, now: u64) -> bool {
+    let Some((_, armed)) = card.as_mut() else {
+        return false;
+    };
+    // ★ 壁時計が戻った（付けた時刻が今より後）なら、付けた時刻は当てにしない（戻り前の時刻に張り付いて、
+    //   カードが閉じるまで付け直しが効かなくならないように・/cross-review の Codex）
+    let stale = *armed > now;
+    if came_back == 0 || (!stale && came_back <= *armed) {
+        return false;
+    }
+    *armed = came_back;
+    true
+}
 
 /// view と期限から、いま登録しておく数字（★ 純関数。`card` は期限を数えているカードで、ここで更新する）。
 fn s1_answer_digits_at(
@@ -2335,8 +2369,8 @@ fn s1_answer_keys_expired(opened: u64, now: u64) -> bool {
     now < opened || now - opened >= S1_ANSWER_KEYS_FOR_MS
 }
 
-/// 答えの数字のキー（添字が数字。0 は閉じる）。
-const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 8] = {
+/// 答えの数字のキー（添字が数字。0 は閉じる、1〜4 は `ProgressFeel::ALL` の順＝画面の並び・ADR-058）。
+const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 5] = {
     use tauri_plugin_global_shortcut::Code;
     [
         Code::Digit0,
@@ -2344,19 +2378,32 @@ const S1_ANSWER_CODES: [tauri_plugin_global_shortcut::Code; 8] = {
         Code::Digit2,
         Code::Digit3,
         Code::Digit4,
-        Code::Digit5,
-        Code::Digit6,
-        Code::Digit7,
     ]
 };
 
-/// view から、いま登録しておく答えの数字（★ 純関数）。プローブのカードなら 0（閉じる）と 1〜選択肢の数。
+/// view から、いま登録しておく答えの数字（★ 純関数）。プローブのカードなら 0（閉じる）と 1〜4（手応え）。
 /// それ以外（カードなし・日の問い）は空（＝全部外す）。
 fn s1_answer_digits(view: &crate::s1_driver::S1CardView) -> Vec<u8> {
     match view {
-        crate::s1_driver::S1CardView::Probe { step, .. } => (0..=step.choice_count()).collect(),
+        crate::s1_driver::S1CardView::Probe { .. } => (0..S1_ANSWER_CODES.len() as u8).collect(),
         _ => Vec::new(),
     }
+}
+
+/// 数字が何の答えか（★ 純関数）。0 は閉じる、1〜4 は手応え。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum S1AnswerKey {
+    Dismiss,
+    Progress(crate::logger::ProgressFeel),
+}
+
+fn s1_answer_key_meaning(digit: u8) -> Option<S1AnswerKey> {
+    if digit == 0 {
+        return Some(S1AnswerKey::Dismiss);
+    }
+    crate::logger::ProgressFeel::ALL
+        .get(usize::from(digit) - 1)
+        .map(|p| S1AnswerKey::Progress(*p))
 }
 
 /// 押されたショートカットが答えのキーなら、その数字。
@@ -2381,6 +2428,59 @@ static S1_ANSWER_KEYS: Mutex<S1AnswerKeys> = Mutex::new(S1AnswerKeys {
 
 /// 押したまま離していない答えの数字（ビット）。★ 押しっぱなしの繰り返しで次の問いに同じ答えが入らないように。
 static S1_ANSWER_HELD: AtomicU16 = AtomicU16::new(0);
+
+/// 答えの数字ごとの、押し始めた時刻（押したままのキーを外すのを待つ上限に使う。添字が数字）。
+/// ★ キーごとに持つ（1 つにまとめると、別の数字の押下で待つ上限が延びる・/cross-review の Codex）。
+static S1_ANSWER_HELD_SINCE_MS: [AtomicU64; 5] = [
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+    AtomicU64::new(0),
+];
+
+/// `want` に無いのに登録が残っているか（押したままで外すのを待っている・外すのに失敗した）。
+/// ★ 立っているあいだは tick が毎回そろえ直す（離しの知らせを取りこぼしても、上限で外れる）。
+static S1_ANSWER_LEFTOVER: AtomicBool = AtomicBool::new(false);
+
+/// 押したままの答えのキーを外すのを待つ上限。★ 離しはプラグインが数字のキーの状態を見て必ず知らせるので
+/// （global-hotkey 0.7.0 の Windows は `GetAsyncKeyState` で待つ）、上限は知らせが来なかったときの備え。
+const S1_ANSWER_RELEASE_WAIT_MS: u64 = 10_000;
+
+/// 登録している数字のうち、いま外す数字（★ 純関数）。`want` に無い数字を外すが、押したままの数字は
+/// 離すまで（上限まで）残す（`s1_answer_release_waits`）。
+fn s1_answer_keys_to_unregister(
+    registered: &[u8],
+    want: &[u8],
+    held: u16,
+    held_since: &[u64; 5],
+    now: u64,
+) -> Vec<u8> {
+    registered
+        .iter()
+        .copied()
+        .filter(|d| !want.contains(d))
+        .filter(|&d| {
+            let since = held_since.get(usize::from(d)).copied().unwrap_or(0);
+            !s1_answer_release_waits(held, d, since, now)
+        })
+        .collect()
+}
+
+/// 外したい答えのキー `digit` を、離すまで登録したままにするか（★ 純関数）。
+///
+/// ★ 答えるとカードが閉じてキーを外すが、押したままの数字の自動の繰り返しは、外した後は前面の窓に届く
+/// （2026-11-30 の G-GEAR: 11 回中 7 回、2 を 0.4〜3 秒押し続け、メモ帳で Ctrl＋Alt＋2 の見出しの書式に
+/// なったと推定）。登録したままなら繰り返しは登録の側で受ける（`S1_ANSWER_ACCEPT` は下ろすので答えにはならない）。
+/// 押し始めから上限を過ぎた・壁時計が戻ったときは待たない（キーを奪い続けない）。
+fn s1_answer_release_waits(held: u16, digit: u8, held_since: u64, now: u64) -> bool {
+    held & (1u16 << digit) != 0 && !s1_answer_release_wait_over(held_since, now)
+}
+
+/// 押し始めから外すのを待つ上限を過ぎたか（★ 純関数。壁時計が戻ったときも過ぎた扱い）。
+fn s1_answer_release_wait_over(held_since: u64, now: u64) -> bool {
+    now < held_since || now - held_since >= S1_ANSWER_RELEASE_WAIT_MS
+}
 
 /// 画面に送る答えのキーの状態（`s1_answer_keys`・`get_s1_answer_keys`）。
 #[derive(Debug, Clone, Copy, serde::Serialize)]
@@ -2415,18 +2515,48 @@ static S1_ANSWER_ACCEPT: AtomicBool = AtomicBool::new(false);
 /// 同じロックを待って止まる（2026-11-25 の実機で固まった）。そこで短いスレッドから投げ、
 /// ハンドラが返った後に走らせる。投げた順が入れ替わっても、走るときに最新の `want` にそろえる。
 fn s1_request_answer_keys(app: &tauri::AppHandle, view: &crate::s1_driver::S1CardView) {
-    let want = {
+    {
+        // ★ ロックの順はいつも `S1_ANSWER_CARD` → `S1_ANSWER_WANT`。カードのロックを持ったまま want を書く
+        //   （付け直しの tick と、カードが閉じた知らせが競って、カードの無いときにキーが残らないように）
         let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
-        s1_answer_digits_at(view, &mut card, epoch_ms())
-    };
-    if want.is_empty() {
-        S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+        let want = s1_answer_digits_at(view, &mut card, epoch_ms());
+        if want.is_empty() {
+            S1_ANSWER_ACCEPT.store(false, Ordering::Relaxed);
+        }
+        *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = want;
     }
-    *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) = want;
     s1_post_answer_keys_sync(app);
 }
 
-/// 答えのキーの期限が過ぎていれば、キーだけ外す（tick から・駆動役のロックの外で）。
+/// 答えのキーを tick ごとに見直す（駆動役のロックの外で）。戻ってきたら付け直し、期限が過ぎたら外す。
+fn s1_tick_answer_keys(app: &tauri::AppHandle, now: u64) {
+    let came_back = S1_CAME_BACK_MS.swap(0, Ordering::Relaxed);
+    let rearmed = {
+        let mut card = S1_ANSWER_CARD.lock().unwrap_or_else(|p| p.into_inner());
+        let rearmed = s1_answer_rearm_at(&mut card, came_back, now)
+            && card
+                .as_ref()
+                .is_some_and(|(_, armed)| !s1_answer_keys_expired(*armed, now));
+        if rearmed {
+            *S1_ANSWER_WANT.lock().unwrap_or_else(|p| p.into_inner()) =
+                (0..S1_ANSWER_CODES.len() as u8).collect();
+        }
+        rearmed
+    };
+    if rearmed {
+        tracing::info!("stage 1: answer keys armed again after a pause in input");
+        s1_post_answer_keys_sync(app);
+        return;
+    }
+    // ★ want に無い登録が残っていれば（押したままで待っている・外すのに失敗した）、そろえ直す。
+    //   上限を過ぎたかは sync の側で見る（`s1_answer_keys_to_unregister`）
+    if S1_ANSWER_LEFTOVER.load(Ordering::SeqCst) {
+        s1_post_answer_keys_sync(app);
+    }
+    s1_expire_answer_keys(app, now);
+}
+
+/// 答えのキーの期限が過ぎていれば、キーだけ外す。
 fn s1_expire_answer_keys(app: &tauri::AppHandle, now: u64) {
     let expired = S1_ANSWER_CARD
         .lock()
@@ -2495,10 +2625,12 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
         // ★ 外したキーの離しは届かないので、押したままの印も消す
         S1_ANSWER_HELD.fetch_and(!(1u16 << d), Ordering::Relaxed);
     };
-    for d in st.registered.clone() {
-        if !want.contains(&d) {
-            unregister(&mut st, d);
-        }
+    // ★ 離しは別のスレッドから来る（下の `s1_on_answer_key`）。ここで読んだ後に離されても、離しの側が
+    //   いつも sync を投げ直すので、次の sync（メインスレッドで順に走る）が外す
+    let held = S1_ANSWER_HELD.load(Ordering::SeqCst);
+    let held_since = std::array::from_fn(|i| S1_ANSWER_HELD_SINCE_MS[i].load(Ordering::SeqCst));
+    for d in s1_answer_keys_to_unregister(&st.registered, want, held, &held_since, epoch_ms()) {
+        unregister(&mut st, d);
     }
     let mut failed = false;
     for &d in want {
@@ -2519,6 +2651,8 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
             unregister(&mut st, d);
         }
     }
+    let leftover = st.registered.iter().any(|d| !want.contains(d));
+    S1_ANSWER_LEFTOVER.store(leftover, Ordering::SeqCst);
     let active = !want.is_empty() && !failed;
     let changed = st.active != active;
     st.active = active;
@@ -2531,40 +2665,62 @@ fn s1_sync_answer_keys(app: &tauri::AppHandle) {
     }
 }
 
-/// 答えのキーが押された・離された（共通のハンドラから。メインスレッド）。
+/// 答えのキーが押された・離された（共通のハンドラから）。
+///
+/// ⚠️ 押下はメインスレッド（`WM_HOTKEY` の窓）から来るが、Windows の離しは global-hotkey 0.7.0 が
+/// `GetAsyncKeyState` で待つ別のスレッドから来る（`platform_impl/windows/mod.rs`）。どちらもプラグインが
+/// 登録表のロックを持ったまま呼ぶ。→ 離しの側では Atomic と `s1_post_answer_keys_sync`（スレッドを作るだけ）
+/// 以外をしない。`S1_ANSWER_KEYS` や `log` のロックを取ると、そのロックを持ったまま `unregister`
+/// （登録表のロックを待つ）を呼ぶメインスレッドの sync と待ち合う。
 fn s1_on_answer_key(
     app: &tauri::AppHandle,
     log: &Arc<Mutex<LogState>>,
     digit: u8,
     state: tauri_plugin_global_shortcut::ShortcutState,
 ) {
-    use crate::s1_driver::{AnswerInput, ProbeStep};
     let bit = 1u16 << digit;
     if state == tauri_plugin_global_shortcut::ShortcutState::Released {
-        S1_ANSWER_HELD.fetch_and(!bit, Ordering::Relaxed);
+        S1_ANSWER_HELD.fetch_and(!bit, Ordering::SeqCst);
+        // ★ 離すまで外すのを待っていたキーを外す。待っているかは見ずに、いつも投げる（見てから投げると、
+        //   sync が押したままと読んでから待つ印を書くまでの間に離されたとき、取り残す・/cross-review）
+        s1_post_answer_keys_sync(app);
         return;
     }
-    if S1_ANSWER_HELD.fetch_or(bit, Ordering::Relaxed) & bit != 0 {
+    // ★ 時刻を先に書いてから押したままの印を立てる（sync が印だけを見て古い時刻で判じないように）
+    if S1_ANSWER_HELD.load(Ordering::SeqCst) & bit != 0 {
+        return;
+    }
+    if let Some(since) = S1_ANSWER_HELD_SINCE_MS.get(usize::from(digit)) {
+        since.store(epoch_ms(), Ordering::SeqCst);
+    }
+    if S1_ANSWER_HELD.fetch_or(bit, Ordering::SeqCst) & bit != 0 {
         return;
     }
     if !S1_ANSWER_ACCEPT.load(Ordering::Relaxed) {
         tracing::info!("stage 1: an answer key outside its time was ignored");
         return;
     }
+    // ★ 期限をここでも見る（sync が印を上げ直すのと tick が下ろすのが競ると、期限の後の 1 秒ほど
+    //   印が立ったままになりうる・本人の版の /cross-review の両者一致）
+    let armed = S1_ANSWER_CARD
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .as_ref()
+        .map(|(_, t)| *t);
+    if armed.is_none_or(|t| s1_answer_keys_expired(t, epoch_ms())) {
+        tracing::info!("stage 1: an answer key after its time limit was ignored");
+        return;
+    }
+    let Some(meaning) = s1_answer_key_meaning(digit) else {
+        return;
+    };
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
-    let res = if digit == 0 {
-        s1_skip_probe(app, &log_tx, None, SkipReason::Dismissed)
-    } else {
-        s1_answer_probe(app, &log_tx, S1AnswerTarget::Current, |step| match step {
-            ProbeStep::Q3 => crate::logger::ActivityCategory::ALL
-                .get(usize::from(digit) - 1)
-                .map(|c| AnswerInput::Activity(*c))
-                .ok_or_else(|| format!("no choice for key {digit}")),
-            ProbeStep::Q1 | ProbeStep::Q2 => Ok(AnswerInput::Scale(digit)),
-        })
+    let res = match meaning {
+        S1AnswerKey::Dismiss => s1_skip_probe(app, &log_tx, None, SkipReason::Dismissed),
+        S1AnswerKey::Progress(p) => s1_answer_probe(app, &log_tx, None, p),
     };
     if let Err(e) = res {
-        // ⚠️ 数字は書かない（Q3 では数字がそのまま選択肢になり、取り消しの後にも答えが applog に残る）
+        // ⚠️ 数字・答えは書かない（取り消しの後にも答えが applog に残る）
         tracing::info!("stage 1: an answer key was ignored: {e}");
     }
 }
@@ -3208,7 +3364,7 @@ fn spawn_s1_driver(
                 s1_apply_locked(&app, &log_tx, d, fx, None);
             }
             // ★ 駆動役のロックの外で、答えのキーの期限を見る（ADR-057 D5・判断 8）
-            s1_expire_answer_keys(&app, epoch_ms());
+            s1_tick_answer_keys(&app, epoch_ms());
             let dropped = S1_INPUT_DROPPED.load(Ordering::Relaxed);
             if dropped != last_dropped {
                 tracing::warn!("stage 1: {} input events dropped (channel full)", dropped);
@@ -3386,88 +3542,56 @@ fn s1_answer_gate() -> Result<(), String> {
     Ok(())
 }
 
-/// 段 1: 答えたカード（最後まで・途中まで）の 2 行（`realtime_label` と `activity_label`・ADR-057 D3）。
+/// 段 1: 手応えのカードで答えた 2 行（`progress_label` と、q が null の `realtime_label`・ADR-058）。
 ///
-/// ★ 2 行とも同じ時刻 `t`・同じ `probe_id`。`realtime_label` の q1・q2 は答えた分だけ入り、
-///   聞かなかった・答えなかった分は null（どちらかは `activity_label.category` の `asks_scales` で分かる）。
-/// ★ 回答の遅れはカードを出した時刻から: `activity_label` は Q3 を押すまで、`realtime_label` は最後の押下まで。
-/// `card.answer` が無ければ `None`（答えていないカードは `s1_skip_probe` か `emit_s1_superseded`）。
+/// ★ 2 行とも同じ時刻 `t`・同じ `probe_id`。回答の遅れはカードを出した時刻から（ADR-057 D4 を引き継ぐ）。
+/// ★ 答えの中身の行（`progress_label`）を先に返す。送る側は 1 行目が送れなければカードを残す
+///   （本人の版の /cross-review の両者一致: 後に送ると、2 行目が落ちたとき答えがどこにも残らない）。
 fn s1_probe_answer_rows(
     consent: &crate::o1::EsmConsent,
     t: u64,
     card: &crate::s1_driver::ProbeCard,
-) -> Option<[LogEntry; 2]> {
-    let a = card.answer?;
+    progress: crate::logger::ProgressFeel,
+) -> [LogEntry; 2] {
+    let latency_ms = t.saturating_sub(card.shown_ts);
     let probe = ProbeRef::RandomProbe {
         probe_id: card.probe_id.clone(),
     };
-    let realtime = LogEntry::realtime_label_s1_answered(
-        t,
-        &probe,
-        a.q1,
-        a.q2,
-        a.last_ts.saturating_sub(card.shown_ts),
-        card.window_start_ms,
-        card.window_end_ms,
-    );
-    let activity = LogEntry::activity_label_answered(
+    let label = LogEntry::progress_label_answered(
         consent,
         t,
         Some(card.probe_id.as_str()),
-        a.category,
-        a.q3_ts.saturating_sub(card.shown_ts),
+        progress,
+        latency_ms,
         card.window_start_ms,
         card.window_end_ms,
     );
-    Some([
+    let realtime = LogEntry::realtime_label_s1_answered(
+        t,
+        &probe,
+        None,
+        None,
+        latency_ms,
+        card.window_start_ms,
+        card.window_end_ms,
+    );
+    [
+        label.with_s1_debug(card.debug),
         realtime.with_s1_debug(card.debug),
-        activity.with_s1_debug(card.debug),
-    ])
+    ]
 }
 
-/// 段 1: 途中まで答えたカードが閉じた（差し替え・一時停止・終了）ときの 2 行。
-fn emit_s1_probe_answered(log_tx: &Sender<LogEntry>, t: u64, card: &crate::s1_driver::ProbeCard) {
-    let Some(consent) = crate::o1::activity_label_allowed(
-        crate::s1::is_s1(),
-        crate::submission::s1_probe_consent_acknowledged(),
-    ) else {
-        tracing::warn!("stage 1: partly answered card not recorded (no consent to the questions)");
-        return;
-    };
-    for entry in s1_probe_answer_rows(&consent, t, card)
-        .into_iter()
-        .flatten()
-    {
-        if let Err(e) = log_tx.try_send(entry) {
-            tracing::warn!(
-                "stage 1: partly answered row not sent: {}",
-                log_send_error(e)
-            );
-        }
-    }
-}
-
-/// 段 1: どのカードのどの問いに当てるか。
-#[derive(Debug, Clone, Copy)]
-enum S1AnswerTarget<'a> {
-    /// 画面のボタン（押した側が見ていたカードと問い）。
-    Shown {
-        probe_id: &'a str,
-        step: crate::s1_driver::ProbeStep,
-    },
-    /// キー（いま開いているカードの、いまの問い）。
-    Current,
-}
-
-/// 段 1 のカードに答えを 1 つ当てる（★ ボタンのコマンドとキーのハンドラの共通の道・ADR-057）。
+/// 段 1 のカードに手応えを答える（★ ボタンのコマンドとキーのハンドラの共通の道・ADR-058）。
 ///
-/// ★ 答え終わったら 2 行を書いて閉じる。1 行目が送れなければカードを前の状態のまま残す（押し直せる）。
-///   答え終わっていなければ、行を書かずに次の問いへ進める。
+/// `probe_id` はボタンなら押した側が見ていたカード、キーなら `None`（いま開いているカード）。
+/// ★ 1 行目（答えの中身）が送れなければカードを残す（押し直せる・何も書いていない）。
+/// ★ ボタンが見ていたカードがもう閉じている（キーが先に入った）ときは、押下を捨てて Ok を返す
+///   （画面にエラーの文を出さない・ADR-057 D6 を引き継ぐ）。
 fn s1_answer_probe(
     app: &tauri::AppHandle,
     log_tx: &Sender<LogEntry>,
-    target: S1AnswerTarget<'_>,
-    input_for: impl FnOnce(crate::s1_driver::ProbeStep) -> Result<crate::s1_driver::AnswerInput, String>,
+    probe_id: Option<&str>,
+    progress: crate::logger::ProgressFeel,
 ) -> Result<(), String> {
     s1_answer_gate()?;
     let consent = crate::o1::activity_label_allowed(
@@ -3477,99 +3601,53 @@ fn s1_answer_probe(
     .ok_or_else(|| "問いへの同意がありません。".to_string())?;
     let now = epoch_ms();
     with_s1_driver(app, log_tx, |d| {
-        let closed = || {
-            (
-                Err("このカードはもう閉じています。".to_string()),
-                Vec::new(),
-            )
-        };
-        let Some(card) = d.open_probe().cloned() else {
-            return closed();
-        };
-        let expected = match target {
-            S1AnswerTarget::Shown { probe_id, step } => {
-                if card.probe_id != probe_id {
-                    return closed();
-                }
-                // ★ 押した側が見ていた問いが既に進んでいる（キーが先に入った）。答えは入っているので、
-                //   この押下は捨てて Ok を返す（画面は取り直すだけ・エラーの文を出さない）。
-                if card.step() != Some(step) {
-                    tracing::info!("stage 1: a press on an earlier question was ignored");
+        let card = match probe_id {
+            Some(id) => match d.probe_card(id).cloned() {
+                Some(c) => c,
+                None => {
+                    tracing::info!("stage 1: a press on a card that is already closed was ignored");
                     return (Ok(()), Vec::new());
                 }
-                step
-            }
-            S1AnswerTarget::Current => match card.step() {
-                Some(s) => s,
-                None => return closed(),
+            },
+            None => match d.open_probe().cloned() {
+                Some(c) => c,
+                None => {
+                    return (
+                        Err("このカードはもう閉じています。".to_string()),
+                        Vec::new(),
+                    )
+                }
             },
         };
-        let next = match input_for(expected).and_then(|i| card.with_answer(expected, i, now)) {
-            Ok(n) => n,
-            Err(e) => return (Err(e), Vec::new()),
-        };
-        if next.step().is_some() {
-            return (Ok(()), d.commit_probe_answer(next));
-        }
-        let Some([realtime, activity]) = s1_probe_answer_rows(&consent, now, &next) else {
-            return (Err("答えがありません。".to_string()), Vec::new());
-        };
-        // ★ 1 行目が送れなければカードを残す（再押下でやり直せる）
-        if let Err(e) = log_tx.try_send(realtime) {
+        let [label, realtime] = s1_probe_answer_rows(&consent, now, &card, progress);
+        if let Err(e) = log_tx.try_send(label) {
             return (Err(log_send_error(e)), Vec::new());
         }
-        // ⚠️ 2 行目が送れなくてもカードは閉じる（やり直すと 1 行目が二重になる）
-        let res = log_tx.try_send(activity).map_err(log_send_error);
-        (res, d.close_probe(&next.probe_id))
+        // ⚠️ 2 行目が送れなくてもカードは閉じる（やり直すと答えの行が二重になる）
+        let res = log_tx.try_send(realtime).map_err(log_send_error);
+        (res, d.close_probe(&card.probe_id))
     })
     .unwrap_or_else(|| Err("段 1 の駆動役が動いていません。".to_string()))
 }
 
-/// 段 1 のプローブのボタン（ADR-057）。`step` は押した側が見ていた問い（`q3`・`q1`・`q2`）。
-/// Q3 は `category`（7 択の値）、Q1・Q2 は `scale`（1〜5）で答える。
+/// 段 1 のプローブのボタン（ADR-058）。`progress` は手応えの 4 つの値（`ProgressFeel`）。
 #[tauri::command]
 fn answer_s1_probe(
     app: tauri::AppHandle,
     log: State<'_, Arc<Mutex<LogState>>>,
     probe_id: String,
-    step: String,
-    category: Option<String>,
-    scale: Option<u8>,
+    progress: String,
 ) -> Result<(), String> {
-    use crate::s1_driver::{AnswerInput, ProbeStep};
-    let step = match step.as_str() {
-        "q3" => ProbeStep::Q3,
-        "q1" => ProbeStep::Q1,
-        "q2" => ProbeStep::Q2,
-        _ => return Err(format!("invalid step: {step:?}")),
-    };
-    let input = match (step, category, scale) {
-        (ProbeStep::Q3, Some(c), None) => AnswerInput::Activity(
-            crate::logger::ActivityCategory::parse(&c)
-                .ok_or_else(|| format!("invalid category: {c:?}"))?,
-        ),
-        // ★ 目盛りの外は丸めずに拒む（日の問いの `motivation` と扱いをそろえる）
-        (ProbeStep::Q1 | ProbeStep::Q2, None, Some(v)) if (1..=5).contains(&v) => {
-            AnswerInput::Scale(v)
-        }
-        _ => return Err("答えの形が問いと合いません。".to_string()),
-    };
+    let progress = crate::logger::ProgressFeel::parse(&progress)
+        .ok_or_else(|| format!("invalid progress: {:?}", progress))?;
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
-    s1_answer_probe(
-        &app,
-        &log_tx,
-        S1AnswerTarget::Shown {
-            probe_id: &probe_id,
-            step,
-        },
-        |_| Ok(input),
-    )
+    s1_answer_probe(&app, &log_tx, Some(&probe_id), progress)
 }
 
 /// 段 1 のプローブを閉じる（★ ボタンのコマンドとキーのハンドラの共通の道）。
 ///
-/// ★ Q3 まで答えていれば、理由に関わらず押した分を answered の 2 行で書く（ADR-057 D3）。
-///   答えていなければ `reason`（`dont_remember`・`dismissed`）の skipped の 2 行。
+/// `reason`（`dont_remember`・`dismissed`）の skipped の 2 行（`realtime_label`・`activity_label` の未回答・
+/// ADR-058 で変えない）。
 /// ★ `latency_ms` はカードを出した時刻から（ボタンもキーも backend の時計で測る・ADR-057 D4）。
 fn s1_skip_probe(
     app: &tauri::AppHandle,
@@ -3595,36 +3673,28 @@ fn s1_skip_probe(
                 Vec::new(),
             );
         };
-        let rows = match s1_probe_answer_rows(&consent, now, &card) {
-            Some(rows) => rows,
-            None => {
-                let latency_ms = now.saturating_sub(card.shown_ts);
-                let probe = ProbeRef::RandomProbe {
-                    probe_id: card.probe_id.clone(),
-                };
-                [
-                    LogEntry::realtime_label_skipped(
-                        now,
-                        &probe,
-                        reason,
-                        latency_ms,
-                        card.window_start_ms,
-                        card.window_end_ms,
-                    )
-                    .with_s1_debug(card.debug),
-                    LogEntry::activity_label_skipped(
-                        &consent,
-                        now,
-                        Some(card.probe_id.as_str()),
-                        latency_ms,
-                        card.window_start_ms,
-                        card.window_end_ms,
-                    )
-                    .with_s1_debug(card.debug),
-                ]
-            }
+        let latency_ms = now.saturating_sub(card.shown_ts);
+        let probe = ProbeRef::RandomProbe {
+            probe_id: card.probe_id.clone(),
         };
-        let [realtime, activity] = rows;
+        let realtime = LogEntry::realtime_label_skipped(
+            now,
+            &probe,
+            reason,
+            latency_ms,
+            card.window_start_ms,
+            card.window_end_ms,
+        )
+        .with_s1_debug(card.debug);
+        let activity = LogEntry::activity_label_skipped(
+            &consent,
+            now,
+            Some(card.probe_id.as_str()),
+            latency_ms,
+            card.window_start_ms,
+            card.window_end_ms,
+        )
+        .with_s1_debug(card.debug);
         if let Err(e) = log_tx.try_send(realtime) {
             return (Err(log_send_error(e)), Vec::new());
         }
@@ -6906,6 +6976,12 @@ pub fn run() {
             // キーボードフック開始 (set_poll_wake_sender の後に呼ぶこと)
             let _hook_started = input::hook::init_hook(hook_tx);
 
+            // 生存監視の鍵盤だけの源 (Windows・2026-11-29)。フックとは別のスレッドで、
+            // 鍵盤の Raw Input の見出しだけを数える (本体は読まない・`input/liveness_windows.rs`)。
+            // 登録に失敗したら、生存監視は旧い源 (`GetLastInputInfo`・マウスを含む) に戻る。
+            #[cfg(target_os = "windows")]
+            input::liveness_windows::start();
+
             // ── ⚠️★★★ O1 (R3-a): 非打鍵チャネル (ADR-014 D4 の段 1) ──────────────
             //
             // ★ **記録のみ。推論には 1 バイトも流さない** (ADR-014 **D4b**)。
@@ -6963,6 +7039,11 @@ pub fn run() {
                     },
                     recv(pointer_rx) -> msg => match msg {
                         Ok(bin) => {
+                            // ★ 段 1 の答えのキーを戻ってきたときに付け直すための時刻だけ（ゼロ抑制のビン＝動いた）。
+                            //   打鍵の側と同じく、一時停止中は数えない
+                            if !crate::recording::is_paused() {
+                                s1_note_input(bin.timestamp);
+                            }
                             let _ = log_tx_observe.try_send(LogEntry::PointerBin {
                                 timestamp: bin.timestamp,
                                 moved: bin.moved,
@@ -7124,6 +7205,9 @@ pub fn run() {
                 /// ★ 根拠: O1 の宣言 5 択 (ADR-037) には「デザイン・映像・制作作業」があり、
                 /// ⚠️ そこでは「マウスだけで 2 分」が**常態**になる
                 /// (2026-08-28 に実機で「⚠ 計測できていません」＋生存中フックの再設置を実測)。
+                /// 2026-11-29 に源を鍵盤だけにした (`input/liveness.rs` のモジュール doc) ので
+                /// マウスだけの時間はもう数えないが、Windows で鍵盤だけの源の登録に失敗すると
+                /// 旧い源に戻るので、この遅延は残す。
                 /// ★ 誤警告は被験者の作業を直接壊すが、⚠️ 再設置の遅れは**復旧力を削る**ので、
                 /// **同じ数字にしてはならない** (`liveness::participant_visible_starved` の doc を見よ)。
                 ///
@@ -8963,8 +9047,10 @@ mod invitation_reset_tests {
 #[cfg(test)]
 mod s1_driver_wiring_tests {
     use super::{
-        s1_answer_digit_of, s1_answer_digits, s1_answer_digits_at, S1_ANSWER_CODES,
-        S1_ANSWER_KEYS_FOR_MS, S1_ANSWER_MODS,
+        s1_answer_digit_of, s1_answer_digits, s1_answer_digits_at, s1_answer_key_meaning,
+        s1_answer_keys_to_unregister, s1_answer_rearm_at, s1_answer_release_wait_over,
+        s1_answer_release_waits, s1_input_is_comeback, S1AnswerKey, S1_ANSWER_CODES,
+        S1_ANSWER_KEYS_FOR_MS, S1_ANSWER_MODS, S1_ANSWER_REARM_IDLE_MS, S1_ANSWER_RELEASE_WAIT_MS,
     };
 
     fn production_code() -> String {
@@ -8985,11 +9071,12 @@ mod s1_driver_wiring_tests {
         s.chars().filter(|c| !c.is_whitespace()).collect()
     }
 
-    /// ADR-057 補訂 2: 作業で Q2 だけ答えて閉じたカードは、q1 が null・q2 がある行と、作業の行になる。
+    /// ADR-058: 手応えの答えは `progress_label`（先）と q が null の `realtime_label`（後）の 2 行。
+    /// 回答の遅れはカードを出した時刻から（ADR-057 D4 を引き継ぐ）。
     #[test]
-    fn working_card_closed_after_q2_writes_q2_only_row() {
-        use crate::logger::{ActivityCategory, LogEntry};
-        use crate::s1_driver::{AnswerInput, ProbeCard, ProbeStep};
+    fn progress_answer_writes_the_label_first_then_a_null_q_realtime_label() {
+        use crate::logger::{LogEntry, ProgressFeel};
+        use crate::s1_driver::ProbeCard;
         let consent = crate::o1::activity_label_allowed(true, true).expect("同意あり");
         let card = ProbeCard {
             probe_id: "p-w".to_string(),
@@ -8999,35 +9086,35 @@ mod s1_driver_wiring_tests {
             window_end_ms: 999,
             debug: false,
             shown_ts: 1_000,
-            answer: None,
         };
-        let card = card
-            .with_answer(
-                ProbeStep::Q3,
-                AnswerInput::Activity(ActivityCategory::Working),
-                2_000,
-            )
-            .unwrap()
-            .with_answer(ProbeStep::Q2, AnswerInput::Scale(2), 3_000)
-            .unwrap();
-        let [realtime, activity] =
-            super::s1_probe_answer_rows(&consent, 4_000, &card).expect("答えたカード");
-        let LogEntry::RealtimeLabel {
-            q1_friction,
-            q2_progress,
-            answered,
-            latency_ms,
-            ..
-        } = realtime
-        else {
-            panic!("not a realtime_label");
-        };
-        assert_eq!((q1_friction, q2_progress, answered), (None, Some(2), true));
-        assert_eq!(latency_ms, 2_000);
-        let LogEntry::ActivityLabel { category, .. } = activity else {
-            panic!("not an activity_label");
-        };
-        assert_eq!(category, ActivityCategory::Working);
+        for p in ProgressFeel::ALL {
+            let [label, realtime] = super::s1_probe_answer_rows(&consent, 4_000, &card, p);
+            let LogEntry::ProgressLabel {
+                progress,
+                probe_id,
+                latency_ms,
+                ..
+            } = label
+            else {
+                panic!("1 行目が progress_label でない");
+            };
+            assert_eq!(
+                (progress, probe_id.as_deref(), latency_ms),
+                (p, Some("p-w"), 3_000)
+            );
+            let LogEntry::RealtimeLabel {
+                q1_friction,
+                q2_progress,
+                answered,
+                latency_ms,
+                ..
+            } = realtime
+            else {
+                panic!("2 行目が realtime_label でない");
+            };
+            assert_eq!((q1_friction, q2_progress, answered), (None, None, true));
+            assert_eq!(latency_ms, 3_000);
+        }
     }
 
     /// 引き継ぎ §2 の 3: 6 択の門には段 1 の判定と段 1 の同意の印を渡し、`o1::is_o1()` を渡さない。
@@ -9039,9 +9126,9 @@ mod s1_driver_wiring_tests {
             .match_indices(needle)
             .map(|(i, _)| &code[i..])
             .collect();
-        // ★ 対照: 送出元の 4 か所（差し替え・途中まで答えて閉じた・回答・閉じる）が見つかる
-        //   （0 件なら探し方が壊れている・ADR-057 で途中まで答えて閉じたカードの 1 か所が加わった）
-        assert_eq!(calls.len(), 4, "6 択の門の呼び出しの数が想定と違う");
+        // ★ 対照: 送出元の 3 か所（差し替え・回答・閉じる）が見つかる
+        //   （0 件なら探し方が壊れている・ADR-058 で途中まで答えて閉じたカードの 1 か所が無くなった）
+        assert_eq!(calls.len(), 3, "6 択の門の呼び出しの数が想定と違う");
         for call in calls {
             assert!(
                 call.starts_with(
@@ -9060,15 +9147,11 @@ mod s1_driver_wiring_tests {
         );
     }
 
-    /// 6 択の行を組むのは、同意の門を通す 3 つの関数の中だけ。
+    /// 6 択の行を組むのは、同意の門を通す 2 つの関数の中だけ（ADR-058 から答えた 6 択の行は組まない）。
     #[test]
     fn activity_label_rows_are_built_only_behind_the_s1_gate() {
         let code = production_code();
-        let allowed = [
-            "fn emit_s1_superseded(",
-            "fn s1_probe_answer_rows(",
-            "fn s1_skip_probe(",
-        ];
+        let allowed = ["fn emit_s1_superseded(", "fn s1_skip_probe("];
         let mut found = 0;
         for ctor in ["activity_label_answered(", "activity_label_skipped("] {
             for (i, _) in code.match_indices(ctor) {
@@ -9085,7 +9168,38 @@ mod s1_driver_wiring_tests {
                 );
             }
         }
-        assert_eq!(found, 3, "6 択の行の構築の数が想定と違う（対照）");
+        assert_eq!(found, 2, "6 択の行の構築の数が想定と違う（対照）");
+    }
+
+    /// 手応えの行（`progress_label`）を組むのは `s1_probe_answer_rows` の中だけ。呼ぶのは同意の門を通す
+    /// `s1_answer_probe` だけ（ボタンもキーもここを通る）。variant を直接組まない。
+    #[test]
+    fn progress_label_rows_are_built_only_behind_the_s1_gate() {
+        let code = production_code();
+        let owner_of = |i: usize| {
+            let before = &code[..i];
+            before
+                .rfind("\nfn ")
+                .map(|k| before[k + 1..].to_string())
+                .unwrap_or_default()
+        };
+        let ctors: Vec<_> = code.match_indices("progress_label_answered(").collect();
+        assert_eq!(ctors.len(), 1, "手応えの行の構築の数が想定と違う（対照）");
+        assert!(owner_of(ctors[0].0).starts_with("fn s1_probe_answer_rows("));
+        let calls: Vec<_> = code.match_indices("s1_probe_answer_rows(&").collect();
+        assert_eq!(
+            calls.len(),
+            1,
+            "s1_probe_answer_rows の呼び出しの数が想定と違う"
+        );
+        let owner = owner_of(calls[0].0);
+        assert!(
+            owner.starts_with("fn s1_answer_probe("),
+            "{}",
+            &owner[..owner.len().min(60)]
+        );
+        assert!(owner.contains("s1_answer_gate()?") && owner.contains("activity_label_allowed("));
+        assert!(!code.contains("LogEntry::ProgressLabel {"));
     }
 
     /// `power::start` は 1 回しか登録できない（2 回目は黙って何もしない）ので、`lib.rs` で 1 か所だけ呼ぶ。
@@ -9124,29 +9238,16 @@ mod s1_driver_wiring_tests {
         );
     }
 
-    /// 答えのキーはプローブのカードの間だけ（0 = 閉じる と 1〜選択肢の数）。カードが無い・日の問いなら全部外す。
+    /// 答えのキーはプローブのカードの間だけ（0 = 閉じる と 1〜4 = 手応え）。カードが無い・日の問いなら全部外す。
     #[test]
-    fn answer_keys_follow_the_probe_card_and_its_step() {
-        use crate::s1_driver::{ProbeStep, S1CardView};
-        let probe = |step| S1CardView::Probe {
+    fn answer_keys_follow_the_probe_card() {
+        use crate::s1_driver::S1CardView;
+        let probe = S1CardView::Probe {
             probe_id: "p".to_string(),
             window_start_ms: 0,
             window_end_ms: 1,
-            step,
-            remaining: 0,
         };
-        assert_eq!(
-            s1_answer_digits(&probe(ProbeStep::Q3)),
-            (0..=7).collect::<Vec<u8>>()
-        );
-        assert_eq!(
-            s1_answer_digits(&probe(ProbeStep::Q1)),
-            (0..=5).collect::<Vec<u8>>()
-        );
-        assert_eq!(
-            s1_answer_digits(&probe(ProbeStep::Q2)),
-            (0..=5).collect::<Vec<u8>>()
-        );
+        assert_eq!(s1_answer_digits(&probe), (0..=4).collect::<Vec<u8>>());
         assert!(s1_answer_digits(&S1CardView::None).is_empty());
         assert!(s1_answer_digits(&S1CardView::Day {
             card_id: 1,
@@ -9154,6 +9255,67 @@ mod s1_driver_wiring_tests {
             quit_flow: false,
         })
         .is_empty());
+    }
+
+    /// 1〜4 は `ProgressFeel::ALL` の順（画面の並び）、0 は閉じる、5 以上は無い。
+    #[test]
+    fn answer_digits_map_to_the_four_progress_choices_and_dismiss() {
+        use crate::logger::ProgressFeel;
+        assert_eq!(s1_answer_key_meaning(0), Some(S1AnswerKey::Dismiss));
+        for (i, p) in ProgressFeel::ALL.iter().enumerate() {
+            assert_eq!(
+                s1_answer_key_meaning(i as u8 + 1),
+                Some(S1AnswerKey::Progress(*p))
+            );
+        }
+        assert_eq!(s1_answer_key_meaning(5), None);
+        assert_eq!(S1_ANSWER_CODES.len(), 5);
+    }
+
+    /// 戻りは入力の側で測る: 2 分以上空いて触れたら戻り。続けて触れている・起動後の最初・時計が戻ったときは戻りでない。
+    #[test]
+    fn a_comeback_is_a_touch_after_two_idle_minutes() {
+        let t = 10_000_000;
+        assert!(!s1_input_is_comeback(t, t + 1_000));
+        assert!(!s1_input_is_comeback(t, t + S1_ANSWER_REARM_IDLE_MS - 1));
+        assert!(s1_input_is_comeback(t, t + S1_ANSWER_REARM_IDLE_MS));
+        assert!(!s1_input_is_comeback(0, t));
+        assert!(!s1_input_is_comeback(t, t - 3_600_000));
+        assert!(s1_input_is_comeback(
+            t - 3_600_000,
+            t - 3_600_000 + S1_ANSWER_REARM_IDLE_MS
+        ));
+    }
+
+    /// 戻ったらその時刻から付け直す。カードが無い・戻りが無い・付けた時刻より前の戻りでは付け直さない。
+    #[test]
+    fn keys_are_armed_again_when_the_person_comes_back() {
+        use crate::s1_driver::S1CardView;
+        let shown = 1_000_000;
+        let mut card = Some(("a".to_string(), shown));
+        let now = shown + 60 * 60_000;
+        assert!(!s1_answer_rearm_at(&mut card, 0, now));
+        assert!(!s1_answer_rearm_at(&mut card, shown, now));
+        let back = shown + 30 * 60_000;
+        assert!(s1_answer_rearm_at(&mut card, back, now));
+        assert_eq!(card, Some(("a".to_string(), back)));
+        let probe = S1CardView::Probe {
+            probe_id: "a".to_string(),
+            window_start_ms: 0,
+            window_end_ms: 1,
+        };
+        assert_eq!(s1_answer_digits_at(&probe, &mut card, back + 1).len(), 5);
+        assert!(s1_answer_digits_at(&probe, &mut card, back + S1_ANSWER_KEYS_FOR_MS).is_empty());
+        let mut none = None;
+        assert!(!s1_answer_rearm_at(&mut none, back, now));
+        // ★ 壁時計が 1 時間戻った後: 付けた時刻（戻り前）より前の戻りでも付け直す
+        let mut rolled = Some(("r".to_string(), shown + 3_600_000));
+        assert!(s1_answer_rearm_at(
+            &mut rolled,
+            shown + 60_000,
+            shown + 60_000
+        ));
+        assert_eq!(rolled, Some(("r".to_string(), shown + 60_000)));
     }
 
     /// 答えのキーは修飾キー 1 つ＋数字だけ。研究者用の 6 本（3 つの修飾キー＋文字）とは重ならない。
@@ -9172,7 +9334,7 @@ mod s1_driver_wiring_tests {
             );
         }
         assert_eq!(
-            s1_answer_digit_of(&Shortcut::new(Some(S1_ANSWER_MODS), Code::Digit8)),
+            s1_answer_digit_of(&Shortcut::new(Some(S1_ANSWER_MODS), Code::Digit5)),
             None
         );
         let research = Modifiers::SUPER | Modifiers::SHIFT | Modifiers::ALT;
@@ -9191,45 +9353,115 @@ mod s1_driver_wiring_tests {
         }
     }
 
-    /// キーはカードを出してから 2 分だけ。過ぎたら問いが進んでも付け直さず、次のカードで数え直す（判断 8）。
+    /// キーはカードを出してから 2 分だけ。次のカードで数え直す（判断 8）。
     #[test]
     fn answer_keys_expire_two_minutes_after_the_card_opens() {
-        use crate::s1_driver::{ProbeStep, S1CardView};
-        let probe = |id: &str, step| S1CardView::Probe {
+        use crate::s1_driver::S1CardView;
+        let probe = |id: &str| S1CardView::Probe {
             probe_id: id.to_string(),
             window_start_ms: 0,
             window_end_ms: 1,
-            step,
-            remaining: 0,
         };
         let mut card = None;
         let t0 = 1_000_000;
-        assert_eq!(
-            s1_answer_digits_at(&probe("a", ProbeStep::Q3), &mut card, t0).len(),
-            8
-        );
-        // 問いが進んでも数え始めは変えない
+        assert_eq!(s1_answer_digits_at(&probe("a"), &mut card, t0).len(), 5);
         let before = t0 + S1_ANSWER_KEYS_FOR_MS - 1;
-        assert_eq!(
-            s1_answer_digits_at(&probe("a", ProbeStep::Q1), &mut card, before).len(),
-            6
-        );
+        assert_eq!(s1_answer_digits_at(&probe("a"), &mut card, before).len(), 5);
         let after = t0 + S1_ANSWER_KEYS_FOR_MS;
-        assert!(s1_answer_digits_at(&probe("a", ProbeStep::Q2), &mut card, after).is_empty());
+        assert!(s1_answer_digits_at(&probe("a"), &mut card, after).is_empty());
         // 次のカードは数え直す
-        assert_eq!(
-            s1_answer_digits_at(&probe("b", ProbeStep::Q3), &mut card, after).len(),
-            8
-        );
+        assert_eq!(s1_answer_digits_at(&probe("b"), &mut card, after).len(), 5);
         // カードが消えれば忘れる
         assert!(s1_answer_digits_at(&S1CardView::None, &mut card, after).is_empty());
         assert!(card.is_none());
         // ★ 壁時計が戻ったら過ぎた扱い（戻した分だけ長く持たない）
+        assert_eq!(s1_answer_digits_at(&probe("c"), &mut card, t0).len(), 5);
+        assert!(s1_answer_digits_at(&probe("c"), &mut card, t0 - 1).is_empty());
+    }
+
+    /// 答えた数字を押したままなら、離すまで（上限まで）キーを外さない（2026-11-30 の G-GEAR・判断 5）。
+    #[test]
+    fn a_held_answer_key_stays_registered_until_released() {
+        let t0 = 1_000_000;
+        let held_2 = 1u16 << 2;
+        // 押したままの数字だけ待つ（他の数字はすぐ外す）
+        assert!(s1_answer_release_waits(held_2, 2, t0, t0 + 3_000));
+        assert!(!s1_answer_release_waits(held_2, 1, t0, t0 + 3_000));
+        // 離せば待たない
+        assert!(!s1_answer_release_waits(0, 2, t0, t0 + 3_000));
+        // 上限の直前までは待ち、上限で外す
+        let last = t0 + S1_ANSWER_RELEASE_WAIT_MS - 1;
+        assert!(s1_answer_release_waits(held_2, 2, t0, last));
+        assert!(!s1_answer_release_waits(
+            held_2,
+            2,
+            t0,
+            t0 + S1_ANSWER_RELEASE_WAIT_MS
+        ));
+        // ★ 壁時計が戻ったら待たない（キーを奪い続けない）
+        assert!(!s1_answer_release_waits(held_2, 2, t0, t0 - 1));
+        assert!(s1_answer_release_wait_over(t0, t0 - 1));
+    }
+
+    /// 答えた後の順序（★ 外す集合の純関数）: 押したまま→待つ、離す→外す、上限→外す、次のカード→残す。
+    #[test]
+    fn answer_keys_to_unregister_follow_hold_release_and_the_next_card() {
+        let all: Vec<u8> = (0..5).collect();
+        let t0 = 1_000_000;
+        let mut since = [0u64; 5];
+        since[2] = t0;
+        let held_2 = 1u16 << 2;
+        // 答えてカードが閉じた（want 空）。2 を押したままなら 2 だけ残し、他は外す
         assert_eq!(
-            s1_answer_digits_at(&probe("c", ProbeStep::Q3), &mut card, t0).len(),
-            8
+            s1_answer_keys_to_unregister(&all, &[], held_2, &since, t0 + 500),
+            vec![0, 1, 3, 4]
         );
-        assert!(s1_answer_digits_at(&probe("c", ProbeStep::Q1), &mut card, t0 - 1).is_empty());
+        // 残りは 2 だけ。離せば外す
+        assert_eq!(
+            s1_answer_keys_to_unregister(&[2], &[], 0, &since, t0 + 900),
+            vec![2]
+        );
+        // 離しの知らせが来なくても上限で外す
+        assert!(s1_answer_keys_to_unregister(&[2], &[], held_2, &since, t0 + 9_999).is_empty());
+        assert_eq!(
+            s1_answer_keys_to_unregister(&[2], &[], held_2, &since, t0 + S1_ANSWER_RELEASE_WAIT_MS),
+            vec![2]
+        );
+        // 待つあいだに次のカードが出た（want に戻る）なら外さない
+        assert!(s1_answer_keys_to_unregister(&all, &all, held_2, &since, t0 + 500).is_empty());
+        // ★ 上限はキーごと: 別の数字の新しい押し始めで 2 の待ちは延びない
+        let mut since2 = since;
+        since2[3] = t0 + 9_000;
+        let held_23 = held_2 | (1u16 << 3);
+        assert_eq!(
+            s1_answer_keys_to_unregister(
+                &[2, 3],
+                &[],
+                held_23,
+                &since2,
+                t0 + S1_ANSWER_RELEASE_WAIT_MS
+            ),
+            vec![2]
+        );
+    }
+
+    /// 外す前に押したままかを見る・離しはいつも sync を投げ直す・残りがあれば tick がそろえ直す（★ 配線）。
+    #[test]
+    fn held_answer_keys_are_released_on_key_up_or_after_the_wait() {
+        let code = squash(&production_code());
+        assert!(code.contains(
+            "fordins1_answer_keys_to_unregister(&st.registered,want,held,&held_since,epoch_ms()){unregister(&mutst,d);}"
+        ));
+        // ★ 離しは待っているかを見ずに投げる（見てから投げると取り残す・/cross-review）
+        assert!(code.contains(
+            "S1_ANSWER_HELD.fetch_and(!bit,Ordering::SeqCst);s1_post_answer_keys_sync(app);return;"
+        ));
+        assert!(code.contains(
+            "letleftover=st.registered.iter().any(|d|!want.contains(d));S1_ANSWER_LEFTOVER.store(leftover,Ordering::SeqCst);"
+        ));
+        assert!(code.contains(
+            "ifS1_ANSWER_LEFTOVER.load(Ordering::SeqCst){s1_post_answer_keys_sync(app);}"
+        ));
     }
 
     /// 画面（webview）に global-shortcut の権限を与えない（ADR-057 D5・判断 6）。

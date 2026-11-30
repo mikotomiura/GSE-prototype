@@ -209,7 +209,7 @@ pub fn time_key(line_type: &str) -> &'static str {
 ///
 /// | 行種 | 区間 |
 /// |---|---|
-/// | `activity_label` | `recall_window_start_ms` 〜 `recall_window_end_ms` ∪ `t` |
+/// | `activity_label`・`progress_label` | `recall_window_start_ms` 〜 `recall_window_end_ms` ∪ `t` |
 /// | `realtime_label` | `analysis_window_start_ms` 〜 `analysis_window_end_ms` ∪ `ts` |
 /// | `day_question` | `shown_ts` 〜 `t`（表示から閉じるまで） |
 /// | `probe_suppressed` | `candidate_ts` 〜 `t`（候補の時刻から判定まで） |
@@ -228,7 +228,10 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
     let obj = v.as_object()?;
     let num = |k: &str| obj.get(k).and_then(serde_json::Value::as_u64);
     let window = match obj.get("type").and_then(serde_json::Value::as_str) {
-        Some("activity_label") => num("recall_window_start_ms").zip(num("recall_window_end_ms")),
+        // 段 1 の手応えのカード（2026-11-28 の判断 23）も `activity_label` と同じ窓を持つ。
+        Some("activity_label") | Some("progress_label") => {
+            num("recall_window_start_ms").zip(num("recall_window_end_ms"))
+        }
         Some("realtime_label") => {
             num("analysis_window_start_ms").zip(num("analysis_window_end_ms"))
         }
@@ -1074,6 +1077,28 @@ mod tests {
         let (kept3, removed3) =
             retain_outside_range([label.as_str()], CONV_START - 600_000, CONV_START - 60_000);
         assert_eq!(removed3, 0, "無関係な範囲で落ちてはならない: {kept3:?}");
+    }
+
+    /// 段 1 の手応えのカード（`progress_label`・2026-11-28 の判断 23）も、窓と答えた時刻の両方で落ちる。
+    #[test]
+    fn progress_label_is_removed_by_its_recall_window_and_its_answer_time() {
+        const WIN_START: u64 = 1_700_000_000_000;
+        const WIN_END: u64 = WIN_START + 30_000;
+        const ANSWERED_AT: u64 = WIN_END + 120_000;
+        let label = format!(
+            r#"{{"type":"progress_label","t":{ANSWERED_AT},"probe_id":"p-1","progress":"not_progressed","latency_ms":900,"recall_window_start_ms":{WIN_START},"recall_window_end_ms":{WIN_END}}}"#
+        );
+        // 窓だけを指定しても落ちる（答えた時刻は範囲の外）
+        let (kept, removed) = retain_outside_range([label.as_str()], WIN_START, WIN_END);
+        assert_eq!(removed, 1, "窓を消しても手応えの答えが残った: {kept:?}");
+        // 答えた時刻だけを指定しても落ちる（和集合）
+        let (_, removed2) =
+            retain_outside_range([label.as_str()], ANSWERED_AT - 1_000, ANSWERED_AT + 1_000);
+        assert_eq!(removed2, 1);
+        // 無関係な時間帯では落ちない
+        let (_, removed3) =
+            retain_outside_range([label.as_str()], WIN_START - 600_000, WIN_START - 60_000);
+        assert_eq!(removed3, 0);
     }
 
     /// ★ `realtime_label` も**分析窓**で落ちる（★ 同じ穴が主データ側にもあった）。

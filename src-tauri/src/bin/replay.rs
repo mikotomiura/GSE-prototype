@@ -1197,6 +1197,9 @@ enum ReplayEvent {
     /// ★ 自己申告は **記録のみ・推論に 1 バイトも流さない**（ADR-014 D4b / ADR-031 D2）。
     #[serde(rename = "activity_label")]
     ActivityLabel(#[allow(dead_code)] serde_json::Value),
+    /// 段 1 の手応えのカード（2026-11-28 の判断 23）。記録のみで推論へ流さない。
+    #[serde(rename = "progress_label")]
+    ProgressLabel(#[allow(dead_code)] serde_json::Value),
     /// v0.3 較正スモーク: セッション宣言。`--calibration` 経路で track を抽出する。
     /// snapshot/run_replay 経路では `timestamp()==None` で読み飛ばす。
     #[serde(rename = "session_meta")]
@@ -1302,6 +1305,7 @@ impl ReplayEvent {
             ReplayEvent::HandmarkDay(_) => None,
             // ⚠️★★★ 監査 criterion（ADR-031）。★ 記録のみで推論へ流さない。
             ReplayEvent::ActivityLabel(_) => None,
+            ReplayEvent::ProgressLabel(_) => None,
             // v0.3 較正 variant は --calibration 専用コレクタで別途抽出する。
             // run_replay (snapshot 経路) の時刻順ソートからは除外する (UserLabel と同方針)。
             ReplayEvent::SessionMeta { .. } => None,
@@ -5125,6 +5129,7 @@ fn run_replay(session_path: &PathBuf) -> Result<Vec<FeatSnapshot>, String> {
             | ReplayEvent::HandmarkDay(_)
             // ⚠️★★★ 監査 criterion (ADR-031)。★ 記録のみで推論へ流さない。
             | ReplayEvent::ActivityLabel(_)
+            | ReplayEvent::ProgressLabel(_)
             | ReplayEvent::SessionMeta { .. }
             | ReplayEvent::ProbeAssignment { .. }
             | ReplayEvent::RealtimeLabel { .. }
@@ -8561,6 +8566,10 @@ not json\n";
             (
                 "activity_label",
                 r#"{"type":"activity_label","t":1,"probe_id":null,"category":"away","answered":true,"latency_ms":1}"#,
+            ),
+            (
+                "progress_label",
+                r#"{"type":"progress_label","t":1,"probe_id":"p","progress":"slightly","latency_ms":1,"recall_window_start_ms":0,"recall_window_end_ms":0}"#,
             ),
             (
                 "intervention_decision",

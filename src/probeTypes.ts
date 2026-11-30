@@ -35,10 +35,6 @@ export type S1CardState =
       probe_id: string;
       window_start_ms: number;
       window_end_ms: number;
-      /** いま尋ねている問い（ADR-057）。backend `s1_driver::ProbeStep`。 */
-      step: ProbeStep;
-      /** いまの問いを含めて、あと何問か（Q3 の段は 0・ADR-057 補訂 2）。 */
-      remaining: number;
     }
   | {
       kind: "day";
@@ -48,9 +44,6 @@ export type S1CardState =
       /** トレイの終了の補助（ボタンが「答えて終了／答えずに終了」）。 */
       quit_flow: boolean;
     };
-
-/** 段 1 のカードで尋ねている問い（Q3 何をしていたか → 詰まり・熟考・作業なら Q1 摩擦 → Q2 前進・ADR-057）。 */
-export type ProbeStep = "q3" | "q1" | "q2";
 
 /** 答えのキーの状態（backend `S1AnswerKeysView`・`get_s1_answer_keys` / `s1_answer_keys`）。 */
 export interface S1AnswerKeys {
@@ -95,3 +88,20 @@ export const ACTIVITY_CHOICES: ReadonlyArray<{
   // ↑ カードは説明をそのまま出す。同意文書とフォームは括弧を重ねない形（「手を動かしていた（進んだかは問わない。入力・編集・単純作業を含む）」・ADR-055 補訂 1）。
   { value: "cannot_answer", label: "回答不能", note: "思い出せない・当てはまらない" },
 ];
+
+/** 段 1 の手応えのカードの値（backend `logger::ProgressFeel` と同じ・2026-11-28 の判断 23・24）。 */
+export type ProgressFeel = "not_progressed" | "slightly" | "progressed" | "away_from_task";
+
+/**
+ * 手応えのカードの押し場所。進みの 3 つは一本の軸に並べ、「作業から離れていた」は離して置く。
+ * ⚠️ 選択肢を足さない・自由記述を置かない（data-privacy ルール 7）。
+ */
+export const PROGRESS_CHOICES: ReadonlyArray<{ value: ProgressFeel; label: string }> = [
+  { value: "not_progressed", label: "進まなかった" },
+  { value: "slightly", label: "少し" },
+  { value: "progressed", label: "進んだ" },
+];
+export const PROGRESS_AWAY: { value: ProgressFeel; label: string } = {
+  value: "away_from_task",
+  label: "作業から離れていた",
+};
