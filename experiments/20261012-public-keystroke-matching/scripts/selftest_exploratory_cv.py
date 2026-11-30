@@ -2,7 +2,7 @@
 (a) lambda is chosen on the writers of the other fold, where the other fold and the own fold prefer different lambdas;
 (b) ties go to the lambda closer to 8, then the larger; (c) a family that does not apply to a form (A1' on R4) gets
 no cv attacker; (d) every evaluated writer's cv cell is its own cell at the chosen lambda; (e) the table written has
-no writer ID; (f) this script and exploratory_cv.py are hidden from sys.modules while a fingerprint is computed.
+no writer ID; (g) a lambda missing for one writer and result lists of different lengths stop; (f) exploratory_cv.py is hidden from sys.modules while a fingerprint is computed.
 Each mutant (EXC_MUTATE=own_fold, tie_flip) must make the test fail.
 
     python -I scripts/selftest_exploratory_cv.py            # PASS
@@ -52,6 +52,15 @@ def check():
         ev = fold[r["prompt"]]
         lam = table[("A2", "R3", 1000, ev)]
         assert c["full"][("full", "R3", "A2-cv", 1000)] is r["full"][("full", "R3", C.X.name("A2", lam), 1000)]
+    assert C.incomplete(res) == [], "complete cells pass"
+    gap = [dict(r, full=dict(r["full"])) for r in res]
+    del gap[0]["full"][("full", "R3", C.X.name("A2", 4), 1000)]
+    assert C.incomplete(gap) == ["A2|R3|1000"], "a missing lambda of one writer is caught"
+    try:
+        C.merge_full(res, res[:-1])
+        raise AssertionError("lists of different lengths must stop")
+    except SystemExit:
+        pass
     tj = C.table_json(table)
     text = repr(tj)
     assert not any(w in text for w in ("w0", "w1", "v0", "v1")), "no writer ID in the table"

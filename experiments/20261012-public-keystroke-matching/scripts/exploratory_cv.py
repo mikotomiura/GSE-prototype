@@ -92,6 +92,21 @@ def choose(res, fold, train_fold, fam, f, N):
     return best[1]
 
 
+def incomplete(res):
+    """The (family, form, N) that some writer has for some lambda but not every writer has for every lambda: a family
+    applies to a form and N when any writer has any of its lambdas there, and then every writer of both folds must
+    have every lambda (A1' does not apply to R4, so it has no cell there for anyone)."""
+    out = []
+    for fam, _ in FAMILIES:
+        for f in FORMS:
+            for N in NS:
+                keys = [("full", f, X.name(fam, lam), N) for lam in LAMS]
+                have = [sum(k in r["full"] for k in keys) for r in res]
+                if any(have) and any(h != len(keys) for h in have):
+                    out.append("%s|%s|%d" % (fam, f, N))
+    return out
+
+
 def chosen_table(res, fold):
     """{(fam, form, N, evaluated fold): lambda}; the training fold is the other one."""
     out = {}
@@ -154,6 +169,8 @@ def load_scan(args, keys, R, here):
 
 def merge_full(*parts):
     out = []
+    if len({len(p) for p in parts}) != 1:
+        raise SystemExit("the result lists differ in length")
     for rs in zip(*parts):
         if len({(r["prompt"], r["writer"]) for r in rs}) != 1:
             raise SystemExit("the result lists are not in the same order")
@@ -212,6 +229,7 @@ def run(args):
     bad.update(bad7)
     fold = fold_of(sorted(sample), seed)
     lam_res = merge_full(res6, res7)
+    bad["families with a lambda missing for some writer"] = incomplete(lam_res)
     table = chosen_table(lam_res, fold)
     cv_res, missing = build(lam_res, fold, table)
     bad["evaluated writers without the chosen lambda"] = ["%d cells" % missing] if missing else []
@@ -233,7 +251,8 @@ def run(args):
                positive_control=("the main strongest attacker formed again equals main.json; the caches of analyses "
                                  "6 and 7 are the fingerprints of the current code, pass analysis 6's per-writer "
                                  "controls again and their cells formed again equal exploratory_lambda.json and "
-                                 "exploratory_scan.json; every evaluated writer has the chosen lambda"),
+                                 "exploratory_scan.json; every writer of both folds has every lambda of every family that applies; the "
+                                 "intervals are conditional on the chosen lambda (the choice is not repeated in each resample)"),
                cells=cells, strongest=X.strongest_report(base_best, all_best, new_best),
                strongest_attackers=list(evaluate.STRONGEST_FULL) + names)
     if mutate():
