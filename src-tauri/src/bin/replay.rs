@@ -1184,6 +1184,10 @@ enum ReplayEvent {
     /// 読み飛ばし専用。手跡のその日の累計の写し（記録のみ・推論へ流さない・ADR-051 D4）。
     #[serde(rename = "handmark_day")]
     HandmarkDay(#[allow(dead_code)] serde_json::Value),
+    /// 読み飛ばし専用。しおりを挟んだ・戻した時刻（記録のみ・推論へ流さない・ADR-059）。
+    /// `--probes` は `s1_replay` が別に読む。
+    #[serde(rename = "shiori")]
+    Shiori(#[allow(dead_code)] serde_json::Value),
     /// ⚠️★★★ **O1 の監査 criterion**（ADR-031 D1）。★ 読み飛ばし専用。
     ///
     /// ⚠️★★★ **2026-09-14 に足し忘れて実測で踏んだ。**★ `activity_label` 行を 1 本足した
@@ -1303,6 +1307,7 @@ impl ReplayEvent {
             ReplayEvent::ProbeSuppressed(_) => None,
             ReplayEvent::DayQuestion(_) => None,
             ReplayEvent::HandmarkDay(_) => None,
+            ReplayEvent::Shiori(_) => None,
             // ⚠️★★★ 監査 criterion（ADR-031）。★ 記録のみで推論へ流さない。
             ReplayEvent::ActivityLabel(_) => None,
             ReplayEvent::ProgressLabel(_) => None,
@@ -4824,6 +4829,7 @@ fn run_replay(session_path: &PathBuf) -> Result<Vec<FeatSnapshot>, String> {
             | ReplayEvent::ProbeSuppressed(_)
             | ReplayEvent::DayQuestion(_)
             | ReplayEvent::HandmarkDay(_)
+            | ReplayEvent::Shiori(_)
             // ⚠️★★★ 監査 criterion (ADR-031)。★ 記録のみで推論へ流さない。
             | ReplayEvent::ActivityLabel(_)
             | ReplayEvent::ProgressLabel(_)
@@ -8031,6 +8037,10 @@ not json\n";
             (
                 "handmark_day",
                 r#"{"type":"handmark_day","t":2,"day":20411,"assigned":"on","late_start_day":20410,"first_shown_day":20410,"shown_ms":0,"visible_ms":null,"toggles":[],"stage_starts":[],"overflow":false,"table_sha256":null,"draw_seed":null,"reason":"table_missing"}"#,
+            ),
+            (
+                "shiori",
+                r#"{"type":"shiori","t":2,"on":true,"by":"person"}"#,
             ),
         ];
 

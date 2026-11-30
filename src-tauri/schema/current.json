@@ -1625,6 +1625,35 @@
           "minimum": 0.0
         }
       }
+    },
+    {
+      "description": "段 1 の後期のしおり（ADR-059）。本人がトレイで挟んだ（`on: true`）・戻した（`on: false`）時刻だけ。 `meta.s1_mode` があるときだけ出る。記録は止めない（一時停止とは別）。推定の入力にもラベルにも使わない。 一時停止の間は操作させないので、行も無い。挟んだまま終了したときは `by: \"quit\"` の戻す行を書く。 起動したときは挟んでいない（落ちて戻す行が無いときも、次の走行は挟んでいない状態から始まる）。 区間指定削除では `t` で行ごと消える。",
+      "type": "object",
+      "required": [
+        "by",
+        "on",
+        "t",
+        "type"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/definitions/ShioriByDto"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "shiori"
+          ]
+        }
+      }
     }
   ],
   "definitions": {
@@ -1912,15 +1941,26 @@
     },
     "ProbeSuppressReasonDto": {
       "description": "段 1 の候補を出さなかった理由。",
-      "type": "string",
-      "enum": [
-        "away",
-        "warmup",
-        "gap",
-        "cap",
-        "yielded",
-        "card_open",
-        "no_ask"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "away",
+            "warmup",
+            "gap",
+            "cap",
+            "yielded",
+            "card_open",
+            "no_ask"
+          ]
+        },
+        {
+          "description": "本人がしおりを挟んでいる間（ADR-059）。判定の連鎖の先頭に置く。",
+          "type": "string",
+          "enum": [
+            "bookmark"
+          ]
+        }
       ]
     },
     "ProgressFeelDto": {
@@ -1954,6 +1994,14 @@
             "away_from_task"
           ]
         }
+      ]
+    },
+    "ShioriByDto": {
+      "description": "しおりを戻した者（挟んだ行は常に `person`）。",
+      "type": "string",
+      "enum": [
+        "person",
+        "quit"
       ]
     },
     "SkipReasonDto": {

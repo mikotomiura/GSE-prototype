@@ -1413,6 +1413,13 @@ pub enum LogEntry {
     /// 段 1 の後期: 手跡の日ごとの累計の写し（ADR-051 D4）。机上では日ごとに最後の行を採る。
     /// ⚠️ 打鍵の時刻・キー・風の値を持たない（`HandmarkDayRow`）。
     HandmarkDay(HandmarkDayRow),
+    /// 段 1 の後期: しおりを挟んだ（`on`）・戻した（ADR-059）。★ 時刻と向きと `by` だけ。
+    /// 推定の入力にもラベルにも使わない（コンセプトの判断 19 の 2）。
+    Shiori {
+        timestamp: u64,
+        on: bool,
+        by: crate::shiori::ShioriBy,
+    },
     /// **G1: ブロック終了マーカー。** 現ファイルに `session_end` を書いて flush するが、
     /// ★ **書込先は切り替えない**。切り替えは次の `Rotate` が行う。
     ///
@@ -1493,6 +1500,7 @@ impl LogEntry {
             LogEntry::ProbeSuppressed { .. } => "probe_suppressed",
             LogEntry::DayQuestion(_) => "day_question",
             LogEntry::HandmarkDay(_) => "handmark_day",
+            LogEntry::Shiori { .. } => "shiori",
             // ★ ここから下は**行を書かない制御エントリ**である
             //   (`BlockEnd` / `Rotate` は `meta`(session_end/session_start) を副作用で書くが、
             //   ⚠️ それは `meta` 行であってこのエントリ自身の行ではない)。
@@ -2070,6 +2078,16 @@ fn format_probe_suppressed_line(
         candidate_ts,
         stratum.as_str(),
         reason.as_str()
+    )
+}
+
+/// `shiori` 行の本文（改行なし・ADR-059）。
+fn format_shiori_line(timestamp: u64, on: bool, by: crate::shiori::ShioriBy) -> String {
+    format!(
+        r#"{{"type":"shiori","t":{},"on":{},"by":"{}"}}"#,
+        timestamp,
+        on,
+        by.as_str()
     )
 }
 
@@ -3047,6 +3065,11 @@ impl SessionLogger {
                             }
                             LogEntry::HandmarkDay(row) => {
                                 let _ = writeln!(writer, "{}", format_handmark_day_line(&row));
+                                dirty = true;
+                            }
+                            LogEntry::Shiori { timestamp, on, by } => {
+                                let _ =
+                                    writeln!(writer, "{}", format_shiori_line(timestamp, on, by));
                                 dirty = true;
                             }
                             LogEntry::BlockEnd => {
@@ -4630,6 +4653,26 @@ mod tests {
         }
     }
 
+    /// `shiori` の書き出しを byte-equal で固定する（★ 時刻と向きと `by` だけ・ADR-059）。
+    #[test]
+    fn shiori_line_is_fixed_and_valid_json() {
+        use crate::shiori::ShioriBy;
+        let on = format_shiori_line(1_800_000_000_000, true, ShioriBy::Person);
+        assert_eq!(
+            on,
+            r#"{"type":"shiori","t":1800000000000,"on":true,"by":"person"}"#
+        );
+        let off = format_shiori_line(1_800_000_060_000, false, ShioriBy::Quit);
+        assert_eq!(
+            off,
+            r#"{"type":"shiori","t":1800000060000,"on":false,"by":"quit"}"#
+        );
+        for l in [on, off] {
+            let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
+            assert_eq!(v.as_object().map(|o| o.len()), Some(4), "欄が増えた");
+        }
+    }
+
     /// `handmark_day` の書き出しを byte-equal で固定する（欄を増やすには要件の見直しが要る。
     /// `input_toggles` は handmark-pr3 の判断 3 で見直し済み）。
     #[test]
@@ -4911,6 +4954,11 @@ mod tests {
             },
             LogEntry::DayQuestion(sample_day_question_row()),
             LogEntry::HandmarkDay(sample_handmark_day_row()),
+            LogEntry::Shiori {
+                timestamp: 1,
+                on: true,
+                by: crate::shiori::ShioriBy::Person,
+            },
             LogEntry::Key {
                 vk_code: 0x41,
                 timestamp: 1,

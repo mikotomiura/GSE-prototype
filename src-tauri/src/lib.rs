@@ -66,6 +66,8 @@ pub mod handmark_store;
 pub mod s1_day_state;
 // 段 1 の再生（`gse-replay --probes`・`--day-questions`・記録から調停器を回し直して照合する・純粋）。
 pub mod s1_replay;
+/// しおり（段 1 の後期・ADR-059）の純粋な部分。
+pub mod shiori;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
 mod overlay_panel;
@@ -2786,8 +2788,16 @@ fn run_handmark_effects(
                 crate::handmark_stage::emit_state(app, &s);
                 crate::handmark_edge_strip::emit_state(app, &s);
             }
+            #[cfg(target_os = "macos")]
+            Effect::Hold(h) => {
+                crate::handmark_stage::emit_hold(app, h);
+                crate::handmark_edge_strip::emit_hold(app, h);
+            }
             #[cfg(not(target_os = "macos"))]
-            Effect::OpenWindow { .. } | Effect::CloseWindow | Effect::State(_) => {}
+            Effect::OpenWindow { .. }
+            | Effect::CloseWindow
+            | Effect::State(_)
+            | Effect::Hold(_) => {}
             Effect::TrayItem(t) => crate::tray::set_handmark_item(t),
             // ポインタのスレッドへの入れ切り(Atomic に書くだけ)と、トレイの「カーソル」「クリック」の項目の状態。
             Effect::PointerGate {
@@ -2946,6 +2956,116 @@ fn handmark_finish_before_end(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>)
     run_handmark_effects(app, log_tx, fx);
 }
 
+// ===========================================================================
+// しおり（段 1 の後期・ADR-059）の配線。★ ロックの順は `HANDMARK_DRIVER` → `SHIORI` だけを許す（押下）。
+//   `SHIORI` を持ったまま他のロック（`S1_DRIVER`・`HANDMARK_DRIVER`・`LogState`）を取らない。純粋な部分は `shiori`（出来事 `Effect` を返す）。
+//   ロックの順: `SHIORI` は出来事を受け取る間だけ持ち、放してから配る（配る先は `S1_DRIVER`・
+//   `HANDMARK_DRIVER`・ロガーの口・トレイの Atomic）。⚠️ `SHIORI` を持ったまま他のロックを取らない。
+//   使える日（後期）は手跡の駆動役が知っているので、手跡の駆動スレッドが毎刻み知らせる
+//   （★ 手跡の駆動役が無い走行＝段 1 でない・macOS でない走行では、項目を出さない）。
+// ===========================================================================
+
+static SHIORI: Mutex<crate::shiori::Shiori> = Mutex::new(crate::shiori::Shiori::new());
+
+fn shiori_lock() -> std::sync::MutexGuard<'static, crate::shiori::Shiori> {
+    SHIORI.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// しおりの出来事を配る。★ `SHIORI` のロックを放してから呼ぶ。
+fn run_shiori_effects(log_tx: &Sender<LogEntry>, fx: Vec<crate::shiori::Effect>) {
+    use crate::shiori::Effect;
+    for e in fx {
+        match e {
+            Effect::Row { t, on, by } => {
+                if let Err(err) = log_tx.try_send(LogEntry::Shiori {
+                    timestamp: t,
+                    on,
+                    by,
+                }) {
+                    tracing::warn!("shiori: row not sent: {}", log_send_error(err));
+                }
+            }
+            Effect::Arbiter { t, on } => {
+                if let Some(d) = s1_driver_lock().as_mut() {
+                    d.push_bookmark(t, on);
+                }
+            }
+            // 押下の処理が手跡のロックの中で渡し済み（`shiori_press_from_tray`）
+            Effect::Handmark { .. } => {}
+            // `SHIORI` を持ったまま書き済み（`apply_shiori_tray`）
+            Effect::TrayItem(_) | Effect::Icon { .. } => {}
+        }
+    }
+}
+
+/// トレイの項目と印の Atomic を書く。★ `SHIORI` を持ったまま呼ぶ（2 つのスレッドの書き込みが逆の順に
+/// 着かないように・/cross-review の Codex）。Atomic なのでロックの順を崩さない。
+fn apply_shiori_tray(fx: &[crate::shiori::Effect]) {
+    use crate::shiori::Effect;
+    for e in fx {
+        match *e {
+            Effect::TrayItem(t) => crate::tray::set_shiori_item(t),
+            Effect::Icon { marked } => crate::tray::set_shiori_icon(marked),
+            _ => {}
+        }
+    }
+}
+
+/// トレイの「しおりを挟む」／「しおりから戻る」。`shown` はメニューに出ていた項目（今の状態と違えば何もしない）。
+/// ★ 一時停止は今の値で見直してから押す（刻みで知らされた値は最大 250 ms 古い）。終了中も何もしない。
+/// ★ 前提: トレイのメニューの処理と `set_recording_paused`（同期のコマンド）はどちらもメインスレッドで順に走るので、
+///   一時停止を読んでから行を送るまでの間に止まることはない（Tauri 2 の既定・コマンドを async にするなら見直す）。
+///   終了した後の押下は部品が受けない（`Shiori::on_quit` の後は閉じている）。
+pub(crate) fn shiori_press_from_tray(app: &tauri::AppHandle, shown: crate::shiori::TrayItem) {
+    if is_shutting_down() {
+        return;
+    }
+    let log_tx = handmark_log_tx(app);
+    // ★ 手跡のロックの中で時刻を取り、同じロックの中で駆動役に渡す（その間に手跡の tick が挟んだ時刻を越えて
+    //   進まない＝止めた 1 枚が行の時刻から描き直した 1 枚と一致する・/cross-review の両者一致）。
+    let mut hg = handmark_lock();
+    let now = epoch_ms();
+    let fx = {
+        let mut s = shiori_lock();
+        let available = s.is_available();
+        let mut fx = s.set_context(available, crate::recording::is_paused());
+        fx.extend(s.press(shown, now));
+        apply_shiori_tray(&fx);
+        fx
+    };
+    for e in &fx {
+        if let crate::shiori::Effect::Handmark { t, on } = *e {
+            if let Some(d) = hg.as_mut() {
+                d.set_bookmark(on, t);
+            }
+        }
+    }
+    drop(hg);
+    run_shiori_effects(&log_tx, fx);
+}
+
+/// しおりに、使える日かと一時停止を知らせる（手跡の駆動スレッドが毎刻み呼ぶ・`HANDMARK_DRIVER` を放した後）。
+fn shiori_set_context(log_tx: &Sender<LogEntry>, available: bool) {
+    let fx = {
+        let mut s = shiori_lock();
+        let fx = s.set_context(available, crate::recording::is_paused());
+        apply_shiori_tray(&fx);
+        fx
+    };
+    run_shiori_effects(log_tx, fx);
+}
+
+/// 終了: 挟んでいれば戻す行を `End` の前に書く。
+fn shiori_finish_before_end(log_tx: &Sender<LogEntry>) {
+    let fx = {
+        let mut s = shiori_lock();
+        let fx = s.on_quit(epoch_ms(), crate::recording::is_paused());
+        apply_shiori_tray(&fx);
+        fx
+    };
+    run_shiori_effects(log_tx, fx);
+}
+
 /// 窓の層の様子。★ 呼ぶのは macOS の駆動スレッドだけ（macOS 以外は窓も駆動役も無い。
 /// `cfg` を付けないと Windows の clippy が未使用で赤になる・2026-11-08 の CI で実測）。
 #[cfg(target_os = "macos")]
@@ -3092,6 +3212,9 @@ fn spawn_handmark_driver(
             d.on_strip_visible(crate::handmark_edge_strip::visible());
             fx.extend(d.tick(fs, wall, today));
             run_handmark_effects(&app, &log_tx, fx);
+            let available = d.in_late_period();
+            drop(g);
+            shiori_set_context(&log_tx, available);
         }
     });
 }
@@ -5692,6 +5815,8 @@ fn shutdown(app: &tauri::AppHandle, log: &Arc<Mutex<LogState>>) {
     {
         let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
         s1_finish_before_end(app, &log_tx);
+        // しおり: 挟んだままなら戻す行を `End` の前に書く（手跡の最後の行より前に）。
+        shiori_finish_before_end(&log_tx);
         // 手跡: 最後の行も `End` の前に書く。
         handmark_finish_before_end(app, &log_tx);
     }

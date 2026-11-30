@@ -23,8 +23,8 @@
 use serde::Serialize;
 
 use crate::analysis::probe_arbiter::{
-    Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger, OpenCard,
-    Stratum, SuppressReason, TickInput,
+    bookmarked_at, Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger,
+    OpenCard, Stratum, SuppressReason, TickInput,
 };
 
 /// 調停器に渡す時刻の遅れ（壁時計 − この値）。★ その時刻までの押下が届き切ってから判定する。
@@ -176,6 +176,10 @@ pub struct S1Driver {
     day: Option<DayCard>,
     presses: Vec<u64>,
     focus: Vec<u64>,
+    /// まだ調停器に渡していないしおりの切り替え（時刻・挟んだなら true・ADR-059）。
+    bookmark: Vec<(u64, bool)>,
+    /// 調停器に渡し終えた切り替えまでのしおりの状態（★ 枠を作り直しても消さない）。
+    bookmarked: bool,
     /// この走行で最初の tick を調停器に知らせたか。
     started: bool,
     last_paused: bool,
@@ -200,6 +204,8 @@ impl S1Driver {
             day: None,
             presses: Vec::new(),
             focus: Vec::new(),
+            bookmark: Vec::new(),
+            bookmarked: false,
             started: false,
             last_paused: env.paused,
             last_pause_epoch: env.pause_epoch,
@@ -265,6 +271,12 @@ impl S1Driver {
         if self.presses.len() < MAX_PENDING {
             self.presses.push(t_ms);
         }
+    }
+
+    /// しおりの切り替え（`shiori` の行と同じ時刻）を受ける。★ 状態を決めるので上限で捨てない
+    /// （人の操作なので数は小さい）。
+    pub fn push_bookmark(&mut self, t_ms: u64, on: bool) {
+        self.bookmark.push((t_ms, on));
     }
 
     /// 自分の窓へ移る・戻る遷移を除いたフォーカスの遷移を受ける。
@@ -336,6 +348,12 @@ impl S1Driver {
             out.push(Effect::CardChanged);
         }
 
+        // しおりの切り替えは、一時停止の間も調停器が無い間も状態だけは進める（★ 枠の作り直しで消さない）
+        let mut toggles: Vec<(u64, bool)> = Vec::new();
+        split_due_pairs(&mut self.bookmark, now, &mut toggles);
+        let bookmarked_before = self.bookmarked;
+        self.bookmarked = bookmarked_at(bookmarked_before, &toggles, now);
+
         if self.arbiter.is_none() {
             self.presses.clear();
             self.focus.clear();
@@ -365,6 +383,8 @@ impl S1Driver {
             local_minute,
             app_started: !self.started,
             power_resumed,
+            bookmarked_before,
+            bookmark_toggles_ms: &toggles,
         };
         self.started = true;
         let actions = match self.arbiter.as_mut() {
@@ -729,6 +749,17 @@ impl S1Driver {
     }
 }
 
+/// [`split_due`] のしおりの切り替え版（時刻の昇順・同じ時刻は届いた順）。
+pub(crate) fn split_due_pairs(
+    pending: &mut Vec<(u64, bool)>,
+    now: u64,
+    out: &mut Vec<(u64, bool)>,
+) {
+    pending.sort_by_key(|&(t, _)| t);
+    let k = pending.partition_point(|&(t, _)| t <= now);
+    out.extend(pending.drain(..k));
+}
+
 /// `pending` のうち `now` 以下を `out` へ昇順で移す（残りは次の tick）。
 fn split_due(pending: &mut Vec<u64>, now: u64, out: &mut Vec<u64>) {
     pending.sort_unstable();
@@ -797,6 +828,68 @@ mod tests {
             local_clock(utc_0359 + 120_000, 0),
             (DAY_2026_11_06 + 1, 4 * 60 + 1)
         );
+    }
+
+    // ---- しおり（ADR-059） ----
+
+    /// しおりの間の無作為の候補は `bookmark` で記録され、枠を作り直しても挟んだ状態が続く。
+    #[test]
+    fn bookmark_suppresses_and_survives_a_new_frame() {
+        let anchor = 1_000_000;
+        let mut d = driver_with_frame(anchor);
+        d.push_bookmark(anchor + 1, true);
+        let mut wall = anchor;
+        let mut reasons = Vec::new();
+        let mut restarted = false;
+        while wall < anchor + 6 * 3_600_000 {
+            wall += 1_000;
+            if !restarted && wall > anchor + 3_600_000 {
+                // ★ 枠を作り直す（同意の取り直しなど）: 状態は駆動役が持つので消えない
+                d.start_frame(1, wall - S1_TICK_LAG_MS, 9, ArbiterConfig::default());
+                restarted = true;
+            }
+            d.push_press(wall - 1_500);
+            for e in d.tick(&env(wall), &mut ids()) {
+                match e {
+                    Effect::Suppressed { reason, .. } => reasons.push(reason),
+                    Effect::Assigned { .. } => panic!("しおりの間に問いを出した"),
+                    _ => {}
+                }
+            }
+        }
+        assert!(restarted);
+        assert!(!reasons.is_empty());
+        assert!(reasons.iter().all(|r| *r == SuppressReason::Bookmark));
+    }
+
+    /// 戻した後は、しおりの理由で抑えない。
+    #[test]
+    fn bookmark_return_lets_probes_through_again() {
+        let anchor = 1_000_000;
+        let mut d = driver_with_frame(anchor);
+        d.push_bookmark(anchor + 1, true);
+        d.push_bookmark(anchor + 2, false);
+        let mut wall = anchor;
+        let mut assigned = 0;
+        while wall < anchor + 6 * 3_600_000 {
+            wall += 1_000;
+            d.push_press(wall - 1_500);
+            for e in d.tick(&env(wall), &mut ids()) {
+                match e {
+                    Effect::Suppressed { reason, .. } => {
+                        assert_ne!(reason, SuppressReason::Bookmark)
+                    }
+                    Effect::Assigned { .. } => {
+                        assigned += 1;
+                        // 答えて閉じる
+                        let id = d.probe.as_ref().map(|p| p.probe_id.clone()).unwrap();
+                        d.close_probe(&id);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(assigned > 0);
     }
 
     // ---- 伏せと出し直し（引き継ぎ §2 の 8） ----

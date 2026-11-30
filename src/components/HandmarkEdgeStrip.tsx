@@ -23,6 +23,8 @@ import {
 } from "./handmarkStripFrame";
 import type { Shown } from "./handmarkStripFrame";
 import { fitCanvas } from "./handmarkCanvasFit";
+import { HOLD_EVENT, RETURN_SHOW_MS, acceptsLive, applyOpacity } from "./handmarkHold";
+import type { HoldPhase } from "./handmarkHold";
 
 /** 状態を知らせるイベント名(src-tauri/src/handmark_stage.rs の STATE_EVENT)。閉じたときは null。 */
 const STATE_EVENT = "handmark-state";
@@ -94,9 +96,21 @@ export default function HandmarkEdgeStrip() {
       H = window.innerHeight;
       fitCanvas(canvas, ctx, W, H, window.devicePixelRatio);
     };
+    // ---- しおり(ADR-059・handmarkHold.ts)。止めている間・戻して 1 枚を見せている間は描き変えない ----
+    let holdPhase: HoldPhase = "none";
+    let latestWhileHeld: StageStateMessage | null = null;
+    let returnTimer: number | null = null;
+    // 止めた 1 枚を描き直す(止めている間に大きさが変わった・見えるようになった・挟んだとき)。
+    // ★ 関数の宣言にする(下の resize() が組み立ての途中で呼ぶ。止めていなければ何もしない)。
+    function redrawHeld(): void {
+      if (holdPhase === "none" || !strip.active || !visible) return;
+      draw();
+    }
     const resize = (): void => {
       fit();
       buildMotes(layoutSeed < 0 ? DEFAULT_SEED : layoutSeed);
+      // 止めている間は描き変えないので、大きさが変わったら止めた 1 枚を描き直す(消えたままにしない)
+      redrawHeld();
     };
     resize();
 
@@ -174,10 +188,16 @@ export default function HandmarkEdgeStrip() {
     // 予約した時刻と最後に描いた時刻（performance.now の時計だけ・Rust の時計と混ぜない）。
     let pendingAt: number | null = null;
     let lastDrawAt: number | null = null;
+    const clearReturnTimer = (): void => {
+      if (returnTimer !== null) {
+        window.clearTimeout(returnTimer);
+        returnTimer = null;
+      }
+    };
     const frame = (): void => {
       timer = null;
       pendingAt = null;
-      if (!strip.active || !visible) {
+      if (!strip.active || !visible || holdPhase !== "none") {
         // 閉じた・全部覆われている間は描かない（見えるようになったら kick で戻る）。
         return;
       }
@@ -202,7 +222,7 @@ export default function HandmarkEdgeStrip() {
     // 状態・近さ・見えるようになったときに、絞っていた描画をすぐ戻す。
     // 最後に描いてから ACTIVE_FRAME_MS は空ける（kickDelayMs）ので、30 回／秒を超えない。
     const kick = (): void => {
-      if (!strip.active || !visible) return;
+      if (!strip.active || !visible || holdPhase !== "none") return;
       const now = performance.now();
       const wait = kickDelayMs(lastDrawAt, timer === null ? null : pendingAt, now);
       if (wait === null) return;
@@ -213,7 +233,15 @@ export default function HandmarkEdgeStrip() {
 
     // 届いた状態を受け取り、今の時刻での見た目の値からその状態へ寄せ始める。null は窓が閉じたこと。
     const onState = (msg: StageStateMessage | null): void => {
+      if (msg !== null && !acceptsLive(holdPhase)) {
+        latestWhileHeld = msg;
+        return;
+      }
       if (msg === null) {
+        holdPhase = "none";
+        latestWhileHeld = null;
+        clearReturnTimer();
+        applyOpacity(canvas, holdPhase);
         const t = performance.now();
         strip = closedStrip(t);
         fadeSt = initialFade(t);
@@ -246,6 +274,49 @@ export default function HandmarkEdgeStrip() {
       kick();
     };
 
+    // 挟んだ: その 1 枚を置いて描き、止めて淡くする。戻した: 1 枚を普通の濃さで見せてから今へ寄せる。
+    const onHold = (msg: StageStateMessage | null): void => {
+      if (msg !== null) {
+        clearReturnTimer();
+        latestWhileHeld = null;
+        if (Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed) {
+          buildMotes(msg.layout_seed);
+        }
+        const held: Shown = {
+          speed: Math.max(0, finite(msg.speed, 0)),
+          irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
+          phase: finite(msg.phase, 0),
+          drift: finite(msg.drift, 0),
+        };
+        strip = receiveStrip(strip, held, performance.now(), true);
+        shown = strip.shown;
+        holdPhase = "held";
+        if (timer !== null) {
+          window.clearTimeout(timer);
+          timer = null;
+        }
+        pendingAt = null;
+        redrawHeld();
+        applyOpacity(canvas, holdPhase);
+        return;
+      }
+      if (holdPhase !== "held") {
+        return;
+      }
+      holdPhase = "returning";
+      applyOpacity(canvas, holdPhase);
+      returnTimer = window.setTimeout(() => {
+        returnTimer = null;
+        holdPhase = "none";
+        const latest = latestWhileHeld;
+        latestWhileHeld = null;
+        if (latest !== null) {
+          onState(latest);
+        }
+        kick();
+      }, RETURN_SHOW_MS);
+    };
+
     window.addEventListener("resize", resize);
 
     let disposed = false;
@@ -271,6 +342,11 @@ export default function HandmarkEdgeStrip() {
       })
     );
     keep(
+      win.listen<StageStateMessage | null>(HOLD_EVENT, (event) => {
+        onHold(event.payload);
+      })
+    );
+    keep(
       win.listen<number>(NEAR_EVENT, (event) => {
         fadeSt = fadeReceive(fadeSt, clampNear(event.payload), performance.now());
         kick();
@@ -279,7 +355,11 @@ export default function HandmarkEdgeStrip() {
     keep(
       win.listen<boolean>(VISIBLE_EVENT, (event) => {
         visible = event.payload !== false;
-        if (visible) kick();
+        if (visible) {
+          // 覆われている間に挟んだときも、見えるようになったら止めた 1 枚を描く
+          redrawHeld();
+          kick();
+        }
       })
     );
 
@@ -287,6 +367,7 @@ export default function HandmarkEdgeStrip() {
       disposed = true;
       strip = closedStrip(performance.now());
       if (timer !== null) window.clearTimeout(timer);
+      clearReturnTimer();
       window.removeEventListener("resize", resize);
       unlistenAll();
     };

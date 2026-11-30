@@ -8,6 +8,7 @@
 //   次の写しまで線形に寄せ、草 1 本・粒 1 つの位置で双一次補間して読むだけで、跡の値を積まない。
 //   場が 1 秒来なければ 0 にする。クリックの波紋は `handmark-ripple` で届き、6 枠に入れて 1.6 秒で消す。
 // - 霧: どの入力にも依らない基層(漂いは Rust の drift)。
+// - しおり(ADR-059・handmarkHold.ts): 挟んだ時点の 1 枚で止めて淡くし、戻すとその 1 枚を見せてから今へ寄せる。
 // 窓は何も保存せず、何も返さない。推定は受け取らない。数値・文字は描かない。
 // 描く部分は handmarkStageDraw.ts の純関数(机上の道具と同じ関数・手跡の PR 4)。この部品は受け取りと寄せと時計だけ。
 import { useEffect, useRef } from "react";
@@ -34,6 +35,8 @@ import type { RippleMessage, TraceMessage } from "./handmarkStageTrace";
 import { buildWorld, drawFrame, viewOf } from "./handmarkStageDraw";
 import { fitCanvas } from "./handmarkCanvasFit";
 import type { RippleView, Shown, View, World } from "./handmarkStageDraw";
+import { HOLD_EVENT, RETURN_BLEND_MS, RETURN_SHOW_MS, acceptsLive, applyOpacity } from "./handmarkHold";
+import type { HoldPhase } from "./handmarkHold";
 
 /** 状態を知らせるイベント名(src-tauri/src/handmark_stage.rs の STATE_EVENT)。閉じたときは null。 */
 const STATE_EVENT = "handmark-state";
@@ -59,6 +62,15 @@ interface StageStateMessage {
 
 function finite(v: number, fallback: number): number {
   return Number.isFinite(v) ? v : fallback;
+}
+
+function shownOf(msg: StageStateMessage): Shown {
+  return {
+    speed: Math.max(0, finite(msg.speed, 0)),
+    irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
+    phase: finite(msg.phase, 0),
+    drift: finite(msg.drift, 0),
+  };
 }
 
 export default function HandmarkStage() {
@@ -104,6 +116,18 @@ export default function HandmarkStage() {
     let to: Shown = { speed: 0, irreg: 0, phase: 0, drift: 0 };
     let shown: Shown = { speed: 0, irreg: 0, phase: 0, drift: 0 };
     let recvAt = performance.now();
+    // ---- しおり。止めている間・戻して 1 枚を見せている間は、届いた状態を描かずに最後の 1 つだけ覚える ----
+    let phase: HoldPhase = "none";
+    let latestWhileHeld: StageStateMessage | null = null;
+    let returnTimer: number | null = null;
+    /** 戻した後、この時刻まで止めた 1 枚から今の状態へ RETURN_BLEND_MS かけて寄せる。 */
+    let blendUntil = -Infinity;
+    const clearReturnTimer = (): void => {
+      if (returnTimer !== null) {
+        window.clearTimeout(returnTimer);
+        returnTimer = null;
+      }
+    };
 
     // ---- ポインタ(Rust から届く跡の場と波紋)。窓は積まず、届いた値を寄せて読むだけ ----
     const fieldFrom = makeField();
@@ -139,6 +163,12 @@ export default function HandmarkStage() {
     // 届いた状態を受け取り、いま見せている値からその状態へ寄せ始める。null は窓が閉じたこと。
     const onState = (msg: StageStateMessage | null): void => {
       if (msg === null) {
+        // しおりの止めも解く(窓が閉じたら止めた 1 枚は要らない)。
+        phase = "none";
+        latestWhileHeld = null;
+        blendUntil = -Infinity;
+        clearReturnTimer();
+        applyOpacity(canvas, phase);
         // 窓が閉じた: 状態も、場も波紋も消す(世代は次に開いたとき進んだ値が届く)。
         active = false;
         resetPointer();
@@ -146,12 +176,17 @@ export default function HandmarkStage() {
         ctx.clearRect(0, 0, view.W, view.H);
         return;
       }
-      const next: Shown = {
-        speed: Math.max(0, finite(msg.speed, 0)),
-        irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
-        phase: finite(msg.phase, 0),
-        drift: finite(msg.drift, 0),
-      };
+      if (!acceptsLive(phase)) {
+        latestWhileHeld = msg;
+        return;
+      }
+      const next = shownOf(msg);
+      // 戻した直後は、止めた 1 枚から寄せ続ける(起点を動かさず、行き先だけを今の状態にする)。
+      if (performance.now() < blendUntil && msg.layout_seed === layoutSeed) {
+        to = next;
+        kick();
+        return;
+      }
       // 種が替わったとき(日が変わった・取り直した)は、寄せずにそのまま置く。
       const seedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
       if (seedChanged) {
@@ -170,14 +205,74 @@ export default function HandmarkStage() {
       recvAt = performance.now();
     };
 
-    let frame: number | null = null;
-    let idleTimer: number | null = null;
-    const loop = (now: number): void => {
-      frame = null;
-      if (!active) {
+    // 止めた 1 枚を描く(挟んだとき・止めている間に大きさが変わったとき)。跡と波紋は消してある。
+    const drawHeld = (): void => {
+      fit();
+      drawFrame(ctx, world, view, shown, fieldShown, rippleViews(performance.now()), reduceMotion ? 0.3 : 1);
+    };
+
+    // 挟んだ: その 1 枚を置いて描き、止めて淡くする。戻した: 1 枚を普通の濃さで見せてから今へ寄せる。
+    const onHold = (msg: StageStateMessage | null): void => {
+      if (msg !== null) {
+        clearReturnTimer();
+        blendUntil = -Infinity;
+        latestWhileHeld = null;
+        if (Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed) {
+          rebuild(msg.layout_seed);
+        }
+        const held = shownOf(msg);
+        from = held;
+        to = held;
+        shown = held;
+        active = true;
+        resetPointer();
+        phase = "held";
+        stopLoop();
+        drawHeld();
+        applyOpacity(canvas, phase);
         return;
       }
-      const k = Math.min(1, (now - recvAt) / STATE_TICK_MS);
+      if (phase !== "held") {
+        return;
+      }
+      phase = "returning";
+      applyOpacity(canvas, phase);
+      returnTimer = window.setTimeout(() => {
+        returnTimer = null;
+        phase = "none";
+        recvAt = performance.now();
+        blendUntil = recvAt + RETURN_BLEND_MS;
+        from = shown;
+        const latest = latestWhileHeld;
+        latestWhileHeld = null;
+        if (latest !== null) {
+          onState(latest);
+        }
+        kick();
+      }, RETURN_SHOW_MS);
+    };
+
+    let frame: number | null = null;
+    let idleTimer: number | null = null;
+    const stopLoop = (): void => {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+      }
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    };
+    const loop = (now: number): void => {
+      frame = null;
+      if (!active || phase !== "none") {
+        return;
+      }
+      const k =
+        now < blendUntil
+          ? Math.min(1, (now - (blendUntil - RETURN_BLEND_MS)) / RETURN_BLEND_MS)
+          : Math.min(1, (now - recvAt) / STATE_TICK_MS);
       shown = {
         speed: from.speed + (to.speed - from.speed) * k,
         irreg: from.irreg + (to.irreg - from.irreg) * k,
@@ -190,6 +285,7 @@ export default function HandmarkStage() {
       fit();
       drawFrame(ctx, world, view, shown, fieldShown, rippleViews(now), reduceMotion ? 0.3 : 1);
       if (
+        now < blendUntil ||
         shown.speed > 0 ||
         to.speed > 0 ||
         fieldLive ||
@@ -218,6 +314,9 @@ export default function HandmarkStage() {
 
     // 届いた場を受ける。世代が進んだら場と波紋を消し、古い・遅れすぎた値は捨てる。
     const onTrace = (msg: TraceMessage): void => {
+      if (!acceptsLive(phase)) {
+        return;
+      }
       const now = performance.now();
       const v = receive(receiver, msg, now);
       if (v.reset) {
@@ -242,6 +341,9 @@ export default function HandmarkStage() {
 
     // 届いた波紋の種を 6 枠のどれかへ入れる(窓の時計で年齢を決める)。
     const onRipple = (msg: RippleMessage): void => {
+      if (!acceptsLive(phase)) {
+        return;
+      }
       const now = performance.now();
       if (!receiveRipple(receiver, msg, now)) {
         return;
@@ -255,6 +357,9 @@ export default function HandmarkStage() {
 
     // 風が起きたら、絞っていた描画をすぐ戻す。
     function kick(): void {
+      if (phase !== "none") {
+        return;
+      }
       if (idleTimer !== null) {
         window.clearTimeout(idleTimer);
         idleTimer = null;
@@ -266,6 +371,10 @@ export default function HandmarkStage() {
 
     const onResize = (): void => {
       fit();
+      // 止めている間はループが回らないので、大きさが変わったら止めた 1 枚を描き直す(消えたままにしない)
+      if (active && phase !== "none") {
+        drawHeld();
+      }
     };
     window.addEventListener("resize", onResize);
     const clockTimer = window.setInterval(() => {
@@ -276,7 +385,17 @@ export default function HandmarkStage() {
     let unlisten: (() => void) | null = null;
     let unlistenTrace: (() => void) | null = null;
     let unlistenRipple: (() => void) | null = null;
+    let unlistenHold: (() => void) | null = null;
     const win = getCurrentWebviewWindow();
+    win
+      .listen<StageStateMessage | null>(HOLD_EVENT, (event) => {
+        onHold(event.payload);
+      })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlistenHold = fn;
+      })
+      .catch(() => {});
     // listen に失敗したら背景は動かないだけ。
     win
       .listen<StageStateMessage | null>(STATE_EVENT, (event) => {
@@ -313,6 +432,8 @@ export default function HandmarkStage() {
       if (frame !== null) cancelAnimationFrame(frame);
       if (idleTimer !== null) window.clearTimeout(idleTimer);
       window.clearInterval(clockTimer);
+      clearReturnTimer();
+      if (unlistenHold !== null) unlistenHold();
       if (unlisten !== null) unlisten();
       if (unlistenTrace !== null) unlistenTrace();
       if (unlistenRipple !== null) unlistenRipple();

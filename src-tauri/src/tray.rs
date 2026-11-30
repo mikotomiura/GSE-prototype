@@ -175,6 +175,90 @@ fn handmark_tray_after(
     }
 }
 
+/// しおりの「しおりを挟む」／「しおりから戻る」の項目の ID(段 1 の後期・ADR-059)。
+const MENU_SHIORI: &str = "gse-tray-shiori";
+
+/// しおりのトレイの項目の状態(しおりの部品が書き、更新スレッドが読む)。`shiori::TrayItem::code`。
+static SHIORI_TRAY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// メニューに実際に出しているしおりの項目(更新スレッドが書き、押下の処理が読む)。
+static SHIORI_TRAY_SHOWN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// アイコンにしおりの印を重ねるか(しおりの部品が書き、更新スレッドが読む)。
+static SHIORI_ICON_MARKED: AtomicBool = AtomicBool::new(false);
+
+/// しおりの項目の出し入れの計画(手跡の項目と同じ純関数の形)。
+fn shiori_tray_plan(
+    want: crate::shiori::TrayItem,
+    shown: crate::shiori::TrayItem,
+) -> HandmarkTrayPlan {
+    use crate::shiori::TrayItem;
+    if want == shown {
+        return HandmarkTrayPlan::Nothing;
+    }
+    match (want.label(), shown) {
+        (None, _) => HandmarkTrayPlan::Remove,
+        (Some(label), TrayItem::Hidden) => HandmarkTrayPlan::Insert(label),
+        (Some(label), _) => HandmarkTrayPlan::Relabel(label),
+    }
+}
+
+/// しおりの部品が項目の状態を知らせる(項目の出し入れは更新スレッドが 1 秒ごとに行う)。
+pub fn set_shiori_item(t: crate::shiori::TrayItem) {
+    SHIORI_TRAY.store(t.code(), Ordering::Release);
+}
+
+/// しおりの部品がアイコンの印を知らせる(差し替えは更新スレッドが行う・記録しない)。
+pub fn set_shiori_icon(marked: bool) {
+    SHIORI_ICON_MARKED.store(marked, Ordering::Release);
+}
+
+/// しおりの印の色(琥珀)と縁の色。
+const SHIORI_MARK_FILL: [u8; 4] = [0xE8, 0xA3, 0x3D, 0xFF];
+const SHIORI_MARK_EDGE: [u8; 4] = [0x3A, 0x2A, 0x10, 0xFF];
+
+/// 点 `(x, y)` が、幅 `w`・高さ `h` のアイコンの右上に重ねるしおりの形(下が V 字に切れた帯)の中か。
+fn in_shiori_mark(x: i64, y: i64, w: i64, h: i64) -> bool {
+    let left = w * 62 / 100;
+    let right = w * 94 / 100;
+    let bottom = h * 56 / 100;
+    if x < left || x >= right || y < 0 || y >= bottom {
+        return false;
+    }
+    // 下の切れ込み: 帯の中央で深さ h の 14%
+    let mid2 = left + right; // 中央の 2 倍
+    let notch = h * 14 / 100;
+    let half = (right - left).max(1);
+    let dist2 = (2 * x + 1 - mid2).abs(); // 中央からの距離の 2 倍
+                                          // 中央ほど上まで切る(縁では切らない)
+    let cut = notch * (half - dist2).max(0) / half;
+    y < bottom - cut
+}
+
+/// 元のアイコンの RGBA に、しおりの印を重ねた RGBA を返す(大きさは変えない・純関数)。
+fn shiori_marked_rgba(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
+    let (w, h) = (i64::from(width), i64::from(height));
+    let mut out = rgba.to_vec();
+    if out.len() != (w * h * 4) as usize {
+        return out;
+    }
+    for y in 0..h {
+        for x in 0..w {
+            if !in_shiori_mark(x, y, w, h) {
+                continue;
+            }
+            let edge = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                .iter()
+                .any(|(dx, dy)| !in_shiori_mark(x + dx, y + dy, w, h));
+            let i = ((y * w + x) * 4) as usize;
+            out[i..i + 4].copy_from_slice(if edge {
+                &SHIORI_MARK_EDGE
+            } else {
+                &SHIORI_MARK_FILL
+            });
+        }
+    }
+    out
+}
+
 /// 手跡の「カーソル」「クリック」のチェックの項目の ID(窓を出している日だけ出す)。
 const MENU_HANDMARK_CURSOR: &str = "gse-tray-handmark-cursor";
 const MENU_HANDMARK_CLICK: &str = "gse-tray-handmark-click";
@@ -490,6 +574,12 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
                     app,
                     handmark_item_from_code(HANDMARK_TRAY_SHOWN.load(Ordering::Acquire)),
                 );
+            } else if event.id.as_ref() == MENU_SHIORI {
+                // ⚠️ 選んだことは applog にも出さない(`shiori` の行に挟んだ・戻した時刻が残るだけ)。
+                crate::shiori_press_from_tray(
+                    app,
+                    crate::shiori::TrayItem::from_code(SHIORI_TRAY_SHOWN.load(Ordering::Acquire)),
+                );
             } else if event.id.as_ref() == MENU_HANDMARK_CURSOR {
                 // ⚠️ 選んだことは applog にも出さない(日の行に入れ切りの時刻が残るだけ)。
                 handmark_input_pressed(app, INPUT_CURSOR);
@@ -500,10 +590,18 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
                 let _ = crate::show_invitation_settings_window(app);
             }
         });
-    if let Some(icon) = app.default_window_icon() {
+    // しおりの印つきのアイコン(元のアイコンが無ければ印も出さない)
+    let base_icon = app.default_window_icon().map(|i| i.clone().to_owned());
+    let marked_icon = base_icon.as_ref().map(|i| {
+        let rgba = shiori_marked_rgba(i.rgba(), i.width(), i.height());
+        tauri::image::Image::new(&rgba, i.width(), i.height()).to_owned()
+    });
+    if let Some(icon) = base_icon.as_ref() {
         builder = builder.icon(icon.clone());
     }
     let tray = builder.build(app)?;
+    // しおりの項目(段 1 の後期だけ部品が `Hidden` 以外にする)
+    let shiori_menu_item = MenuItem::with_id(app, MENU_SHIORI, "しおりを挟む", true, None::<&str>)?;
     // 手跡の項目(今日の割付が出す日のときだけ駆動役が `Hidden` 以外にする)
     let handmark_menu_item = MenuItem::with_id(app, MENU_HANDMARK, "やめる", true, None::<&str>)?;
     // 入力ごとの入れ切り(窓を出している日だけ「やめる」の上に出す。文言は入力の名前だけ)
@@ -536,6 +634,9 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
             let mut handmark_shown = crate::handmark_driver::TrayItem::Hidden;
             // 入力の項目(カーソル・クリック)をいま出している状態
             let mut input_shown: [Option<bool>; 2] = [None, None];
+            // しおりの項目をいま差し込んでいる状態と、アイコンの印
+            let mut shiori_shown = crate::shiori::TrayItem::Hidden;
+            let mut icon_marked = false;
             loop {
                 std::thread::sleep(Duration::from_millis(1000));
                 // ★ 終了処理が始まったら抜ける。⚠️ 落ちるまでの数百 ms のあいだ
@@ -578,6 +679,35 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
                     // 押下の照合に使う値は、出し入れ・文言の変更のどれでも成功したときに更新する
                     HANDMARK_TRAY_SHOWN
                         .store(handmark_item_code(handmark_shown), Ordering::Release);
+                }
+                // しおりの項目: 状態が変わったときだけ触る(出し入れは記録しない)。終了の直前に差し込む
+                let want = crate::shiori::TrayItem::from_code(SHIORI_TRAY.load(Ordering::Acquire));
+                let plan = shiori_tray_plan(want, shiori_shown);
+                let ok = match plan {
+                    HandmarkTrayPlan::Nothing => true,
+                    HandmarkTrayPlan::Remove => menu.remove(&shiori_menu_item).is_ok(),
+                    HandmarkTrayPlan::Relabel(label) => shiori_menu_item.set_text(label).is_ok(),
+                    HandmarkTrayPlan::Insert(label) => {
+                        let position = menu.items().map_or(2, |i| i.len().saturating_sub(1));
+                        shiori_menu_item.set_text(label).is_ok()
+                            && menu.insert(&shiori_menu_item, position).is_ok()
+                    }
+                };
+                if plan != HandmarkTrayPlan::Nothing && ok {
+                    shiori_shown = want;
+                    SHIORI_TRAY_SHOWN.store(shiori_shown.code(), Ordering::Release);
+                }
+                // しおりの印(アイコンの差し替え・記録しない)
+                let marked = SHIORI_ICON_MARKED.load(Ordering::Acquire);
+                if marked != icon_marked {
+                    let icon = if marked {
+                        marked_icon.clone()
+                    } else {
+                        base_icon.clone()
+                    };
+                    if icon.is_some() && tray.set_icon(icon).is_ok() {
+                        icon_marked = marked;
+                    }
                 }
                 // 入力の項目: クリックが先(カーソルの項目の位置がクリックの前に決まるように)
                 let force = HANDMARK_INPUT_RESYNC.swap(false, Ordering::AcqRel);
@@ -622,6 +752,68 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// しおりの文に手跡の語と状態の名前が入らない(判断 3・`handmark_driver.rs` の規則)。
+    #[test]
+    fn shiori_labels_do_not_name_the_handmark_or_states() {
+        for t in crate::shiori::TrayItem::ALL {
+            if let Some(l) = t.label() {
+                for w in ["手跡", "風", "やめる", "描く", "記録", "停止"] {
+                    assert!(!l.contains(w), "{l:?} に {w:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn shiori_tray_plan_inserts_relabels_and_removes() {
+        use crate::shiori::TrayItem;
+        assert_eq!(
+            shiori_tray_plan(TrayItem::Insert, TrayItem::Hidden),
+            HandmarkTrayPlan::Insert("しおりを挟む")
+        );
+        assert_eq!(
+            shiori_tray_plan(TrayItem::Return, TrayItem::Insert),
+            HandmarkTrayPlan::Relabel("しおりから戻る")
+        );
+        assert_eq!(
+            shiori_tray_plan(TrayItem::Hidden, TrayItem::Return),
+            HandmarkTrayPlan::Remove
+        );
+        assert_eq!(
+            shiori_tray_plan(TrayItem::Return, TrayItem::Return),
+            HandmarkTrayPlan::Nothing
+        );
+    }
+
+    /// 印は右上の帯の中だけを塗り、大きさと他の画素を変えない。下は V 字に切れている。
+    #[test]
+    fn shiori_mark_paints_only_the_ribbon() {
+        let (w, h) = (32u32, 32u32);
+        let base: Vec<u8> = (0..w * h * 4).map(|i| (i % 251) as u8).collect();
+        let out = shiori_marked_rgba(&base, w, h);
+        assert_eq!(out.len(), base.len());
+        let mut changed = 0;
+        for y in 0..h as i64 {
+            for x in 0..w as i64 {
+                let i = ((y * w as i64 + x) * 4) as usize;
+                if in_shiori_mark(x, y, w as i64, h as i64) {
+                    changed += 1;
+                    assert_eq!(out[i + 3], 0xFF);
+                } else {
+                    assert_eq!(&out[i..i + 4], &base[i..i + 4], "({x},{y}) が変わった");
+                }
+            }
+        }
+        assert!(changed > 20);
+        assert!(!in_shiori_mark(2, 2, 32, 32), "左上は塗らない");
+        // 帯の下の縁: 両脇は下まで、中央は切れ込み
+        let bottom = 32 * 56 / 100 - 1;
+        assert!(in_shiori_mark(32 * 62 / 100, bottom, 32, 32));
+        assert!(!in_shiori_mark(25, bottom, 32, 32));
+        // 大きさが合わなければそのまま返す
+        assert_eq!(shiori_marked_rgba(&base[..8], w, h), base[..8].to_vec());
+    }
 
     #[test]
     fn stopped_when_no_session_regardless_of_hook() {
@@ -691,6 +883,8 @@ mod tests {
                 measure_title(state),
                 handmark[0],
                 handmark[1],
+                crate::shiori::TrayItem::Insert.label().unwrap_or(""),
+                crate::shiori::TrayItem::Return.label().unwrap_or(""),
             ] {
                 for word in banned {
                     assert!(

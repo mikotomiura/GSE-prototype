@@ -339,6 +339,11 @@ mod imp {
         let _ = app.emit_to(LABEL, crate::handmark_stage::STATE_EVENT, Some(*state));
     }
 
+    /// しおり（ADR-059）を帯の窓へ配る（背景の窓へ配るのと同じ値）。
+    pub fn emit_hold(app: &AppHandle<Wry>, hold: Option<StageState>) {
+        let _ = app.emit_to(LABEL, crate::handmark_stage::HOLD_EVENT, hold);
+    }
+
     /// カーソルの近さ（0〜10）を帯の窓だけへ配る。値は記録・tracing に出さない（ADR-050 D2）。
     pub(crate) fn emit_near(app: &AppHandle<Wry>, near: u8) {
         let _ = app.emit_to(LABEL, NEAR_EVENT, near);
@@ -573,7 +578,7 @@ mod imp {
 }
 
 #[cfg(target_os = "macos")]
-pub use imp::{close, emit_state, open, setup, spot, visible};
+pub use imp::{close, emit_hold, emit_state, open, setup, spot, visible};
 // 近さを帯の窓へ送る口は crate の中だけ（呼べるのは `lib.rs` のポインタのスレッドだけ・検査が縛る）。
 #[cfg(target_os = "macos")]
 pub(crate) use imp::emit_near;

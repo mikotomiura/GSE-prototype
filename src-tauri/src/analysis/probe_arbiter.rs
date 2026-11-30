@@ -163,6 +163,8 @@ pub enum SuppressReason {
     CardOpen,
     /// 申告を求めない区画の中。
     NoAsk,
+    /// 本人がしおりを挟んでいる間（ADR-059・コンセプトの判断 22）。★ 判定の連鎖の先頭に置く。
+    Bookmark,
 }
 
 impl SuppressReason {
@@ -175,6 +177,7 @@ impl SuppressReason {
             Self::Yielded => "yielded",
             Self::CardOpen => "card_open",
             Self::NoAsk => "no_ask",
+            Self::Bookmark => "bookmark",
         }
     }
 
@@ -187,11 +190,12 @@ impl SuppressReason {
             "yielded" => Self::Yielded,
             "card_open" => Self::CardOpen,
             "no_ask" => Self::NoAsk,
+            "bookmark" => Self::Bookmark,
             _ => return None,
         })
     }
 
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Away,
         Self::Warmup,
         Self::Gap,
@@ -199,6 +203,7 @@ impl SuppressReason {
         Self::Yielded,
         Self::CardOpen,
         Self::NoAsk,
+        Self::Bookmark,
     ];
 }
 
@@ -313,6 +318,12 @@ pub struct TickInput<'a> {
     pub app_started: bool,
     /// スリープから戻った tick か（`PowerEvent::Resumed`）。
     pub power_resumed: bool,
+    /// この tick の切り替えより前のしおりの状態（ADR-059）。★ 状態は駆動役（と再生）が持つ。
+    ///   調停器は枠を作り直すたびに新しくなるので、状態を持たせると作り直しで消える。
+    pub bookmarked_before: bool,
+    /// 前の tick からのしおりの切り替え（時刻と、挟んだなら true・昇順）。
+    /// ★ 候補の時刻で判定する（スリープの後に溜まった候補も時刻で分かれる）。
+    pub bookmark_toggles_ms: &'a [(u64, bool)],
 }
 
 /// 調停器の出力。駆動役が行（`probe_assignment`・`probe_suppressed`・`day_question`）と画面に変える。
@@ -406,7 +417,10 @@ impl RandomFrame {
         let idle = ctx
             .last_press_le_c_ms
             .map_or(u64::MAX, |p| c.saturating_sub(p));
-        if idle >= self.config.away_idle_ms {
+        // ★ しおりは本人が作った区切りなので、他の理由より先に付ける（ADR-059）。
+        if ctx.bookmarked {
+            Some(SuppressReason::Bookmark)
+        } else if idle >= self.config.away_idle_ms {
             Some(SuppressReason::Away)
         } else if c.saturating_sub(ctx.warmup_origin_ms) < self.config.min_session_elapsed_ms {
             Some(SuppressReason::Warmup)
@@ -439,6 +453,8 @@ struct JudgeCtx {
     warmup_origin_ms: u64,
     open_card: Option<OpenCard>,
     no_ask: bool,
+    /// 候補の時刻にしおりを挟んでいたか。
+    bookmarked: bool,
 }
 
 // ---------------------------------------------------------------------------
@@ -497,6 +513,7 @@ impl StrataDetector {
     }
 
     /// 層化の引き金 `t` の判定の理由（`None` なら発火）。
+    #[allow(clippy::too_many_arguments)]
     fn judge(
         &mut self,
         config: &ArbiterConfig,
@@ -505,12 +522,16 @@ impl StrataDetector {
         warmup_origin_ms: u64,
         open_card: Option<OpenCard>,
         no_ask: bool,
+        bookmarked: bool,
     ) -> Option<SuppressReason> {
         self.recent_fires
             .retain(|&f| t.saturating_sub(f) < config.strat_cap_window_ms);
         let last_any = self.last_fire_ms.max(frame.last_fire_ms());
         let next_random = frame.next_candidate_ms();
-        if t.saturating_sub(warmup_origin_ms) < config.random.min_session_elapsed_ms {
+        if bookmarked {
+            // ★ 無作為と同じく先頭（事前登録の判断 75・ADR-059）
+            Some(SuppressReason::Bookmark)
+        } else if t.saturating_sub(warmup_origin_ms) < config.random.min_session_elapsed_ms {
             Some(SuppressReason::Warmup)
         } else if last_any.is_some_and(|l| t.saturating_sub(l) < config.strat_guard_after_any_ms) {
             Some(SuppressReason::Gap)
@@ -898,6 +919,15 @@ pub struct Arbiter {
     resumed_at_ms: Option<u64>,
 }
 
+/// `before` から切り替え `toggles`（昇順）のうち時刻 `at` 以前のものを当てた、時刻 `at` のしおりの状態。
+pub fn bookmarked_at(before: bool, toggles: &[(u64, bool)], at: u64) -> bool {
+    toggles
+        .iter()
+        .take_while(|(t, _)| *t <= at)
+        .last()
+        .map_or(before, |&(_, on)| on)
+}
+
 impl Arbiter {
     /// `frame_seed` は [`FRAME_SEED_MAX`] 以下に落とす。`anchor_ms` は記録のファイルを開いた時刻。
     pub fn new(config: ArbiterConfig, frame_seed: u64, anchor_ms: u64, day: DayQuestion) -> Self {
@@ -997,6 +1027,7 @@ impl Arbiter {
                 open_card: open,
                 // ★ 溜まった候補は、その候補の時刻の区画で引く
                 no_ask: is_no_ask_block(&self.config, self.frame_seed, day_c, minute_c),
+                bookmarked: bookmarked_at(input.bookmarked_before, input.bookmark_toggles_ms, c),
             };
             match self.frame.judge(c, &ctx) {
                 Some(reason) => out.push(Action::Suppress {
@@ -1037,10 +1068,17 @@ impl Arbiter {
                 input.key_presses_ms,
                 input.focus_transitions_ms,
             ) {
-                match self
-                    .strata
-                    .judge(&self.config, &self.frame, t, warmup_origin, open, no_ask)
-                {
+                let bookmarked =
+                    bookmarked_at(input.bookmarked_before, input.bookmark_toggles_ms, t);
+                match self.strata.judge(
+                    &self.config,
+                    &self.frame,
+                    t,
+                    warmup_origin,
+                    open,
+                    no_ask,
+                    bookmarked,
+                ) {
                     Some(reason) => out.push(Action::Suppress {
                         stratum,
                         candidate_ts: t,
@@ -1058,7 +1096,7 @@ impl Arbiter {
             }
         }
 
-        // ③ 日の終わりの問い（①② を読むだけ）
+        // ③ 日の終わりの問い（①② を読むだけ・しおりを見ない）
         self.day.tick(
             &self.config,
             input,
@@ -1094,6 +1132,8 @@ mod tests {
             local_minute: 600,
             app_started: false,
             power_resumed: false,
+            bookmarked_before: false,
+            bookmark_toggles_ms: &[],
         }
     }
 
@@ -1139,7 +1179,20 @@ mod tests {
         step_ms: u64,
         answer_after_ms: u64,
     ) -> Vec<(u64, Action)> {
+        simulate_bookmarked(arb, horizon_ms, step_ms, answer_after_ms, &[])
+    }
+
+    /// しおりの切り替え `toggles`（昇順）を tick ごとに渡す版（ADR-059）。
+    fn simulate_bookmarked(
+        arb: &mut Arbiter,
+        horizon_ms: u64,
+        step_ms: u64,
+        answer_after_ms: u64,
+        toggles: &[(u64, bool)],
+    ) -> Vec<(u64, Action)> {
         let (presses, focus) = workload(horizon_ms);
+        let mut bi = 0;
+        let mut state = false;
         let mut out = Vec::new();
         let mut open: Option<(OpenCard, u64)> = None;
         let mut day_card_id = 0u64;
@@ -1162,7 +1215,14 @@ mod tests {
                 }
                 open = None;
             }
+            let bs = bi;
+            while bi < toggles.len() && toggles[bi].0 <= now {
+                bi += 1;
+            }
             let mut inp = input(now, &presses[ps..pi], &focus[fs..fi]);
+            inp.bookmarked_before = state;
+            inp.bookmark_toggles_ms = &toggles[bs..bi];
+            state = bookmarked_at(state, &toggles[bs..bi], now);
             inp.open_card = open.map(|(c, _)| c);
             // ★ 現地の時刻を進める（16:40 に始め、時間帯に入り、日の切れ目もまたぐ）
             let m = SIM_START_MINUTE + (now - T0) / MIN;
@@ -1725,11 +1785,17 @@ mod tests {
         let (mut arb, c) = arb_with_far_random(21);
         let cfg = *arb.config();
         let t = c - 60 * SEC;
-        let r = arb.strata.judge(&cfg, &arb.frame, t, T0, None, false);
+        let r = arb
+            .strata
+            .judge(&cfg, &arb.frame, t, T0, None, false, false);
         assert_eq!(r, Some(SuppressReason::Yielded));
         // 対照: 候補が譲る幅より遠ければ出す
         let t = c - 5 * MIN;
-        assert_eq!(arb.strata.judge(&cfg, &arb.frame, t, T0, None, false), None);
+        assert_eq!(
+            arb.strata
+                .judge(&cfg, &arb.frame, t, T0, None, false, false),
+            None
+        );
     }
 
     #[test]
@@ -1741,7 +1807,8 @@ mod tests {
         arb.frame.advance();
         let t = c + 3 * MIN;
         assert_eq!(
-            arb.strata.judge(&cfg, &arb.frame, t, T0, None, false),
+            arb.strata
+                .judge(&cfg, &arb.frame, t, T0, None, false, false),
             Some(SuppressReason::Gap)
         );
     }
@@ -1759,10 +1826,15 @@ mod tests {
             arb.frame.record_fire(T0 + MIN + k * SEC);
         }
         let t = T0 + 2 * MIN;
-        assert_eq!(arb.strata.judge(&cfg, &arb.frame, t, T0, None, false), None);
+        assert_eq!(
+            arb.strata
+                .judge(&cfg, &arb.frame, t, T0, None, false, false),
+            None
+        );
         arb.strata.record_fire(t);
         assert_eq!(
-            arb.strata.judge(&cfg, &arb.frame, t + MIN, T0, None, false),
+            arb.strata
+                .judge(&cfg, &arb.frame, t + MIN, T0, None, false, false),
             Some(SuppressReason::Cap)
         );
     }
@@ -1820,6 +1892,153 @@ mod tests {
             }
         )));
         let _ = a;
+    }
+
+    // --- しおり（ADR-059） ----------------------------------------------------
+
+    /// 30 分おきに 10 分のしおり（8 時間）。
+    fn bookmark_toggles(horizon_ms: u64) -> Vec<(u64, bool)> {
+        let mut v = Vec::new();
+        let mut t = T0 + 20 * MIN;
+        while t + 10 * MIN < T0 + horizon_ms {
+            v.push((t, true));
+            v.push((t + 10 * MIN, false));
+            t += 30 * MIN;
+        }
+        v
+    }
+
+    fn inside(toggles: &[(u64, bool)], at: u64) -> bool {
+        bookmarked_at(false, toggles, at)
+    }
+
+    /// ★ しおりがあっても無作為の候補の列は変わらず、しおりの間の候補は必ず `bookmark`、
+    ///   外の候補は理由も発火もしおり無しと同じ（判断 22: 候補の列を動かさない）。
+    #[test]
+    fn bookmark_keeps_random_candidates_and_suppresses_inside() {
+        for seed in [5u64, 321, 90_001] {
+            let horizon = 8 * 3_600_000;
+            let toggles = bookmark_toggles(horizon);
+            let plain = simulate(&mut new_arb(seed, ArbiterConfig::default()), horizon, SEC);
+            let marked = simulate_bookmarked(
+                &mut new_arb(seed, ArbiterConfig::default()),
+                horizon,
+                SEC,
+                20 * SEC,
+                &toggles,
+            );
+            assert_eq!(candidates(&plain), candidates(&marked), "seed={seed}");
+            let mut hit = 0;
+            for a in random_only(&marked) {
+                match a {
+                    Action::Suppress {
+                        candidate_ts,
+                        reason,
+                        ..
+                    } if inside(&toggles, candidate_ts) => {
+                        assert_eq!(reason, SuppressReason::Bookmark);
+                        hit += 1;
+                    }
+                    Action::FireProbe { scheduled_ts, .. } => {
+                        assert!(!inside(&toggles, scheduled_ts), "しおりの間に出した");
+                    }
+                    Action::Suppress { reason, .. } => {
+                        assert_ne!(reason, SuppressReason::Bookmark, "外で bookmark");
+                    }
+                    _ => {}
+                }
+            }
+            assert!(hit > 0, "seed={seed}: しおりの間の候補が無い");
+        }
+    }
+
+    /// 層化の引き金もしおりの間は `bookmark` で記録し、出さない（事前登録の判断 75）。
+    #[test]
+    fn bookmark_suppresses_strata_inside() {
+        let horizon = 8 * 3_600_000;
+        let toggles = bookmark_toggles(horizon);
+        let marked = simulate_bookmarked(
+            &mut new_arb(8, ArbiterConfig::default()),
+            horizon,
+            SEC,
+            20 * SEC,
+            &toggles,
+        );
+        let mut hit = 0;
+        for (_, a) in &marked {
+            match *a {
+                Action::FireProbe {
+                    stratum,
+                    scheduled_ts,
+                } if stratum != Stratum::Random => {
+                    assert!(!inside(&toggles, scheduled_ts), "しおりの間に層化を出した");
+                }
+                Action::Suppress {
+                    stratum,
+                    candidate_ts,
+                    reason,
+                } if stratum != Stratum::Random && inside(&toggles, candidate_ts) => {
+                    assert_eq!(reason, SuppressReason::Bookmark);
+                    hit += 1;
+                }
+                _ => {}
+            }
+        }
+        assert!(hit > 0, "しおりの間の層化の引き金が無い");
+    }
+
+    /// スリープの後に溜まった候補は、tick の時刻ではなく候補の時刻のしおりの状態で分かれる。
+    #[test]
+    fn bookmark_is_judged_at_the_candidate_time_after_sleep() {
+        let mut arb = new_arb(13, ArbiterConfig::default());
+        let c1 = arb.frame().next_candidate_ms();
+        // 候補 c1 の後・次の候補の前で挟み、何時間も後の 1 tick でまとめて届く
+        let on_at = c1 + 1;
+        let now = c1 + 6 * 3_600_000;
+        let presses = [c1 - SEC];
+        let toggles = [(on_at, true)];
+        let mut inp = input(now, &presses, &[]);
+        inp.bookmark_toggles_ms = &toggles;
+        let acts = arb.tick(&inp);
+        let mut saw_before = false;
+        let mut after = 0;
+        for a in acts {
+            match a {
+                Action::FireProbe {
+                    stratum: Stratum::Random,
+                    scheduled_ts,
+                } => {
+                    assert_eq!(scheduled_ts, c1, "挟んだ後の候補を出した");
+                    saw_before = true;
+                }
+                Action::Suppress {
+                    stratum: Stratum::Random,
+                    candidate_ts,
+                    reason,
+                } => {
+                    if candidate_ts == c1 {
+                        assert_ne!(reason, SuppressReason::Bookmark, "挟む前の候補");
+                        saw_before = true;
+                    } else {
+                        assert!(candidate_ts > on_at);
+                        assert_eq!(reason, SuppressReason::Bookmark);
+                        after += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        assert!(saw_before && after > 0);
+    }
+
+    /// 戻した後の候補は、しおりの理由を引きずらない。
+    #[test]
+    fn bookmark_state_ends_at_return() {
+        assert!(!bookmarked_at(true, &[(10, false)], 10));
+        assert!(bookmarked_at(true, &[(10, false)], 9));
+        assert!(bookmarked_at(false, &[(5, true), (10, false)], 7));
+        assert!(!bookmarked_at(false, &[(5, true), (10, false)], 11));
+        assert!(!bookmarked_at(false, &[], 11));
     }
 
     #[test]

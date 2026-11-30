@@ -21,11 +21,11 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::analysis::probe_arbiter::{
-    Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger, OpenCard,
-    Stratum, SuppressReason, TickInput, ARBITER_VERSION,
+    bookmarked_at, Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger,
+    OpenCard, Stratum, SuppressReason, TickInput, ARBITER_VERSION,
 };
 use crate::analysis::probe_scheduler::ProbeConfig;
-use crate::s1_driver::{local_clock, GAP_AS_POWER_RESUME_MS, S1_TICK_LAG_MS};
+use crate::s1_driver::{local_clock, split_due_pairs, GAP_AS_POWER_RESUME_MS, S1_TICK_LAG_MS};
 
 /// 本モジュールの誤り（★ この repo は `anyhow` を依存に持たない・`redaction.rs` と同じ）。
 pub type Result<T> = std::result::Result<T, String>;
@@ -64,11 +64,27 @@ pub const MAX_EPOCH_MS: u64 = 4_102_444_800_000;
 /// 再生に使う行（それ以外の行種は読み飛ばす）。
 #[derive(Debug, Clone)]
 pub enum Row {
-    MetaStart { t: u64 },
-    MetaEnd { t: u64 },
-    Key { t: u64 },
-    Focus { t: u64 },
-    Pause { t: u64, paused: bool },
+    MetaStart {
+        t: u64,
+    },
+    MetaEnd {
+        t: u64,
+    },
+    Key {
+        t: u64,
+    },
+    Focus {
+        t: u64,
+    },
+    Pause {
+        t: u64,
+        paused: bool,
+    },
+    /// しおりを挟んだ（`on`）・戻した（ADR-059）。
+    Shiori {
+        t: u64,
+        on: bool,
+    },
     Frame(FrameRow),
     Assigned(AssignedRow),
     Suppressed(SuppressedRow),
@@ -156,7 +172,7 @@ impl InputFile {
 fn row_time(r: &Row) -> Option<u64> {
     match r {
         Row::MetaStart { t } | Row::MetaEnd { t } | Row::Key { t } | Row::Focus { t } => Some(*t),
-        Row::Pause { t, .. } => Some(*t),
+        Row::Pause { t, .. } | Row::Shiori { t, .. } => Some(*t),
         // ★ 枠の行の `t` は起点（同意の時刻を残さない・2 本目の判断 1）なので、置かれた位置の時刻にしない
         Row::Frame(_) | Row::Assigned(_) => None,
         Row::Suppressed(s) => Some(s.t),
@@ -305,6 +321,10 @@ pub fn parse_line(line: &str) -> Result<Option<Row>> {
         "recording_pause" => Row::Pause {
             t: u64_of(&v, "t")?,
             paused: bool_of(&v, "paused")?,
+        },
+        "shiori" => Row::Shiori {
+            t: u64_of(&v, "t")?,
+            on: bool_of(&v, "on")?,
         },
         "probe_frame" => Row::Frame(frame_of(&v)?),
         "probe_assignment" => {
@@ -487,6 +507,11 @@ struct Timeline {
     presses: Vec<u64>,
     focus: Vec<u64>,
     pauses: Vec<(u64, bool)>,
+    /// しおりの切り替え（`shiori` の行）。
+    bookmarks: Vec<(u64, bool)>,
+    /// 走行の始まり（★ 本体は起動のたびに挟んでいない状態から始めるので、再生もそこで直ちに戻し、前の走行の
+    ///   まだ渡していない切り替えを捨てる。2 秒遅らせた切り替えでは、始まりの直後の数秒が挟んだままになる）。
+    run_starts: Vec<u64>,
     frames: Vec<FrameSpan>,
     spans: Vec<CardSpan>,
     quits: Vec<u64>,
@@ -534,6 +559,9 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
             Some(pe) => start.saturating_sub(pe) >= ROTATION_GAP_MS,
         };
         prev_end = Some(end);
+        if app_start {
+            tl.run_starts.push(start);
+        }
         let pos = positions(&f.rows, start);
         let mut first_frame_in_file = true;
         for (i, r) in f.rows.iter().enumerate() {
@@ -541,6 +569,7 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
             match r {
                 Row::Key { t } => tl.presses.push(*t),
                 Row::Focus { t } => tl.focus.push(*t),
+                Row::Shiori { t, on } => tl.bookmarks.push((*t, *on)),
                 Row::Pause { t, paused } => {
                     tl.pauses.push((*t, *paused));
                     if *paused {
@@ -661,6 +690,8 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
         .collect();
     tl.presses.sort_unstable();
     tl.focus.sort_unstable();
+    tl.bookmarks.sort_by_key(|&(t, _)| t);
+    tl.run_starts.sort_unstable();
     tl.decision_times.sort_unstable();
     tl
 }
@@ -761,6 +792,10 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
     let mut active_end: u64 = 0;
     let mut presses_q: Vec<u64> = Vec::new();
     let mut focus_q: Vec<u64> = Vec::new();
+    let mut bookmark_q: Vec<(u64, bool)> = Vec::new();
+    let mut bookmark_i = 0;
+    let mut run_start_i = 0;
+    let mut bookmarked = false;
     let (mut pi, mut fi, mut pause_i, mut quit_i, mut close_i, mut power_i) = (0, 0, 0, 0, 0, 0);
     let mut paused = false;
     let mut epoch: u64 = 0;
@@ -814,6 +849,20 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
         while fi < tl.focus.len() && tl.focus[fi] <= wall {
             focus_q.push(tl.focus[fi]);
             fi += 1;
+        }
+        // 走行の始まり: 挟んでいない状態に戻し、前の走行の切り替えを捨てる（新しい走行の行はこの後に入る）
+        while run_start_i < tl.run_starts.len() && tl.run_starts[run_start_i] <= wall {
+            let start = tl.run_starts[run_start_i];
+            run_start_i += 1;
+            bookmarked = false;
+            bookmark_q.clear();
+            while bookmark_i < tl.bookmarks.len() && tl.bookmarks[bookmark_i].0 < start {
+                bookmark_i += 1;
+            }
+        }
+        while bookmark_i < tl.bookmarks.len() && tl.bookmarks[bookmark_i].0 <= wall {
+            bookmark_q.push(tl.bookmarks[bookmark_i]);
+            bookmark_i += 1;
         }
         // 枠の始まりと終わり（★ 駆動役と同じく、入力を受けた後に枠を作り、起点より前の入力を捨てる）
         if arbiter.is_some() && wall > active_end {
@@ -896,6 +945,19 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
         let resumed = !paused && (last_paused || epoch_changed);
         last_paused = paused;
         last_epoch = epoch;
+        // ★ 駆動役と同じく、調停器が無い tick でもしおりの状態は進める
+        let mut toggles: Vec<(u64, bool)> = Vec::new();
+        split_due_pairs(
+            &mut bookmark_q,
+            wall.saturating_sub(S1_TICK_LAG_MS),
+            &mut toggles,
+        );
+        let bookmarked_before = bookmarked;
+        bookmarked = bookmarked_at(
+            bookmarked_before,
+            &toggles,
+            wall.saturating_sub(S1_TICK_LAG_MS),
+        );
         if let Some(a) = arbiter.as_mut() {
             let now = wall.saturating_sub(S1_TICK_LAG_MS);
             let mut presses = Vec::new();
@@ -919,6 +981,8 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
                 local_minute,
                 app_started: !started,
                 power_resumed,
+                bookmarked_before,
+                bookmark_toggles_ms: &toggles,
             };
             started = true;
             for action in a.tick(&input) {
@@ -1909,6 +1973,8 @@ mod tests {
         day_answer_after_ms: u64,
         /// 駆動役の tick の位相。
         sim_phase_ms: u64,
+        /// しおりの押下（時刻・挟んだなら true・ADR-059）。一時停止の間の押下は無視される。
+        bookmarks: Vec<(u64, bool)>,
     }
 
     /// 打鍵の塊（`from` から `to` まで `every` ごと）。
@@ -1945,6 +2011,7 @@ mod tests {
             debug_probe_at: None,
             day_answer_after_ms: 9_000,
             sim_phase_ms: 0,
+            bookmarks: Vec::new(),
         }
     }
 
@@ -2015,6 +2082,7 @@ mod tests {
             &mut files[0].2,
         );
         let (mut pi, mut pushed, mut fi, mut pause_i, mut rot_i) = (0, 0, 0, 0, 0);
+        let mut bm_i = 0;
         let mut paused = false;
         let mut epoch = 0;
         let mut opened_at: Option<(String, u64)> = None;
@@ -2051,6 +2119,19 @@ mod tests {
                 });
                 paused = p;
                 epoch += 1;
+            }
+            // しおり（トレイのコマンド: 行を書き、駆動役へ同じ時刻で渡す・一時停止の間は押せない）
+            while bm_i < sc.bookmarks.len() && sc.bookmarks[bm_i].0 <= wall {
+                let (t, on) = sc.bookmarks[bm_i];
+                bm_i += 1;
+                if !paused {
+                    out.push(LogEntry::Shiori {
+                        timestamp: t,
+                        on,
+                        by: crate::shiori::ShioriBy::Person,
+                    });
+                    d.push_bookmark(t, on);
+                }
             }
             // 行（押した時刻に書く）と駆動役への到着（遅れつき）
             while pi < sc.presses.len() && sc.presses[pi] <= wall {
@@ -2243,6 +2324,109 @@ mod tests {
             let (r, _) = run(&sc, &jst());
             assert_eq!(bad(&r), 0, "位相 {ph}: {:#?}", r.items);
         }
+    }
+
+    /// しおり（ADR-059）: 挟んだ間の候補は `bookmark` で記録され、記録の `shiori` の行から再生しても一致する。
+    /// ローテートをまたいで挟んだままでも一致する（状態は走行の中で続く）。
+    #[test]
+    fn round_trip_holds_with_bookmarks() {
+        for (ph, rotate) in [(0, false), (370, true), (999, true)] {
+            let mut sc = base();
+            sc.sim_phase_ms = ph;
+            sc.bookmarks = vec![
+                (T0 + 30 * MIN + 123, true),
+                (T0 + 75 * MIN + 456, false),
+                (T0 + 130 * MIN + 7, true),
+                (T0 + 150 * MIN + 9, false),
+            ];
+            if rotate {
+                sc.rotations = vec![(T0 + 50 * MIN, 11)];
+            }
+            let (r, files) = run(&sc, &jst());
+            assert_eq!(bad(&r), 0, "位相 {ph}: {:#?}", r.items);
+            let marked = files
+                .iter()
+                .flat_map(|f| f.rows.iter())
+                .filter(|row| {
+                    matches!(
+                        row,
+                        Row::Suppressed(SuppressedRow {
+                            reason: SuppressReason::Bookmark,
+                            ..
+                        })
+                    )
+                })
+                .count();
+            assert!(marked > 0, "位相 {ph}: しおりの間の候補が無い");
+        }
+    }
+
+    /// 陽性対照: 記録からしおりの行を消すと、再生がしおりの間の候補を出して割れる（再生が行を読んでいる）。
+    #[test]
+    fn deleting_bookmark_rows_breaks_the_match() {
+        let mut sc = base();
+        sc.bookmarks = vec![(T0 + 30 * MIN + 123, true), (T0 + 75 * MIN + 456, false)];
+        let (r0, mut files) = run(&sc, &jst());
+        assert_eq!(bad(&r0), 0, "{:#?}", r0.items);
+        for f in &mut files {
+            f.rows.retain(|row| !matches!(row, Row::Shiori { .. }));
+        }
+        let r = replay_probes(&files, &jst());
+        assert!(bad(&r) > 0, "しおりの行を消しても一致した");
+    }
+
+    /// 走行の始まりを時間軸に置く（戻す行の無いまま落ちた走行の次は、挟んでいない状態から）。ローテートは始まりにしない。
+    #[test]
+    fn run_starts_are_marked_but_rotations_are_not() {
+        let file = |name: &str, start: u64, end: u64, rows: Vec<Row>| {
+            let mut all = vec![Row::MetaStart { t: start }];
+            all.extend(rows);
+            all.push(Row::MetaEnd { t: end });
+            InputFile {
+                name: name.into(),
+                rows: all,
+                skipped_lines: 0,
+            }
+        };
+        // 1 本目で挟み、戻す行の無いまま終わる。2 本目は 10 分後（別の走行）・3 本目は続き（ローテート）
+        let files = vec![
+            file("a", 1_000, 50_000, vec![Row::Shiori { t: 2_000, on: true }]),
+            file(
+                "b",
+                650_000,
+                700_000,
+                vec![Row::Shiori {
+                    t: 660_000,
+                    on: true,
+                }],
+            ),
+            file("c", 700_000, 800_000, vec![]),
+        ];
+        let tl = build_timeline(&files);
+        assert_eq!(tl.run_starts, vec![1_000, 650_000]);
+        assert_eq!(tl.bookmarks, vec![(2_000, true), (660_000, true)]);
+    }
+
+    /// ★ 挟んだまま落ちた走行の次の走行も、再生が本番と一致する（再生が始まりで直ちに戻す）。
+    #[test]
+    fn a_crash_while_bookmarked_does_not_leak_into_the_next_run() {
+        let mut sc = base();
+        sc.bookmarks = vec![(T0 + 30 * MIN + 123, true)];
+        let (r0, mut files) = run(&sc, &jst());
+        assert_eq!(bad(&r0), 0, "{:#?}", r0.items);
+        // 同じ記録を 2 本目の走行として後ろに並べる: 1 本目の挟んだ状態を持ち越すと 2 本目が割れる
+        let shift = 200 * MIN;
+        let mut second = base();
+        second.anchor += shift;
+        second.end += shift;
+        second.presses = second.presses.iter().map(|t| t + shift).collect();
+        second.focus = second.focus.iter().map(|t| t + shift).collect();
+        second.seed = 99;
+        let (r1, files1) = run(&second, &jst());
+        assert_eq!(bad(&r1), 0);
+        files.extend(files1);
+        let r = replay_probes(&order_inputs(files).unwrap(), &jst());
+        assert_eq!(bad(&r), 0, "{:#?}", r.items);
     }
 
     /// v1 から: 押下の届く遅れが 2 秒未満なら一致し、遅れが tick の遅らせ（2 秒）と位相（1 秒）を越えると割れる。

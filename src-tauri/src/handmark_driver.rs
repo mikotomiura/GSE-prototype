@@ -81,6 +81,9 @@ pub enum Effect {
         cursor: bool,
         click: bool,
     },
+    /// しおり（ADR-059）: `Some` は挟んだ時点の 1 枚で止めて淡くする・`None` は戻す（1 枚を見せてから今へ移る）。
+    /// ★ 止めた 1 枚は挟んだ時点の状態だけで決まり、離れていた長さに依らない。ファイルに書かない。
+    Hold(Option<StageState>),
 }
 
 /// 出来事の行き先。
@@ -100,6 +103,7 @@ impl Effect {
             Effect::OpenWindow { .. }
             | Effect::CloseWindow
             | Effect::State(_)
+            | Effect::Hold(_)
             | Effect::PointerGate { .. } => Destination::Window,
             Effect::TrayItem(_) => Destination::Tray,
         }
@@ -157,6 +161,14 @@ pub struct HandmarkDriver {
     last_gate: (bool, bool, bool),
     /// 記録の一時停止中（本タスクの判断 2）。量を足さず、時刻の要素を状態に残さない。
     paused: Option<PauseMark>,
+    /// しおりを挟んでいる（ADR-059）。★ メモリにだけ置く。
+    bookmarked: bool,
+    /// まだ窓へ送っていない、挟んだ時刻（次の tick で、その時刻の 1 枚を送る）。★ 挟んだときに送らないのは、
+    /// チャネルにまだ残っている打鍵を入れてから、挟んだ時刻 − 500 ms の 1 枚を作るため（記録から描き直した 1 枚と
+    /// 一致させる・code-reviewer）。
+    hold_pending: Option<u64>,
+    /// 窓へ止めを送ってあり、まだ戻しを送っていない（★ 送った状態と挟んだ状態の差だけを送る・/cross-review の Codex）。
+    hold_sent: bool,
 }
 
 /// 一時停止を始めた時刻と、そのときの日と切っていた状態（再開のときに違いを 1 件ずつ足すため）。
@@ -191,6 +203,9 @@ impl HandmarkDriver {
             last_tray: TrayItem::Hidden,
             last_gate: (false, true, true),
             paused: None,
+            bookmarked: false,
+            hold_pending: None,
+            hold_sent: false,
         };
         let mut fx = Vec::new();
         d.push_row(now, &mut fx);
@@ -212,6 +227,18 @@ impl HandmarkDriver {
 
     pub fn evaluation(&self) -> &Evaluation {
         &self.ev
+    }
+
+    /// 今日が段 1 の後期か（割付の表の今日が `LateFirst`・`On`・`Off`）。しおりを使える日（ADR-059）。
+    /// ★ 手跡を「やめる」で切った日も後期に入る。表が読めない日は入らない。
+    pub fn in_late_period(&self) -> bool {
+        match self.ev.decision {
+            Decision::Open { .. } => true,
+            Decision::Closed {
+                assigned: Some(a), ..
+            } => matches!(a, Assigned::LateFirst | Assigned::On | Assigned::Off),
+            _ => false,
+        }
     }
 
     pub fn tray(&self) -> TrayItem {
@@ -405,10 +432,84 @@ impl HandmarkDriver {
         self.last_tick_ms = now;
         let layout_seed = self.stage.as_ref().map_or(0, |s| s.state().layout_seed);
         fx.push(Effect::OpenWindow { layout_seed });
+        self.push_hold_if_bookmarked(fx);
+        self.reset_hold_on_open();
+    }
+
+    /// 挟んだまま窓を開いた・日が替わって開き直したときは、その時点の 1 枚で止める（開いた窓は止める前の 1 枚を持たない）。
+    /// ★ 起点を取り直すだけ（時計の飛び・区間の削除の後）では送らない: 窓は止めた 1 枚を持ち続ける。
+    fn push_hold_if_bookmarked(&self, fx: &mut Vec<Effect>) {
+        if self.bookmarked {
+            if let Some(stage) = self.stage.as_ref() {
+                fx.push(Effect::Hold(Some(stage.state())));
+            }
+        }
+    }
+
+    /// 窓が開いた時点で、送った状態を挟んだ状態に合わせる（開いた時点の止めを送った・送らなかった）。
+    fn reset_hold_on_open(&mut self) {
+        self.hold_sent = self.bookmarked && self.stage.is_some();
+        self.hold_pending = None;
+    }
+
+    /// 溜めた打鍵のうち `now − 500 ms` 以下を入れ、状態をそこまで進める（tick と挟んだときの両方）。
+    fn advance_stage(&mut self, now: u64) {
+        let target = now.saturating_sub(LIVE_LAG_MS);
+        if let Some(stage) = self.stage.as_mut() {
+            let mut due: Vec<u64> = Vec::new();
+            self.pending.retain(|&p| {
+                if p <= target {
+                    due.push(p);
+                    false
+                } else {
+                    true
+                }
+            });
+            due.sort_unstable();
+            for p in due {
+                if p >= self.stage_t0 {
+                    stage.press(p);
+                }
+            }
+            stage.advance_to(target);
+        }
+    }
+
+    /// しおりを挟んだ（`on`）・戻した（ADR-059）。`t` は `shiori` の行と同じ時刻。
+    /// ★ 窓へは次の tick で送る（[`HoldReq`]）。窓を出していなければ何も見せない（off の日は印だけ）。
+    pub fn set_bookmark(&mut self, on: bool, t: u64) {
+        if on == self.bookmarked {
+            return;
+        }
+        self.bookmarked = on;
+        self.hold_pending = on.then_some(t);
+    }
+
+    /// 送った状態と挟んだ状態の差を送る（tick の中で、溜めた打鍵を受けた後・状態を今へ進める前）。
+    /// 挟んですぐ戻したら何も送らない。戻す→挟む→戻すが 1 刻みに入っても、最後の状態に合わせる。
+    fn flush_hold(&mut self, fx: &mut Vec<Effect>) {
+        let pending = self.hold_pending.take();
+        if !self.window_open {
+            return;
+        }
+        match (self.bookmarked, pending) {
+            (true, Some(t)) => {
+                self.advance_stage(t);
+                self.push_hold_if_bookmarked(fx);
+                self.hold_sent = true;
+            }
+            (false, _) if self.hold_sent => {
+                fx.push(Effect::Hold(None));
+                self.hold_sent = false;
+            }
+            _ => {}
+        }
     }
 
     fn close_window(&mut self, fx: &mut Vec<Effect>) {
         self.window_open = false;
+        self.hold_sent = false;
+        self.hold_pending = None;
         self.window_confirmed = false;
         self.strip_visible = false;
         self.stage = None;
@@ -452,6 +553,8 @@ impl HandmarkDriver {
                 self.new_stage(now);
                 let layout_seed = self.stage.as_ref().map_or(0, |s| s.state().layout_seed);
                 fx.push(Effect::OpenWindow { layout_seed });
+                self.push_hold_if_bookmarked(&mut fx);
+                self.reset_hold_on_open();
             }
             self.push_row(now, &mut fx);
             self.last_row_ms = now;
@@ -465,25 +568,10 @@ impl HandmarkDriver {
             self.recheck(fs, now, today, &mut fx);
         }
 
+        self.flush_hold(&mut fx);
         if self.window_open {
-            let target = now.saturating_sub(LIVE_LAG_MS);
-            if let Some(stage) = self.stage.as_mut() {
-                let mut due: Vec<u64> = Vec::new();
-                self.pending.retain(|&p| {
-                    if p <= target {
-                        due.push(p);
-                        false
-                    } else {
-                        true
-                    }
-                });
-                due.sort_unstable();
-                for p in due {
-                    if p >= self.stage_t0 {
-                        stage.press(p);
-                    }
-                }
-                stage.advance_to(target);
+            self.advance_stage(now);
+            if let Some(stage) = self.stage.as_ref() {
                 fx.push(Effect::State(stage.state()));
             }
             // 窓が出たと分かってから、かつ 1 刻みの間が 2 秒以内のときだけ(スリープの間は足さない)
@@ -949,6 +1037,153 @@ mod tests {
             let want = replay_live(&times, seed, T0, last_tick);
             assert_eq!(last_state.unwrap().bits(), want.bits(), "case {case}");
         }
+    }
+
+    // ---- しおり(ADR-059) ----
+
+    fn holds(fx: &[Effect]) -> Vec<Option<StageState>> {
+        fx.iter()
+            .filter_map(|e| match e {
+                Effect::Hold(h) => Some(*h),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// ★ 挟んだ時点の 1 枚は、記録の打鍵からの再生（挟んだ時刻 − 500 ms）と一致する（漏れの検査で描き直せる）。
+    /// 戻すまで次の 1 枚は出ず、戻すときは何も運ばない（離れていた長さで変わらない・判断 6）。
+    #[test]
+    fn bookmark_holds_the_replayable_state_until_return() {
+        for gap in [1_000u64, 60_000, 3_600_000] {
+            let fs = with_table();
+            let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+            let seed = d.evaluation().draw_seed().unwrap();
+            let mut times = Vec::new();
+            let mut next_press = T0 + 170;
+            for i in 1..80u64 {
+                let now = T0 + i * 250;
+                // 打鍵は時刻の順に、その時刻を過ぎた刻みの前に届く（遅れなし）
+                while next_press <= now && next_press < T0 + 80 * 250 {
+                    d.on_press(next_press);
+                    times.push(next_press);
+                    next_press += 170;
+                }
+                let _ = d.tick(&fs, now, ON_DAY);
+            }
+            let t = T0 + 80 * 250 + 120;
+            d.set_bookmark(true, t);
+            // ★ 挟んだ後・次の tick の前に届いた打鍵（挟んだ時刻 − 500 ms より前に押した）も 1 枚に入る
+            let late = t - 600;
+            d.on_press(late);
+            times.push(late);
+            // 次の tick が、行と同じ時刻 t の 1 枚を送る（tick の時刻で読み直さない）
+            let fx = d.tick(&fs, t + 130, ON_DAY);
+            let h = holds(&fx);
+            assert_eq!(h.len(), 1);
+            let want = replay_live(&times, seed, T0, t);
+            assert_eq!(h[0].unwrap().bits(), want.bits(), "gap {gap}");
+            // 離れている間は Hold を出さない
+            let mut during = Vec::new();
+            let mut now = t + 130;
+            while now < t + gap {
+                now += 250;
+                during.extend(d.tick(&fs, now, ON_DAY));
+            }
+            assert!(holds(&during).is_empty(), "挟んでいる間に 1 枚が変わった");
+            // 戻す: 次の tick で何も運ばない Hold(None)
+            d.set_bookmark(false, now);
+            assert_eq!(holds(&d.tick(&fs, now + 250, ON_DAY)), vec![None]);
+            // 二重の押下は何もしない
+            d.set_bookmark(false, now + 300);
+            assert!(holds(&d.tick(&fs, now + 500, ON_DAY)).is_empty());
+        }
+    }
+
+    /// 挟んですぐ（tick の前に）戻したら、止めも戻しも送らない。挟んでも tick ごとの状態の列は変わらない。
+    #[test]
+    fn bookmark_does_not_change_the_live_states_and_a_quick_return_sends_nothing() {
+        let fs = with_table();
+        let (mut a, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        let (mut b, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        let states = |fx: &[Effect]| -> Vec<[u64; 5]> {
+            fx.iter()
+                .filter_map(|e| match e {
+                    Effect::State(s) => Some(s.bits()),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mut sa = Vec::new();
+        let mut sb = Vec::new();
+        let mut hb = Vec::new();
+        for i in 1..200u64 {
+            let now = T0 + i * 250;
+            for x in [&mut a, &mut b] {
+                x.on_press(now - 100);
+            }
+            if i == 50 {
+                b.set_bookmark(true, now - 10);
+            }
+            if i == 120 {
+                b.set_bookmark(false, now - 10);
+            }
+            if i == 150 {
+                b.set_bookmark(true, now - 20);
+                b.set_bookmark(false, now - 10);
+            }
+            sa.extend(states(&a.tick(&fs, now, ON_DAY)));
+            let fx = b.tick(&fs, now, ON_DAY);
+            sb.extend(states(&fx));
+            hb.extend(holds(&fx));
+        }
+        assert_eq!(sa, sb, "挟んだことで tick の状態が変わった");
+        assert_eq!(hb.len(), 2, "止めと戻しの 1 組だけ: {hb:?}");
+        assert!(hb[0].is_some() && hb[1].is_none());
+    }
+
+    /// ★ 止めを送った後、戻す→挟む→戻すが 1 刻みに入っても、窓は戻る（止まったまま残らない・Codex）。
+    /// 戻す→挟むが 1 刻みに入れば、新しい時刻の 1 枚で止め直す。
+    #[test]
+    fn rapid_toggles_within_a_tick_end_in_the_last_state() {
+        let fs = with_table();
+        let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        d.set_bookmark(true, T0 + 1_000);
+        assert_eq!(holds(&d.tick(&fs, T0 + 1_250, ON_DAY)).len(), 1);
+        d.set_bookmark(false, T0 + 1_300);
+        d.set_bookmark(true, T0 + 1_310);
+        d.set_bookmark(false, T0 + 1_320);
+        assert_eq!(holds(&d.tick(&fs, T0 + 1_500, ON_DAY)), vec![None]);
+        d.set_bookmark(true, T0 + 2_000);
+        assert_eq!(holds(&d.tick(&fs, T0 + 2_250, ON_DAY)).len(), 1);
+        d.set_bookmark(false, T0 + 2_300);
+        d.set_bookmark(true, T0 + 2_310);
+        let h = holds(&d.tick(&fs, T0 + 2_500, ON_DAY));
+        assert_eq!(h.len(), 1);
+        assert!(h[0].is_some(), "止め直す");
+        // 閉じれば送った状態も消える（開き直しの止めは開いた時点で送る）
+        let _ = d.turn_off(&fs, T0 + 3_000);
+        d.set_bookmark(false, T0 + 3_100);
+        assert!(holds(&d.tick(&fs, T0 + 3_250, ON_DAY)).is_empty());
+    }
+
+    /// 窓を出していない日（off の日・切った日）は何も見せない。挟んだまま窓が開いたら、その時点の 1 枚で止める。
+    #[test]
+    fn bookmark_on_a_closed_day_shows_nothing_and_a_reopened_window_starts_held() {
+        let fs = with_table();
+        let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        let _ = d.turn_off(&fs, T0 + 1_000);
+        assert!(d.in_late_period(), "切った日も後期");
+        d.set_bookmark(true, T0 + 2_000);
+        assert!(
+            holds(&d.tick(&fs, T0 + 2_250, ON_DAY)).is_empty(),
+            "窓が無い日は送らない"
+        );
+        let fx = d.turn_on(&fs, T0 + 3_000);
+        assert!(opened(&fx));
+        assert_eq!(holds(&fx).len(), 1);
+        assert!(holds(&fx)[0].is_some());
+        d.set_bookmark(false, T0 + 4_000);
+        assert_eq!(holds(&d.tick(&fs, T0 + 4_250, ON_DAY)), vec![None]);
     }
 
     /// 記録に向かう出来事は `Row`(= `handmark_day`)だけ。

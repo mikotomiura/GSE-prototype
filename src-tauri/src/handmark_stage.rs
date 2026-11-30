@@ -14,6 +14,8 @@ use crate::analysis::handmark::state::StageState;
 pub const LABEL: &str = "handmark-stage";
 /// 状態を窓へ配るイベント名（`StageState` か、閉じたときの `null`）。
 pub const STATE_EVENT: &str = "handmark-state";
+/// しおり（ADR-059）を知らせるイベント名（`src/components/handmarkHold.ts` の HOLD_EVENT）。
+pub const HOLD_EVENT: &str = "handmark-hold";
 /// 跡の場を窓へ配るイベント名（手跡の窓だけ・`emit_to`。ポインタ・ADR-050 D2〜D4）。
 pub const TRACE_EVENT: &str = "handmark-trace";
 /// 波紋の種（押下が始まった正準の位置）を窓へ配るイベント名（手跡の窓だけ）。
@@ -236,6 +238,11 @@ mod imp {
         let _ = app.emit_to(LABEL, STATE_EVENT, Some(*state));
     }
 
+    /// しおり（ADR-059）: `Some` は挟んだ時点の 1 枚で止めて淡くする・`None` は戻す。
+    pub fn emit_hold(app: &AppHandle<Wry>, hold: Option<StageState>) {
+        let _ = app.emit_to(LABEL, HOLD_EVENT, hold);
+    }
+
     /// 跡の場を手跡の窓だけへ配る（全窓へ流す `emit` は使わない）。`t_ms` はポインタのスレッドの単調な ms。
     pub(crate) fn emit_trace(app: &AppHandle<Wry>, state: &TraceState, t_ms: u64) {
         let _ = app.emit_to(LABEL, TRACE_EVENT, trace_payload(state, t_ms));
@@ -284,7 +291,7 @@ mod imp {
 }
 
 #[cfg(target_os = "macos")]
-pub use imp::{close, emit_state, open, setup, status};
+pub use imp::{close, emit_hold, emit_state, open, setup, status};
 // 窓へ送る口と画面の大きさは crate の中だけ（呼べるのは `lib.rs` のポインタのスレッドだけ・検査が縛る）。
 #[cfg(target_os = "macos")]
 pub(crate) use imp::{emit_ripple, emit_trace, screen_size_pt};

@@ -114,6 +114,8 @@ pub const KNOWN_LINE_TYPES: &[&str] = &[
     "day_question",
     // 段 1 の後期（ADR-051・手跡 PR 1）: 手跡の日ごとの累計の写し。段 1 のときだけ `config_gated`。
     "handmark_day",
+    // 段 1 の後期（ADR-059）: しおりを挟んだ・戻した時刻。段 1 のときだけ `config_gated`。
+    "shiori",
 ];
 
 /// **閾値ゲート付き**の行種 (ADR-013 D1)。
@@ -313,6 +315,7 @@ fn s1_line_types(s1: bool) -> Vec<&'static str> {
             "probe_frame",
             "probe_suppressed",
             "progress_label",
+            "shiori",
         ]
     } else {
         Vec::new()
@@ -540,6 +543,7 @@ mod tests {
             "probe_frame",
             "probe_suppressed",
             "progress_label",
+            "shiori",
         ];
 
         let mut lhs: BTreeSet<&str> = declared();
@@ -566,7 +570,8 @@ mod tests {
                 "handmark_day",
                 "probe_frame",
                 "probe_suppressed",
-                "progress_label"
+                "progress_label",
+                "shiori"
             ]
         );
         // 送出元が lib.rs に実在する
@@ -576,6 +581,7 @@ mod tests {
             "LogEntry::ProbeSuppressed {",
             "LogEntry::DayQuestion(",
             "LogEntry::HandmarkDay(",
+            "LogEntry::Shiori {",
             "LogEntry::activity_label_answered(",
             "LogEntry::activity_label_skipped(",
             "LogEntry::progress_label_answered(",

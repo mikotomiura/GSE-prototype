@@ -682,6 +682,20 @@ pub enum LogEntryDto {
         /// 出せなかった理由（出せたら `null`）。
         reason: Option<HandmarkReasonDto>,
     },
+    /// 段 1 の後期のしおり（ADR-059）。本人がトレイで挟んだ（`on: true`）・戻した（`on: false`）時刻だけ。
+    /// `meta.s1_mode` があるときだけ出る。記録は止めない（一時停止とは別）。推定の入力にもラベルにも使わない。
+    /// 一時停止の間は操作させないので、行も無い。挟んだまま終了したときは `by: "quit"` の戻す行を書く。
+    /// 起動したときは挟んでいない（落ちて戻す行が無いときも、次の走行は挟んでいない状態から始まる）。
+    /// 区間指定削除では `t` で行ごと消える。
+    Shiori { t: u64, on: bool, by: ShioriByDto },
+}
+
+/// しおりを戻した者（挟んだ行は常に `person`）。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ShioriByDto {
+    Person,
+    Quit,
 }
 
 /// 手跡の切った／戻した。
@@ -748,6 +762,8 @@ pub enum ProbeSuppressReasonDto {
     Yielded,
     CardOpen,
     NoAsk,
+    /// 本人がしおりを挟んでいる間（ADR-059）。判定の連鎖の先頭に置く。
+    Bookmark,
 }
 
 /// 段 1 の日の終わりの問いの契機。
