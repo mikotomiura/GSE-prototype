@@ -76,7 +76,7 @@
 採らない・記録だけ:
 - **Raw Input の登録を他に取られたことを検知しない（Codex）**: 取られると源が「入力なし」のまま止まり、飢えの検出が黙って止まる（誤検知ではなく見逃しの側）。いまプロセスの中で鍵盤を登録し直すものは無い（tao は event loop の生成時だけ・design.md）。`GetRegisteredRawInputDevices` で登録先を定期的に確かめる案は、登録するものを足すときに入れる。
 - **macOS の keyDown・keyUp の問い合わせに Input Monitoring の権限がかかるか（Claude・要確認）**: 確かめていない。かかるなら、権限を外されたときに旧い源なら出ていた Down が出ない。tap の側の検出は残る。macOS の実機で権限を外して 1 回見る。
-  - → 2026-11-30 に確かめた: かからない（下の「macOS の確かめ（入力監視の権限なし）」）。
+  - → 2026-11-30 に確かめた: 権限を許したことのないプロセスでは、かからない。許した後に外す遷移は見ていない（下の「macOS の確かめ（入力監視の権限なし）」）。
 - **テストが「このテストのプロセスでは `liveness_windows::start()` を呼ばない」に依存する（Claude・LOW）**: いまは呼ぶテストが無い。呼ぶテストを足すときに分ける。
 
 ## G-GEAR の確かめ 2（2026-11-30・判断 5 の押したままの数字）
@@ -93,12 +93,12 @@
 ## macOS の確かめ（入力監視の権限なし・2026-11-30）
 
 - **問い**: 入力監視（Input Monitoring）の権限が無いプロセスで、`CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGEventKeyDown / kCGEventKeyUp)` の秒数は打鍵で 0 近くに戻るか（`liveness.rs` の macOS の `last_system_input_tick()` の源）。
-- **一次資料**: Apple の Quartz Event Services の説明に、この関数と入力監視の権限の関係の記述は見当たらなかった。→ 実測した。
-- **道具**: Swift の 1 ファイル（記録の外の scratchpad）。1 秒ごとに keyDown・keyUp・mouseMoved（対照）・全種の秒数と、起動時に `CGPreflightListenEventAccess()` を出す。打鍵の中身は読まない（CGEventSource の秒数だけで、tap を張らない）。ad-hoc 署名。
+- **一次資料**: Apple の Quartz Event Services の説明（developer.apple.com/documentation/coregraphics/quartz-event-services）に、この関数と入力監視の権限の関係の記述は見当たらなかった。検索で見つかった Apple の開発者フォーラムの入力監視の話題にも、この関数への言及は無かった。→ 実測した。
+- **道具**: Swift の 1 ファイル（`macos-liveness-im/kbprobe.swift`・生ログは同じ所の `nopriv.txt`（権限なし）と `priv.txt`（権限あり）。ログは秒数だけで打鍵の中身は無い）。1 秒ごとに keyDown・keyUp・mouseMoved（対照）・全種の秒数と、起動時に `CGPreflightListenEventAccess()` を出す。打鍵の中身は読まない（CGEventSource の秒数だけで、tap を張らない）。ad-hoc 署名。
 - **2 つの条件を同時に**: 権限なし＝LaunchAgent（`launchctl bootstrap gui/$UID`）で起動。TCC の責任者が道具自身になり、`listen_access=false`・`post_access=false`（入力監視もアクセシビリティも無い）。権限あり＝権限を持つ端末から起動、`listen_access=true`。同じ時刻に同じ OS の値を 5 分読んだ。印の切り替えはしていない（システム設定は触っていない）。
 - **結果**（研究者がマウスを動かしてから返事を打った・macOS 27.0.1）:
   - マウス: 権限なし 02:28:07Z、権限あり 02:28:06Z に mouse が 0 に戻った。
-  - 打鍵: 権限なし 02:28:13Z に keyDown 138.84 → 0.08、keyUp 138.74 → 0.08。権限あり 02:28:12Z に keyDown 138.19 → 0.18。その後どちらも 1 秒に約 1 ずつ増えた。
+  - 打鍵: 権限なし 02:28:13Z に keyDown 138.84 → 0.08、keyUp 138.74 → 0.08。権限あり 02:28:12Z に keyDown 138.19 → 0.18、keyUp 138.09 → 0.07。その後どちらも 1 秒に約 1 ずつ増えた。
   - 1 秒前後のずれは読む時刻のずれ（launchd 側は 1 回の読みが約 1.07 秒かかっていた）。
-- **読み**: 権限が無くても keyDown・keyUp の秒数は打鍵で 0 近くに戻る。権限を外されても、生存監視の鍵盤の源は止まらない。旧い源（`kCGAnyInputEventType`）に戻す必要はない。記録の行と同意文書の注 A は変わらない。
+- **読み**: 入力監視もアクセシビリティも許したことのないプロセスでも、keyDown・keyUp の秒数は打鍵で 0 近くに戻る。この問い合わせは、権限の有無で値が止まる形ではかかっていない。許した後に外された場合も同じ状態になると推すが、その遷移は実測していない（下の限界）。いまの材料では旧い源（`kCGAnyInputEventType`）に戻す理由は無い。コードを変えないので、記録の行と同意文書の注 A（記録するキーの種類）は変わらない。
 - **限界**: 1 回・1 台（この Mac）。権限の印を外す操作そのもの（一度許したアプリから外す）は見ていない。見たのは、許したことのないプロセス。tap の側は権限が無ければ張れないので、その場合の検出は源の側だけが担う。

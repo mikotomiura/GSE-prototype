@@ -24,5 +24,5 @@
 
 ## 仕上げ
 - [x] `/cross-review` 1 巡目（2026-11-30）→ 4 点を直した・3 点は記録だけ（decisions.md）
-- [x] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認・2026-11-30 研究者: PR を先に出し、配る版の前の確かめとして残す）→ 止まらない（2026-11-30・decisions.md「macOS の確かめ（入力監視の権限なし）」）
+- [x] macOS: Input Monitoring を外して、keyDown の秒数が止まるかを 1 回見る（/cross-review の要確認・2026-11-30 研究者: PR を先に出し、配る版の前の確かめとして残す）→ 代わりの確かめ: 許したことのないプロセス（LaunchAgent で起動）では止まらない（2026-11-30・decisions.md「macOS の確かめ（入力監視の権限なし）」）。許した後に外す遷移は見ていない（研究者が要ると決めたら次の行を開ける）
 - [x] push・PR（2026-11-30 研究者が PR を出すと決めた。merge は CI が緑になってから改めて聞く）
