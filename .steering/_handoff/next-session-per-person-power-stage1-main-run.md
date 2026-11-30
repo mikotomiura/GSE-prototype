@@ -22,6 +22,7 @@
 2. `bash run.sh pnull` → `results/p/null_gate.json`。落ちたら止めて研究者に聞く（D7）。
 3. `bash run.sh plan-p` → 最初の 1 本（主の陰性対照の種 0）の時間で見積もりと削りが決まる（`results/p/plan.json`）。見積もりと時間だけを見て、複製の値は見ない（D7）。
    - 見積もりは約 147 本 × 35〜40 分 ≒ 85〜100 時間。何日もかかるので、セッションを閉じても止まらない起動にする（研究者に `! nohup bash run.sh plan-p > results/p/run.log 2>&1 &` のように頼むか、Windows のタスクとして起動）。再開は同じコマンドでよい（plan.json を引き継ぐ・D7）。
+   - 2026-11-30 の実際: 16:19 に Windows のタスク `GSE-stage1-plan-p` で起動した（包みは `C:\wt\run-plan-p.sh`・ログは `results/p/run.log`）。1 本目は 3,520 秒で、見積もりは 157 時間・削り 0 段（判断 11・12）。終わりの目安は 2026-12-07 前後。止まっていたら `schtasks /run /tn GSE-stage1-plan-p` で再開する。
 4. 回し終えたら `bash run.sh report`（R の結果がまだなら `--partial` は使わず、R を待つ）。
 
 ## Mac か HP Z2（土台 R・λ の目安）
