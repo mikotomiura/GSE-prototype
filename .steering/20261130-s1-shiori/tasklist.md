@@ -10,9 +10,10 @@
 - [x] トレイ: 項目の出し入れ・照合・アイコンの差し替え・禁止語のテスト
 - [x] `lib.rs`: 押下の配り・終了時の戻す行・一時停止の扱い
 - [x] 印つきのアイコン（PNG ではなく実行時に描く・判断 7）
-- [ ] 版 0.1.49
+- [x] 版 0.1.49（タグ v0.1.49・CI の release 46382867631 緑・dmg の中身を確かめた）
+- [x] 本人の版の入れ替え: 2026-11-30 22:40:57 +0900。v0.1.48 を `~/GSE-app-backups/gse-next-v0.1.48-20261130-224056/` へ退避、`s1-release-tag.txt` を v0.1.49 に、残すファイル 9 つの SHA-256 は入れ替えの前と一致、同意の版の印は `s1-self-trial-1` のまま
 - [x] cargo test・tsc・emit_schema の照合・gse-replay --snapshot
-- [ ] 研究者がこの Mac で画面を確かめる（on の日・off の日・アイコン）
+- [x] 研究者がこの Mac で画面を確かめる（2026-11-30 22:50 頃・v0.1.49。挟むと手跡が淡くなり、トレイの文とアイコンの印でしおりが出る。off の日はこの日には見ていない）
 - [x] code-reviewer ＋ security-checker
 - [x] ADR-059・functional-design・glossary
 - [x] /cross-review（判断 8）
