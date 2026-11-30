@@ -50,6 +50,7 @@ HAND = [(100, "alphabetic"), (400, "alphabetic"), (2600, "backspace"), (2700, "b
 HAND2 = [(0, "alphabetic"), (50, "navigation"), (3000, "delete"), (3100, "alphabetic")]
 HAND3 = [(5000, "space")]
 HAND4 = [(100, "alphabetic"), (300, "backspace"), (400, "backspace"), (3000, "alphabetic"), (3200, "space")]
+HAND5 = [(100, "alphabetic"), (2500, "backspace"), (2600, "backspace"), (5000, "alphabetic"), (5200, "space")]
 
 
 class FakeRng:
@@ -65,7 +66,7 @@ class FakeRng:
 # ---------------------------------------------------------------- 門
 def g_id(sess):
     ok = True
-    for pr in sess + [HAND, HAND2, HAND3, HAND4]:
+    for pr in sess + [HAND, HAND2, HAND3, HAND4, HAND5]:
         for face in (TR.SPEED, TR.CORR, TR.PAUSE, TR.MIX):
             out = TR.apply(pr, 0.0, np.array([1.0, -1.0, 0.5]), face, np.random.default_rng(1))
             ok = ok and out == list(pr)
@@ -107,13 +108,16 @@ def g_hand():
     want_drop = [(100, a), (400, a), (2600, a), (5700, "space")]
     # 連なりの後の間隔（2600）が前の間隔（200）より大きいので、つないだ間隔は 2600（休止を残す）
     want_drop2 = [(100, a), (2700, a), (2900, "space")]
+    # 連なりの前後がどちらも休止（2400・2400）なら、つないだ間隔は 2400 で、休止は 2 つから 1 つに減る（D2 に書いた）
+    want_drop3 = [(100, a), (2500, a), (2700, "space")]
     bs = "backspace"
     # 足す間隔は 2 秒未満の間隔（100・300・100・200）の中央値 150
     want_add = [(100, a), (250, bs), (400, a), (700, a), (850, bs), (1000, a), (3200, bs), (3300, bs), (3500, a),
                 (3650, bs), (3800, a), (6900, "space")]
     got = dict(speed=TR.speed(HAND, 2.0), pause=TR.pause(HAND, 0.5), drop=TR.correct(HAND, -math.inf, np.random.default_rng(4)),
-               drop2=TR.correct(HAND4, -math.inf, np.random.default_rng(4)), add=TR.correct(HAND, 50.0, FakeRng()))
-    want = dict(speed=want_speed, pause=want_pause, drop=want_drop, drop2=want_drop2, add=want_add)
+               drop2=TR.correct(HAND4, -math.inf, np.random.default_rng(4)),
+               drop3=TR.correct(HAND5, -math.inf, np.random.default_rng(4)), add=TR.correct(HAND, 50.0, FakeRng()))
+    want = dict(speed=want_speed, pause=want_pause, drop=want_drop, drop2=want_drop2, drop3=want_drop3, add=want_add)
     res = {k: got[k] == want[k] for k in want}
     return dict(ok=all(res.values()), parts=res)
 
@@ -305,9 +309,9 @@ def g_rule():
     def add(level, seed, p, med, share, struct=0, face=4, base=1, shape=0):
         reps.append(dict(base=base, face=face if level > 0 else 0, struct=struct, shape=shape, level=level, seed=seed,
                          eye={"50": dict(p=p)}, pred={"50": dict(median=med, share=share)}))
-    # 陰性対照 15: U は種 0〜4 の最大 = 0.010（種 10 に 0.5 を置き、x9 で U が変わる）
+    # 陰性対照 15: U は番号の大きい 5 種（10〜14）の最大 = 0.010（FA の種 3 に 0.5 を置き、x9 で U が変わる）。FA は種 0〜9
     for s in range(15):
-        med = {2: 0.010, 10: 0.5}.get(s, 0.001)
+        med = {12: 0.010, 3: 0.5}.get(s, 0.001)
         p = 0.05 if s == 5 else 0.5           # 種 5 は p がちょうど 0.05（見分けは検出する）
         share = 0.9 if s in (5, 6) else 0.5  # 種 5・6 は予測の良い側 0.9 だが中央値 0.001 < U
         add(0.0, s, p, med, share)
@@ -329,7 +333,7 @@ def g_rule():
     vol = S["volume"]["1_0_50"]
     L = [repr(x) for x in SM.LEVELS]
     checks = dict(
-        U=nl["U"] == 0.010 and nl["Ue"] == 0.5,
+        U=nl["U"] == 0.010 and nl["Ue"] == 0.5 and nl["U_seeds"] == [10, 11, 12, 13, 14],
         eye_FA=nl["eye_FA"]["k"] == 1 and nl["eye_FA"]["n"] == 10,
         pred_FA=nl["pred_FA"]["k"] == 0,
         eye_m_FA=nl["eye_m_FA"]["k"] == 1,
@@ -342,13 +346,25 @@ def g_rule():
         # 1e-2 は見分けだけ（予測ちょうど 0.5）。見分けの FA はちょうど 0.1（種 5 の p = 0.05）で数える。3e-3 は境い目
         div=[dv[x]["kind"] for x in L] == ["neither", "border_eye", "eye_only", "both"] and dv[L[2]]["counted"] is True,
         div_m=[dm[x]["kind"] for x in L] == ["eye_only", "border_eye", "eye_only", "both"] and dm[L[0]]["counted"] is True,
-        mcse=abs(g["levels"][L[0]]["eye"]["mcse"] - math.sqrt(0.21 / 10)) < 1e-12,
+        mcse=abs(g["levels"][L[0]]["eye"]["mcse"] - math.sqrt(0.21 / 10)) < 1e-12
+        and g["levels"][L[3]]["eye"]["mcse"] is None,
+        # 予測の FA_vol は 2/15（0.1 を超える）ので、「両方」（3e-2）と「境い目」（3e-3）に予測の印が付く。見分けは付かない
+        flags=list(dv[L[3]]["flags"]) == ["pred"] and list(dv[L[1]]["flags"]) == ["pred"] and dv[L[0]]["flags"] == {},
+        cuts=_cuts_rule(),
         median=SM.median([3, 1, 10, 2]) == 2.5 and SM.median([5, 1, 3]) == 3,
         report_complete=_report_refuses_missing(),
     )
     lo, hi = SM.clopper_pearson(8, 10)
     checks["cp"] = abs(lo - 0.44390454) < 1e-6 and abs(hi - 0.97478927) < 1e-6
     return dict(ok=all(checks.values()), parts=checks)
+
+
+def _cuts_rule():
+    """D7: 削る順はまだ回していない複製だけに当てる（回した番号 1 は残る）。"""
+    est = lambda ks: float(len(ks))  # noqa: E731
+    k1, a1 = RPL.apply_cuts(set(range(10)), {0, 1}, [{8, 9}, {1, 7}], 0, 2.0, est, 8.0)
+    k2, a2 = RPL.apply_cuts(set(range(10)), {0, 1}, [{8, 9}, {1, 7}], 0, 2.0, est, 6.0)
+    return k1 == set(range(8)) and a1 == 1 and k2 == set(range(7)) and a2 == 2
 
 
 def _report_refuses_missing():

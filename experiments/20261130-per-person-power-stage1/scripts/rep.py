@@ -55,6 +55,9 @@ def writer_job(job):
     for k, rk in em["k"].items():
         out["k"][k] = dict(r1=rk["r1"][0], n_train=rk["n_train"],
                            self={s: {t: v[0] for t, v in d.items()} for s, d in rk["self"].items()})
+    # 非収束の記述（D8・P-MATCH の照らしの外の欄）: k ごとに、構造と τ を通した書き手の当てはめの非収束の開始点の数
+    out["nonconv"] = {str(k): int(sum(int(d.get("nonconv") or 0) for dd in rk.get("diag", {}).values() for d in dd.values()))
+                      for k, rk in em["k"].items()}
     out["sec"] = time.time() - t0
     return out
 

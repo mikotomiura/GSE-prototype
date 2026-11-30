@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import anchor as AN  # noqa: E402
 import base_p as BP  # noqa: E402
 import transform as TR  # noqa: E402
 import writers as WR  # noqa: E402
@@ -24,6 +25,7 @@ EVAL_ROWS, LONG_ROWS = 36000, 360000
 N_EVPOOL = 300  # R の評価の池のセッションの数（袋 875 件のうち）
 N_BOOT = 1000
 LAM_MAX, ITERS, TOL = 2.0, 20, 0.10
+GRID = [0.25 * i for i in range(1, 9)]  # 二分法の前に測る格子（0.25 刻み・端点 2 を含む・D3）
 
 
 # ---------------------------------------------------------------- 連鎖
@@ -118,6 +120,34 @@ def _cal_job(a):
     return chain_counts(seqs[:nl]), chain_counts(seqs[nl:])
 
 
+def _stats_job(a):
+    """1 人の較正の書き手: _cal_job と同じ向きと乱数で変換し、λ の目安と同じ 3 つの量と、変換の前の間隔のうち
+    速さの上限（1999）と休止の下限（2000）に止められる割合を返す（並べる量・D3）。"""
+    b, w, rec, lam, face, struct, muts = a
+    TR.MUT.clear()
+    TR.MUT.update(muts)
+    sess = rec["long"] + rec["ev"]
+    rng4 = np.random.default_rng([SEED + 22, b, w])
+    dirs = WR.directions(rec["delta"], struct, len(sess), rng4)
+    lw = WR.lam_of(struct, lam, w)
+    nl = len(rec["long"])
+    order_no = list(range(len(rec["ev"]), len(rec["ev"]) + nl)) + list(range(len(rec["ev"])))
+    out, cap, n_s, flo, n_l = [], 0, 0, 0, 0
+    for j, (pr, d) in enumerate(zip(sess, dirs)):
+        rng = np.random.default_rng([SEED + 21, b, w, order_no[j]])
+        out.append(TR.apply(pr, lw, d, face, rng))
+        a_ = float(np.exp(lw * d[0])) if face in (WR.F_SPEED, WR.F_MIX) else 1.0
+        b_ = float(np.exp(lw * d[2])) if face in (WR.F_PAUSE, WR.F_MIX) else 1.0
+        for x in AN.gaps(pr):
+            if x < TR.PAUSE_MS:
+                n_s += 1
+                cap += int(a_ != 1.0 and round(x * a_) >= TR.PAUSE_MS)
+            else:
+                n_l += 1
+                flo += int(b_ != 1.0 and round(x * b_) < TR.PAUSE_MS)
+    return AN.writer_stats(out), (cap / n_s if n_s else None), (flo / n_l if n_l else None)
+
+
 class Calib:
     """1 つの土台の較正。g(0) を一度だけ数えて差を取る。"""
 
@@ -138,6 +168,13 @@ class Calib:
             self.cache[key] = gains([r[0] for r in res], [r[1] for r in res])
         return self.cache[key]
 
+    def stats(self, lam, face, struct=WR.S_STABLE):
+        args = [(self.b, w, r, lam, face, struct, sorted(TR.MUT)) for w, r in enumerate(self.recs)]
+        if self.ex is not None:
+            return list(self.ex.map(_stats_job, args, chunksize=1))
+        with ProcessPoolExecutor(self.jobs) as e:
+            return list(e.map(_stats_job, args, chunksize=1))
+
     def g_net(self, lam, face, struct=WR.S_STABLE):
         g = self._counts(lam, face, struct)
         g0 = self._counts(0.0, face, struct)
@@ -148,13 +185,17 @@ class Calib:
 
     def calibrate(self, target, face):
         """D3 の二分法。返り値: dict(lam, g, ok, reach, g_hi, target)。"""
-        g_hi, _ = self.g_net(LAM_MAX, face)
-        if g_hi < (1 - TOL) * target:
-            return dict(lam=None, g=None, ok=True, reach=False, g_hi=g_hi, target=target)
-        if g_hi < target:
-            return dict(lam=LAM_MAX, g=g_hi, ok=True, reach=True, g_hi=g_hi, target=target,
-                        **self.describe(LAM_MAX, face, target))
-        lo, hi = 0.0, LAM_MAX
+        grid = {lam: self.g_net(lam, face)[0] for lam in GRID}
+        g_hi = grid[LAM_MAX]
+        over = [lam for lam in GRID if grid[lam] >= target]
+        if not over:
+            best = max(GRID, key=lambda x: grid[x])
+            if grid[best] < (1 - TOL) * target:  # 事前に決めた探索（格子と端点）で未到達
+                return dict(lam=None, g=None, ok=True, reach=False, g_hi=g_hi, grid=grid, target=target)
+            return dict(lam=best, g=grid[best], ok=True, reach=True, g_hi=g_hi, grid=grid, target=target,
+                        **self.describe(best, face, target))
+        hi = over[0]  # g* 以上になる最初の格子点と、その 1 つ前（無ければ 0）の間で二分法
+        lo = GRID[GRID.index(hi) - 1] if GRID.index(hi) > 0 else 0.0
         for _ in range(ITERS):
             mid = 0.5 * (lo + hi)
             if self.g_net(mid, face)[0] < target:
@@ -163,8 +204,8 @@ class Calib:
                 hi = mid
         lam = 0.5 * (lo + hi)
         g, _ = self.g_net(lam, face)
-        return dict(lam=lam, g=g, ok=bool(abs(g / target - 1) <= TOL), reach=True, g_hi=g_hi, target=target,
-                    **self.describe(lam, face, target))
+        return dict(lam=lam, g=g, ok=bool(abs(g / target - 1) <= TOL), reach=True, g_hi=g_hi, grid=grid,
+                    target=target, **self.describe(lam, face, target))
 
     def describe(self, lam, face, target):
         """並べる量（判定に使わない）: 較正の書き手のブートストラップの g_cal の 95% 区間（[SEED + 23, 土台, 面, 段の番号]）と、
@@ -176,9 +217,23 @@ class Calib:
         c = {WR.F_SPEED: 0, WR.F_CORR: 1, WR.F_PAUSE: 2}.get(face, 0)
         sg = np.array([r["delta"][c] for r in self.recs])
         pos, neg = net[sg > 0], net[sg <= 0]
+        st, st0 = self.stats(lam, face), self.stats(0.0, face)
+        eff = []
+        for i in range(3):
+            xs = [s[0][i] for s in st if s[0][i] is not None]
+            x0 = [s[0][i] for s in st0 if s[0][i] is not None]
+            sd = float(np.std(xs, ddof=1)) if len(xs) >= 2 else None
+            sd0 = float(np.std(x0, ddof=1)) if len(x0) >= 2 else None
+            ef = float(np.sqrt(max(sd * sd - sd0 * sd0, 0.0))) if sd is not None and sd0 is not None else None
+            eff.append(dict(sd=sd, sd0=sd0, eff=ef))
+        caps = [s[1] for s in st if s[1] is not None]
+        flos = [s[2] for s in st if s[2] is not None]
         return dict(g_boot_ci95=[float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))],
                     sign_component=c, g_pos_median=float(np.median(pos)) if len(pos) else None, n_pos=int(len(pos)),
-                    g_neg_median=float(np.median(neg)) if len(neg) else None, n_neg=int(len(neg)))
+                    g_neg_median=float(np.median(neg)) if len(neg) else None, n_neg=int(len(neg)),
+                    realized=dict(speed=eff[0], corr=eff[1], pause=eff[2]),
+                    cap_share_mean=float(np.mean(caps)) if caps else None,
+                    floor_share_mean=float(np.mean(flos)) if flos else None)
 
 
 def plan_cal():

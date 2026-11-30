@@ -22,7 +22,20 @@ MIN_SESSIONS = 5
 
 
 def gaps(pr):
+    """押下の間の間隔（頭の間隔は含めない。R の頭は課題を読む時間なので・変換の d とは頭の扱いが違う）。"""
     return [b[0] - a[0] for a, b in zip(pr, pr[1:])]
+
+
+def writer_stats(prs):
+    """書き手 1 人のセッションの列から 3 つの量（速さ・直し・休止）。量が無ければ None。oracle.py も使う。"""
+    g = [x for pr in prs for x in gaps(pr)]
+    short = [x for x in g if 0 < x < TR.PAUSE_MS]
+    long_ = [x for x in g if x >= TR.PAUSE_MS]
+    n_press = sum(len(pr) for pr in prs)
+    n_runs = sum(len(TR.runs(pr)) for pr in prs)
+    return (math.log(statistics.median(short)) if short else None,
+            math.log(n_runs / n_press) if n_runs and n_press else None,
+            statistics.fmean(math.log(x) for x in long_) if long_ else None)
 
 
 def main():
@@ -44,17 +57,10 @@ def main():
     for prs in by_w.values():
         if len(prs) < MIN_SESSIONS:
             continue
-        g = [x for pr in prs for x in gaps(pr)]
-        short = [x for x in g if 0 < x < TR.PAUSE_MS]
-        long_ = [x for x in g if x >= TR.PAUSE_MS]
-        n_press = sum(len(pr) for pr in prs)
-        n_runs = sum(len(TR.runs(pr)) for pr in prs)
-        if short:
-            sp.append(math.log(statistics.median(short)))
-        if n_runs and n_press:
-            co.append(math.log(n_runs / n_press))
-        if long_:
-            pa.append(statistics.fmean(math.log(x) for x in long_))
+        a, c, p = writer_stats(prs)
+        for lst, v in ((sp, a), (co, c), (pa, p)):
+            if v is not None:
+                lst.append(v)
     sd = lambda xs: statistics.stdev(xs) if len(xs) >= 2 else None  # noqa: E731
     here = os.path.dirname(os.path.abspath(__file__))
     res = dict(bag_sha256=d["sha256"], min_sessions=MIN_SESSIONS,

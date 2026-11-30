@@ -28,7 +28,7 @@ import writers as WR  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = WR.SEED
-CORE = ("base_p.py", "oracle.py", "pinned7.py", "rep.py", "run_plan.py", "summarize.py", "transform.py", "writers.py")
+CORE = ("anchor.py", "base_p.py", "oracle.py", "pinned7.py", "rep.py", "run_plan.py", "summarize.py", "transform.py", "writers.py")
 BASE = dict(R=WR.B_R, P=WR.B_P)
 GATE_SEEDS = list(range(1000, 1100))
 BUDGET_H = 240.0
@@ -116,7 +116,8 @@ def run_one(row, lam, bag, jobs, keep_values):
     out = dict(rep=row, lam=lam, eye=eye, pred=pred, pool_full_diag=diag,
                info=dict(overlap=info["overlap"], planted_n=sum(planted),
                          train_symbols_median={str(k): pred[str(k)]["n_train_median"] for k in sh["ks"]},
-                         len_delta_corr=WR.len_delta_corr(writers, info["delta"])),
+                         len_delta_corr=WR.len_delta_corr(writers, info["delta"]),
+                         writer_nonconv={str(k): int(sum(w.get("nonconv", {}).get(str(k), 0) for w in res)) for k in sh["ks"]}),
                seconds=dict(build=t1 - t0, eye=t2 - t1, pred=sec, total=time.time() - t0))
     if keep_values:  # 土台 P だけ（合成の書き手ごとの値・実データではない）
         out["values"] = values
@@ -140,7 +141,19 @@ def gate_ok(out, base):
         sys.exit("帰無の門が通っていないか、コードのハッシュが違う（D8: R なら止めて研究者に聞く）")
 
 
+def apply_cuts(keep, done, cut_sets, applied, elapsed_h, est, budget):
+    """D7: 見積もり（回した時間 ＋ まだ回していない kept の見積もり）が予算を超えるあいだ、削る順の次の段を、
+    まだ回していない複製だけに当てる。返り値: (keep, applied)。純粋な関数（P-RULE で確かめる）。"""
+    keep = set(keep)
+    while applied < len(cut_sets) and elapsed_h + est(keep - done) > budget:
+        keep -= (cut_sets[applied] - done)
+        applied += 1
+    return keep, applied
+
+
 def run(base, out, jobs, bag_path, run_id, budget=BUDGET_H):
+    """複製を回す（D7）。再開は plan.json を引き継ぐ（retried・failed・seconds・kept・cuts_applied）。
+    予算で止まった plan（stopped = budget）は再開しない（主の解析として報告しない・変えるなら別の版）。"""
     b = BASE[base]
     bag, _, bag_sha = load_bag(bag_path) if b == WR.B_R else (None, None, None)
     if b == WR.B_R and bag is None:
@@ -152,32 +165,56 @@ def run(base, out, jobs, bag_path, run_id, budget=BUDGET_H):
         sys.exit("較正のコードのハッシュが今回と違う")
     gate_ok(out, b)
     os.makedirs(os.path.join(out, "replicates"), exist_ok=True)
+    plan_p = os.path.join(out, "plan.json")
+    old = json.load(open(plan_p, encoding="utf-8")) if os.path.exists(plan_p) else None
+    if old is not None:
+        if old.get("code_hash") != ch or old.get("seed") != SEED:
+            sys.exit("plan.json のコードのハッシュか seed が今回と違う（消してからやり直す）")
+        if old.get("stopped") == "budget":
+            sys.exit("前の run は予算で止まった。この plan は再開しない（主の解析として報告しない）")
     rows = [r for r in plan() if r["base"] == b]
+    rows_by = {r["no"]: r for r in rows}
     P = dict(run_id=run_id, base=base, seed=SEED, code_hash=ch, bag_sha256=bag_sha, budget_hours=budget, reused=[],
-             unreachable=[], seconds={}, retried=[])
+             unreachable=[], seconds={}, retried=[], failed=[], stopped=None, runs=[])
+    if old is not None:
+        for k in ("seconds", "retried", "failed", "runs", "kept", "cuts_applied", "estimate_hours_full", "first_seconds"):
+            if k in old:
+                P[k] = old[k]
+    P["runs"] = P["runs"] + [run_id]
     lams = {}
     for r in rows:
         lams[r["no"]] = lam_of(r, cal)
         if r["level"] > 0 and lams[r["no"]] is None:
             P["unreachable"].append(r["no"])
+    failed = {f["no"] for f in P["failed"]}
+
+    def save():
+        write_json(P, plan_p)
 
     def do(r):
         p = os.path.join(out, "replicates", "%03d.json" % r["no"])
+        if r["no"] in failed:  # 2 回落ちた複製は欠けのまま（再開でも回し直さない）
+            return 0.0
         if os.path.exists(p):
-            old = json.load(open(p, encoding="utf-8"))
-            if old.get("seed") != SEED or old.get("code_hash") != ch or old["rep"] != r:
+            o = json.load(open(p, encoding="utf-8"))
+            if o.get("seed") != SEED or o.get("code_hash") != ch or o["rep"] != r:
                 sys.exit("複製 %03d の seed・コードのハッシュ・行が今回と違う（消してからやり直す）" % r["no"])
             P["reused"].append(r["no"])
-            return old["seconds"]["total"]
+            P["seconds"][str(r["no"])] = o["seconds"]["total"]  # 既にある複製の時間も予算に数える
+            return o["seconds"]["total"]
         try:
             R = run_one(r, lams[r["no"]], bag, jobs, keep_values=(b == WR.B_P))
-        except Exception as e:  # 同じ鍵で 1 回だけ回し直し、また落ちたら止める（R3-3）
+        except Exception as e:  # 同じ鍵で 1 回だけ回し直す（D7）
             P["retried"].append(dict(no=r["no"], error=type(e).__name__))
-            write_json(P, os.path.join(out, "plan.json"))
+            save()
             try:
                 R = run_one(r, lams[r["no"]], bag, jobs, keep_values=(b == WR.B_P))
-            except Exception as e2:
-                sys.exit("複製 %03d が 2 回落ちた（%s）。止めて研究者に聞く" % (r["no"], type(e2).__name__))
+            except Exception as e2:  # 2 回落ちたら欠けとして記録して続ける
+                P["failed"].append(dict(no=r["no"], error=type(e2).__name__))
+                failed.add(r["no"])
+                save()
+                print("複製 %03d が 2 回落ちた（%s）。欠けとして続ける" % (r["no"], type(e2).__name__), flush=True)
+                return 0.0
         R.update(run_id=run_id, seed=SEED, code_hash=ch)
         write_json(R, p)
         print("複製 %03d（%s）%.0f 秒" % (r["no"], r["group"], R["seconds"]["total"]), flush=True)
@@ -186,27 +223,39 @@ def run(base, out, jobs, bag_path, run_id, budget=BUDGET_H):
 
     first = next(r for r in rows if r["group"] == "null" and r["seed"] == 0)
     t1 = do(first)
-    keep = {r["no"] for r in rows if r["no"] not in P["unreachable"]}
-    rows_by = {r["no"]: r for r in rows}
+    if first["no"] in failed:
+        sys.exit("見積もりの 1 本目が 2 回落ちた。止めて研究者に聞く")
+    if "first_seconds" not in P or not P.get("first_seconds"):
+        P["first_seconds"] = t1
+    t1 = P["first_seconds"]
     est = lambda ks: sum(t1 * (ROBUST_FACTOR if rows_by[n]["shape"] == 1 else 1.0) for n in ks) / 3600  # noqa: E731
-    P["estimate_hours_full"] = est(keep)
-    applied = 0
-    for c in cuts(rows):
-        if est(keep) <= budget:
-            break
-        keep -= c
-        applied += 1
-    P.update(cuts_applied=applied, estimate_hours=est(keep), kept=sorted(keep), first_seconds=t1)
-    write_json(P, os.path.join(out, "plan.json"))
+    cut_sets = cuts(rows)
+    done = lambda: {int(n) for n in P["seconds"]} | failed  # noqa: E731
+    elapsed = lambda: sum(P["seconds"].values()) / 3600  # noqa: E731
+    if "kept" not in P:
+        keep = {r["no"] for r in rows if r["no"] not in P["unreachable"]}
+        P["estimate_hours_full"] = est(keep)
+        keep, applied = apply_cuts(keep, done(), cut_sets, 0, elapsed(), est, budget)
+        P.update(cuts_applied=applied, kept=sorted(keep))
+    keep, applied = set(P["kept"]), P["cuts_applied"]
+    P["estimate_hours"] = elapsed() + est(keep - done())
+    save()
     print("見積もり %.1f 時間（削り %d 段）" % (P["estimate_hours"], applied), flush=True)
     if P["estimate_hours"] > budget:
-        sys.exit("削りを全部当てても見積もりが %.1f 時間（予算 %.0f）。止めて研究者に聞く" % (P["estimate_hours"], budget))
+        P["stopped"] = "budget"
+        save()
+        sys.exit("削りを全部当てても見積もりが %.1f 時間（予算 %.0f）。止める（研究者に聞く）" % (P["estimate_hours"], budget))
     for r in rows:
-        if r["no"] in keep:
-            do(r)
-            write_json(P, os.path.join(out, "plan.json"))
-            if sum(P["seconds"].values()) / 3600 > budget:  # 途中で予算を超えたら止めて聞く（R3-8）
-                sys.exit("回した時間が予算 %.0f 時間を超えた。止めて研究者に聞く" % budget)
+        if r["no"] not in keep:
+            continue
+        do(r)
+        keep, applied = apply_cuts(keep, done(), cut_sets, applied, elapsed(), est, budget)
+        P.update(kept=sorted(keep), cuts_applied=applied, estimate_hours=elapsed() + est(keep - done()))
+        save()
+        if elapsed() > budget:  # 削りを全部当てても回した時間が予算を超えた
+            P["stopped"] = "budget"
+            save()
+            sys.exit("回した時間が予算 %.0f 時間を超えた。止める（この plan は主の解析として報告しない）" % budget)
 
 
 # ---------------------------------------------------------------- 較正
@@ -270,8 +319,13 @@ def null_gate(base, out, jobs, bag_path, seeds=GATE_SEEDS):
 def load_reps(out, partial=False):
     """kept の複製が全部そろわなければ止める（R3-3）。partial のときだけ、欠けた番号を返して続ける（逸脱）。"""
     pl = json.load(open(os.path.join(out, "plan.json"), encoding="utf-8"))
+    if pl.get("stopped") == "budget" and not partial:
+        sys.exit("この plan は予算で止まった（主の解析として報告しない）。--partial で逸脱として出す")
+    failed = {f["no"] for f in pl.get("failed", [])}
     reps, missing = [], []
     for n in pl["kept"]:
+        if n in failed:  # 2 回落ちた複製は欠けとして数える（分母は summary の n に出る・番号は plans に）
+            continue
         p = os.path.join(out, "replicates", "%03d.json" % n)
         if not os.path.exists(p):
             missing.append(n)
@@ -284,7 +338,9 @@ def load_reps(out, partial=False):
                  pred={k: dict(median=v["median"], share=v["share"], planted_median=(v.get("planted") or {}).get("median"))
                        for k, v in R["pred"].items()},
                  train_symbols=R["info"].get("train_symbols_median"), len_delta_corr=R["info"].get("len_delta_corr"),
-                 overlap=R["info"].get("overlap"))
+                 overlap=R["info"].get("overlap"),
+                 nonconv=sum(int(v.get("nonconv") or 0) for v in (R.get("pool_full_diag") or {}).values()),
+                 writer_nonconv=R["info"].get("writer_nonconv"))
         reps.append(r)
     if missing and not partial:
         sys.exit("kept の複製が %d 本欠けている（%s）。そろえるか、--partial で逸脱として出す" % (len(missing), missing[:10]))
@@ -299,13 +355,16 @@ def report(outs, dst, partial=False):
             reps += rs
             plans[pl["base"]] = dict(kept=len(pl["kept"]), unreachable=pl["unreachable"], cuts_applied=pl["cuts_applied"],
                                      estimate_hours=pl["estimate_hours"], bag_sha256=pl.get("bag_sha256"),
-                                     missing=missing, retried=pl.get("retried", []))
+                                     missing=missing, retried=pl.get("retried", []), failed=pl.get("failed", []),
+                                     stopped=pl.get("stopped"), runs=pl.get("runs", []))
             cp = os.path.join(o, "calibration.json")  # λ・g_cal・区間・符号ごとの g（集計だけ・書き手ごとの値は持たない）
             if os.path.exists(cp):
                 plans[pl["base"]]["calibration"] = {k: v for k, v in json.load(open(cp, encoding="utf-8")).items()
                                                     if k in ("cal", "struct", "n_writers", "code_hash")}
     S = SM.summarize(reps)
     S["plans"] = plans
+    ap = os.path.join(os.path.dirname(os.path.abspath(dst)), "anchor.json")  # λ の目安（書き手の間の標準偏差だけ・D3）
+    S["anchor"] = json.load(open(ap, encoding="utf-8")) if os.path.exists(ap) else None
     write_json(S, dst)
 
 
