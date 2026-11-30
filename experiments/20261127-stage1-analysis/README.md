@@ -6,3 +6,4 @@
 - `bash run.sh selftest` —— 合成の記録の自己検査と変異
 - `CONFIG=... STAGE=a|b|c OUT=... [STAGE_A=...] [STAGE_B=...] bash run.sh stage` —— 確認の参加者の記録（凍結の後・S1-G1 の条件がそろってから）
 - 判定の関数は `scripts/judge.py` の 1 か所（終了判定の script も S1-A3 の定義をここから読む）。
+- 第 3 版（2026-11-30・判断 72〜76）: 陽性は手応えのカード（ADR-058）の `progress_label` の `not_progressed`。`records.py` が `progress_label` を読み、`judge.positive_main` が陽性を決める。段 b の出力は S1-E7 と H4b だけで、S1-E8 の当てはめと打鍵の量だけの床（S1-E3）は段 c（`conditions.md` C11）。

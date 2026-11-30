@@ -9,8 +9,9 @@ CONFIG: {"replay": gse-replay のパス, "work": 中間の置き場（repo の�
 
 開け方は 3 段（S1-G1・判断 50）。段ごとに、使ってよい日の外の申告は類・Q1・Q2 を読まずに封をしたまま扱う。
   a: S1-J2 の見つける側（各人の前期の観測日の前 ceil(0.6 n)）で S1-J3 の条件を選ぶ。
-  b: S1-E2 の学習の側（56 日の観測日の前 ceil(0.6 n)）で S1-E7 の定義を選び、S1-E8 を当てはめる（評価しない）。
-  c: 残りを開け、H1〜H3・MhD の評価・S1-J1 の確かめ・H4b・記述を回す。a と b の結果がコミット済みであることを確かめる。
+  b: S1-E2 の学習の側（56 日の観測日の前 ceil(0.6 n)）で S1-E7 の定義を選ぶ。H4b を出す（S1-E8 の当てはめは段 c・判断 74）。
+  c: 残りを開け、S1-E8 を学習の側だけで当ててから評価の側に当て、H1〜H3・MhD の評価・S1-J1 の確かめ・記述を回す。
+     a と b の結果がコミット済みであることを確かめる。
 出力は集計だけ（日付・時刻・ファイル名・個々の申告を出さない。日は窓の 1 日目からの経過日にもしない）。
 """
 import argparse
@@ -34,6 +35,10 @@ import records as rc  # noqa: E402
 REPO = os.path.abspath(os.path.join(HERE, "../../.."))
 KINDS = ("C0", "C1", "C2")
 CUES = ("p_stuck", "ewma_x", "del_ratio", "no_focus_out")
+# 判断 76: H3 の判定は 3 つだけ。フォーカスの外出（no_focus_out）は AUC と区間を出すが判定せず、読みの規則に入れない
+JUDGE_CUES = ("p_stuck", "ewma_x", "del_ratio")
+DESCRIBE_CUES = ("no_focus_out",)
+NOT_JUDGED = "descriptive_only"
 JCONDS = ("j1_silent", "j2_deleting", "j3_pointer", "j4_focus", "j5_pstuck", "j6_ewma", "j7_early_day", "j8_late_day")
 J_HI, J_LO = 0.5, 0.10
 E7_MIN, E7_MARGIN = 20, 0.05
@@ -62,14 +67,18 @@ def usable_base(x):
     return not x["crossday"] and not x["unobserved"] and x["status"] != "sealed"
 
 
-def cls_of(x, fn=jg.stuck_class, flip=None, cap=rc.LATENCY_CAP_MS):
-    """1 / 0 / None（数えない）。flip: 無回答と S1-A3 の欠測を振る向き（1 か 0・None は振らない）。"""
+def cls_of(x, fn=jg.positive_main, flip=None, cap=rc.LATENCY_CAP_MS):
+    """1（陽性）/ 0（陰性）/ None（数えない）。flip: 無回答を振る向き（1 か 0・None は振らない）。
+
+    fn は手応えの値（progress）を受ける（判断 72）。旧い計器（old_instrument）の回答は陽性の判定に使わず、振りもしない。
+    """
+    if x["status"] == "old_instrument":
+        return 1 if (MUTATE_AN == "oldpos" and x.get("cat") == "stuck") else None
     if x["status"] in ("sealed", "sealed_answered"):
         return None
     if x["status"] == "answered" and rc._int(x["lat"]) and x["lat"] <= cap:
-        c = fn(x["cat"], x["q1"], x["q2"])
-        return flip if c == jg.MISSING else c
-    # 未回答・回答の行が無い・遅れの上限（cap）を超えた回答は、振るときだけ数える（S1-A4）
+        return fn(x["prog"])
+    # 未回答・回答の行が無い・答えた行に対の progress_label が無い・遅れの上限（cap）を超えた回答は、振るときだけ数える（S1-A4）
     return flip
 
 
@@ -120,7 +129,7 @@ def seal(P, allowed):
     """allowed（日の集合）の外の申告の類・Q1・Q2 を消す。状態は答えたかどうかだけ残す（観測日の数に要る）。"""
     for x in P["answers"]:
         if x["day"] not in allowed:
-            x["cat"] = x["q1"] = x["q2"] = None
+            x["cat"] = x["q1"] = x["q2"] = x["prog"] = None
             x["status"] = "sealed_answered" if x["status"] == "answered" else "sealed"
 
 
@@ -129,7 +138,7 @@ def early_random(P):
     return [x for x in P["answers"] if x["stratum"] == "random" and usable_base(x) and in_period(P, x["day"], "early")]
 
 
-def h1_person(P, seed, fn=jg.stuck_class, flip=None, cap=rc.LATENCY_CAP_MS, key="in_C0"):
+def h1_person(P, seed, fn=jg.positive_main, flip=None, cap=rc.LATENCY_CAP_MS, key="in_C0"):
     days = sorted(observed_days(P, "early"))
     s, t = per_day(early_random(P), days, key, fn, flip, cap)
     return jg.judge_h1(jg.day_weights(rng_for(seed, "h1", P["id"], flip, cap, key, fn.__name__), [len(days)]), s, t)
@@ -146,7 +155,7 @@ def pooled_arrays(people, key, fn, flips, cap=rc.LATENCY_CAP_MS):
     return (np.concatenate(S) if S else np.zeros(0)), (np.concatenate(T) if T else np.zeros(0)), nds
 
 
-def h2_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS, rule=""):
+def h2_pooled(people, seed, fn=jg.positive_main, flips=None, cap=rc.LATENCY_CAP_MS, rule=""):
     use = jg.pool_ok(people)
     if use is None:
         return {"verdict": jg.UNDET, "reason": "fewer_than_2_completed"}
@@ -182,7 +191,7 @@ def h3_rows(people, fn, flips, cue, cap=rc.LATENCY_CAP_MS):
     return np.array(days_all, int), np.array(y), np.array(sc, float), nds, dropped, np.array(who, int)
 
 
-def h3_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS):
+def h3_pooled(people, seed, fn=jg.positive_main, flips=None, cap=rc.LATENCY_CAP_MS):
     use = jg.pool_ok(people)
     if use is None:
         return {c: {"verdict": jg.UNDET, "reason": "fewer_than_2_completed"} for c in CUES}
@@ -191,7 +200,12 @@ def h3_pooled(people, seed, fn=jg.stuck_class, flips=None, cap=rc.LATENCY_CAP_MS
     for cue in CUES:
         day, y, sc, nds, dropped, who = h3_rows(use, fn, flips, cue, cap)
         M = jg.day_weights(rng_for(seed, "h3", cue, fn.__name__, json.dumps(flips, sort_keys=True), cap), nds)
-        out[cue] = {**jg.judge_auc(M, day, y, sc, who), "dropped_no_cue": dropped, "people": len(use)}
+        r = jg.judge_auc(M, day, y, sc, who)
+        if cue in DESCRIBE_CUES and MUTATE_AN != "h3focus":
+            # 判断 76: AUC と区間は出すが判定しない（ポインタの操作と同じ扱い）
+            r = {**r, "verdict_if_judged": r["verdict"], "verdict": NOT_JUDGED}
+            r.pop("reason", None)
+        out[cue] = {**r, "dropped_no_cue": dropped, "people": len(use)}
     return out
 
 
@@ -225,6 +239,11 @@ def a7(P):
 
 
 # ---------------------------------------------------------------- 判定をまとめる
+def judged_cues():
+    """H3 の読みに入れる手がかり（判断 76: 3 つ。変異 h3focus だけフォーカスの外出も入れる）。"""
+    return CUES if MUTATE_AN == "h3focus" else JUDGE_CUES
+
+
 def verdicts(people, seed):
     """H1（人ごと）・H2・H3（合わせた）の主と、S1-A7 の両端の出し直し。"""
     res = {"H1": {}, "H2": None, "H3": None, "A7": {}}
@@ -247,77 +266,67 @@ def verdicts(people, seed):
             fl = {i: v for i in fired_ids}
             h2.setdefault("flips", []).append(h2_pooled(people, seed, flips=fl)["verdict"])
             r3 = h3_pooled(people, seed, flips=fl)
-            for c in CUES:
+            for c in judged_cues():
                 h3[c].setdefault("flips", []).append(r3[c]["verdict"])
         h2["verdict_after_a7"] = jg.combine_flip(h2["verdict"], h2["flips"])
-        for c in CUES:
+        for c in judged_cues():
             h3[c]["verdict_after_a7"] = jg.combine_flip(h3[c]["verdict"], h3[c]["flips"])
     res["H2"], res["H3"] = h2, h3
     # 読みの規則（判断 69）: S1-A7 の後の判定で読む
     done = [P for P in people if P["completed_early"]]
     res["H1_reading"] = jg.read_h1([res["H1"][P["id"]].get("verdict_after_a7", res["H1"][P["id"]]["verdict"]) for P in done])
-    res["H3_reading"] = jg.read_h3([h3[c].get("verdict_after_a7", h3[c]["verdict"]) for c in CUES])
+    res["H3_reading_cues"] = list(judged_cues())
+    res["H3_reading"] = jg.read_h3([h3[c].get("verdict_after_a7", h3[c]["verdict"]) for c in judged_cues()])
     res["coverage_note"] = {k: f"模擬の被覆は最低 {lo:.3f}・最高 {hi:.3f} で、帯 [0.90, 0.98] の外"
                             for k, (lo, hi) in jg.COVERAGE_NOTE.items()}
     return res
 
 
 def sensitivities(people, seed):
-    """記述の感度（判定に使わない）: 両端（S1-A4）・遅れの上限（2 分・30 秒）・定義（判断 38 とその感度）・
-    閾値の格子（判断 63）・丸ごとの数え（S1-B2）。"""
+    """記述の感度（判定に使わない）: 両端（S1-A4）・遅れの上限（2 分・30 秒）・陽性の定義の感度 2 つ（判断 72 の 4）・
+    丸ごとの数え（S1-B2）。陽性の感度: (a) 「進まなかった」と「少し」を陽性にする・(b) 「作業から離れていた」を分母から外す。
+    各感度でも H1〜H3 の件数の下限を当て、判定と点推定を並べる（判断 63 の閾値の格子と判断 38 の定義の感度は計器に無いので置き換えた）。
+    """
     out = {}
-    for name, kw in (("ends_all_stuck", {"flip": 1}), ("ends_all_nonstuck", {"flip": 0}),
+    for name, kw in (("ends_all_positive", {"flip": 1}), ("ends_all_negative", {"flip": 0}),
                      ("latency_2min", {"cap": rc.LAT_SENS_MS[0]}), ("latency_30s", {"cap": rc.LAT_SENS_MS[1]}),
-                     ("def_d38", {"fn": jg.stuck_class_d38}), ("def_d38_sens", {"fn": jg.stuck_class_d38_sens})):
+                     ("pos_a_not_progressed_or_slightly", {"fn": jg.positive_sens_a}),
+                     ("pos_b_away_excluded", {"fn": jg.positive_sens_b})):
         fl = kw.get("flip")
+        fn = kw.get("fn", jg.positive_main)
+        cap = kw.get("cap", rc.LATENCY_CAP_MS)
         flips = {P["id"]: fl for P in people} if fl is not None else {}
         out[name] = {
-            "H1": {P["id"]: h1_person(P, seed, fn=kw.get("fn", jg.stuck_class), flip=fl,
-                                      cap=kw.get("cap", rc.LATENCY_CAP_MS))["verdict"] for P in people},
-            "H2": h2_pooled(people, seed, fn=kw.get("fn", jg.stuck_class), flips=flips,
-                            cap=kw.get("cap", rc.LATENCY_CAP_MS)),
-            "H3": {c: v["verdict"] for c, v in h3_pooled(people, seed, fn=kw.get("fn", jg.stuck_class), flips=flips,
-                                                          cap=kw.get("cap", rc.LATENCY_CAP_MS)).items()}}
-    grid = []
-    for q2, q1 in jg.GRID:
-        def fn(cat, a, b, q2=q2, q1=q1):
-            return jg.stuck_class(cat, a, b, q2_thr=q2, q1_thr=q1)
-        fn.__name__ = f"grid_{q2}_{q1}"
-        grid.append({"q2_le": q2, "q1_ge": q1,
-                     "H1": {P["id"]: _brief(h1_person(P, seed, fn=fn)) for P in people},
-                     "H2": _brief(h2_pooled(people, seed, fn=fn)),
-                     "H3": {c: _brief(v) for c, v in h3_pooled(people, seed, fn=fn).items()}})
-    out["grid"] = grid
+            "H1": {P["id"]: _brief(h1_person(P, seed, fn=fn, flip=fl, cap=cap)) for P in people},
+            "H2": _brief(h2_pooled(people, seed, fn=fn, flips=flips, cap=cap)),
+            "H3": {c: _brief(v) for c, v in h3_pooled(people, seed, fn=fn, flips=flips, cap=cap).items()}}
     out["contain"] = {"H1": {P["id"]: h1_person(P, seed, key="in_C0_contain")["verdict"] for P in people},
                       "H2": h2_pooled(people, seed, rule="_contain")["verdict"]}
     return out
 
 
 def _brief(r):
-    return {k: r.get(k) for k in ("verdict", "est", "lo", "hi", "reason")}
+    return {k: r.get(k) for k in ("verdict", "est", "lo", "hi", "reason", "n")}
 
 
 # ---------------------------------------------------------------- 記述
 def a3_counts(P):
-    """(i)(ii)(iii) の件数・類ごとの欠測・回答不能（前期・無作為の枠・使える回答）。"""
-    br = {"i": 0, "ii": 0, "iii": 0}
-    miss = {"working": 0, "deliberating": 0}
-    cannot = 0
-    q3_only_closed = 0
+    """手応えの 4 値の件数と、数えない回答の件数（前期・無作為の枠・S1-A3・判断 72）。
+
+    progress: 使える回答（遅れの上限の内）の 4 値。uncounted: 閉じる・思い出せない（unanswered）・回答の行が無い（no_label）・
+    答えた realtime_label に対の progress_label が無い（unpaired_answer・無回答に数える）・遅れの上限超え・旧い計器（old_instrument）。
+    """
+    prog = {v: 0 for v in jg.PROGRESS}
+    unc = {"unanswered": 0, "no_label": 0, "unpaired_answer": 0, "over_cap": 0, "old_instrument": 0}
     for x in early_random(P):
-        if x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
-            continue
-        b = jg.which_branch(x["cat"], x["q1"], x["q2"])
-        if b:
-            br[b] += 1
-        c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
-        if c == jg.MISSING:
-            miss[x["cat"]] += 1
-        if c is None:
-            cannot += 1
-        if x["cat"] in ("stuck", "deliberating", "working") and x["q1"] is None and x["q2"] is None:
-            q3_only_closed += 1
-    return {"branches": br, "missing": miss, "cannot_answer": cannot, "q3_only_closed": q3_only_closed}
+        if x["status"] == "answered":
+            prog[x["prog"]] += 1
+        elif x["status"] in unc:
+            unc[x["status"]] += 1
+            if x["status"] == "no_label" and x.get("unpaired"):
+                unc["unpaired_answer"] += 1
+                unc["no_label"] -= 1
+    return {"progress": prog, "uncounted": unc}
 
 
 def b5(P, bundle="E1"):
@@ -358,28 +367,21 @@ def _quart(v):
 
 
 def _b6_class(x):
-    """S1-B6 の類（詰まりは S1-A3・熟考と作業は (ii)(iii) を除いたもの）。数えない回答は None。"""
+    """S1-B6 の類（手応えの 4 値・判断 72）。数えない回答は None。"""
     if x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
         return None
-    c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
-    if c == 1:
-        return "stuck"
-    if c == jg.MISSING:
-        return "missing"
-    if c is None:
-        return "cannot_answer"
-    return x["cat"]
+    return x["prog"]
 
 
 def b6(P):
     """S1-B6（記述・判断 69）: 時間の内訳（申告の単位・重みなし）と件数の内訳（停滞の単位・重みなし）。
 
     件数の内訳: 前期の C0 の E1 の停滞のうち、中と数えた無作為の枠の回答があるものを、最初の回答の類で数える
-    （申告が 2 件以上なら「1 件でも詰まりなら詰まり」を感度に並べる）。回答は窓との重なりがいちばん長い E1 の停滞に
+    （申告が 2 件以上なら「1 件でも進まなかったなら進まなかった」を感度に並べる）。回答は窓との重なりがいちばん長い E1 の停滞に
     入れる。逆確率の重みは付けない（段 2 の前の課題）。
     """
-    names = ("stuck", "deliberating", "working", "external_material", "conversation", "away")
-    tm = {n: 0 for n in names + ("missing", "cannot_answer")}
+    names = jg.PROGRESS
+    tm = {n: 0 for n in names}
     eps = [e for e in P["stalls"]["E1"]["C0"] if in_period(P, e["day"], "early")]
     first, anystuck = {}, {}
     for x in sorted(early_random(P), key=lambda x: x["a"]):
@@ -397,15 +399,15 @@ def b6(P):
         if bi is None:
             continue
         first.setdefault(bi, c)
-        anystuck[bi] = anystuck.get(bi, False) or c == "stuck"
-    cnt = {n: 0 for n in names + ("missing", "cannot_answer")}
+        anystuck[bi] = anystuck.get(bi, False) or c == "not_progressed"
+    cnt = {n: 0 for n in names}
     for c in first.values():
         cnt[c] += 1
     sens = dict(cnt)
     for bi, c in first.items():
-        if anystuck[bi] and c != "stuck":
+        if anystuck[bi] and c != "not_progressed":
             sens[c] -= 1
-            sens["stuck"] += 1
+            sens["not_progressed"] += 1
     return {"time_share_counts": tm, "count_share_first": cnt, "count_share_any_stuck": sens,
             "stalls_with_answer": len(first), "stalls_early": len(eps), "weights": "none（判断 69）"}
 
@@ -470,10 +472,14 @@ def j_eval(P, days, cond, seed, tag):
     xs = [x for x in P["answers"] if x["stratum"] == "random" and x["day"] in days and usable_base(x)
           and x["in_C0"] and x["seg"] == "post" and x["j"] is not None and x["j"][cond]]
     dl = sorted(days)
-    s, t = per_day(xs, dl, "in_C0", jg.stuck_class)
+    s, t = per_day(xs, dl, "in_C0", jg.positive_main)
     r = jg.judge_ratio(jg.day_weights(rng_for(seed, "j", P["id"], cond, tag), [len(dl)]), s, t)
     lab = "hold"
-    if r.get("lo") is not None and r["lo"] >= J_HI:
+    # 判断 74: 条件ごとの使える回答が 20 件未満なら保留すべき（SD 0 のときの Wilson の代えは judge_ratio に残る）
+    floor = 0 if MUTATE_AN == "j1floor0" else jg.J1_FLOOR
+    if r.get("n", 0) < floor:
+        lab = "hold"
+    elif r.get("lo") is not None and r["lo"] >= J_HI:
         lab = "stuck_side"
     elif r.get("hi") is not None and r["hi"] < J_LO:
         lab = "nonstuck_side"
@@ -565,18 +571,20 @@ def run(cfg, stage, out, stage_a=None, stage_b=None, people=None):
         if not stage_a:
             sys.exit("段 b の前に段 a の結果が要る")
         res["stage_a"] = committed(stage_a)
-        res["E7"], res["E8_fit"], res["H4b"] = {}, {}, {}
+        res["E7"], res["H4b"] = {}, {}
+        if MUTATE_AN == "e8inb":
+            res["E8_fit"] = {}
         for P in people:
             # H4b は打鍵の停滞の数と割付だけで決まり C4 を読まないので、分割の前に出す（S1-D4 の境目に要る）
             hb = h4b(P, seed, "E1")
             res["H4b"][P["id"]] = hb
             tr, _ = mhd.split_days(observed_days(P, "window"), blocks_for(P, hb["pass"]))
             seal(P, tr)
-            # 段 b の出力は選んだ定義だけ（詰まりの割合は段 c で出す・判断 69）
+            # 段 b の出力は選んだ定義と H4b だけ（陽性の割合は段 c で出す・判断 69。S1-E8 の当てはめは段 c・判断 74）
             res["E7"][P["id"]] = {"choice": e7_select(P, tr)["choice"]}
-            fm = mhd.fit_main(mhd_rows(P, tr), [])
-            res["E8_fit"][P["id"]] = {"beta": fm["beta"].tolist(), "converged": fm["conv"], "names": fm["names"],
-                                      "n_train": len(fm["tr"]), "dropped_no_feat": fm["dropped_no_feat"][0]}
+            if MUTATE_AN == "e8inb":
+                fm = mhd.fit_main(mhd_rows(P, tr), [])
+                res["E8_fit"][P["id"]] = {"beta": fm["beta"].tolist()}
     else:
         if not (stage_a and stage_b):
             sys.exit("段 c の前に段 a と段 b の結果が要る")
@@ -624,21 +632,29 @@ def stage_c(people, seed, A, B):
         train, evals = mhd_rows(P, tr), mhd_rows(P, ev)
         pos_days = len({r["day"] for r in train + evals if r["y"] == 1})
         e4_ok = len(od) >= mhd.E4_DAYS and pos_days >= mhd.E4_POS_DAYS
+        # 判断 74: S1-E8 の当てはめは段 c。学習の側だけで当てて（評価の側を渡さない）係数を固定してから、評価の側に当てる
+        fit_tr = mhd.fit_main(train, [])
         fm = mhd.fit_main(train, evals)
-        # 段 b で当てはめた係数と同じか（評価の前に固定したものを評価する・S1-G1）
-        bb = np.array(B["E8_fit"][P["id"]]["beta"])
-        if bb.shape != fm["beta"].shape or not np.allclose(bb, fm["beta"], rtol=0, atol=1e-9):
-            sys.exit("段 c の当てはめが段 b の係数と一致しない（学習の側の申告が変わった）")
+        if fit_tr["beta"].shape != fm["beta"].shape or not np.allclose(fit_tr["beta"], fm["beta"], rtol=0, atol=1e-9):
+            sys.exit("段 c の当てはめが、学習の側だけで当てた係数と一致しない")
         unit_of = (lambda d: d) if hb else (lambda d: (d - P["first"]) // 7)
         units = sorted({unit_of(r["day"]) for r in fm["ev"]})
         uidx = {u: i for i, u in enumerate(units)}
         y = np.array([r["y"] for r in fm["ev"]], float)
         cal = mhd.calibration(y, fm["p_ev"], np.array([uidx[unit_of(r["day"])] for r in fm["ev"]], int),
                               rng_for(seed, "e3", P["id"]), len(units))
-        v, why = mhd.promote(cal, e4_ok)
+        # 判断 73: 打鍵の量だけの床との ΔAUC（評価の側）。再標本の単位は較正と同じ（同じ種・同じ引き方）
+        fl = mhd.fit_floor(train, evals)
+        dauc = mhd.delta_auc(y, fm["p_ev"], fl["p_ev"], np.array([uidx[unit_of(r["day"])] for r in fm["ev"]], int),
+                             rng_for(seed, "e3", P["id"]), len(units))
+        v, why = mhd.promote(cal, e4_ok, dauc)
         out["MhD"][P["id"]] = {"observed_days": len(od), "stuck_days": pos_days, "e4_ok": e4_ok, "h4b_pass": hb,
                                "train_days": len(tr), "eval_days": len(ev), "calibration": _cal_out(cal),
                                "auc_eval": jg.auc_ties(y, fm["p_ev"]) if len(y) else None,
+                               "E8_fit": {"beta": fit_tr["beta"].tolist(), "converged": fit_tr["conv"], "names": fit_tr["names"],
+                                          "n_train": len(fit_tr["tr"]), "dropped_no_feat": fit_tr["dropped_no_feat"][0]},
+                               "floor": {"auc_floor": jg.auc_ties(y, fl["p_ev"]) if len(y) else None,
+                                         "delta_auc": dauc},
                                "verdict": v, "reason": why,
                                "rhythm": mhd.rhythm_compare(train, evals, rng_for(seed, "e8", P["id"]))}
     return out

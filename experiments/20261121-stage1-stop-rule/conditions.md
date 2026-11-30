@@ -153,3 +153,26 @@
 
 - 陽性対照: 答えの押下が C1 を割る形で、落とさなければ C1 が 2 つ・落とせば 1 つ。閉じる 5 秒より前の押下は落とさない。記録からカードを読む（確かめのカードも）。
 - 変異: 第 5 版の 17 個に `nocarddrop`（落とさない）を足す。自己検査が赤になること。
+
+## 第 7 版（2026-11-30・事前登録 S1-A3 の判断 72 と S1-G2 の判断 74 に合わせる）
+
+本人の記録も確認の参加者の記録もまだ開いていない。固定の印は今のまま（凍結のコミットで扱う）。
+
+### K2⁗⁗⁗ 陽性は手応えのカード（判断 72）
+
+- 確認の参加者のカードは手応えの 4 択の一手（ADR-058）。陽性（`stuck` の名前の量・値の名前 `min_stuck` などはそのまま）＝ `progress_label` の `progress` が `not_progressed`。`slightly`・`progressed`・`away_from_task` は陰性（分母に入る）。判定は解析の `judge.positive_main` と同じ関数を呼ぶ（`stoprule.positive_of`）。知らない値は止める。
+- 答えは probe_id で問いにつなぐ。窓・遅れは `progress_label` のもの。カードの表示の時刻は `progress_label` の `recall_window_end_ms` ＋ 1 秒（旧い `activity_label` と同じ式）。
+- 答えた `realtime_label` に対の `progress_label` が無い問いは無回答に数え（`random_unanswered` に入れ）、件数を `random_unpaired_answer` に出す。`progress_label` の無い古い記録（旧い 7 択・6 択の answered な `activity_label`）は読めるが陽性に使わず、`random_old_instrument` に数える（観測日・回答の数には入れない）。閉じる・思い出せない（未回答の `activity_label`）は今までどおり未回答。
+- S1-A3 の欠測（`random_missing`）と Q1・Q2 の読みは無くなった。`--stuck`・`--excluded` の引数も無くなった（Q3 の類で数える旧い数え方）。変異 `q3only` は計器に Q3 が無いので外した。
+
+### K4⁗ 収集中の出力（判断 74）
+
+- `count` の既定の出力は、ラベルを読まない量だけ（観測日・無作為の枠の回答の数・割付の日数・経過日・層ごとの問いの数・停滞の数・無回答と旧い計器と対の無い答えの数・日をまたぐ窓などの除いた数・割付の表のずれ・日ごとの回答の四分位・規則の文）。陽性・陰性・C1・C2 の中の回答の数・λ・π・判定（判定できる／判定不能）は、`--final` を付けたときだけ出す。
+- `--final` は、確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ回す（S1-G1 の (3)）。`run.sh records` には `FINAL=1` で渡す。値（`VALUES_JSON`）があっても `--final` が無ければ判定しない（値は窓の長さにだけ使う）。
+- `early`（前期の件数の記述）の出力はやめた。前期の件数は解析の段 c で出す。`count(with_early=True)` は自己検査のためだけに残してある（CLI は渡さない）。
+- `need` は `--final` の出力（λ・π）を読む。無ければ止める。
+
+### K5⁗⁗ 陽性対照と変異
+
+- 陽性対照: 手応えの 4 値（not_progressed → 陽性・少し・進んだ・離れていた → 陰性）・答えた realtime_label に対の progress_label が無い問い・旧い 7 択の answered・閉じる・思い出せない・確かめのカード。既定の出力のキーの集合が `DEFAULT_KEYS` だけで、前期と陽性の数を含まないこと。
+- 変異: 5 個足した（`slightlypos`・`awaydrop`・`oldpos`・`leakdefault`・`earlyout`）。自己検査が赤になること。

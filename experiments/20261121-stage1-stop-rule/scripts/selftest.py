@@ -35,17 +35,34 @@ def write(path, lines):
         f.write("\n".join(json.dumps(x) for x in lines) + "\n")
 
 
-def probe(pid, t, stratum, cat, answered=True, debug=False, latency=5000, q1=None, q2=None):
+ALIAS = {"stuck": "not_progressed", "external_material": "progressed"}   # 旧い呼び名（陽性・陰性の対照）
+
+
+def probe(pid, t, stratum, prog, answered=True, debug=False, latency=5000, kind="progress"):
+    """手応えのカード（ADR-058 D2）の行。answered なら progress_label と q が null の answered な realtime_label。
+    未回答（閉じる・思い出せない）は activity_label（cannot_answer）と未回答の realtime_label。
+    kind: "progress"（既定）・"old"（旧い 7 択の answered な activity_label）・"unpaired"（realtime_label だけが answered）。"""
+    raw, prog = prog, ALIAS.get(prog, prog)
     a = {"type": "probe_assignment", "probe_id": pid, "scheduled_ts": t, "session_elapsed_ms": 1000, "stratum": stratum}
-    lab = {"type": "activity_label", "t": t + 5000, "probe_id": pid, "category": cat if answered else "cannot_answer",
-           "answered": answered, "latency_ms": latency, "recall_window_start_ms": t - 31_000, "recall_window_end_ms": t - 1000}
-    rt = {"type": "realtime_label", "ts": t + 5000, "probe_id": pid, "answered": answered, "q1_friction": q1,
-          "q2_progress": q2}
+    win = {"recall_window_start_ms": t - 31_000, "recall_window_end_ms": t - 1000}
+    ok = answered and kind != "unpaired"
+    if kind == "old":
+        lab = {"type": "activity_label", "t": t + 5000, "probe_id": pid, "category": raw, "answered": True,
+               "latency_ms": latency, **win}
+    elif ok:
+        lab = {"type": "progress_label", "t": t + 5000, "probe_id": pid, "progress": prog, "latency_ms": latency, **win}
+    else:
+        lab = {"type": "activity_label", "t": t + 5000, "probe_id": pid, "category": "cannot_answer", "answered": False,
+               "latency_ms": None, **win}
+    rt = {"type": "realtime_label", "ts": t + 5000, "probe_id": pid, "answered": answered, "q1_friction": None,
+          "q2_progress": None}
+    out = [a, lab, rt]
+    if kind == "unpaired":
+        out = [a, rt]
     if debug:
-        a["debug"] = True
-        lab["debug"] = True
-        rt["debug"] = True
-    return [a, lab, rt]
+        for x in out:
+            x["debug"] = True
+    return out
 
 
 def make(n_days, per_day, stuck_every, late_on_off=0, extra=None):
@@ -64,7 +81,7 @@ def make(n_days, per_day, stuck_every, late_on_off=0, extra=None):
     return lines + (extra or [])
 
 
-def run_count(lines_list, episodes, max_days=None, table=None):
+def run_count(lines_list, episodes, max_days=None, table=None, final=True, with_early=True):
     tmp = tempfile.mkdtemp()
     recs = []
     for i, lines in enumerate(lines_list):
@@ -77,7 +94,7 @@ def run_count(lines_list, episodes, max_days=None, table=None):
         with open(tp, "w", encoding="utf-8") as f:
             json.dump(table, f)
         tb = sr.read_table(tp)
-    return sr.count(recs, episodes, JST, max_days=max_days, table=tb)
+    return sr.count(recs, episodes, JST, max_days=max_days, table=tb, final=final, with_early=with_early)
 
 
 VALUES = {"min_days": 10, "min_stuck": 10, "min_nonstuck": 10, "min_in_c1": 3, "min_in_c2": 3,
@@ -88,20 +105,33 @@ def main():
     # ---- 数え方の対照
     t = day_start_ms(0) + 6 * H
     extra = (probe("s1", t + 10 * H, "low_operation_end", "stuck")           # 層化
-             + probe("s2", t + 11 * H, "random", "stuck", answered=False)    # 未回答
+             + probe("s2", t + 11 * H, "random", "stuck", answered=False)    # 閉じる・思い出せない（未回答）
              + probe("s3", t + 12 * H, "random", "stuck", debug=True)        # 確かめのカード
-             + probe("s4", t + 13 * H, "random", "cannot_answer")            # 答えられない
-             + probe("s5", t + 14 * H, "random", "working", q2=4)            # 作業・Q2 4（詰まりでない側）
-             + probe("s6", t + 15 * H, "random", "working", q2=1)            # 作業・Q2 1（S1-A3 の (ii)・詰まり）
-             + probe("s7", t + 16 * H, "random", "deliberating"))            # 熟考で Q1 なし（欠測）
+             + probe("s4", t + 13 * H, "random", "stuck", kind="old")        # 旧い 7 択の answered（旧い計器）
+             + probe("s5", t + 14 * H, "random", "slightly")                 # 「少し」（陰性）
+             + probe("s6", t + 15 * H, "random", "away_from_task")           # 「作業から離れていた」（陰性・分母に入る）
+             + probe("s7", t + 16 * H, "random", "progressed", kind="unpaired")   # 答えた realtime_label に対の progress_label なし
+             + probe("s8", t + 17 * H, "random", "not_progressed")           # 「進まなかった」（陽性）
+             + probe("s9", t + 18 * H, "random", "progressed"))              # 「進んだ」（陰性）
     c = run_count([make(1, 0, 1, extra=extra)], [{"C1": [], "C2": []}])
     check("層化は無作為に数えない", c["random_answered"] == 4 and c["answered_by_stratum"]["low_operation_end"] == 1)
-    check("未回答は回答に数えない", c["random_unanswered"] == 1)
-    check("確かめのカードは数えない", c["probes_by_stratum"]["random"] == 5)
-    check("cannot_answer は詰まり・詰まりでないのどちらにも入れない",
-          c["random_nonstuck"] == 1 and c["random_excluded"] == 1)
-    check("第 5 版: 作業かつ Q2 ≤ 2 は詰まり（S1-A3 の (ii)）", c["random_stuck"] == 1)
-    check("第 5 版: 熟考で Q1 なしは欠測（詰まり・詰まりでないに入れない）", c["random_missing"] == 1)
+    check("未回答と、対の progress_label が無い答えは無作為の回答に数えない（件数を出す）",
+          c["random_unanswered"] == 2 and c["random_unpaired_answer"] == 1)
+    check("確かめのカードは数えない", c["probes_by_stratum"]["random"] == 7)
+    check("旧い 7 択の answered は読めるが陽性に使わない（旧い計器の件数）",
+          c["random_old_instrument"] == 1 and c["random_answered"] == 4)
+    check("第 7 版: 陽性は not_progressed だけ・少し・進んだ・離れていたは陰性（分母に入る）",
+          c["random_stuck"] == 1 and c["random_nonstuck"] == 3 and c["random_excluded"] == 0)
+    # 判断 74: 既定の出力はラベルを読まない量だけ（陽性・陰性・C1・C2 の中の回答の数と判定は --final だけ）
+    cd = run_count([make(1, 0, 1, extra=extra)], [{"C1": [], "C2": []}], final=False, with_early=False)
+    check("判断 74: 既定の出力は DEFAULT_KEYS だけ（陽性・陰性・C1・C2 の数を出さない）",
+          set(cd) == set(sr.DEFAULT_KEYS) and "random_stuck" not in cd and "in_C1" not in cd and "pi_stuck" not in cd
+          and cd["random_answered"] == 4)
+    # 前期の件数も既定では出さない（late_start_day のある記録でも）
+    cl = run_count([make(5, 2, 2, late_on_off=0, extra=[{"type": "handmark_day", "t": t, "day": sr.local_day(t, JST) + 3,
+                                                          "assigned": "late_first", "late_start_day": sr.local_day(t, JST) + 3}])],
+                   [{"C1": [], "C2": []}], final=False, with_early=False)
+    check("判断 74: 前期の件数は出さない（前期の件数は解析の段 c で出す）", "early" not in cl and "early_unavailable" not in cl)
 
     # ---- 4:00 の区切り（現地 3:59 と 4:01 は別の日）
     t4 = day_start_ms(1)
@@ -132,7 +162,7 @@ def main():
     tt = day_start_ms(0) + 6 * H
     lines = [{"type": "meta", "session_start": tt, "s1_mode": "marker"}]
     lines += probe("x", tt, "random", "stuck")             # 窓の終わり tt − 1000
-    lines += probe("y", tt + H, "random", "deliberating")  # 窓の終わり tt + H − 1000
+    lines += probe("y", tt + H, "random", "slightly")      # 窓の終わり tt + H − 1000
     # 窓は [t − 31 000, t − 1000]（30 秒）。過半の規則（S1-B1・判断 22）: 重なりが 15 秒ちょうどなら中、1 ms 足りなければ外
     c = run_count([lines], [{"C1": [(tt - 16_000, tt + 5000)], "C2": [(tt + H - 15_999, tt + H + 5000)]}])
     check("窓の半分ちょうどが停滞に入れば中", c["in_C1"]["answered"] == 1 and c["in_C1"]["stuck"] == 1)
@@ -146,7 +176,7 @@ def main():
     tmp = tempfile.mkdtemp()
     pth = os.path.join(tmp, "r.ndjson")
     write(pth, lines)
-    cc = sr.count([sr.read_record(pth)], [{"C1": [(tt - 31_000, tt)], "C2": [(tt - 30_999, tt)]}], JST, rule="contain")
+    cc = sr.count([sr.read_record(pth)], [{"C1": [(tt - 31_000, tt)], "C2": [(tt - 30_999, tt)]}], JST, rule="contain", final=True)
     check("丸ごとの規則: 窓の始まりちょうどからなら中・1 ms 遅れれば外",
           cc["in_C1"]["answered"] == 1 and cc["in_C2"]["answered"] == 0)
 
@@ -231,21 +261,24 @@ def main():
         except (ValueError, KeyError):
             check(name, True)
     base = make(1, 1, 1)
+    PL = ("progress_label", "activity_label")     # 手応えのカードの答えと、旧い計器の答え（どちらの行も同じ規則で止める）
     rev = json.loads(json.dumps(base))
     for x in rev:
-        if x.get("type") == "activity_label":
+        if x.get("type") in PL:
             x["recall_window_start_ms"], x["recall_window_end_ms"] = x["recall_window_end_ms"], x["recall_window_end_ms"]
     bad_record("長さ 0 の回答の窓で止める", rev)
     unk = json.loads(json.dumps(base))
     for x in unk:
-        if x.get("type") == "activity_label":
-            x["category"] = "napping"
-    bad_record("知らない回答の類で止める", unk)
-    dup = base + [x for x in base if x.get("type") == "activity_label"]
-    bad_record("同じ問いの回答の行が 2 つで止める", dup)
+        if x.get("type") == "progress_label":
+            x["progress"] = "napping"
+    bad_record("知らない手応えの値で止める", unk)
+    old_unk = [dict(x) for x in make(1, 1, 1, extra=probe("ou", day_start_ms(0) + 8 * H, "random", "napping", kind="old"))]
+    bad_record("旧い計器の知らない回答の類で止める", old_unk)
+    dup = base + [x for x in base if x.get("type") == "progress_label"]
+    bad_record("同じ問いの手応えの行が 2 つで止める", dup)
     neg = json.loads(json.dumps(base))
     for x in neg:
-        if x.get("type") == "activity_label":
+        if x.get("type") in PL:
             x["latency_ms"] = -1
     bad_record("負の遅れで止める", neg)
     for name, vv in (("値が 0 で止める", dict(VALUES, min_stuck=0)), ("min_days が max_days を越えると止める",
@@ -255,10 +288,10 @@ def main():
             check(name, False)
         except ValueError:
             check(name, True)
-    cx = run_count([make(2, 3, 3, extra=probe("px", day_start_ms(0) + 9 * H, "random", "cannot_answer"))], [eps])
-    check("日数の見込みの λ は cannot_answer を除く",
+    cx = run_count([make(2, 3, 3, extra=probe("px", day_start_ms(0) + 9 * H, "random", "x", answered=False))], [eps])
+    check("日数の見込みの λ は陽性・陰性の回答の数（閉じる・思い出せないは回答に入らない）",
           cx["lambda_valid_per_observed_day"] == (cx["random_stuck"] + cx["random_nonstuck"]) / cx["observed_days"]
-          and cx["lambda_valid_per_observed_day"] < cx["lambda_per_observed_day"])
+          and cx["lambda_valid_per_observed_day"] == cx["lambda_per_observed_day"] and cx["random_unanswered"] == 1)
 
     # ---- 窓の 1 日目は段 1 の行（最初の meta の session_start）から（判断 51）
     dS = sr.local_day(day_start_ms(0) + 6 * H, JST)
@@ -300,10 +333,10 @@ def main():
     cb = run_count([make(6, 3, 3)], [eps], table=dict(tb, s1_start_day=dS - 5, late_start_day=dS, early_days=5))
     check("前期の終わりが窓の 1 日目より後でなければ前期は None（理由つき）",
           cb["early"] is None and cb["early_unavailable"] == "late_start_not_after_window_start")
-    check("前期の cannot_answer を数える",
-          run_count([make(4, 3, 3, extra=probe("ce", day_start_ms(1) + 9 * H, "random", "cannot_answer"))], [eps],
-                    table=dict(tb, s1_start_day=dS, late_start_day=dS + 3, early_days=3))["early"]["random_excluded"] == 1)
-    check("前期の出力のキーは件数だけ", set(e1) == {"early_days", "observed_days", "random_stuck", "random_nonstuck", "random_missing",
+    check("前期は陽性・陰性の回答で数える（閉じる・思い出せないは回答に入らない）",
+          run_count([make(4, 3, 3, extra=probe("ce", day_start_ms(1) + 9 * H, "random", "x", answered=False))], [eps],
+                    table=dict(tb, s1_start_day=dS, late_start_day=dS + 3, early_days=3))["early"]["random_excluded"] == 0)
+    check("前期の出力のキーは件数だけ", set(e1) == {"early_days", "observed_days", "random_stuck", "random_nonstuck",
                                           "random_excluded", "in_C1", "in_C2"})
     cl = run_count([stray_ans], [eps])
     check("max_days が無くても窓の 1 日目より前の回答は数えない", cl["random_answered"] == 9)
@@ -325,12 +358,13 @@ def main():
 
     # 出力に日付・時刻・日ごとの値を含まない（キーの集合で縛る）
     allowed = {"elapsed_days", "observed_days", "probes_by_stratum", "answered_by_stratum", "random_unanswered",
-               "random_answered", "random_stuck", "random_nonstuck", "random_excluded", "random_missing", "in_C1", "in_C2",
+               "random_answered", "random_old_instrument", "random_unpaired_answer", "random_stuck", "random_nonstuck",
+               "random_excluded", "in_C1", "in_C2",
                "episodes", "assigned_days", "answers_per_observed_day_q", "lambda_per_observed_day",
                "lambda_valid_per_observed_day", "pi_stuck", "rules",
                "window_days", "random_cross_day", "random_over_latency_cap", "random_window_unobserved",
                "early", "early_unavailable", "table_start_offset_days"}
-    check("出力のキーは件数・率・要約だけ", set(c) == allowed)
+    check("出力のキーは件数・率・要約だけ（--final と前期つき）", set(c) == allowed)
 
     # ---- 第 6 版: カードの答えの区間（S1-B3・[閉じた − 5 秒, 閉じた + 2 秒]）の操作を落としてから C1・C2 を作る
     aep = sr._analysis_episodes()

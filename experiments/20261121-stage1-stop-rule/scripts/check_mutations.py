@@ -8,7 +8,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MUTANTS = ("strat", "unanswered", "cutoff0", "early", "gt", "nowindow", "crossday", "nolatcap", "endpoint", "noclock", "noobs",
-           "anytime", "tablestart", "earlyle", "nolower", "nocapyear", "q3only", "nocarddrop")
+           "anytime", "tablestart", "earlyle", "nolower", "nocapyear", "nocarddrop",
+           # 第 7 版（判断 72・74）。q3only（Q3 の stuck だけで数える旧い数え方）は計器に Q3 が無いので外した
+           "slightlypos", "awaydrop", "oldpos", "leakdefault", "earlyout")
 
 
 def main():

@@ -56,7 +56,7 @@ def day_values(P, bundle="E1", exclude_days=()):
             continue
         if x["status"] != "answered" or not rc._int(x["lat"]) or x["lat"] > rc.LATENCY_CAP_MS:
             continue
-        c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
+        c = jg.positive_main(x["prog"])
         if c in (0, 1):
             k, n = st.get(x["day"], (0, 0))
             st[x["day"]] = (k + c, n + 1)
@@ -263,7 +263,7 @@ def c4(P):
                 if arm(P, x["day"]) != "early" or x["status"] != "answered" or not rc._int(x["lat"]) \
                         or x["lat"] > rc.LATENCY_CAP_MS:
                     continue
-                c = jg.stuck_class(x["cat"], x["q1"], x["q2"])
+                c = jg.positive_main(x["prog"])
                 if c in (0, 1):
                     s += c
                     t += 1

@@ -1,6 +1,9 @@
 """段 1 の記録を読み、申告ごとの表と日ごとの表を作る（事前登録の S1-A1〜A7・S1-B1〜B3・S1-D1・S1-F）。
 
 記録の本文を読まない: key 行は時刻・press・category だけ、ほかの行は数え方に要る欄だけを取る。
+手応えのカード（ADR-058・判断 72）: 答えは `progress_label` の `progress`（4 値）で、probe_id で問いにつなぐ。
+`progress_label` の無い古い記録（7 択・6 択の `activity_label` の answered）は読めるまま残すが、陽性の判定には使わず、
+旧い計器（status = "old_instrument"）として区別して数える。
 出力の表は記録の外（呼び出し側）で集計だけにしてから書き出す。表そのものを repo に置かない。
 """
 import bisect
@@ -59,7 +62,7 @@ def _int(x):
 
 def read_rows(path):
     """数え方に要る行だけ。知らない値は止める（黙って数えない側に倒さない）。"""
-    r = {"session_start": None, "s1_mode": None, "probes": {}, "labels": {}, "rt": {}, "suppressed": 0,
+    r = {"session_start": None, "s1_mode": None, "probes": {}, "labels": {}, "prog": {}, "rt": {}, "suppressed": 0,
          "feat": [], "day_q": [], "hm": {}, "late_starts": set(), "debug": set()}
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -93,9 +96,22 @@ def read_rows(path):
                     raise ValueError("知らない回答の類")
                 r["labels"][pid] = {"cat": cat, "answered": o.get("answered") is True, "a": a, "b": b,
                                     "lat": o.get("latency_ms"), "debug": o.get("debug") is True}
+            elif ty == "progress_label":
+                pid = o.get("probe_id")
+                if pid in r["prog"]:
+                    raise ValueError("同じ問いの手応えの行が 2 つある")
+                a, b = o["recall_window_start_ms"], o["recall_window_end_ms"]
+                if not (_int(a) and _int(b)) or a >= b:
+                    raise ValueError("手応えの窓が壊れている")
+                pg = o.get("progress")
+                if pg not in jg.PROGRESS:
+                    raise ValueError("知らない手応えの値")
+                r["prog"][pid] = {"progress": pg, "a": a, "b": b, "lat": o.get("latency_ms"),
+                                  "debug": o.get("debug") is True}
             elif ty == "realtime_label":
                 pid = o.get("probe_id")
-                r["rt"][pid] = {"ts": o.get("ts"), "q1": o.get("q1_friction"), "q2": o.get("q2_progress")}
+                r["rt"][pid] = {"ts": o.get("ts"), "q1": o.get("q1_friction"), "q2": o.get("q2_progress"),
+                                "answered": o.get("answered") is True}
             elif ty == "probe_suppressed":
                 r["suppressed"] += 1
             elif ty == "feat":
@@ -243,7 +259,7 @@ def build_person(paths, off, build_mid, table=None):
         mid = build_mid(p)
         cards = []
         for pid, pr in r["probes"].items():
-            lb = r["labels"].get(pid)
+            lb = r["prog"].get(pid) or r["labels"].get(pid)
             disp = lb["b"] + 1000 if lb else pr["scheduled"]
             rt = r["rt"].get(pid)
             close = rt["ts"] if rt and _int(rt.get("ts")) else None
@@ -275,21 +291,29 @@ def build_person(paths, off, build_mid, table=None):
             if pr["debug"]:
                 continue
             lb = r["labels"].get(pid)
+            pl = r["prog"].get(pid)
             rt = r["rt"].get(pid) or {}
-            if lb is None:
+            prog, instr, unpaired = None, "none", False
+            if pl is not None:
+                # 手応えのカード: progress_label の窓・遅れ・値（対の activity_label があっても使わない）
+                a, b, cat, lat, prog, instr = pl["a"], pl["b"], None, pl["lat"], pl["progress"], "progress"
+                status = "answered" if (_int(lat) and lat <= LATENCY_CAP_MS) else "over_cap"
+            elif lb is None:
                 a, b = pr["scheduled"] - 31_000, pr["scheduled"] - 1_000
                 status, cat, lat = "no_label", None, None
+                # 答えた realtime_label に対の progress_label が無い問いは無回答に数える（件数を出す・ADR-058）
+                unpaired = rt.get("answered") is True
             else:
                 a, b, cat, lat = lb["a"], lb["b"], lb["cat"], lb["lat"]
                 if not lb["answered"]:
                     status = "unanswered"
-                elif not _int(lat) or lat > LATENCY_CAP_MS:
-                    status = "over_cap"
                 else:
-                    status = "answered"
+                    # 古い記録（7 択・6 択）。読めるまま残すが陽性の判定には使わない（旧い計器）
+                    status, instr = "old_instrument", "old"
             day = local_day(b, off)
             x = {"stratum": pr["stratum"], "scheduled": pr["scheduled"], "a": a, "b": b, "day": day,
                  "status": status, "cat": cat, "lat": lat, "q1": rt.get("q1"), "q2": rt.get("q2"),
+                 "prog": prog, "instr": instr, "unpaired": unpaired,
                  "crossday": local_day(a, off) != local_day(b, off),
                  "unobserved": not any(x0 <= a and b <= y0 for x0, y0 in obs)}
             for k in ("C0", "C1", "C2"):

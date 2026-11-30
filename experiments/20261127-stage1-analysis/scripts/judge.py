@@ -39,6 +39,48 @@ CATEGORIES = ("stuck", "deliberating", "external_material", "conversation", "awa
 NONSTUCK_ALWAYS = ("external_material", "conversation", "away")
 MISSING = "missing"
 
+# 手応えのカードの 4 値（ADR-058 D1・判断 72）。知らない値は止める
+PROGRESS = ("not_progressed", "slightly", "progressed", "away_from_task")
+J1_FLOOR = 20           # S1-J1（判断 74）: 条件ごとの使える回答がこれ未満なら保留すべき
+
+
+# ---------------------------------------------------------------- S1-A3 の陽性（判断 72・2026-11-30）
+def positive_main(prog):
+    """主: 1 = 陽性（進まなかった）・0 = 陰性・None = 数えない（思い出せない・閉じる・答えなし）。
+
+    not_progressed → 1。slightly・progressed・away_from_task → 0（離れていた停滞は H1 の対象の外・判断 72 の 2）。
+    cannot_answer・None → None。知らない値は止める（黙って陰性に数えない）。
+    """
+    if prog is None or prog == "cannot_answer":
+        return None
+    if prog not in PROGRESS:
+        raise ValueError("知らない手応えの値")
+    if prog == "not_progressed":
+        return 0 if MUTATE == "progneg" else 1
+    if prog == "away_from_task":
+        return None if MUTATE == "awaynone" else 0
+    return 0
+
+
+def positive_sens_a(prog):
+    """感度 (a): not_progressed と slightly を陽性にする（判断 72 の 4）。"""
+    if prog is None or prog == "cannot_answer":
+        return None
+    if prog not in PROGRESS:
+        raise ValueError("知らない手応えの値")
+    return 1 if prog in ("not_progressed", "slightly") else 0
+
+
+def positive_sens_b(prog):
+    """感度 (b): away_from_task を分母から外す（None）。それ以外は主と同じ。"""
+    if prog is None or prog == "cannot_answer":
+        return None
+    if prog not in PROGRESS:
+        raise ValueError("知らない手応えの値")
+    if prog == "away_from_task":
+        return None
+    return 1 if prog == "not_progressed" else 0
+
 
 # ---------------------------------------------------------------- S1-A3 の詰まりの定義
 def stuck_class(cat, q1, q2, q2_thr=Q2_THR, q1_thr=Q1_THR):
@@ -210,23 +252,34 @@ def _cols(nds):
 
 
 def judge_diff(M, s1, t1, s2, t2, nds=None):
-    """H2（S1-C2）: C2 − C1 の詰まりの時間の割合の差。s・t は日ごと（C1・C2 の中と数えた回答）。
+    """H2（S1-C2）: C2 − C1 の陽性の割合の差。s・t は日ごと（C1・C2 の中と数えた回答）。
 
     nds: 人ごとの日の数（つないだ順）。人ごとの差を差の有効な件数で重みづけて合わせる（人の中の量・判断 69）。
-    None なら 1 人。下限（判断 64・65）は合わせた件数に当てる。
+    None なら 1 人（入った人が 2 名未満になるので判定不能）。
+    件数の下限（合わせて 10・C1・C2 それぞれ 5・判断 64・65）は、合わせた差に入った人（C1・C2 の中がどちらも
+    1 件以上の人）の件数だけで数える。入った人が 2 名未満なら判定不能（判断 75）。
     """
     s1, t1, s2, t2 = (np.asarray(x, float) for x in (s1, t1, s2, t2))
     nds = [len(s1)] if nds is None else list(nds)
     cols = _cols(nds)
-    k1, k2 = s1.sum(), s2.sum()
-    out = {"k_c1": int(k1), "k_c2": int(k2), "n_c1": int(t1.sum()), "n_c2": int(t2.sum()),
-           "est": None, "lo": None, "hi": None}
+    inc = [(a, b) for a, b in cols if t1[a:b].sum() > 0 and t2[a:b].sum() > 0]
+    if MUTATE == "h2floorall":
+        inc_cols = cols
+    else:
+        inc_cols = inc
+    k1 = sum(s1[a:b].sum() for a, b in inc_cols)
+    k2 = sum(s2[a:b].sum() for a, b in inc_cols)
+    out = {"k_c1": int(k1), "k_c2": int(k2),
+           "n_c1": int(sum(t1[a:b].sum() for a, b in inc_cols)), "n_c2": int(sum(t2[a:b].sum() for a, b in inc_cols)),
+           "est": None, "lo": None, "hi": None, "persons_with_both": len(inc)}
     each = 0 if MUTATE == "h2each" else H2_FLOOR_EACH
     if k1 + k2 < H2_FLOOR_TOTAL or k1 < each or k2 < each:
         return {**out, "verdict": UNDET, "reason": "floor"}
+    need = 1 if MUTATE == "h2one" else MIN_POOL
+    if len(inc) < need:
+        return {**out, "verdict": UNDET, "reason": "fewer_than_2_contributors"}
     one = np.ones((1, len(s1)))
     est = _diff_pooled(one, s1, t1, s2, t2, cols)[0]
-    out["persons_with_both"] = int(sum(1 for a, b in cols if t1[a:b].sum() > 0 and t2[a:b].sum() > 0))
     if not np.isfinite(est):
         return {**out, "verdict": UNDET, "reason": "empty"}
     diff = _diff_pooled(M, s1, t1, s2, t2, cols)
@@ -260,12 +313,13 @@ def auc_ties(y, score):
 
 
 def judge_auc(M, day, y, score, person=None):
-    """H3（S1-C3）。day: 申告ごとのつないだ日の番号（M の列）・y: 1/0・score: 詰まりの側を高くした手がかり。
+    """H3（S1-C3）。day: 申告ごとのつないだ日の番号（M の列）・y: 1/0・score: 陽性の側を高くした手がかり。
 
-    person: 申告ごとの人の番号。人の中の対（同じ人の詰まり × 詰まりでない）だけで AUC を出す（判断 69）。
-    これは人ごとの AUC を対の数（詰まりの数 × 詰まりでないの数）で重みづけて合わせたものと同じ。None なら 1 人。
-    下限（詰まり・詰まりでないがそれぞれ 10 件以上・判断 64）は合わせた件数に当てる。人の中の対が無い再標本は
-    捨てて数を出す（S1-E5 の 1 クラスだけの再標本）・使える再標本が 100 未満なら判定不能。
+    person: 申告ごとの人の番号。人の中の対（同じ人の陽性 × 陰性）だけで AUC を出す（判断 69）。
+    これは人ごとの AUC を対の数（陽性の数 × 陰性の数）で重みづけて合わせたものと同じ。None なら 1 人。
+    件数の下限（陽性・陰性がそれぞれ 10 件以上・判断 64）は、人の中の対がある人（陽性・陰性がどちらも 1 件以上の人）の
+    件数だけで数える。その人が 2 名未満なら判定不能（判断 75）。人の中の対が無い再標本は捨てて数を出す
+    （S1-E5 の 1 クラスだけの再標本）・使える再標本が 100 未満なら判定不能。
     """
     y = np.asarray(y)
     day = np.asarray(day, int)
@@ -274,19 +328,18 @@ def judge_auc(M, day, y, score, person=None):
     if MUTATE == "h3poolall":
         person = np.zeros(len(y), int)
     pos, neg = y == 1, y == 0
-    out = {"n_pos": int(pos.sum()), "n_neg": int(neg.sum()), "est": None, "lo": None, "hi": None}
-    floor = 1 if MUTATE == "h3floor" else H3_FLOOR
-    if pos.sum() < floor or neg.sum() < floor:
-        return {**out, "verdict": UNDET, "reason": "floor"}
     num = np.zeros(M.shape[0])
     den = np.zeros(M.shape[0])
     enum = eden = 0.0
     used = 0
+    n_pos_c = n_neg_c = 0
     for q in np.unique(person):
         pp, nn = pos & (person == q), neg & (person == q)
         if pp.sum() == 0 or nn.sum() == 0:
             continue
         used += 1
+        n_pos_c += int(pp.sum())
+        n_neg_c += int(nn.sum())
         G = (score[pp][:, None] > score[nn][None, :]).astype(float)
         if MUTATE != "noties":
             G += 0.5 * (score[pp][:, None] == score[nn][None, :])
@@ -295,13 +348,21 @@ def judge_auc(M, day, y, score, person=None):
         wp, wn = M[:, day[pp]], M[:, day[nn]]
         num += np.einsum("ri,ij,rj->r", wp, G, wn)
         den += wp.sum(1) * wn.sum(1)
-    out["persons_with_pairs"] = used
+    if MUTATE == "h3floorall":
+        n_pos_c, n_neg_c = int(pos.sum()), int(neg.sum())
+    out = {"n_pos": n_pos_c, "n_neg": n_neg_c, "est": None, "lo": None, "hi": None, "persons_with_pairs": used}
+    floor = 1 if MUTATE == "h3floor" else H3_FLOOR
+    if n_pos_c < floor or n_neg_c < floor:
+        return {**out, "verdict": UNDET, "reason": "floor"}
     if eden == 0:
         return {**out, "verdict": UNDET, "reason": "no_within_pairs"}
+    out["est"] = float(enum / eden)
+    need = 1 if MUTATE == "h3one" else MIN_POOL
+    if used < need:
+        return {**out, "verdict": UNDET, "reason": "fewer_than_2_contributors"}
     ok = den > 0
     out["resamples_discarded_one_class"] = int((~ok).sum())
-    est = float(enum / eden)
-    out["est"] = est
+    est = out["est"]
     if ok.sum() < MIN_OK:
         return {**out, "verdict": UNDET, "reason": "resamples"}
     a = num[ok] / den[ok]
@@ -341,29 +402,32 @@ def combine_flip(main, flips):
 
 
 # ---------------------------------------------------------------- 読みの規則（判断 69）
-REPLICATED, NOT_REPLICATED, PARTIAL = "replicated", "not_replicated", "partial"
+# 判断 75: 「再現」→「前期を終えた全員で支持」・「再現しない」→「反証した人がいる」（人をまたいだ再現と読まれないため）。
+# 規則は変えない。REPLICATED・NOT_REPLICATED は旧い名前の別名（値は新しい語に変えた）
+ALL_SUPPORT, SOME_REFUTED, PARTIAL = "all_completed_support", "some_person_refuted", "partial"
+REPLICATED, NOT_REPLICATED = ALL_SUPPORT, SOME_REFUTED
 H3_CUE_FOUND = "anticipating_cue_found"
 
 
 def read_h1(verdicts):
     """H1 を人をまたいで読む。verdicts: 前期を終えた人の H1 の判定（S1-A7 の後）。
 
-    全員が支持なら「再現」・1 人でも反証なら「再現しない」・それ以外は「一部」。前期を終えた人が 2 名未満なら判定不能
-    （H2・H3 の合わせる人の下限と同じ・判断 65）。
+    全員が支持なら「前期を終えた全員で支持」・1 人でも反証なら「反証した人がいる」・それ以外は「一部」。
+    前期を終えた人が 2 名未満なら判定不能（H2・H3 の合わせる人の下限と同じ・判断 65）。
     """
     v = list(verdicts)
     if len(v) < MIN_POOL:
         return UNDET
     if any(x == REFUTE for x in v):
-        return NOT_REPLICATED
+        return SOME_REFUTED
     if all(x == SUPPORT for x in v) and MUTATE != "readh1":
-        return REPLICATED
+        return ALL_SUPPORT
     return PARTIAL
 
 
 def read_h3(verdicts):
-    """H3 を 4 つの手がかりをまたいで読む。1 つでも反証なら「先回りできる手がかりがあった」・全部支持なら「支持」・
-    それ以外は「判定不能」。"""
+    """H3 を判定する 3 つの手がかり（p_stuck・ewma_x・削除の割合）をまたいで読む（判断 76: フォーカスの外出は判定しない）。
+    1 つでも反証なら「先回りできる手がかりがあった」・全部支持なら「支持」・それ以外は「判定不能」。"""
     v = list(verdicts)
     if any(x == REFUTE for x in v):
         return H3_CUE_FOUND

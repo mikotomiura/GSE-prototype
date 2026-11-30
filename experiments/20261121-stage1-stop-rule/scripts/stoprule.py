@@ -1,4 +1,8 @@
-"""段 1 の終了判定（conditions.md K1〜K4・第 2 版〜第 6 版）。件数・率・分布の要約・区間の幅の見込み・判定だけを出す。
+"""段 1 の終了判定（conditions.md K1〜K4・第 2 版〜第 7 版）。件数・率・分布の要約・区間の幅の見込み・判定だけを出す。
+
+第 7 版（判断 72・74）: 陽性は手応えのカード（ADR-058）の `progress_label` の `not_progressed`（解析の judge.positive_main）。
+`count` の既定の出力はラベルを読まない量（観測日・無作為の枠の回答の数・割付の日数など）だけで、陽性・陰性・C1・C2 の中の回答の数と
+判定は `--final`（確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ）を付けたときだけ出す。
 
 usage:
   stoprule.py count  --records DIR --work DIR --replay PATH --utc-offset-secs N --out JSON [--values JSON]
@@ -24,7 +28,7 @@ BUILD = os.path.join(EXP, "../20261102-stall-decomposition/o1")
 DAYSIM = os.path.join(EXP, "../20261103-mhd-dryrun-v2/scripts")
 JUDGE = os.path.join(EXP, "../20261127-stage1-analysis/scripts")
 sys.path.insert(0, JUDGE)
-import judge as _jg  # noqa: E402  S1-A3 の詰まりの定義（解析と同じ関数・第 5 版）
+import judge as _jg  # noqa: E402  S1-A3 の陽性の定義（解析と同じ関数・第 7 版: positive_main）
 
 # 変異（check_mutations.py だけが設定する）: strat / unanswered / cutoff0 / early / gt / nowindow / crossday / nolatcap
 #   / endpoint（停滞の中の対応を窓の終わりに戻す）/ noclock（時計の狂った記録を除かない）
@@ -33,12 +37,13 @@ import judge as _jg  # noqa: E402  S1-A3 の詰まりの定義（解析と同じ
 #   / earlyle（前期を late_start_day の日まで含めて数える）/ nolower（窓の 1 日目より前も数える）
 #   / nocapyear（年の範囲の外の時刻も日に数える）
 #   / nocarddrop（第 6 版: カードの答えの区間の操作を落とさない）
+#   / slightlypos（第 7 版: 「少し」も陽性に数える）/ awaydrop（第 7 版: 離れていたを分母から外す）
+#   / oldpos（第 7 版: 旧い計器の answered を陽性に数える）/ leakdefault（第 7 版: 既定の出力に陽性の数を出す）
+#   / earlyout（第 7 版: 前期の件数を出す）
 MUTATE = os.environ.get("STOPRULE_MUTATE") or None
 
 DAY_CUTOFF_HOUR = 4          # eh3::DAY_CUTOFF_HOUR
 DAY_SECS = 86_400
-STUCK = ("a3",)              # 第 5 版: S1-A3 の (i)〜(iii)（judge.stuck_class）。類の列を渡すと第 4 版までの数え方
-EXCLUDED = ("cannot_answer",)
 LATENCY_CAP_MS = 600_000     # S1-A4（判断 19）: これを超えて答えた回答は未回答と同じに扱う（2 分は感度の記述）
 STRATA = ("random", "low_operation_end", "resumption")
 # 停滞の中の対応（S1-B1・判断 22）: 回答の窓 [recall_window_start_ms, recall_window_end_ms] の半分以上が
@@ -50,8 +55,15 @@ CLOCK_YEAR_RANGE = (2020, 2040)
 # 第 2 版（判断 8）: 区間の幅は判定に入れない（記述）。auc・sd_day・rho_day は幅の見込みを出すときだけ使う
 VALUE_KEYS = ("min_days", "min_stuck", "min_nonstuck", "min_in_c1", "min_in_c2", "min_assigned_days", "max_days")
 WIDTH_KEYS = ("auc", "sd_day", "rho_day")
-# 回答の類（S1-A3・S1-B6・ADR-055）。知らない類は止める（黙って「詰まりでない」に数えない）
+# 旧い 7 択・6 択の回答の類（ADR-055）。読めるまま残す（旧い計器として数え、陽性には使わない）。知らない類は止める
 CATEGORIES = ("stuck", "deliberating", "external_material", "conversation", "away", "working", "cannot_answer")
+# 手応えのカードの 4 値（ADR-058 D1）。知らない値は止める（解析の judge.PROGRESS と同じ）
+PROGRESS = _jg.PROGRESS
+# 既定の出力に出してよい量（ラベルの値を読まないもの・判断 74）。--final のときだけ増える
+DEFAULT_KEYS = ("elapsed_days", "window_days", "observed_days", "probes_by_stratum", "answered_by_stratum",
+                "random_unanswered", "random_answered", "random_old_instrument", "random_unpaired_answer",
+                "random_cross_day", "random_over_latency_cap", "random_window_unobserved", "episodes", "assigned_days",
+                "table_start_offset_days", "answers_per_observed_day_q", "lambda_per_observed_day", "rules")
 
 
 def _year_bounds_ms():
@@ -73,7 +85,8 @@ def local_day(t_ms, utc_offset_secs):
 def read_record(path):
     """1 本の記録から、数えるのに要る行だけを取る（key 行の中身は読まない）。"""
     probes, debug_ids, labels, hm, times = {}, set(), [], {}, []
-    qs = {}                 # realtime_label の Q1・Q2（probe_id ごと・第 5 版）
+    prog = {}               # progress_label（probe_id ごと・第 7 版）
+    rt_answered = {}        # realtime_label の answered（対の progress_label が無い答えを無回答に数える・第 7 版）
     card_sched, card_end, card_close = {}, {}, {}   # 第 6 版: カードの表示と閉じた時刻（確かめのカードも含む・S1-B3）
     seen_labels = set()
     session_start = None    # 最初の meta（段 1 の行）の session_start。窓の 1 日目に使う（判断 51）
@@ -125,8 +138,25 @@ def read_record(path):
                 seen_labels.add(o.get("probe_id"))
                 labels.append((o.get("probe_id"), o["category"], o["answered"] is True, o["recall_window_end_ms"],
                                o["recall_window_start_ms"], o.get("latency_ms")))
+            elif ty == "progress_label":
+                pid = o.get("probe_id")
+                a, b, lat = o["recall_window_start_ms"], o["recall_window_end_ms"], o.get("latency_ms")
+                if not all(isinstance(x, int) and not isinstance(x, bool) for x in (a, b)) or a >= b:
+                    raise ValueError("手応えの窓の始まりが終わりより前でない")
+                if isinstance(lat, int) and not isinstance(lat, bool) and lat < 0:
+                    raise ValueError("回答の遅れが負")
+                if o.get("progress") not in PROGRESS:
+                    raise ValueError("知らない手応えの値")
+                if pid in prog:
+                    raise ValueError("同じ問いの手応えの行が 2 つある")
+                if isinstance(b, int):
+                    card_end[pid] = b
+                if o.get("debug") is True:
+                    debug_ids.add(pid)
+                    continue
+                prog[pid] = (o["progress"], b, a, lat)
             elif ty == "realtime_label":
-                qs[o.get("probe_id")] = (o.get("q1_friction"), o.get("q2_progress"))
+                rt_answered[o.get("probe_id")] = o.get("answered") is True
                 ts = o.get("ts")
                 if isinstance(ts, int) and not isinstance(ts, bool):
                     card_close[o.get("probe_id")] = ts
@@ -141,10 +171,16 @@ def read_record(path):
                     hm[d] = (o["t"], o["assigned"])   # 日ごとに最後の行
     if session_start is None:
         raise ValueError("最初の meta に session_start が無い")
-    labels = [lb + qs.get(lb[0], (None, None)) for lb in labels]
+    # 手応えのカードの答え（progress_label）を先に、無ければ旧い activity_label。ラベルは (pid, cat, answered, t_end, t_start, latency, prog)
+    # prog は手応えの値（旧い計器・未回答では None）。答えた realtime_label に対の答えが無い問いは unpaired に入れる
+    by_pid = {lb[0]: lb + (None,) for lb in labels}
+    for pid, (pg, b, a, lat) in prog.items():
+        by_pid[pid] = (pid, None, True, b, a, lat, pg)
+    labels = list(by_pid.values())
+    unpaired = [pid for pid, ok in rt_answered.items() if ok and pid not in by_pid and pid in probes]
     # カード（解析の records.build_person と同じ: 表示 ＝ 窓の終わり ＋ 1 秒・回答の行が無ければ予定の時刻）
     cards = [((card_end[p] + 1000) if p in card_end else card_sched[p], card_close.get(p)) for p in sorted(card_sched)]
-    return dict(probes=probes, debug_ids=debug_ids, labels=labels, hm=hm, times=times,
+    return dict(probes=probes, debug_ids=debug_ids, labels=labels, unpaired=unpaired, hm=hm, times=times,
                 session_start=session_start, late_starts=late_starts, cards=cards)
 
 
@@ -204,9 +240,22 @@ def quartiles(xs):
     return [q(0.25), q(0.5), q(0.75)]
 
 
-def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, max_days=None, rule=IN_STALL,
-          table=None):
+def positive_of(prog):
+    """陽性（進まなかった）の判定。解析の judge.positive_main と同じ（変異 slightlypos・awaydrop は第 7 版の自己検査用）。
+    戻り値: 1 = 陽性・0 = 陰性・None = 数えない。"""
+    if MUTATE == "slightlypos" and prog == "slightly":
+        return 1
+    if MUTATE == "awaydrop" and prog == "away_from_task":
+        return None
+    return _jg.positive_main(prog)
+
+
+def count(records, episodes, utc_offset_secs, max_days=None, rule=IN_STALL, table=None, final=False, with_early=False):
     """records: read_record の列。episodes: 同じ順の {"C1": [(a, b)], "C2": [(a, b)]}（ms・閉区間）。
+
+    final: 陽性・陰性・C1・C2 の中の回答の数を出す（判断 74: 確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ）。
+    既定（final=False）はラベルを読まない量だけを出す。with_early: 前期の件数（記述）も出す（既定では出さない・
+    前期の件数は解析の段 c で出す・判断 74。自己検査のためだけに残してある）。
 
     max_days があれば、最初の日から max_days 日（両端を含む）の窓の中の回答と割付だけを数える
     （全員を同じ期間で比べる・判断 8）。経過日数は窓で切らずに数える（最長の期間に達したかを見るため）。
@@ -217,7 +266,8 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
     by_stratum = {s: 0 for s in STRATA}
     ans_by_stratum = {s: 0 for s in STRATA}
     n_unanswered_random = 0
-    n_random_ans = n_stuck = n_nonstuck = n_excluded = n_missing = 0
+    n_random_ans = n_stuck = n_nonstuck = n_excluded = 0
+    n_old = n_unpaired = 0
     n_cross_day = 0
     n_late = 0
     n_unobserved = 0
@@ -252,7 +302,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         if first is None or late_start <= first:
             early_unavailable = "late_start_not_after_window_start"
             late_start = None
-    early_c = {"stuck": 0, "nonstuck": 0, "excluded": 0, "missing": 0, "C1": [0, 0, 0], "C2": [0, 0, 0]}
+    early_c = {"stuck": 0, "nonstuck": 0, "excluded": 0, "C1": [0, 0, 0], "C2": [0, 0, 0]}
     early_days_obs = set()
 
     def in_early(d):
@@ -276,11 +326,22 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         spans = {k: sorted(v) for k, v in eps.items() if k != "obs"}
         for k in n_eps:
             n_eps[k] += len(spans.get(k, []))
-        for pid, cat, answered, t_end, t_start, latency, q1, q2 in rec["labels"]:
+        for pid in rec["unpaired"]:
+            # 答えた realtime_label に対の progress_label が無い問い: 無回答に数え、件数を出す（ADR-058）
+            if pid in rec["debug_ids"] or rec["probes"].get(pid) != "random":
+                continue
+            n_unpaired += 1
+            n_unanswered_random += 1
+        for pid, cat, answered, t_end, t_start, latency, pg in rec["labels"]:
             if pid in rec["debug_ids"] or pid not in rec["probes"]:
                 continue
             st = rec["probes"][pid]
             if not in_window(local_day(t_end, utc_offset_secs)):
+                continue
+            if answered and pg is None and MUTATE != "oldpos":
+                # 旧い計器（7 択・6 択の answered な activity_label）は読めるが陽性の判定には使わない（判断 72）
+                if st == "random":
+                    n_old += 1
                 continue
             if (answered and MUTATE != "nolatcap"
                     and (not isinstance(latency, int) or isinstance(latency, bool) or latency > LATENCY_CAP_MS)):
@@ -310,17 +371,13 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
             n_random_ans += 1
             d = local_day(t_end, utc_offset_secs)
             per_day[d] = per_day.get(d, 0) + 1
-            if tuple(stuck) == ("a3",) and MUTATE != "q3only":
-                c3 = _jg.stuck_class(cat, q1, q2)
-                cls = 1 if c3 == 1 else 2 if c3 == 0 else "missing" if c3 == _jg.MISSING else None
+            if pg is None:
+                # 変異 oldpos だけここに来る（旧い計器の stuck を陽性に数える）
+                cls = 1 if cat == "stuck" else 2
             else:
-                legacy = ("stuck",) if tuple(stuck) == ("a3",) else stuck
-                cls = 1 if cat in legacy else None if cat in excluded else 2
-            if cls == "missing":
-                # 作業で Q2 が無い・熟考で Q1 が無い回答は詰まりかどうかが決まらない（S1-A3 の欠測）。
-                # 詰まり・詰まりでないの数には入れず、回答の数（観測日・C1 と C2 の中の回答）には入れる
-                n_missing += 1
-            elif cls == 1:
+                c3 = positive_of(pg)
+                cls = 1 if c3 == 1 else 2 if c3 == 0 else None
+            if cls == 1:
                 n_stuck += 1
             elif cls is None:
                 n_excluded += 1
@@ -329,7 +386,7 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
             early = in_early(d)
             if early:
                 early_days_obs.add(d)
-                early_c[{1: "stuck", 2: "nonstuck", None: "excluded", "missing": "missing"}[cls]] += 1
+                early_c[{1: "stuck", 2: "nonstuck", None: "excluded"}[cls]] += 1
             for k in in_c:
                 if in_stall(spans.get(k, []), t_start, t_end, rule):
                     in_c[k][0] += 1
@@ -344,12 +401,12 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
     elapsed = (max(all_days) - first + 1) if all_days else 0
     keys3 = ("answered", "stuck", "nonstuck")
     early_out = None
-    if late_start is not None:
+    if late_start is not None and (with_early or MUTATE == "earlyout"):
         early_out = {"early_days": late_start - first, "observed_days": len(early_days_obs),
                      "random_stuck": early_c["stuck"], "random_nonstuck": early_c["nonstuck"],
-                     "random_excluded": early_c["excluded"], "random_missing": early_c["missing"],
+                     "random_excluded": early_c["excluded"],
                      "in_C1": dict(zip(keys3, early_c["C1"])), "in_C2": dict(zip(keys3, early_c["C2"]))}
-    return {
+    out = {
         "elapsed_days": elapsed,
         "window_days": max_days,
         "observed_days": obs_days,
@@ -357,29 +414,20 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
         "answered_by_stratum": ans_by_stratum,
         "random_unanswered": n_unanswered_random,
         "random_answered": n_random_ans,
-        "random_stuck": n_stuck,
-        "random_nonstuck": n_nonstuck,
-        "random_excluded": n_excluded,
-        "random_missing": n_missing,
+        "random_old_instrument": n_old,
+        "random_unpaired_answer": n_unpaired,
         "random_cross_day": n_cross_day,
         "random_over_latency_cap": n_late,
         "random_window_unobserved": n_unobserved,
-        "in_C1": dict(zip(("answered", "stuck", "nonstuck"), in_c["C1"])),
-        "in_C2": dict(zip(("answered", "stuck", "nonstuck"), in_c["C2"])),
         "episodes": n_eps,
         "assigned_days": assigned,
-        # 前期の件数（記述・H1〜H3 は前期だけで判定する・判断 47）。late_start_day が分からなければ None
-        "early": early_out,
-        "early_unavailable": early_unavailable,
         # 表の s1_start_day − 窓の 1 日目（日数の差だけ・窓の 1 日目を正とする・S1-F2）。表が無ければ None
         "table_start_offset_days": (table["s1_start_day"] - first) if (table is not None and first is not None) else None,
         "answers_per_observed_day_q": quartiles(list(per_day.values())),
         "lambda_per_observed_day": (n_random_ans / obs_days) if obs_days else None,
-        # 判定に使える回答（詰まり・詰まりでない。cannot_answer を除く）の観測日あたりの数。日数の見込みはこちらを使う
-        "lambda_valid_per_observed_day": ((n_stuck + n_nonstuck) / obs_days) if obs_days else None,
-        "pi_stuck": (n_stuck / (n_stuck + n_nonstuck)) if (n_stuck + n_nonstuck) else None,
-        "rules": {"stuck": list(stuck) if tuple(stuck) != ("a3",) else "S1-A3 (i) stuck / (ii) working and Q2<=2 / (iii) deliberating and Q1>=4; working without Q2 and deliberating without Q1 are missing",
-                  "excluded": list(excluded), "day_cutoff_hour": DAY_CUTOFF_HOUR,
+        "rules": {"positive": "progress_label.progress == not_progressed (slightly, progressed, away_from_task are negative; "
+                              "closed / cannot recall and answers without progress_label are not counted)",
+                  "day_cutoff_hour": DAY_CUTOFF_HOUR,
                   "in_stall": {"majority": "at least half of [recall_window_start_ms, recall_window_end_ms] inside [onset, resume or interval end]",
                                "end": "recall_window_end_ms in [onset, resume or interval end]",
                                "contain": "whole recall window inside one [onset, resume or interval end]"}[rule],
@@ -387,6 +435,23 @@ def count(records, episodes, utc_offset_secs, stuck=STUCK, excluded=EXCLUDED, ma
                   "latency_cap_ms": LATENCY_CAP_MS,
                   "unobserved": "window not inside one observed interval is not counted"},
     }
+    if final or MUTATE == "leakdefault":
+        # 判断 74: 陽性・陰性・C1・C2 の中の回答の数と判定は、56 日の後に 1 回だけ（--final）
+        out.update({
+            "random_stuck": n_stuck,
+            "random_nonstuck": n_nonstuck,
+            "random_excluded": n_excluded,
+            "in_C1": dict(zip(("answered", "stuck", "nonstuck"), in_c["C1"])),
+            "in_C2": dict(zip(("answered", "stuck", "nonstuck"), in_c["C2"])),
+            # 判定に使える回答（陽性・陰性）の観測日あたりの数。日数の見込みはこちらを使う
+            "lambda_valid_per_observed_day": ((n_stuck + n_nonstuck) / obs_days) if obs_days else None,
+            "pi_stuck": (n_stuck / (n_stuck + n_nonstuck)) if (n_stuck + n_nonstuck) else None,
+        })
+    if early_out is not None or with_early:
+        # 前期の件数（記述・自己検査だけ）。late_start_day が分からなければ None
+        out["early"] = early_out
+        out["early_unavailable"] = early_unavailable
+    return out
 
 
 # ---------------------------------------------------------------- 判定
@@ -528,13 +593,13 @@ def cmd_count(a):
         v = json.load(open(a.values))
         check_values(v)
     tb = read_table(a.table) if a.table else None
-    c = count(recs, eps, a.utc_offset_secs, tuple(a.stuck.split(",")), tuple(a.excluded.split(",")),
-              max_days=v["max_days"] if v else None, rule=a.in_stall, table=tb)
+    c = count(recs, eps, a.utc_offset_secs, max_days=v["max_days"] if v else None, rule=a.in_stall, table=tb,
+              final=a.final)
     c["files"] = len(paths)
     c["excluded_clock_files"] = n_clock
     c["c0_selfcheck"] = selfcheck
-    if v:
-        # 幅は記述だけ（判定に入れない・判断 8）。値に AUC と日の揺れがあるときだけ見込む
+    if v and a.final:
+        # 判定は --final のときだけ（判断 74）。幅は記述だけ（判定に入れない・判断 8）。値に AUC と日の揺れがあるときだけ見込む
         if all(k in v for k in WIDTH_KEYS) and c["observed_days"] and c["pi_stuck"] is not None:
             c["width_now"] = slope_width(c["observed_days"], v["auc"], c["pi_stuck"], c["lambda_valid_per_observed_day"],
                                          v["sd_day"], v["rho_day"], a.reps, a.seed, 0)
@@ -547,9 +612,10 @@ def cmd_count(a):
 
 def cmd_need(a):
     c = json.load(open(a.counts))
-    lam, pi_obs = c.get("lambda_valid_per_observed_day"), c["pi_stuck"]   # cannot_answer を除いた数（Codex の指摘）
+    # 陽性の数に依る量（λ・π）は --final の出力にだけある（判断 74）。無ければ止める
+    lam, pi_obs = c.get("lambda_valid_per_observed_day"), c.get("pi_stuck")
     if lam is None:
-        sys.exit("λ が無い（回答が無い）")
+        sys.exit("λ が無い（回答が無いか、count を --final なしで回した。確認の参加者の全員が終えた後に --final で回す）")
     # π は記録の値か、--pis で仮の幅を入れる（記録の π が 0 か 1 だと模擬にならない）
     pis = [float(x) for x in a.pis.split(",")] if a.pis else [pi_obs]
     if any(p is None or not (0 < p < 1) for p in pis):
@@ -583,8 +649,8 @@ def main(argv):
     p.add_argument("--manifest", help="prepare_records.py の対応表。あれば時計の狂った記録を名前で除く")
     p.add_argument("--table", help="割付の表（handmark_assignment.json）。s1_start_day のずれと前期の終わりを見る")
     p.add_argument("--in-stall", choices=IN_STALL_RULES, default=IN_STALL, help="停滞の中の対応（S1-B1）")
-    p.add_argument("--stuck", default=",".join(STUCK))
-    p.add_argument("--excluded", default=",".join(EXCLUDED))
+    p.add_argument("--final", action="store_true",
+                   help="陽性・陰性・C1・C2 の中の回答の数と判定を出す。確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ（判断 74）")
     p.add_argument("--reps", type=int, default=200)
     p.add_argument("--seed", type=int, default=0)
     q = sub.add_parser("need")

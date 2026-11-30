@@ -11,7 +11,10 @@ MUTANTS = ("q2thr", "delibmissing", "wilsonlo", "h2each", "h2refutefirst", "noti
            "cardafter0", "nocarddrop", "e1persist0", "e1anyresume", "cutoff0", "endpoint", "meanloss", "nocommitcheck", "prehandspan",
            # 判断 69
            "h1floor", "h1nonote", "h2poolall", "h3poolall", "readh1", "cfgseed", "a7nohalf", "cardbefore0", "cardwhole",
-           "cardnoclose", "segmax")
+           "cardnoclose", "segmax",
+           # 判断 72〜76（2026-11-30）
+           "progneg", "awaynone", "oldpos", "h2floorall", "h2one", "h3floorall", "h3one", "h3focus", "e8inb",
+           "nofloorgate", "j1floor0")
 
 
 def main():

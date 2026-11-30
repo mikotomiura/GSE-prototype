@@ -143,8 +143,13 @@ def calibration(y, phat, unit, rng, units_n):
     return out
 
 
-def promote(cal, e4_ok):
-    """S1-E3 の判定。E4 に届かない人は判定不能（理由を書く・S1-E4）。"""
+def promote(cal, e4_ok, dauc=None):
+    """S1-E3 の判定。E4 に届かない人は判定不能（理由を書く・S1-E4）。
+
+    判断 73: 傾き・切片の条件（今のまま）に加え、打鍵の量だけの床との ΔAUC の下端 > 0 がそろえば昇格。
+    ΔAUC の上端 < 0 なら不昇格（床に届かない）。傾きか切片が丸ごと範囲の外なら不昇格（今のまま）。それ以外は判定不能。
+    今の E4 の門を先に当てる。dauc は delta_auc の戻り値（区間なしなら判定不能）。
+    """
     if not e4_ok:
         return jg.UNDET, "E4"
     if cal.get("ci") is None:
@@ -153,10 +158,18 @@ def promote(cal, e4_ok):
     inside = SLOPE_RANGE[0] <= sl and sh <= SLOPE_RANGE[1] and INTER_RANGE[0] <= il and ih <= INTER_RANGE[1]
     out_s = sh < SLOPE_RANGE[0] or sl > SLOPE_RANGE[1]
     out_i = ih < INTER_RANGE[0] or il > INTER_RANGE[1]
-    if inside:
+    if MUTATE == "nofloorgate":
+        floor_ok, floor_bad = True, False
+    else:
+        ci = None if dauc is None else dauc.get("ci")
+        floor_ok = ci is not None and ci[0] > 0
+        floor_bad = ci is not None and ci[1] < 0
+    if floor_bad or out_s or out_i:
+        return "not_promote", ("floor" if floor_bad and not (out_s or out_i) else None)
+    if inside and floor_ok:
         return "promote", None
-    if out_s or out_i:
-        return "not_promote", None
+    if inside and not floor_ok:
+        return jg.UNDET, "floor"
     return jg.UNDET, "interval"
 
 
@@ -173,6 +186,57 @@ def fit_main(train, evals):
     beta, conv = fit_logistic(Xtr, ytr)
     return {"beta": beta, "conv": conv, "names": names, "tr": tr, "ev": ev, "p_ev": predict(beta, Xev),
             "dropped_no_feat": (len(train) - len(tr), len(evals) - len(ev))}
+
+
+def fit_floor(train, evals):
+    """打鍵の量だけの床（判断 73）: 基本 5 の (2) 押下の数 log(1 + x) だけを特徴にした正則化ロジスティック回帰。
+
+    標本（ewma_x が無い申告を落とす）・罰・標準化・疑似の観測・解き方は基本 5（fit_main）と同じ。
+    """
+    tr = [r for r in train if r["feat"]["ewma_x"] is not None]
+    ev = [r for r in evals if r["feat"]["ewma_x"] is not None]
+    Xtr, Xev, names = prep_features([r["feat"] for r in tr], [r["feat"] for r in ev], ("log_press",))
+    ytr = np.array([r["y"] for r in tr], float)
+    beta, conv = fit_logistic(Xtr, ytr)
+    return {"beta": beta, "conv": conv, "names": names, "tr": tr, "ev": ev, "p_ev": predict(beta, Xev)}
+
+
+def _wauc(y, score, W):
+    """重み W (r, n) の AUC（同順位は 0.5）。陽性か陰性の重みが 0 の再標本は nan。"""
+    pos, neg = y == 1, y == 0
+    G = (score[pos][:, None] > score[neg][None, :]).astype(float) + 0.5 * (score[pos][:, None] == score[neg][None, :])
+    wp, wn = W[:, pos], W[:, neg]
+    den = wp.sum(1) * wn.sum(1)
+    num = np.einsum("ri,ij,rj->r", wp, G, wn)
+    out = np.full(W.shape[0], np.nan)
+    out[den > 0] = num[den > 0] / den[den > 0]
+    return out
+
+
+def delta_auc(y, p_main, p_floor, unit, rng, units_n):
+    """ΔAUC = AUC(基本 5) − AUC(床)（評価の側・判断 73）と、較正と同じ再標本の単位（日かブロック）の正規近似の 95% 区間。
+
+    unit・rng・units_n は calibration と同じ引数（同じ種で作った rng を渡すと同じ引き方になる）。SD は ddof 0（較正と同じ）。
+    1 クラスだけの再標本は捨てる・使える再標本が 100 未満なら区間なし。
+    """
+    y = np.asarray(y, float)
+    out = {"n": len(y), "point": None, "ci": None}
+    if len(y) == 0 or y.min() == y.max():
+        return {**out, "reason": "one_class"}
+    p_main, p_floor = np.asarray(p_main, float), np.asarray(p_floor, float)
+    one = np.ones((1, len(y)))
+    point = float(_wauc(y, p_main, one)[0] - _wauc(y, p_floor, one)[0])
+    C = ds.circ_counts(rng, units_n, 1, jg.R)
+    W = C[:, unit]
+    d = _wauc(y, p_main, W) - _wauc(y, p_floor, W)
+    d = d[np.isfinite(d)]
+    out["point"] = point
+    out["used"] = int(len(d))
+    if len(d) < jg.MIN_OK:
+        return {**out, "reason": "resamples"}
+    sd = float(d.std())
+    out["ci"] = (point - jg.Z * sd, point + jg.Z * sd)
+    return out
 
 
 def fit_baseline(train, evals):

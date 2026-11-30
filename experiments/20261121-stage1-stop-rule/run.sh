@@ -2,8 +2,11 @@
 # 段 1 の終了判定（conditions.md）。
 #
 #   bash run.sh selftest   数え方と判定の自己検査・変異・daysim の陽性対照（既定）
-#   RECORDS_DIR=... UTC_OFFSET_SECS=32400 [VALUES_JSON=...] bash run.sh records
-#                          段 1 の記録で件数（と値があれば判定）を出す。conditions.md に固定の印が要る
+#   RECORDS_DIR=... UTC_OFFSET_SECS=32400 [VALUES_JSON=...] [FINAL=1] bash run.sh records
+#                          段 1 の記録で件数を出す。conditions.md に固定の印が要る。
+#                          既定の出力はラベルを読まない量（観測日・無作為の枠の回答の数・割付の日数など）だけ（判断 74）。
+#                          FINAL=1 を付けたときだけ、陽性・陰性・C1・C2 の中の回答の数と判定を出す。
+#                          FINAL=1 は「確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ」回す（S1-G1 の (3)）。
 #   COUNTS_JSON=... bash run.sh need
 #                          件数の要約（λ・π）から要る日数を見込む（記録を読まない）
 #
@@ -42,6 +45,8 @@ case "$MODE" in
     OUT="${COUNTS_OUT:-$EXP_DIR/results/records/counts.json}"; mkdir -p "$(dirname "$OUT")"
     ARGS=(count --records "$WORK/rec" --manifest "$WORK/manifest.json" --work "$WORK/mid" --replay "$REPLAY" --utc-offset-secs "$UTC_OFFSET_SECS" --out "$OUT" --seed "$SEED")
     [ -n "${VALUES_JSON:-}" ] && ARGS+=(--values "$VALUES_JSON")
+    # 確認の参加者の全員が 56 日を終えたかやめた後に 1 回だけ（収集中に付けない・判断 74）
+    [ -n "${FINAL:-}" ] && ARGS+=(--final)
     "$PY" -I "$SC/stoprule.py" "${ARGS[@]}"
     ;;
   need)
