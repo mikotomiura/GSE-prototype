@@ -463,6 +463,7 @@ code-reviewer（HIGH なし）・security-checker（CRITICAL・HIGH なし）・
 - 自己検査: `selftest_exploratory_cv.py` は PASS、`--mutants` で own_fold・tie_flip とも killed（本計算の venv `~/.venvs/pkm-main`）。
 - 分析 8: 2026-11-30 15:25:07〜15:26:09 UTC（約 62 秒・12 並列・コミット `c2fb3d9d`・キャッシュは主 `raw/derived/main_cache/33fa95833296d7a5`・分析 6 `235471612bb2e745`・分析 7 `268b6f9c30209685`）・終了コード 0。陽性対照 10 行はすべて identical。
 - 出力 `results/exploratory_cv_lambda.json` の SHA-256: `50ba4afef23f4ed98c13d1763eb86bcb8f0dfcb789453e324f453257073abadb`。構造だけを確かめた（値は見ていない）: 配列の長さは最大 9・セル 40 個の `writers` は整数（人数）・最上位のキーは集計と指紋だけ（書き手ごとの一覧なし）。
+- 分析 8 の追補（Acv）: 2026-11-30 15:41:16〜15:41:37 UTC（約 21 秒・12 並列・コミット `1a2172ee`・同じコマンドで同じ出力を上書き）・終了コード 0。自己検査 PASS・変異 2 つ killed・陽性対照 10 行はすべて identical。前の出力と比べて増えたキーは `chosen_joint`・`joint_cells`・`joint_note` だけで、既存のキー（`cells`・`strongest`・`chosen_lambda` を含む）は変わっていない（構造の比較・値は見ていない）。新しいキーも配列の長さは最大 3、`joint_cells` の `writers` は整数。SHA-256: `fb85ff018deae278c9a2ea85065ebed2a57ef8508a6785948d9976edb64c13ff`。
 
 ## A4 の実行の記録（GPU の設定）
 

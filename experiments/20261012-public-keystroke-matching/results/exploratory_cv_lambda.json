@@ -775,6 +775,168 @@
    "x_chance": 4.0
   }
  },
+ "chosen_joint": {
+  "R3|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R3|1000": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(1)|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(1)|1000": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(2)|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(2)|1000": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(4)|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(4)|1000": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(8)|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R4(8)|1000": [
+   [
+    "A2scan",
+    8
+   ],
+   [
+    "A2scan",
+    8
+   ]
+  ],
+  "R7(0.1)|10": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R7(0.1)|1000": [
+   [
+    "A2scan",
+    2
+   ],
+   [
+    "A2scan",
+    2
+   ]
+  ],
+  "R7(0.25)|10": [
+   [
+    "A2",
+    2
+   ],
+   [
+    "A2",
+    2
+   ]
+  ],
+  "R7(0.25)|1000": [
+   [
+    "A2",
+    2
+   ],
+   [
+    "A2",
+    2
+   ]
+  ],
+  "R7(0.5)|10": [
+   [
+    "A2",
+    2
+   ],
+   [
+    "A2",
+    2
+   ]
+  ],
+  "R7(0.5)|1000": [
+   [
+    "A2",
+    2
+   ],
+   [
+    "A2",
+    2
+   ]
+  ]
+ },
  "chosen_lambda": {
   "A1p|R3|10": [
    2,
@@ -958,6 +1120,313 @@
   "R7(0.25)",
   "R7(0.5)"
  ],
+ "joint_cells": {
+  "full|R3|Acv|10": {
+   "acc": 0.992,
+   "all_inf": 0,
+   "ci": [
+    0.983897,
+    0.998
+   ],
+   "mrr": 0.994337,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.9974,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 9.92
+  },
+  "full|R3|Acv|1000": {
+   "acc": 0.9848,
+   "all_inf": 0,
+   "ci": [
+    0.9736,
+    0.9944
+   ],
+   "mrr": 0.986978,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.99,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 984.8
+  },
+  "full|R4(1)|Acv|10": {
+   "acc": 0.992,
+   "all_inf": 0,
+   "ci": [
+    0.983897,
+    0.998
+   ],
+   "mrr": 0.994337,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.9974,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 9.92
+  },
+  "full|R4(1)|Acv|1000": {
+   "acc": 0.9848,
+   "all_inf": 0,
+   "ci": [
+    0.9736,
+    0.9944
+   ],
+   "mrr": 0.986978,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.99,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 984.8
+  },
+  "full|R4(2)|Acv|10": {
+   "acc": 0.974667,
+   "all_inf": 0,
+   "ci": [
+    0.962364,
+    0.985517
+   ],
+   "mrr": 0.983509,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.9939,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 9.746667
+  },
+  "full|R4(2)|Acv|1000": {
+   "acc": 0.9232,
+   "all_inf": 0,
+   "ci": [
+    0.8992,
+    0.9454
+   ],
+   "mrr": 0.933334,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.944467,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 923.2
+  },
+  "full|R4(4)|Acv|10": {
+   "acc": 0.780783,
+   "all_inf": 0,
+   "ci": [
+    0.750797,
+    0.812003
+   ],
+   "mrr": 0.853095,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.956158,
+   "writer_p10_p50_p90": [
+    0.075,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 7.807833
+  },
+  "full|R4(4)|Acv|1000": {
+   "acc": 0.4816,
+   "all_inf": 0,
+   "ci": [
+    0.438932,
+    0.524477
+   ],
+   "mrr": 0.538071,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.59473,
+   "writer_p10_p50_p90": [
+    0.0,
+    0.2,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 481.6
+  },
+  "full|R4(8)|Acv|10": {
+   "acc": 0.302714,
+   "all_inf": 0,
+   "ci": [
+    0.274046,
+    0.333621
+   ],
+   "mrr": 0.498656,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.768564,
+   "writer_p10_p50_p90": [
+    0.0,
+    0.141667,
+    0.9025
+   ],
+   "writers": 500,
+   "x_chance": 3.027143
+  },
+  "full|R4(8)|Acv|1000": {
+   "acc": 0.024194,
+   "all_inf": 0,
+   "ci": [
+    0.013205,
+    0.036031
+   ],
+   "mrr": 0.051123,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.062156,
+   "writer_p10_p50_p90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writers": 500,
+   "x_chance": 24.194221
+  },
+  "full|R7(0.1)|Acv|10": {
+   "acc": 0.9755,
+   "all_inf": 0,
+   "ci": [
+    0.9628,
+    0.9866
+   ],
+   "mrr": 0.983245,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.9935,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 9.755
+  },
+  "full|R7(0.1)|Acv|1000": {
+   "acc": 0.9296,
+   "all_inf": 0,
+   "ci": [
+    0.9068,
+    0.95161
+   ],
+   "mrr": 0.939854,
+   "nan_resamples": 0,
+   "only_true_inf": 0,
+   "top5": 0.95,
+   "writer_p10_p50_p90": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 929.6
+  },
+  "full|R7(0.25)|Acv|10": {
+   "acc": 0.85098,
+   "all_inf": 3,
+   "ci": [
+    0.824957,
+    0.875552
+   ],
+   "mrr": 0.902159,
+   "nan_resamples": 0,
+   "only_true_inf": 77,
+   "top5": 0.96905,
+   "writer_p10_p50_p90": [
+    0.2725,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 8.5098
+  },
+  "full|R7(0.25)|Acv|1000": {
+   "acc": 0.623067,
+   "all_inf": 0,
+   "ci": [
+    0.581265,
+    0.66267
+   ],
+   "mrr": 0.663053,
+   "nan_resamples": 0,
+   "only_true_inf": 20,
+   "top5": 0.7022,
+   "writer_p10_p50_p90": [
+    0.0,
+    1.0,
+    1.0
+   ],
+   "writers": 500,
+   "x_chance": 623.066667
+  },
+  "full|R7(0.5)|Acv|10": {
+   "acc": 0.277383,
+   "all_inf": 0,
+   "ci": [
+    0.248978,
+    0.305203
+   ],
+   "mrr": 0.49567,
+   "nan_resamples": 0,
+   "only_true_inf": 20,
+   "top5": 0.8489,
+   "writer_p10_p50_p90": [
+    0.0,
+    0.1,
+    0.85
+   ],
+   "writers": 500,
+   "x_chance": 2.773833
+  },
+  "full|R7(0.5)|Acv|1000": {
+   "acc": 0.0104,
+   "all_inf": 0,
+   "ci": [
+    0.0032,
+    0.0192
+   ],
+   "mrr": 0.032714,
+   "nan_resamples": 0,
+   "only_true_inf": 5,
+   "top5": 0.0382,
+   "writer_p10_p50_p90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writers": 500,
+   "x_chance": 10.4
+  }
+ },
+ "joint_note": "supplement to analysis 8, decided after its results: the attacker Acv chooses the family and lambda together on the other fold; intervals conditional on the chosen pair; Acv is not added to the strongest attacker",
  "lams": [
   2,
   4,
