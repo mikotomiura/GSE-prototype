@@ -31,18 +31,16 @@ segments with a counted press; the rule was not changed (Appendix~\ref{app:check
 \label{sec:attackers:alignment}
 
 Attackers A1, A1', A2 and A3 align a sequence of record segments with a sequence of text segments by dynamic
-programming. A group maps $p$ record segments to $q$ text segments, with $(p, q)$ one of $(1,1)$, $(2,1)$, $(1,2)$,
+programming. A group maps $i$ record segments to $j$ text segments, with $(i, j)$ one of $(1,1)$, $(2,1)$, $(1,2)$,
 $(3,1)$ and $(1,3)$, which absorbs a separator that was typed but not kept or kept but not typed. The cost of a group
 is
 \[
-  \Bigl|\sum \text{record values} - \sum \text{text values}\Bigr| + \lambda\,(p - 1 + q - 1),
+  \Bigl|\sum \text{record values} - \sum \text{text values}\Bigr| + \lambda\,(i - 1 + j - 1),
 \]
-with $\lambda = 8$, a value fixed in earlier prototypes and not tuned on these data; $\lambda = 4$ and $16$ are reported
-as a secondary analysis. In full-text matching both
+with $\lambda = 8$, a value fixed in earlier prototypes and not tuned on these data or on the training prompts;
+$\lambda = 4$ and $16$ are reported as a registered secondary analysis. In full-text matching both
 sequences are used to their ends; in window matching the whole window is used and the text may end early. Under
-suppression (R7), dropping a separator press merges record segments, so the groups are extended to $(p', 1)$ and
-$(1, q)$ with $p', q$ up to $\lceil 3/(1-p) \rceil$, that is 4 for $p = 0.1$ and $0.25$ and 6 for $p = 0.5$; the
-cost is the same. This alignment ignores the binomial variation of suppression and is not a likelihood. A candidate
+suppression (R7) the groups are extended to absorb merged segments (Appendix~\ref{app:attackers}). A candidate
 with no path has infinite cost and is never chosen; if every candidate has infinite cost, all candidates tie. The
 numbers of such cases are reported.
 

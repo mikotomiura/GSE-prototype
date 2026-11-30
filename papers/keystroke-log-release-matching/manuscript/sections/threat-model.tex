@@ -28,14 +28,8 @@ sentences from keyboard activities'') and used statistics of the rebuilt text, s
 length, to predict the score~\cite{inubushi2024first}. The structure that makes a masked log useful for predicting the
 quality of writing is also the structure that a party holding candidate texts can compare with those texts.
 
-\paragraph{Other masking keeps lengths too.}
-Two public datasets of keystrokes in a programming course mask identifying text, such as a student's name, one
-character for one character with \texttt{@}, so the lengths of the masked strings remain~\cite{edwards2023csedm}. They
-hide names, not the program, and are not an instance of the threat studied here.
-
-\paragraph{Parts of logs.}
-A releasing party may also choose to release only parts of logs. We know of no such release; the evaluation covers
-windows of a log, as well as full logs, as one of the choices a releasing party could make (Section~\ref{sec:protocol}).
+We know of no release of parts of logs; the evaluation covers windows of a log as a choice a releasing party could
+make (Section~\ref{sec:protocol}).
 
 \subsection{Auxiliary information other than labelled keystrokes}
 \label{sec:threat-model:auxiliary}
@@ -163,20 +157,21 @@ candidate set from that corpus, whose texts are public, and not a setting of its
 \label{sec:threat-model:bias}
 
 Some assumptions favour the attacker: the true text is always among the candidates (the closed world, examined
-otherwise only as a diagnostic), the attacker trains on data collected in the same way as the evaluated logs, in
+otherwise only as a diagnostic), the attacker knows the prompt of each log, the attacker trains on data collected in the same way as the evaluated logs, in
 windows the attacker knows where the window starts and ends and each decoy contributes a single window rather than
 every position of its text, so that an attacker searching every position would face far more candidates, and the strongest attacker is chosen
 on the evaluated logs, which a real attacker could not do. Others limit it: the attackers within the threat model do
 not use language models, the writer's earlier texts or several releases, because the study measures what the processed
 columns themselves leave; they do not use the released scores, which a holder of scored texts would also hold and
-which would narrow the candidates; and the attackers on the suppressed and noisy forms do not try to undo the
+which would narrow the candidates; the penalty $\lambda$ of the alignment was fixed before the data and not chosen on
+the training prompts, which the threat model would allow (an attacker that does so is reported as an exploration,
+\S\ref{sec:results:forms}); and the attackers on the suppressed and noisy forms do not try to undo the
 processing, for example by estimating the noise from the dependence between neighbouring intervals. The attackers
 available also differ by form: the finer forms admit an attacker that rebuilds the final draft, the coarser ones only
 simpler attackers, so a contrast between forms contains the difference in attackers as well as in columns and leans
-in favour of the coarser forms (\S\ref{sec:protocol:quantities}). On the matching side, this bias works against the
-finding that every form that computes the measures was matched in about 2.2\% of draws or more, so that finding is
-conservative in this respect; it favours the low accuracy of a single coarse form. This is the weakness of evaluation that the survey
-quoted in Section~\ref{sec:related} notes~\cite{hanisch2021survey}, and it applies to this study. The direction of one assumption is unknown: the
+in favour of the coarser forms (\S\ref{sec:protocol:quantities}). This bias can only raise the floor of about 2.2\% that every form computing the measures reached, so that floor is
+conservative; it can make a single coarse form look safer than it is, the weakness of evaluation that
+Section~\ref{sec:related} notes~\cite{hanisch2021survey,hanisch2024false}. The direction of one assumption is unknown: the
 decoys are drawn uniformly from writers on the same prompt, who may be more or less alike than the members of one
 class. On the utility axis, the approximation rules are fixed and simple, so an approximated measure may agree less
 with R0 than a better approximation would.
@@ -190,5 +185,6 @@ above a margin of cost and accuracy by score band are reported as exploratory an
 and results per writer are not published, to protect the writers. Closed-world accuracy is therefore not the size of a
 harm in any of the settings above.
 
-The results therefore describe the attackers tried here, under these assumptions. They give no proof of safety and no
-upper bound on the risk of matching; a processing step that defeats these attackers may not defeat a stronger one.
+The accuracies are therefore floors for this corpus under these assumptions: they show how often attackers fixed in
+advance linked a log to its text, give no proof of safety and no upper bound, and a processing step that defeats these
+attackers may not defeat a stronger one.

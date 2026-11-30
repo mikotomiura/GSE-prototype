@@ -5,50 +5,47 @@
 % privacy. The last three paragraphs were written after the main results (24 October 2026).
 
 Keystroke logs record how a text was written: every press and release, the pauses between them, the revisions and the
-movements of the cursor. Writing research uses them to study the process of writing, and public corpora release logs
-together with their texts and scores~\cite{tian2025klicke}. A~log also carries the text it produced, so a release
-that is meant to keep the text apart from the process has to hide the text. One public release did this by masking
-letters and digits:
-the logs of a Kaggle competition on writing quality replaced every letter and digit by \texttt{q}, with the stated goal
-``to prevent reproduction of the essay text''~\cite{kaggle2023lwp}. The lengths of words, the punctuation, the times
-and the cursor positions remained, and the winning solution rebuilt the masked essays from the logs and used their
-word and sentence lengths to predict their scores~\cite{inubushi2024first}.
+movements of the cursor. Writing research uses them to study the process of writing, public corpora release logs
+together with their texts and scores~\cite{tian2025klicke}, and writing tools now keep the text and the writing
+process of students in one product~\cite{grammarly2026authorship,turnitin2026clarity}. Once a log is linked to its
+text, whoever holds the text learns how its writer wrote it: the pauses, the revisions and any released score. A log
+also carries the text it produced, so a release that de-identifies logs has to hide the text. One public release did
+this by masking letters and digits: the logs of a Kaggle competition on writing quality replaced every letter and digit
+by \texttt{q}, with the stated goal ``to prevent reproduction of the essay text''~\cite{kaggle2023lwp}. The lengths of
+words, the punctuation, the times and the cursor positions remained, and the winning solution rebuilt the masked essays
+from the logs and used their word and sentence lengths to predict their scores~\cite{inubushi2024first}.
 
 The texts of such essays do not disappear when the logs are released. They were collected and scored, so they are held by
 those who collected and scored them, and texts on the same prompts can be public; in a classroom, a teacher holds the
-texts of a class. The authors of a public corpus, KLiCKe~\cite{tian2025klicke}, told us that the competition data were
-drawn from it before its release; we did not check whether the released corpus contains the hidden essays
-(Section~\ref{sec:threat-model:settings}). A party
-who holds candidate texts does not need a labelled sample of a writer's keystrokes, which earlier work on releasing
-keystroke data assumed an attacker would need~\cite{edwards2023csedm}; it can compare what the processed log leaves with
-each text. We ask how far processing keeps logs apart from their texts against such a party, which is how we read the
-stated goal (question 1); how this depends on the columns kept and on the attacker (question 2); how far the process
-measures of writing research can still be computed (question 3); and whether the same kind of matching exceeds chance
-on logs typed with an input method (question 4).
+texts of a class. A party who holds candidate texts does not need a labelled sample of a writer's keystrokes, which
+earlier work on releasing keystroke data assumed an attacker would need~\cite{edwards2023csedm}; it can compare what the
+processed log leaves with each text. This is a linkage attack~\cite{powar2023sok}, and linkability is one of the three risks by which data
+protection regulation such as the GDPR judges anonymisation~\cite{giomi2023anonymeter}. We ask how far processing prevents this
+linkage, which is how we read the stated goal (question 1); how this depends on the columns kept and on the attacker
+(question 2); how far the process measures of writing research can still be computed (question 3); and whether logs
+that keep no string at all, typed with an input method that converts keys into other characters, can still be linked
+(question 4).
 
-We answer this for one processed log against $N$ candidate texts on the same prompt, in a closed world, with $N =
-10$, $100$ and $1{,}000$, on a public corpus whose texts are known (KLiCKe). The forms are the masking used in the
-competition and alternatives that release less: key categories, merged separators, rounded times, segment values
-alone and random suppression of presses. The attackers know the processing and range from one that uses only the
-total length to one that rebuilds the final draft and one that scores the press intervals. For each form we report
-the strongest attacker's accuracy, as a multiple of $1/N$ and as a gain over the total length, and how far ten
-standard process measures of writing research can still be computed; the same kind of matching is also run on
-Japanese translation logs typed with an input method. The study was preregistered before any data were acquired.
+We answer this for one processed log against $N$ candidate texts on the same prompt, with the true text always among
+them, for $N = 10$, $100$ and $1{,}000$, on a public corpus whose texts are known (KLiCKe). The forms are the masking
+of the competition and alternatives that release less: key categories, merged separators, rounded times, segment
+values alone and random suppression of presses. The attackers know the processing and range from one that uses only
+the total length to one that rebuilds the final draft and one that scores the press intervals. For each form we report
+the strongest attacker's accuracy, as a multiple of chance, and how far the ten process measures used with this corpus
+can still be computed. The study was preregistered before any data were acquired.
 
-The main harm we consider is to the writers' privacy: a party that holds a text and links a processed log to it learns
-how its writer wrote it, since the times, the revisions and any released score of the log are then linked to that
-text. Where the writer of a text is known, as
-in a class or for an essay its writer has published, the log would also be linked to a named person; we know of no
-release in which this has happened and state it only as a consequence (Section~\ref{sec:threat-model}).
-
-Against the attackers tried, the masking kept no log apart from its text: an attacker that rebuilds the final draft,
-as the winning solution of the competition did, chose the true essay among 1,000 for every log (C1,
-Section~\ref{sec:results:masking}). In the main analysis, of the forms that no other form dominates, keeping the key
-categories still left 86.7\% at $N = 1{,}000$ with a median correlation of 0.92, suppressing a quarter of the presses
-left 14.3\% with 0.81, suppressing half left 2.2\% with 0.70, where the total length alone was the strongest attacker,
-and only forms that compute no measure came closer to chance (C2, Sections~\ref{sec:results:forms}
-and~\ref{sec:results:utility}). With the registered lighter penalty, segment values coarsened to four reached 4.5\% and,
-computed after the main results, the quarter suppression 51.2\%. Attackers fixed after these results, reported apart as an exploration, raised
-these to 62.3\% and 48.2\% but left the half suppression at the total length. Without any string, the
-categories of input-method events chose the true translation in about half of the logs (Section~\ref{sec:results:enja}). We frame a threat in which the auxiliary information
-is the text, held outside the release, and give the settings in which it arises (C3, Section~\ref{sec:threat-model}).
+The accuracies are floors: they show what attackers fixed in advance achieved, not how much more a stronger attacker
+would find. Applied to KLiCKe, the masking was defeated: an attacker that rebuilds the final draft, as the winning
+solution did, chose the true essay among 1,000 for every sampled log (C1, Section~\ref{sec:results:masking}). No form
+that keeps the process measures computable brought matching near chance: the lowest was 2.2\% at $N = 1{,}000$, 22
+times chance, by suppressing half of the presses, where the total length alone was the strongest attacker, and at $N =
+10$, as in a class, every such form was matched in 57\% or more (C2, Section~\ref{sec:results:forms}). Among the forms
+that no other form dominates, keeping the key categories left 86.7\% with a median correlation of
+0.92 with the unprocessed measures, suppressing a quarter of the presses 14.3\% with 0.81 (51.2\% with the registered
+secondary penalty) and suppressing half 2.2\% with 0.70 (Section~\ref{sec:results:utility}). Attackers tuned after
+these results raised most coarse forms, the quarter suppression to 62.3\%, but not the half suppression. Without any
+string, the categories of input-method events chose the true translation in about half of the logs
+(Section~\ref{sec:results:enja}). We frame a threat in which the auxiliary information is the text, held outside the
+release, and give the settings in which it arises (C3, Section~\ref{sec:threat-model}). For parties that release
+writing-process data, the results say which columns carry the link and that processing alone did not remove it; for
+evaluators of de-identification, they show an attacker whose auxiliary information is the content itself.

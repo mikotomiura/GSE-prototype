@@ -35,6 +35,10 @@ reported in a separate row and is not part of the strongest attacker. The interv
 R2 and R3, so these forms share one reconstruction.
 
 \paragraph{Alignment and A3.}
+Under suppression (R7), dropping a separator press merges record segments, so the groups of the alignment
+(\S\ref{sec:attackers:alignment}) are extended to $(i, 1)$ and $(1, j)$ with $i, j$ up to $\lceil 3/(1-p) \rceil$,
+that is 4 for $p = 0.1$ and $0.25$ and 6 for $p = 0.5$; the cost is the same. This alignment ignores the binomial
+variation of suppression and is not a likelihood.
 Among alignment paths of equal cost, the group listed first is chosen, and where the end can be chosen, the earlier
 position in the text. A3 estimates the mean and variance of the logarithm of the press interval for each pair of
 consecutive characters; a pair seen fewer than 20 times takes the values of its pair of character types (such as
@@ -50,6 +54,10 @@ to its last remaining press, with a regression on the logarithm of the candidate
 on training logs with the same suppression. Details that the registration left open, such as how an interval is
 scored when the candidate word has fewer characters than the segment has intervals, were fixed on synthetic logs
 before the data were opened and are documented with the code.
+
+No attacker targets the lower bound of the next press interval that drags and held keys leave in the forms with
+press times (\S\ref{sec:data:forms}), although it can enter the interval features of A2-b and the segment durations
+of A3 on R7.
 
 \paragraph{The attackers on windows.}
 On windows, A0 counts the window's presses as on full texts and compares the count with the candidate window. A1 and
