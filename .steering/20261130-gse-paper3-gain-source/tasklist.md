@@ -11,7 +11,7 @@
 - [x] attack-me round 5（minor 2 回目）→ 閉じて第 6 版で凍結（判断 6）
 - [x] 第 1 版をコミットし、attack-me（prereg・Codex）にかける
 - [x] 凍結（第 6 版・判断 6）
-- [ ] コード・selftest・変異
+- [ ] コード・selftest・変異（引き継ぎ handoff-code-and-run.md）
 - [ ] 本計算（Mac）
 - [ ] notes・/cross-review
 - [ ] 論文 3 に要約・attack-me round 3・venue-fit の当て直し
