@@ -33,6 +33,8 @@
 
 ### 3. 取り置きの人数と袋（Mac か HP Z2・凍結と並べてよい）
 
+- Mac 向けに切り出した: `next-session-per-person-power-stage1-mac-holdout-rbag.md`。Mac のセッションは結果の JSON 2 つだけをコミットし、条件の追記・decisions・tasklist はこちらのセッションで行う（判断の番号は 8 から）。
+
 - `bash run.sh count-holdout` → `results/holdout_count.json`（人数だけ）。D9 のとおり。ID は出さない。
 - `bash run.sh rbag` → 袋は repo の外、`results/bag_info.json` に件数と SHA-256 と P-RBAG の真偽。
 - 確認の段の作りは人数を見てから条件の追記で決める。
