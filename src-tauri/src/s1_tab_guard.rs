@@ -152,10 +152,10 @@ fn text_or_quantity_violations(src: &str) -> Vec<String> {
     v
 }
 
-/// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。後ろの 12 個は Windows（2026-12-02）:
+/// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。前の 12 個は macOS、後ろの 29 個は Windows（2026-12-02）:
 /// 他のプロセスの窓の列挙・前面の窓・窓の題名・画面の取り込み（Graphics Capture・DXGI の複製・GDI の写し）。
 /// ⚠️ 名前どうしが部分文字列にならないように選ぶ（仕込みの検査が 1 つだけ赤になることを見る）。
-const SHARING_STATE_APIS: [&str; 39] = [
+const SHARING_STATE_APIS: [&str; 41] = [
     "SCShareableContent",
     "SCStream",
     "SCContentFilter",
@@ -196,6 +196,8 @@ const SHARING_STATE_APIS: [&str; 39] = [
     "GetDC(",
     "GetWindowDC",
     "GetPixel",
+    "GetDCEx",
+    "StretchBlt",
 ];
 
 fn sharing_state_violations(src: &str) -> Vec<&'static str> {
@@ -392,54 +394,66 @@ fn the_tab_window_is_sized_to_the_tab() {
 }
 
 /// Windows のタブの窓も、伸び縮みを窓の大きさで行い、クリックを受け、焦点を取らない（2026-12-02）。
+///
+/// 仕込みは「赤になるべき理由」（違反の文字列の一部）と組にし、その理由で赤になることを確かめる
+/// （別の理由でたまたま赤になるのを「見つけた」と数えない・/cross-review 2 巡目の Claude L3）。
 #[test]
 fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
     assert_eq!(
         windows_window_violations(TAB_WINDOW_WIN_RS),
         Vec::<String>::new()
     );
-    // 仕込み: どれも赤
-    for (from, to) in [
+    for (from, to, reason) in [
         // 焦点を奪う呼び出し
-        ("fn hide(", "fn z() { unsafe { SetForegroundWindow(h); } }\nfn hide("),
-        ("fn hide(", "fn z() { unsafe { SetFocus(h); } }\nfn hide("),
-        ("fn hide(", "fn z() { unsafe { SetActiveWindow(h); } }\nfn hide("),
+        ("fn hide(", "fn z() { unsafe { SetForegroundWindow(h); } }\nfn hide(", "SetForegroundWindow"),
+        ("fn hide(", "fn z() { unsafe { SetFocus(h); } }\nfn hide(", "SetFocus"),
+        ("fn hide(", "fn z() { unsafe { SetActiveWindow(h); } }\nfn hide(", "SetActiveWindow"),
         // 焦点を取って出す
-        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_SHOW)"),
+        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_SHOW)", "SW_SHOW)"),
+        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_RESTORE)", "SW_RESTORE"),
         // クリックを後ろへ通す印（透明な余白で後ろのクリックを奪う型に戻る）
-        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_ignore_cursor_events(true); }\nfn hide("),
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_ignore_cursor_events(true); }\nfn hide(", "set_ignore_cursor_events"),
         // 押しても前に出さない答えを外す
-        ("return LRESULT(MA_NOACTIVATE as isize);", "return LRESULT(0);"),
+        ("return LRESULT(MA_NOACTIVATE as isize);", "return LRESULT(0);", "MA_NOACTIVATE"),
         // 窓の大きさで動かさない
-        (
-            "hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false))",
-            "true",
-        ),
-        // Tauri の窓の出し方・設定（拡張スタイルを書き直しうる）
-        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.show(); }\nfn hide("),
-        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_always_on_top(true); }\nfn hide("),
+        ("hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false))", "true", "set_frame(&handle, h, size.0, size.1, false)"),
+        // Tauri の窓の出し方・設定（拡張スタイルを書き直しうる）・UFCS の書き方も
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.show(); }\nfn hide(", ".show()"),
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = tauri::WebviewWindow::show(w); }\nfn hide(", "::show("),
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_always_on_top(true); }\nfn hide(", ".set_"),
         // 出すと同時に見せる・焦点を取りうる出し方
-        ("let mut flags = SWP_NOACTIVATE;", "let mut flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;"),
-        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_RESTORE)"),
+        ("let mut flags = SWP_NOACTIVATE;", "let mut flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;", "SWP_SHOWWINDOW"),
         // 2 本目の SetWindowPos（SWP_NOACTIVATE の無い置き方）
-        ("fn hide(", "fn z(h: HWND) { let _ = unsafe { SetWindowPos(h, None, 0, 0, 1, 1, SWP_NOZORDER) }; }\nfn hide("),
-        // 読み返しを外す（出すたびの拡張スタイル・置いた後の矩形・見張りの affinity）
-        ("    check_no_activate_style(h)?;\n    if !set_frame(", "    if !set_frame("),
-        ("        && frame_is(h, (x, y, cw, ch))\n", "\n"),
-        ("if let Err(e) = check_excluded_from_capture(h) {", "if let Err(e) = Ok::<(), String>(()) {"),
+        ("fn hide(", "fn z(h: HWND) { let _ = unsafe { SetWindowPos(h, None, 0, 0, 1, 1, SWP_NOZORDER) }; }\nfn hide(", "SetWindowPos の数"),
+        // 拡張スタイルの反映の SetWindowPos から SWP_NOACTIVATE を外す（2 巡目の Claude L2）
+        ("SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED", "SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED", "SWP_NOACTIVATE | SWP_FRAMECHANGED"),
+        // 読み返しを外す・意味を潰す（出すたびの拡張スタイル・置いた後の矩形・見張りの affinity）
+        ("    check_no_activate_style(h)?;\n    if !set_frame(", "    if !set_frame(", "check_no_activate_style(h)?;"),
+        ("        && frame_is(h, (x, y, cw, ch))\n", "\n", "&& frame_is(h, (x, y, cw, ch))"),
+        ("        ) == want\n", "        ) == want || true\n", "== want || true"),
+        ("    if now & want != want {", "    if false {", "if now & want != want {"),
+        ("if let Err(e) = check_excluded_from_capture(h) {", "if let Err(e) = Ok::<(), String>(()) {", "check_excluded_from_capture(h) {"),
+        // affinity で隠した後に提示の記録を閉じない
+        ("crate::s1_tab_presence_end_now();", "", "s1_tab_presence_end_now"),
+        // 置けないのに窓を出したままにする
+        ("let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {", "\n    }\n    TabRead {", "ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {"),
+        // 動きの印をロックの外で立てる・世代の照合を外す
+        ("MOTION_ACTIVE.store(if will_move { gen } else { 0 }, Ordering::SeqCst);", "", "MOTION_ACTIVE.store(if will_move"),
+        ("let applied = read.applied && MOTION_GEN.load(Ordering::SeqCst) == read.gen;", "let applied = read.applied;", "read.gen"),
         // 画面が切れていても見えていたと数える
-        ("&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)", ""),
+        ("&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)", "", "DISPLAY_ON | DISPLAY_DIMMED"),
     ] {
         let planted = TAB_WINDOW_WIN_RS.replacen(from, to, 1);
         assert_ne!(planted, TAB_WINDOW_WIN_RS, "仕込めていない: {to}");
+        let found = windows_window_violations(&planted);
         assert!(
-            !windows_window_violations(&planted).is_empty(),
-            "見逃した: {to}"
+            found.iter().any(|f| f.contains(reason)),
+            "正しい理由で赤にならない: {to:?} → {found:?}"
         );
     }
 }
 
-/// Windows の窓の層の失敗条件（焦点を取る・クリックを通す・窓の大きさで動かさない）。
+/// Windows の窓の層の失敗条件（焦点を取る・クリックを通す・窓の大きさで動かさない・読み返しを外す）。
 fn windows_window_violations(src: &str) -> Vec<String> {
     let code = strip_comments(src);
     let mut v = Vec::new();
@@ -458,7 +472,9 @@ fn windows_window_violations(src: &str) -> Vec<String> {
         "SW_NORMAL",
         "SWP_SHOWWINDOW",
         ".show()",
+        "::show(",
         ".set_",
+        "== want || true",
     ] {
         if code.contains(needle) {
             v.push(format!("使ってはいけない: {needle}"));
@@ -474,10 +490,20 @@ fn windows_window_violations(src: &str) -> Vec<String> {
         "if msg == WM_MOUSEACTIVATE {\n        return LRESULT(MA_NOACTIVATE as isize);",
         "ShowWindow(h, SW_SHOWNOACTIVATE)",
         ".focused(false)",
+        "SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED",
         // 出すたびの拡張スタイルの読み返し・置いた後の矩形の読み返し・見張りの affinity の読み返し
         "    check_no_activate_style(h)?;\n    if !set_frame(",
         "        && frame_is(h, (x, y, cw, ch))\n",
-        "if let Err(e) = check_excluded_from_capture(h) {\n                warn_once(&WARNED, &format!(\"hidden: {e}\"));\n                hide(&handle);",
+        "        ) == want\n}",
+        "if let Err(e) = check_excluded_from_capture(h) {\n                warn_once(&AFFINITY_WARNED, &format!(\"hidden: {e}\"));\n                hide(&handle);",
+        "let _ = tx.send(ProbeRead::Hidden);",
+        "crate::s1_tab_presence_end_now();",
+        // 置けなければ引っ込める・置けたら焦点を取らずに出し直す
+        "} else if !WITHDRAWN.swap(true, Ordering::SeqCst) {",
+        "let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {",
+        // 世代・形・動きの印をロックの中で書く・読んだ世代と照合する
+        "MOTION_ACTIVE.store(if will_move { gen } else { 0 }, Ordering::SeqCst);",
+        "let applied = read.applied && MOTION_GEN.load(Ordering::SeqCst) == read.gen;",
         // 画面が切れている間は見えていない
         "&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)",
     ] {
@@ -554,7 +580,11 @@ fn the_tab_sync_holds_the_lock_through_the_dispatch() {
     ];
     assert!(lock_held_through(body, &AFTER));
     assert!(body.contains("if g.closed {"));
-    for f in ["fn s1_tab_presence_sample(", "fn s1_tab_finish_before_end("] {
+    for f in [
+        "fn s1_tab_presence_sample(",
+        "fn s1_tab_finish_before_end(",
+        "fn s1_tab_presence_end_now(",
+    ] {
         let from = lib.find(f).expect(f);
         let body = &lib[from..from + lib[from..].find("\n}\n").unwrap()];
         assert!(lock_held_through(body, &["s1_tab_send_row_locked("]), "{f}");

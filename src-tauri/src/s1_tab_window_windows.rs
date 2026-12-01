@@ -66,6 +66,14 @@ const SUBCLASS_ID: usize = 0x5131_7461; // "S1ta"
 static BUILD_FAILED: AtomicBool = AtomicBool::new(false);
 /// 「作れなかった・出せなかった」警告を出した（1 走行に 1 回）。
 static WARNED: AtomicBool = AtomicBool::new(false);
+/// 出している間に affinity が外れて隠したことを 1 回だけ残したか（安全上の 1 行を他の警告に埋もれさせない）。
+static AFFINITY_WARNED: AtomicBool = AtomicBool::new(false);
+/// 見張りがタブの大きさに置けず窓を引っ込めたことを 1 回だけ残したか。
+static PLACE_WARNED: AtomicBool = AtomicBool::new(false);
+/// 見張りが、タブの大きさに置けないので窓を引っ込めている（出している形のまま・置けたら出し直す）。
+static WITHDRAWN: AtomicBool = AtomicBool::new(false);
+/// 走っている動きの世代（0 = 走っていない）。見張りは、今の世代の動きが走っていなければ形の最終の大きさへ置く。
+static MOTION_ACTIVE: AtomicU64 = AtomicU64::new(0);
 /// ロックが読めなかったことを 1 回だけ残したか。
 static SESSION_WARNED: AtomicBool = AtomicBool::new(false);
 /// 画面の状態の知らせを登録できなかったことを 1 回だけ残したか。
@@ -323,6 +331,7 @@ fn check_excluded_from_capture(h: HWND) -> Result<(), String> {
 /// 隠す（壊さない）。メインスレッドから呼ぶ。
 fn hide(app: &AppHandle<Wry>) {
     SHOWN.store(false, Ordering::SeqCst);
+    WITHDRAWN.store(false, Ordering::SeqCst);
     EXTENDED_GEN.store(0, Ordering::Release);
     match hwnd() {
         // SAFETY: `setup()` で覚えた生きた窓を隠すだけ（戻り値は前に見えていたか）。
@@ -410,12 +419,18 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
     if BUILD_FAILED.load(Ordering::Acquire) {
         return;
     }
-    let gen = MOTION_GEN.fetch_add(1, Ordering::SeqCst) + 1;
-    let (from_view, from_size) = {
+    // ★ 世代を進める・形を書く・動きが走る印を立てる、を `TARGET` のロックの中で 1 度に行う。見張りも同じロックの中で
+    //   世代・形・印を読むので、新しい世代に古い形（や走る前の動き）を組み合わせて最終の大きさへ跳ばしたり、
+    //   古い形の「伸びきった」を新しい世代に付けたりしない。
+    let (gen, from_view, from_size, shown) = {
         let mut g = target_lock();
+        let gen = MOTION_GEN.fetch_add(1, Ordering::SeqCst) + 1;
         let prev = *g;
         g.0 = view;
-        prev
+        let shown = SHOWN.load(Ordering::Acquire);
+        let will_move = shown && prev.0.visible && geometry::size(view).is_some();
+        MOTION_ACTIVE.store(if will_move { gen } else { 0 }, Ordering::SeqCst);
+        (gen, prev.0, prev.1, shown)
     };
     // 形を窓の部品へ知らせるのも、窓の大きさと同じ世代で確かめるメインスレッドの処理の中で行う
     // （macOS と同じ・/cross-review 2 巡目の両者一致 MEDIUM）。
@@ -437,7 +452,7 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
         return;
     };
     // 隠れていたら、動かさずにその形で出す。
-    if !SHOWN.load(Ordering::Acquire) || !from_view.visible {
+    if !shown || !from_view.visible {
         let handle = app.clone();
         let dispatched = app.run_on_main_thread(move || {
             if MOTION_GEN.load(Ordering::SeqCst) != gen {
@@ -461,13 +476,14 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
         }
         return;
     }
-    // 出ていれば、前の大きさから次の大きさへ段で動かす。
+    // 出ていれば、前の大きさから次の大きさへ段で動かす（動きが走る印は上のロックの中で立ててある）。
     let total = Duration::from_millis(geometry::duration_ms(from_view, view));
     let app = app.clone();
     let spawned = std::thread::Builder::new()
         .name("gse-s1-tab-motion".to_string())
         .spawn(move || motion(app, gen, from_size, to_size, total, view.extended));
     if spawned.is_err() {
+        let _ = MOTION_ACTIVE.compare_exchange(gen, 0, Ordering::SeqCst, Ordering::SeqCst);
         warn_once(&WARNED, "motion thread could not start");
     }
 }
@@ -482,8 +498,22 @@ enum Step {
     Failed,
 }
 
-/// 大きさを `from` から `to` へ `total` かけて段で動かす。新しい形が来たら（世代が変わったら）止める。
+/// 動きを走らせ、終わったら（諦めた時も）走っている印を下ろす。印が下りれば、見張りが最終の大きさへ置く
+/// （やり直しを使い切って途中の大きさで止まっても戻る・/cross-review 2 巡目の Codex P2）。
 fn motion(
+    app: AppHandle<Wry>,
+    gen: u64,
+    from: (f64, f64),
+    to: (f64, f64),
+    total: Duration,
+    extended: bool,
+) {
+    motion_steps(app, gen, from, to, total, extended);
+    let _ = MOTION_ACTIVE.compare_exchange(gen, 0, Ordering::SeqCst, Ordering::SeqCst);
+}
+
+/// 大きさを `from` から `to` へ `total` かけて段で動かす。新しい形が来たら（世代が変わったら）止める。
+fn motion_steps(
     app: AppHandle<Wry>,
     gen: u64,
     from: (f64, f64),
@@ -652,31 +682,106 @@ fn probe_loop(app: AppHandle<Wry>) {
             }
             // ★ 出している間も読み返す（出す瞬間だけでなく、出し続ける間も fail-closed・security-checker M1）。
             if let Err(e) = check_excluded_from_capture(h) {
-                warn_once(&WARNED, &format!("hidden: {e}"));
+                warn_once(&AFFINITY_WARNED, &format!("hidden: {e}"));
                 hide(&handle);
+                // 伸びの提示の記録を閉じる（隠れていた間を「伸びて出ていた」と数えない・2 巡目の Claude M1）。
+                let _ = tx.send(ProbeRead::Hidden);
                 return;
             }
-            let size = target_lock().1;
-            let placed = set_frame(&handle, h, size.0, size.1, false);
-            // SAFETY: `h` は生きた自窓。見えているかを問うだけ。
-            let visible = placed && unsafe { IsWindowVisible(h) }.as_bool();
-            let applied = SHOWN.load(Ordering::Acquire) && at_extended();
-            let _ = tx.send((visible, is_cloaked(h), applied));
+            let _ = tx.send(ProbeRead::Read(place_and_read(&handle, h)));
         });
         // 読めなかった刻みは見えていない側に倒す（伸びきったとも数えない）。
-        let (visible, cloaked, applied) = if dispatched.is_ok() {
-            rx.recv_timeout(PROBE_EVERY * 4)
-                .unwrap_or((false, None, false))
+        let read = if dispatched.is_ok() {
+            rx.recv_timeout(PROBE_EVERY * 4).ok()
         } else {
-            (false, None, false)
+            None
         };
+        let read = match read {
+            Some(ProbeRead::Hidden) => {
+                crate::s1_tab_presence_end_now();
+                continue;
+            }
+            Some(ProbeRead::Read(r)) => r,
+            None => TabRead::default(),
+        };
+        // ★ 読んだ後に形が変わっていれば、伸びきったとは数えない（古い読みを新しい伸びに付けない・2 巡目の Codex P2）。
+        let applied = read.applied && MOTION_GEN.load(Ordering::SeqCst) == read.gen;
         let seen = tab_seen(
-            visible,
-            cloaked,
+            read.visible,
+            read.cloaked,
             locked,
             DISPLAY_STATE.load(Ordering::Acquire),
         );
         crate::s1_tab_presence_sample(applied, seen);
+    }
+}
+
+/// 見張りの 1 刻みの読み（メインスレッドの同じ処理の中で読んだもの）。
+#[derive(Default)]
+struct TabRead {
+    visible: bool,
+    cloaked: Option<bool>,
+    applied: bool,
+    /// 読んだ時の世代。
+    gen: u64,
+}
+
+/// 見張りのメインスレッドの処理の結果。
+enum ProbeRead {
+    /// affinity が外れていたので隠した。
+    Hidden,
+    Read(TabRead),
+}
+
+/// 見張りの 1 刻み（メインスレッド）: 置き直し・引っ込め／出し直し・自窓の読み。
+///
+/// - 今の世代の動きが走っていなければ、形の最終の大きさへ置く（動きがやり直しを使い切って途中で止まっても戻る・
+///   伸びきったら印を付ける）。走っていれば、動きの今の大きさを当て直すだけ。
+/// - ★ タブの大きさに置けなければ窓を引っ込める（透明な余白で後ろのクリックを奪う窓を出したままにしない・
+///   2 巡目の Codex P1・Claude M2）。置けたら、焦点を取らない印を読み返してから出し直す。
+fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> TabRead {
+    // 世代・形・動きの印を、`apply` が書くのと同じロックの中で読む。
+    let (gen, view, now_size, moving) = {
+        let g = target_lock();
+        let gen = MOTION_GEN.load(Ordering::SeqCst);
+        (gen, g.0, g.1, MOTION_ACTIVE.load(Ordering::SeqCst) == gen)
+    };
+    let want = if moving {
+        now_size
+    } else {
+        geometry::size(view).unwrap_or(now_size)
+    };
+    let placed = set_frame(app, h, want.0, want.1, false);
+    if placed {
+        if !moving {
+            // 読んだ後に形が変わっていれば書かない（新しい形の大きさや印を古い読みで上書きしない）。
+            let mut g = target_lock();
+            if MOTION_GEN.load(Ordering::SeqCst) == gen {
+                g.1 = want;
+                if view.extended && !at_extended() {
+                    mark_extended(gen, true);
+                }
+            }
+        }
+        if WITHDRAWN.load(Ordering::SeqCst) && check_no_activate_style(h).is_ok() {
+            WITHDRAWN.store(false, Ordering::SeqCst);
+            // SAFETY: `h` は生きた自窓。焦点を取らずに見せる（戻り値は前に見えていたか）。
+            let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+        }
+    } else if !WITHDRAWN.swap(true, Ordering::SeqCst) {
+        warn_once(
+            &PLACE_WARNED,
+            "withdrawn: the window could not be placed at the tab size",
+        );
+        // SAFETY: `h` は生きた自窓を隠すだけ（壊さない・出している形は保つ）。
+        let _ = unsafe { ShowWindow(h, SW_HIDE) };
+    }
+    TabRead {
+        // SAFETY: `h` は生きた自窓。見えているかを問うだけ。
+        visible: placed && unsafe { IsWindowVisible(h) }.as_bool(),
+        cloaked: is_cloaked(h),
+        applied: SHOWN.load(Ordering::Acquire) && at_extended(),
+        gen,
     }
 }
 

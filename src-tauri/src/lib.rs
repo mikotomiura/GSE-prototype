@@ -3300,6 +3300,20 @@ pub(crate) fn s1_tab_presence_sample(applied_extended: bool, seen: bool) {
     }
 }
 
+/// 窓の層がタブを隠した（Windows: 出している間に affinity が外れた・fail-closed）。伸びの提示の記録を今閉じる
+/// （隠れていた間を「伸びて出ていた」と数えない・/cross-review 2 巡目の Claude M1）。形（`last`）は変えないので、
+/// 形が次に変わるまで窓は出し直されず、その時の `end` は行を返さない（二重に閉じない）。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn s1_tab_presence_end_now() {
+    let mut g = s1_tab_lock();
+    if g.closed {
+        return;
+    }
+    if let Some(row) = g.presence.end(epoch_ms()) {
+        s1_tab_send_row_locked(row);
+    }
+}
+
 /// 終了: 伸びていれば戻りの行を `End` の前に書き、以後は形も行も受けない。
 fn s1_tab_finish_before_end() {
     let mut g = s1_tab_lock();
