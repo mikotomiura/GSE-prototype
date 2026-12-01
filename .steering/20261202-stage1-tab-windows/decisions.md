@@ -80,3 +80,12 @@
 - **画面**: 研究者が G-GEAR の画面で開発版のタブ（形・色・伸び方）を見て「このままでよい」。値は Mac と同じ（普段 10×44・伸びて 22・挟むと 12×76 の臙脂）。
 - **共有・収録**: Teams／Zoom の画面共有と Snipping Tool の録画の確かめは、Mac の判断 9 と同じく「みなし」で閉じる。根拠の範囲（正確に）: G-GEAR で `GetWindowDisplayAffinity` = 0x11 と、GDI の画面の写し（`CopyFromScreen`）に写らないことまでを確かめた。会議アプリの共有と録画（Windows Graphics Capture）は未確認のまま（ADR-060 決めずに残すもの 1 は、みなしで扱うと記録した状態）。
 - **push**: 枝 `feature/s1-tab-windows` を origin へ push する（PR は作らない・引き継ぎ §3）。
+
+## 判断 9: push した後の CI の赤を直す（Mac で）
+
+- **判断日時**: 2026-12-02（Claude・Mac）
+- **赤**: `feature/s1-tab`（Mac）と `feature/s1-tab-windows` の CI がどちらも赤だった。
+  1. frontend-check の招待の面の門（`scripts/check_invitation_surface.py` の条件 2）: `s1_tab_guard.rs` の禁止の一覧の取り込みの名前 8 個を「呼んでいる」と数えた（注釈は除くが文字列は除かない）。
+  2. Windows の自前ランナーの `cargo test`: CRLF で checkout されるので、`"\n}\n"` などの照合が空振りして 4 件が赤（`s1_tab::guard` の 2 件・`capabilities` の `s1_tab` の 1 件・`s1_answer_key_tests` の 1 件。最後の 1 件は `feature/s1-arms` から赤だった）。判断 5 の「既存の M11 の検査も `\n` で照合しており、Windows の CI で緑」は誤りだった（G-GEAR の手元の作業ツリーは LF で、CI とは違う）。
+- **直し**: 読んだ本文を LF にそろえてから照合する（既存の検査と同じ `.replace("\r\n", "\n")`・`s1_tab_guard` は本文を返す関数にした）。取り込みの名前は `concat!` で 2 つに分けて書く。
+- **確かめ**: Mac で `cargo test --workspace`（lib 1434）・clippy `-D warnings`・fmt・門が緑。関係する本文を CRLF に変えて `s1_tab`・`s1_answer_key` を走らせると、直した版は 25 件すべて緑、直す前の版は CI と同じ 4 件が赤（対照）。

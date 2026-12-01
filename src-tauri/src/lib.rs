@@ -9636,7 +9636,8 @@ mod s1_answer_key_tests {
     /// 答えのキーのハンドラは、ボタンと同じ門の通る関数だけを呼ぶ（行を自分で組まない）。
     #[test]
     fn the_key_handler_records_only_through_the_shared_gated_functions() {
-        let src = include_str!("lib.rs");
+        // Windows の CI は CRLF で checkout する（`"\n}\n"` が空振りして赤になった・2026-12-02）
+        let src = include_str!("lib.rs").replace("\r\n", "\n");
         let start = src.find("\nfn s1_on_answer_key(").expect("handler");
         let body = &src[start..];
         let body = &body[..body.find("\n}\n").expect("end")];

@@ -641,7 +641,8 @@ mod tests {
         assert_eq!(s1_tab_line_types(true, true), vec!["s1_tab"]);
         assert_eq!(HAS_S1_TAB_WINDOW, cfg!(any(target_os = "macos", windows)));
         // 送出元（窓の層の見張り）が両 OS にある
-        let win = include_str!("s1_tab_window.rs");
+        // Windows の CI は CRLF で checkout するので LF にそろえて照合する（2026-12-02）
+        let win = include_str!("s1_tab_window.rs").replace("\r\n", "\n");
         assert!(
             win.contains("#[cfg(target_os = \"macos\")]\npub use imp::{apply, resign_key, setup};")
         );

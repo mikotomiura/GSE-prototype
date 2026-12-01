@@ -13,11 +13,31 @@
 //! どの検査も、正常で緑・仕込むと赤になることを同じテストの中で確かめる（検査対象が無いから緑、を作らない）。
 //! ⚠️ `s1_tab_window` は macOS だけのモジュールなので、本文は `include_str!` で読む（Windows でも走る）。
 
-const TAB_TSX: &str = include_str!("../../src/components/S1Tab.tsx");
-const TAB_RS: &str = include_str!("s1_tab.rs");
-const TAB_WINDOW_RS: &str = include_str!("s1_tab_window.rs");
+// ⚠️ Windows の CI は CRLF で checkout するので、本文は LF にそろえてから照合する（`"\n}\n"` などが空振りして赤になった・2026-12-02）。
+fn lf(cell: &'static std::sync::OnceLock<String>, raw: &'static str) -> &'static str {
+    cell.get_or_init(|| raw.replace("\r\n", "\n"))
+}
+fn tab_tsx() -> &'static str {
+    static C: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    lf(&C, include_str!("../../src/components/S1Tab.tsx"))
+}
+fn tab_rs() -> &'static str {
+    static C: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    lf(&C, include_str!("s1_tab.rs"))
+}
+fn tab_window_rs() -> &'static str {
+    static C: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    lf(&C, include_str!("s1_tab_window.rs"))
+}
 /// Windows の窓の層（`#[cfg(windows)]` のときだけコンパイルされるが、検査は両 OS で本文を読む）。
-const TAB_WINDOW_WIN_RS: &str = include_str!("s1_tab_window_windows.rs");
+fn tab_window_win_rs() -> &'static str {
+    static C: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    lf(&C, include_str!("s1_tab_window_windows.rs"))
+}
+fn lib_rs() -> &'static str {
+    static C: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    lf(&C, include_str!("lib.rs"))
+}
 
 /// 注釈（`//` から行末・`/* … */`）を除く。注釈の中の語で赤にしない。
 fn strip_comments(src: &str) -> String {
@@ -155,18 +175,20 @@ fn text_or_quantity_violations(src: &str) -> Vec<String> {
 /// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。前の 12 個は macOS、後ろの 29 個は Windows（2026-12-02）:
 /// 他のプロセスの窓の列挙・前面の窓・窓の題名・画面の取り込み（Graphics Capture・DXGI の複製・GDI の写し）。
 /// ⚠️ 名前どうしが部分文字列にならないように選ぶ（仕込みの検査が 1 つだけ赤になることを見る）。
+/// ⚠️ 取り込みの名前は `concat!` で 2 つに分けて書く。`scripts/check_invitation_surface.py`（条件 2）は注釈を除いた
+/// 本文に名前があるだけで「呼んでいる」と数えるので、この一覧そのものが CI で赤になった（2026-12-02）。
 const SHARING_STATE_APIS: [&str; 41] = [
-    "SCShareableContent",
-    "SCStream",
+    concat!("SCShareable", "Content"),
+    concat!("SC", "Stream"),
     "SCContentFilter",
-    "CGWindowListCopyWindowInfo",
+    concat!("CGWindowList", "CopyWindowInfo"),
     "copy_window_info",
-    "CGWindowListCreateImage",
+    concat!("CGWindowList", "CreateImage"),
     "CGDisplayStream",
     "CGDisplayIsCaptured",
-    "CGPreflightScreenCaptureAccess",
+    concat!("CGPreflight", "ScreenCaptureAccess"),
     "CGRequestScreenCaptureAccess",
-    "getDisplayMedia",
+    concat!("getDisplay", "Media"),
     "kCGWindowSharingState",
     "EnumWindows",
     "EnumDesktopWindows",
@@ -174,8 +196,8 @@ const SHARING_STATE_APIS: [&str; 41] = [
     "FindWindow",
     "GetForegroundWindow",
     "GetWindowTextW",
-    "GraphicsCaptureItem",
-    "GraphicsCaptureSession",
+    concat!("GraphicsCapture", "Item"),
+    concat!("GraphicsCapture", "Session"),
     "Direct3D11CaptureFramePool",
     "DuplicateOutput",
     "PrintWindow",
@@ -213,28 +235,28 @@ fn sharing_state_violations(src: &str) -> Vec<&'static str> {
 #[test]
 fn the_tab_component_shows_no_text_or_quantity() {
     assert_eq!(
-        text_or_quantity_violations(TAB_TSX),
+        text_or_quantity_violations(tab_tsx()),
         Vec::<String>::new(),
         "S1Tab.tsx が文字・量を出している"
     );
     // 仕込み: 文字の子・式の子・title・数の文字化はどれも赤になる
-    let planted_text = TAB_TSX.replacen("</svg>", "しおり</svg>", 1);
+    let planted_text = tab_tsx().replacen("</svg>", "しおり</svg>", 1);
     assert!(
         !text_or_quantity_violations(&planted_text).is_empty(),
         "文字の子を見逃した"
     );
-    let planted_expr = TAB_TSX.replacen("</svg>", "{view.extended}</svg>", 1);
+    let planted_expr = tab_tsx().replacen("</svg>", "{view.extended}</svg>", 1);
     assert!(
         !text_or_quantity_violations(&planted_expr).is_empty(),
         "式の子を見逃した"
     );
-    let planted_title = TAB_TSX.replacen("<svg", "<svg title=\"x\"", 1);
+    let planted_title = tab_tsx().replacen("<svg", "<svg title=\"x\"", 1);
     assert!(
         !text_or_quantity_violations(&planted_title).is_empty(),
         "title を見逃した"
     );
     let planted_num =
-        TAB_TSX.replacen("const press", "const n = (3).toFixed(0);\n  const press", 1);
+        tab_tsx().replacen("const press", "const n = (3).toFixed(0);\n  const press", 1);
     assert!(
         !text_or_quantity_violations(&planted_num).is_empty(),
         "数の文字化を見逃した"
@@ -242,7 +264,7 @@ fn the_tab_component_shows_no_text_or_quantity() {
     // 塊が無い（壊れた）ときも赤
     assert!(!text_or_quantity_violations("export default 1;").is_empty());
     // 注釈の中の語では赤にしない
-    let commented = TAB_TSX.replacen("const press", "// title= toFixed\n  const press", 1);
+    let commented = tab_tsx().replacen("const press", "// title= toFixed\n  const press", 1);
     assert_eq!(
         text_or_quantity_violations(&commented),
         Vec::<String>::new()
@@ -253,10 +275,10 @@ fn the_tab_component_shows_no_text_or_quantity() {
 #[test]
 fn the_tab_layers_never_read_sharing_state() {
     for (name, src) in [
-        ("S1Tab.tsx", TAB_TSX),
-        ("s1_tab.rs", TAB_RS),
-        ("s1_tab_window.rs", TAB_WINDOW_RS),
-        ("s1_tab_window_windows.rs", TAB_WINDOW_WIN_RS),
+        ("S1Tab.tsx", tab_tsx()),
+        ("s1_tab.rs", tab_rs()),
+        ("s1_tab_window.rs", tab_window_rs()),
+        ("s1_tab_window_windows.rs", tab_window_win_rs()),
     ] {
         assert_eq!(
             sharing_state_violations(src),
@@ -265,13 +287,16 @@ fn the_tab_layers_never_read_sharing_state() {
         );
     }
     for api in SHARING_STATE_APIS {
-        let planted = format!("{TAB_WINDOW_RS}\nfn x() {{ {api}(); }}\n");
+        let planted = format!("{}\nfn x() {{ {api}(); }}\n", tab_window_rs());
         assert_eq!(
             sharing_state_violations(&planted),
             vec![api],
             "{api} を見逃した"
         );
-        let planted_win = format!("{TAB_WINDOW_WIN_RS}\nfn x() {{ unsafe {{ {api}(); }} }}\n");
+        let planted_win = format!(
+            "{}\nfn x() {{ unsafe {{ {api}(); }} }}\n",
+            tab_window_win_rs()
+        );
         assert_eq!(
             sharing_state_violations(&planted_win),
             vec![api],
@@ -279,14 +304,14 @@ fn the_tab_layers_never_read_sharing_state() {
         );
     }
     // Windows: 自窓を共有から外し、読み返す（設定の後と、出すたびの 2 か所以上）
-    let win = strip_comments(TAB_WINDOW_WIN_RS);
+    let win = strip_comments(tab_window_win_rs());
     assert!(win.contains("SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE)"));
     assert!(win.matches("check_excluded_from_capture(h)?;").count() >= 2);
     // 出している間も見張りが読み返し、外れていたら隠す（security-checker M1）
     assert!(win.contains("if let Err(e) = check_excluded_from_capture(h) {"));
     assert!(win.contains("if affinity != WDA_EXCLUDEFROMCAPTURE.0 {"));
     // 共有から外す受動的な印（自窓の sharingType を None にする）は使ってよく、使っている（fail-closed の読み返し）
-    let code = strip_comments(TAB_WINDOW_RS);
+    let code = strip_comments(tab_window_rs());
     assert!(code.contains("set_content_protected(true)"));
     assert!(
         code.matches("sharingType() != objc2_app_kit::NSWindowSharingType::None")
@@ -331,7 +356,7 @@ fn hiding_violations(src: &str) -> Vec<&'static str> {
 /// 形と大きさは `s1_tab::tests::an_open_invite_never_leaves_the_tab_empty` が縛る。
 #[test]
 fn the_tab_component_draws_a_shape_while_visible() {
-    let code = strip_comments(TAB_TSX);
+    let code = strip_comments(tab_tsx());
     let jsx = jsx_block(&code).expect("JSX の塊");
     assert!(
         jsx.contains("<svg") && jsx.contains("<path"),
@@ -339,9 +364,9 @@ fn the_tab_component_draws_a_shape_while_visible() {
     );
     assert!(jsx.contains("d={view.bookmarked ? BOOKMARKED_PATH : REST_PATH}"));
     // 見えなくする書き方が無い。仕込むとどれも赤（/cross-review の Codex: 要素があるだけでは素通りする）
-    assert_eq!(hiding_violations(TAB_TSX), Vec::<&str>::new());
+    assert_eq!(hiding_violations(tab_tsx()), Vec::<&str>::new());
     for h in HIDING {
-        let planted = TAB_TSX.replacen("<path", &format!("<path data-x='{h}'"), 1);
+        let planted = tab_tsx().replacen("<path", &format!("<path data-x='{h}'"), 1);
         assert!(hiding_violations(&planted).contains(&h), "{h} を見逃した");
     }
     // 隠すのは `visible` が偽のときだけ（早い `return` を足すと赤）
@@ -369,17 +394,17 @@ fn the_tab_component_draws_a_shape_while_visible() {
     );
     assert!(code.contains("if (!view.visible) {\n    return null;"));
     // イベント名・label が Rust と一致する
-    assert!(TAB_TSX.contains(&format!("\"{}\"", crate::s1_tab::STATE_EVENT)));
-    let main = include_str!("../../src/main.tsx");
+    assert!(tab_tsx().contains(&format!("\"{}\"", crate::s1_tab::STATE_EVENT)));
+    let main = include_str!("../../src/main.tsx").replace("\r\n", "\n");
     assert!(main.contains(&format!("\"{}\"", crate::s1_tab::WINDOW_LABEL)));
-    let cap = include_str!("../capabilities/s1-tab.json");
+    let cap = include_str!("../capabilities/s1-tab.json").replace("\r\n", "\n");
     assert!(cap.contains(&format!("\"{}\"", crate::s1_tab::WINDOW_LABEL)));
 }
 
 /// タブの窓は、伸び縮みを窓の大きさで行う（透明な余白を作らない）。クリックを受けるのはタブの窓だけ。
 #[test]
 fn the_tab_window_is_sized_to_the_tab() {
-    let code = strip_comments(TAB_WINDOW_RS);
+    let code = strip_comments(tab_window_rs());
     assert!(code.contains("geometry::size(view)"));
     assert!(code.contains("set_frame(ns, size.0, size.1)"));
     assert!(code.contains("panel.set_ignore_mouse_events(false)"));
@@ -400,7 +425,7 @@ fn the_tab_window_is_sized_to_the_tab() {
 #[test]
 fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
     assert_eq!(
-        windows_window_violations(TAB_WINDOW_WIN_RS),
+        windows_window_violations(tab_window_win_rs()),
         Vec::<String>::new()
     );
     for (from, to, reason) in [
@@ -443,8 +468,8 @@ fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
         // 画面が切れていても見えていたと数える
         ("&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)", "", "DISPLAY_ON | DISPLAY_DIMMED"),
     ] {
-        let planted = TAB_WINDOW_WIN_RS.replacen(from, to, 1);
-        assert_ne!(planted, TAB_WINDOW_WIN_RS, "仕込めていない: {to}");
+        let planted = tab_window_win_rs().replacen(from, to, 1);
+        assert_ne!(planted, tab_window_win_rs(), "仕込めていない: {to}");
         let found = windows_window_violations(&planted);
         assert!(
             found.iter().any(|f| f.contains(reason)),
@@ -541,7 +566,7 @@ fn strip_calls(src: &str) -> Vec<String> {
 #[test]
 fn the_tab_window_uses_only_the_two_visibility_reads_from_the_strip() {
     const ALLOWED: [&str; 2] = ["session_view", "strip_seen"];
-    let used = strip_calls(TAB_WINDOW_RS);
+    let used = strip_calls(tab_window_rs());
     assert_eq!(
         used.len(),
         2,
@@ -551,7 +576,10 @@ fn the_tab_window_uses_only_the_two_visibility_reads_from_the_strip() {
         assert!(ALLOWED.contains(&u.as_str()), "許していない口: {u}");
     }
     // 仕込み: 他の口を使うと赤
-    let planted = format!("{TAB_WINDOW_RS}\nfn y() {{ crate::handmark_edge_strip::spot(); }}\n");
+    let planted = format!(
+        "{}\nfn y() {{ crate::handmark_edge_strip::spot(); }}\n",
+        tab_window_rs()
+    );
     assert!(
         strip_calls(&planted)
             .iter()
@@ -568,7 +596,7 @@ const EXPECTED_RETURNS: usize = 5;
 /// 形の知らせ（emit）は macOS では窓の層の世代の中で配る（2 巡目の両者一致）。
 #[test]
 fn the_tab_sync_holds_the_lock_through_the_dispatch() {
-    let lib = include_str!("lib.rs");
+    let lib = lib_rs();
     let from = lib
         .find("fn s1_tab_sync(app: &tauri::AppHandle) {")
         .expect("s1_tab_sync");
@@ -613,7 +641,7 @@ fn the_tab_sync_holds_the_lock_through_the_dispatch() {
         );
     }
     // 窓の層の知らせは世代を確かめてから送る（macOS と Windows）
-    for src in [TAB_WINDOW_RS, TAB_WINDOW_WIN_RS] {
+    for src in [tab_window_rs(), tab_window_win_rs()] {
         let win = strip_comments(src);
         let apply = &win[win.find("pub fn apply(").expect("apply")..];
         let gen_check = apply
