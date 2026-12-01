@@ -50,3 +50,21 @@ Windows で足すもの:
 
 - 作業記録は Mac と同じ `.steering/<日付>-stage1-tab/` に Windows の節を足すか、`.steering/<日付>-stage1-tab-windows/` を作る（Mac の記録とぶつけない）。
 - 確かめの結果（写らなかった共有アプリ・クリックが通ったか・値）を記録の枝に push し、Mac で読めるようにする。
+
+## 5. Mac のタスクで決まったこと（2026-12-02 追記・枝 `feature/s1-tab` のコミット ca5f0e5c）
+
+- 作業記録は `.steering/20261201-stage1-tab-macos/`（design.md の値の表・decisions.md の判断 1〜11）。§0 の「`.steering/<日付>-stage1-tab/`」はこれのこと。
+- 値（仮・研究者が画面で了承・本人の段で凍結）: 普段 10×44 点・伸びて幅 22 点・挟むと 12×76 点（下へ垂れる・上端はそろえる）・灰青 `#8c97a8` と臙脂 `#a6403a`・伸び 1.6 秒・戻り 1 秒・形の切り替え 0.25 秒。幾何と時間は `src-tauri/src/s1_tab.rs` の `geometry`（OS に依らない）。
+- OS に依らない口（そのまま使う）:
+  - 形: `s1_tab::view(TabInput) -> TabView { visible, bookmarked, extended }`。`lib.rs` の `s1_tab_sync` が `S1_TAB` を持ったまま入力を読み、窓へ配る。窓の層の無い OS は `#[cfg(not(target_os = "macos"))]` の `emit_to(s1_tab::WINDOW_LABEL = "s1-tab", s1_tab::STATE_EVENT = "s1-tab-state", view)` だけが走る。Windows の窓の層を足すときは、macOS の `s1_tab_window::apply` と同じく「窓の大きさと形の知らせを同じ世代で確かめてメインスレッドで送る」形にする（/cross-review 2 巡目の両者一致・判断 11）。
+  - 押下: Tauri コマンド `s1_tab_press { bookmarked }`（`S1Tab.tsx` がそのまま呼ぶ）→ `shiori_press(by: Tab)`。状態は `get_s1_tab_state`。React の部品 `src/components/S1Tab.tsx` と `main.tsx` の分岐・`capabilities/s1-tab.json` は両 OS 共通。
+  - しおりの全日: 段 1 の駆動スレッドの `shiori_set_context(&log_tx, 同意)`（Windows でも同じ口・トレイの項目は Windows でも全日に出るはず）。
+  - 提示の記録: 窓の層の見張りから `crate::s1_tab_presence_sample(伸びきった大きさか, 見えているか)` を 250ms ごとに呼ぶ。行（`s1_tab`）は lib.rs が書く。
+- Windows の窓を足すときに直すもの:
+  - `capabilities.rs` の `HAS_S1_TAB_WINDOW`（今は `cfg!(target_os = "macos")`）を Windows でも真にする（判断 4・送出元の無い OS で宣言しない）。`s1_tab_is_declared_only_in_s1_with_a_tab_window` も合わせる。
+  - M11 の検査 `src-tauri/src/s1_tab_guard.rs` は今 `s1_tab_window.rs`（macOS）だけを読む。Windows の窓のファイルも同じ検査（共有状態を読む API を呼ばない・窓 = タブの大きさ・前に出さない）に入れる。Windows で禁じる名前（例: 他のプロセスの窓の列挙・Graphics Capture の API）を足す。
+- Mac で踏んだこと:
+  - **押すとアプリが前に出た**（非アクティブの NSPanel の印が付いていなかった）。前面のアプリの識別子で測って初めて分かった（研究者の目では「打ち続けられる」に見えた）。Windows でも「押す前と後で前面の窓（`GetForegroundWindow`）が変わらないか」を測る（`WS_EX_NOACTIVATE`・`WM_MOUSEACTIVATE` で `MA_NOACTIVATE`）。
+  - 確かめ用の経路: `GSE_DEBUG=1 GSE_DEBUG_S1_TAB_CYCLE=1` で誘いを 8 秒ごとに開閉する（この間は `s1_tab` 行を書かない）。
+  - 開発版は本人の版と並べると二重起動防止に当たる。Mac では identifier を変えてビルドし（`npx tauri build --debug --no-bundle --config '{"identifier":"com.johnd.gse-next.devtab"}'`）、HOME を一時フォルダにして起動した（Windows は `USERPROFILE` が先に引かれる）。
+  - 画面共有・収録は研究者の判断で「手跡と同じ仕組みでみなし」（判断 9）。Windows でも `WDA_EXCLUDEFROMCAPTURE` の読み返しまでで、会議アプリの確かめは研究者に聞く。
