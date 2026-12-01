@@ -1801,6 +1801,47 @@
           ]
         }
       }
+    },
+    {
+      "description": "段 1 の右の縁のしおりのタブ（ADR-060 D4・ADR-026 PC-12）。誘い（腕 b）でタブの窓が実際に伸びた （`on: true`・伸びた後の最初の見張りの刻み）・戻った（`on: false`）時刻。`meta.s1_mode` があり、 タブの窓のある OS（今は macOS）のときだけ出る。`seen` はその時にタブが見えていたか（窓が覆われていない・ 画面がロックされていない・主画面が眠っていない）。`shown_ms` は伸びていた長さ、`seen_ms` はその間に 見えていた長さ（どちらも `on: true` では 0）。推定の入力にもラベルにも使わない。 区間指定削除では `t − shown_ms` 〜 `t` の区間で消える。",
+      "type": "object",
+      "required": [
+        "on",
+        "seen",
+        "seen_ms",
+        "shown_ms",
+        "t",
+        "type"
+      ],
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "seen": {
+          "type": "boolean"
+        },
+        "seen_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "shown_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "t": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "s1_tab"
+          ]
+        }
+      }
     }
   ],
   "definitions": {
@@ -2200,10 +2241,11 @@
       ]
     },
     "ShioriByDto": {
-      "description": "しおりを戻した者（挟んだ行は常に `person`）。",
+      "description": "しおりの入口（`person` はトレイ・`tab` は右の縁のタブ・`quit` は挟んだまま終了した戻し）。",
       "type": "string",
       "enum": [
         "person",
+        "tab",
         "quit"
       ]
     },

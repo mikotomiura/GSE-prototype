@@ -1,0 +1,462 @@
+//! ADR-026 M11 の検査を、招待面（段 1 の右の縁のしおりのタブ・ADR-060 D4）の最初のコードと同じコミットで入れる。
+//!
+//! M11 が先に確定した失敗条件のうち、コードで縛れる 3 つ:
+//!
+//! 1. **文字・量を出さない**（A20・ADR-025 D1・PC-8・PC-10）: `S1Tab.tsx` の JSX にテキストの子が無い・
+//!    `title`・`aria-label`・数を文字にする関数・日時を使わない。タブへ送る値は 3 つの真偽値だけ
+//!    （`s1_tab::tests::the_view_serializes_to_three_booleans_only`）。
+//! 2. **共有状態を読む API を呼ばない**（A19・`data-privacy` ルール 7）: タブの Rust と React に、
+//!    画面共有・収録の有無や他のアプリの窓を読む API の名前が無い。
+//! 3. **誘いが開いている間タブが空でない**（PC-12）: `s1_tab::tests::an_open_invite_never_leaves_the_tab_empty`
+//!    （形と大きさ）と、下の `the_tab_component_draws_a_shape_while_visible`（部品が描く要素を持つ）。
+//!
+//! どの検査も、正常で緑・仕込むと赤になることを同じテストの中で確かめる（検査対象が無いから緑、を作らない）。
+//! ⚠️ `s1_tab_window` は macOS だけのモジュールなので、本文は `include_str!` で読む（Windows でも走る）。
+
+const TAB_TSX: &str = include_str!("../../src/components/S1Tab.tsx");
+const TAB_RS: &str = include_str!("s1_tab.rs");
+const TAB_WINDOW_RS: &str = include_str!("s1_tab_window.rs");
+
+/// 注釈（`//` から行末・`/* … */`）を除く。注釈の中の語で赤にしない。
+fn strip_comments(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut in_block = false;
+    for line in src.lines() {
+        let mut rest = line;
+        let mut kept = String::new();
+        loop {
+            if in_block {
+                match rest.find("*/") {
+                    Some(i) => {
+                        in_block = false;
+                        rest = &rest[i + 2..];
+                    }
+                    None => break,
+                }
+            } else {
+                let line_c = rest.find("//");
+                let block = rest.find("/*");
+                match (line_c, block) {
+                    (Some(l), Some(b)) if b < l => {
+                        kept.push_str(&rest[..b]);
+                        in_block = true;
+                        rest = &rest[b + 2..];
+                    }
+                    (Some(l), _) => {
+                        kept.push_str(&rest[..l]);
+                        break;
+                    }
+                    (None, Some(b)) => {
+                        kept.push_str(&rest[..b]);
+                        in_block = true;
+                        rest = &rest[b + 2..];
+                    }
+                    (None, None) => {
+                        kept.push_str(rest);
+                        break;
+                    }
+                }
+            }
+        }
+        out.push_str(&kept);
+        out.push('\n');
+    }
+    out
+}
+
+/// `return (` から始まる JSX の塊（部品が描くもの）を取り出す。見つからなければ `None`。
+fn jsx_block(src: &str) -> Option<&str> {
+    let start = src.rfind("return (")?;
+    let rest = &src[start..];
+    let end = rest.find("\n  );")?;
+    Some(&rest[..end])
+}
+
+/// JSX の要素の間（`>` と `<` の間）に、空白でも `{` で始まる式でもない文字があるか。
+/// ★ 式の子（`{count}` など）も文字・数を出しうるので、子として置かれた `{` も赤にする。
+fn jsx_text_children(jsx: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let bytes: Vec<char> = jsx.chars().collect();
+    let mut i = 0;
+    let mut depth_brace = 0i32;
+    let mut in_tag = false;
+    let mut text = String::new();
+    // 最初の要素より前（`return (` など）は JSX の外なので見ない。
+    while i < bytes.len() && bytes[i] != '<' {
+        i += 1;
+    }
+    while i < bytes.len() {
+        let c = bytes[i];
+        if in_tag {
+            match c {
+                '{' => depth_brace += 1,
+                '}' => depth_brace -= 1,
+                '>' if depth_brace == 0 => {
+                    in_tag = false;
+                    text.clear();
+                }
+                _ => {}
+            }
+        } else if c == '<' {
+            let t = text.trim();
+            if !t.is_empty() {
+                found.push(t.to_string());
+            }
+            text.clear();
+            in_tag = true;
+        } else {
+            text.push(c);
+        }
+        i += 1;
+    }
+    // 最後の閉じタグの後は JSX の外（`)` など）なので見ない。
+    found
+}
+
+/// 1 の失敗条件（文字・量）を `src` に当てて、見つかったものを返す。
+fn text_or_quantity_violations(src: &str) -> Vec<String> {
+    let code = strip_comments(src);
+    let mut v = Vec::new();
+    match jsx_block(&code) {
+        Some(jsx) => {
+            for t in jsx_text_children(jsx) {
+                v.push(format!("JSX の子に文字・式: {t:?}"));
+            }
+        }
+        None => v.push("JSX の塊（return (…)）が見つからない".to_string()),
+    }
+    for needle in [
+        "title=",
+        "aria-label",
+        "aria-valuenow",
+        "aria-valuetext",
+        "<text",
+        "<title",
+        "toFixed",
+        "toString",
+        "toLocaleString",
+        "String(",
+        "Intl.",
+        "new Date",
+        "Date.now",
+        "innerText",
+        "textContent",
+        "innerHTML",
+    ] {
+        if code.contains(needle) {
+            v.push(format!("文字・量の口: {needle}"));
+        }
+    }
+    v
+}
+
+/// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。
+const SHARING_STATE_APIS: [&str; 12] = [
+    "SCShareableContent",
+    "SCStream",
+    "SCContentFilter",
+    "CGWindowListCopyWindowInfo",
+    "copy_window_info",
+    "CGWindowListCreateImage",
+    "CGDisplayStream",
+    "CGDisplayIsCaptured",
+    "CGPreflightScreenCaptureAccess",
+    "CGRequestScreenCaptureAccess",
+    "getDisplayMedia",
+    "kCGWindowSharingState",
+];
+
+fn sharing_state_violations(src: &str) -> Vec<&'static str> {
+    let code = strip_comments(src);
+    SHARING_STATE_APIS
+        .iter()
+        .copied()
+        .filter(|api| code.contains(api))
+        .collect()
+}
+
+/// ★ M11 の 1: タブの部品は文字も量も出さない。正常で緑・仕込むと赤。
+#[test]
+fn the_tab_component_shows_no_text_or_quantity() {
+    assert_eq!(
+        text_or_quantity_violations(TAB_TSX),
+        Vec::<String>::new(),
+        "S1Tab.tsx が文字・量を出している"
+    );
+    // 仕込み: 文字の子・式の子・title・数の文字化はどれも赤になる
+    let planted_text = TAB_TSX.replacen("</svg>", "しおり</svg>", 1);
+    assert!(
+        !text_or_quantity_violations(&planted_text).is_empty(),
+        "文字の子を見逃した"
+    );
+    let planted_expr = TAB_TSX.replacen("</svg>", "{view.extended}</svg>", 1);
+    assert!(
+        !text_or_quantity_violations(&planted_expr).is_empty(),
+        "式の子を見逃した"
+    );
+    let planted_title = TAB_TSX.replacen("<svg", "<svg title=\"x\"", 1);
+    assert!(
+        !text_or_quantity_violations(&planted_title).is_empty(),
+        "title を見逃した"
+    );
+    let planted_num =
+        TAB_TSX.replacen("const press", "const n = (3).toFixed(0);\n  const press", 1);
+    assert!(
+        !text_or_quantity_violations(&planted_num).is_empty(),
+        "数の文字化を見逃した"
+    );
+    // 塊が無い（壊れた）ときも赤
+    assert!(!text_or_quantity_violations("export default 1;").is_empty());
+    // 注釈の中の語では赤にしない
+    let commented = TAB_TSX.replacen("const press", "// title= toFixed\n  const press", 1);
+    assert_eq!(
+        text_or_quantity_violations(&commented),
+        Vec::<String>::new()
+    );
+}
+
+/// ★ M11 の 2: タブの層は共有状態・他のアプリの窓を読む API を呼ばない。正常で緑・仕込むと赤。
+#[test]
+fn the_tab_layers_never_read_sharing_state() {
+    for (name, src) in [
+        ("S1Tab.tsx", TAB_TSX),
+        ("s1_tab.rs", TAB_RS),
+        ("s1_tab_window.rs", TAB_WINDOW_RS),
+    ] {
+        assert_eq!(
+            sharing_state_violations(src),
+            Vec::<&str>::new(),
+            "{name} が共有状態を読む API を使っている"
+        );
+    }
+    for api in SHARING_STATE_APIS {
+        let planted = format!("{TAB_WINDOW_RS}\nfn x() {{ {api}(); }}\n");
+        assert_eq!(
+            sharing_state_violations(&planted),
+            vec![api],
+            "{api} を見逃した"
+        );
+    }
+    // 共有から外す受動的な印（自窓の sharingType を None にする）は使ってよく、使っている（fail-closed の読み返し）
+    let code = strip_comments(TAB_WINDOW_RS);
+    assert!(code.contains("set_content_protected(true)"));
+    assert!(
+        code.matches("sharingType() != objc2_app_kit::NSWindowSharingType::None")
+            .count()
+            >= 2
+    );
+}
+
+/// 3 の失敗条件（静的）: 見えているはずの形を見えなくする書き方。
+/// ⚠️ 決まった並びの一覧なので、言い換えの全部は拾えない（/cross-review 2 巡目）。新しい書き方を足したら一覧も足す。
+const HIDING: [&str; 18] = [
+    "opacity: 0",
+    "opacity:0",
+    "opacity={0}",
+    "Opacity={0}",
+    "Opacity=\"0\"",
+    "Opacity='0'",
+    "'transparent'",
+    "fillOpacity={0}",
+    "display: \"none\"",
+    "display:\"none\"",
+    "visibility",
+    "\"transparent\"",
+    "width=\"0\"",
+    "height=\"0\"",
+    "scale(0",
+    "hidden",
+    "fill=\"none\"",
+    "fill='none'",
+];
+
+fn hiding_violations(src: &str) -> Vec<&'static str> {
+    let code = strip_comments(src);
+    HIDING
+        .iter()
+        .copied()
+        .filter(|h| code.contains(h))
+        .collect()
+}
+
+/// ★ M11 の 3（静的の側）: 部品は `visible` の間、形の要素を必ず描く（空の窓を出さない）。
+/// 形と大きさは `s1_tab::tests::an_open_invite_never_leaves_the_tab_empty` が縛る。
+#[test]
+fn the_tab_component_draws_a_shape_while_visible() {
+    let code = strip_comments(TAB_TSX);
+    let jsx = jsx_block(&code).expect("JSX の塊");
+    assert!(
+        jsx.contains("<svg") && jsx.contains("<path"),
+        "形を描いていない"
+    );
+    assert!(jsx.contains("d={view.bookmarked ? BOOKMARKED_PATH : REST_PATH}"));
+    // 見えなくする書き方が無い。仕込むとどれも赤（/cross-review の Codex: 要素があるだけでは素通りする）
+    assert_eq!(hiding_violations(TAB_TSX), Vec::<&str>::new());
+    for h in HIDING {
+        let planted = TAB_TSX.replacen("<path", &format!("<path data-x='{h}'"), 1);
+        assert!(hiding_violations(&planted).contains(&h), "{h} を見逃した");
+    }
+    // 隠すのは `visible` が偽のときだけ（早い `return` を足すと赤）
+    assert_eq!(code.matches("return null;").count(), 1);
+    assert_eq!(
+        code.matches("return (\n    <svg").count(),
+        1,
+        "描く経路は 1 つだけ"
+    );
+    assert_eq!(code.matches("<svg").count(), 1);
+    // 部品の中の早い return（`return <></>;` など）も赤にする: 部品の本文の return の数を固定する
+    let comp = &code[code.find("export default function S1Tab").expect("部品")..];
+    let n_return = |c: &str| c.matches("return").count();
+    let base = n_return(comp);
+    let planted = comp.replacen(
+        "  const press",
+        "  if (view.bookmarked) {\n    return <></>;\n  }\n  const press",
+        1,
+    );
+    assert_ne!(planted, comp, "仕込めていない");
+    assert_ne!(n_return(&planted), base, "早い return を見逃した");
+    assert_eq!(
+        base, EXPECTED_RETURNS,
+        "部品の中の return の数が変わった（早い return を足していないか）"
+    );
+    assert!(code.contains("if (!view.visible) {\n    return null;"));
+    // イベント名・label が Rust と一致する
+    assert!(TAB_TSX.contains(&format!("\"{}\"", crate::s1_tab::STATE_EVENT)));
+    let main = include_str!("../../src/main.tsx");
+    assert!(main.contains(&format!("\"{}\"", crate::s1_tab::WINDOW_LABEL)));
+    let cap = include_str!("../capabilities/s1-tab.json");
+    assert!(cap.contains(&format!("\"{}\"", crate::s1_tab::WINDOW_LABEL)));
+}
+
+/// タブの窓は、伸び縮みを窓の大きさで行う（透明な余白を作らない）。クリックを受けるのはタブの窓だけ。
+#[test]
+fn the_tab_window_is_sized_to_the_tab() {
+    let code = strip_comments(TAB_WINDOW_RS);
+    assert!(code.contains("geometry::size(view)"));
+    assert!(code.contains("set_frame(ns, size.0, size.1)"));
+    assert!(code.contains("panel.set_ignore_mouse_events(false)"));
+    assert!(code.contains("accept_first_mouse(true)"));
+    // key を返す（フォーカスを奪わない）
+    assert!(code.contains("resign_key_window()"));
+    // ★ 押してもアプリを前に出さない（2026-12-01 の実測で、無いと押すたびに前面が開発版に変わった・判断 8）
+    assert!(code.contains("prevent_activation(ns);"));
+    assert!(code.contains("_setPreventsActivation: true"));
+    // 上げない（IME の件）: 層を変えない
+    assert!(!code.contains("setLevel"));
+}
+
+/// `src` の中で `handmark_edge_strip::` の後に続く名前（`(` まで）を集める。
+fn strip_calls(src: &str) -> Vec<String> {
+    let code = strip_comments(src);
+    code.match_indices("handmark_edge_strip::")
+        .map(|(i, m)| {
+            code[i + m.len()..]
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect()
+        })
+        .collect()
+}
+
+/// ★ M11 の 2 の続き: タブの窓が使ってよい `handmark_edge_strip` の口は、見えているかの読みの 2 つだけ
+/// （そのモジュールは全画面の判定に他のアプリの窓の一覧を読む。そこを経由させない・/cross-review の Claude LOW）。
+#[test]
+fn the_tab_window_uses_only_the_two_visibility_reads_from_the_strip() {
+    const ALLOWED: [&str; 2] = ["session_view", "strip_seen"];
+    let used = strip_calls(TAB_WINDOW_RS);
+    assert_eq!(
+        used.len(),
+        2,
+        "見えているかの読みが見つからない・増えた: {used:?}"
+    );
+    for u in &used {
+        assert!(ALLOWED.contains(&u.as_str()), "許していない口: {u}");
+    }
+    // 仕込み: 他の口を使うと赤
+    let planted = format!("{TAB_WINDOW_RS}\nfn y() {{ crate::handmark_edge_strip::spot(); }}\n");
+    assert!(
+        strip_calls(&planted)
+            .iter()
+            .any(|u| !ALLOWED.contains(&u.as_str())),
+        "許していない口を見逃した"
+    );
+}
+
+/// 部品（`export default function S1Tab` 以降）の `return` の数（`readNow`・聞き始め・後始末・隠す・描く）。
+const EXPECTED_RETURNS: usize = 5;
+
+/// ★ タブの形の同期は、入力の読み・`last` の書き・行の送り・窓への配りを `S1_TAB` を持ったまま行う
+/// （/cross-review の両者一致・security-checker MEDIUM。ロックを途中で放すと古い形が後から窓に当たる）。
+/// 形の知らせ（emit）は macOS では窓の層の世代の中で配る（2 巡目の両者一致）。
+#[test]
+fn the_tab_sync_holds_the_lock_through_the_dispatch() {
+    let lib = include_str!("lib.rs");
+    let from = lib
+        .find("fn s1_tab_sync(app: &tauri::AppHandle) {")
+        .expect("s1_tab_sync");
+    let body = &lib[from..from + lib[from..].find("\n}\n").expect("終わり")];
+    const AFTER: [&str; 3] = [
+        "s1_tab_input()",
+        "s1_tab_window::apply(app, view)",
+        "app.emit_to(",
+    ];
+    assert!(lock_held_through(body, &AFTER));
+    assert!(body.contains("if g.closed {"));
+    for f in ["fn s1_tab_presence_sample(", "fn s1_tab_finish_before_end("] {
+        let from = lib.find(f).expect(f);
+        let body = &lib[from..from + lib[from..].find("\n}\n").unwrap()];
+        assert!(lock_held_through(body, &["s1_tab_send_row_locked("]), "{f}");
+    }
+    // 仕込み: ロックを放す・動かす・入れ子で取る変異はどれも赤
+    for (from, to) in [
+        ("    g.last = view;", "    g.last = view;\n    drop (g);"),
+        (
+            "    g.last = view;",
+            "    g.last = view;\n    std::mem::drop(g);",
+        ),
+        (
+            "    let mut g = s1_tab_lock();",
+            "    {\n        let mut g = s1_tab_lock();\n    }\n    let mut g = s1_tab_lock();",
+        ),
+        (
+            "    let mut g = s1_tab_lock();",
+            "    let mut g = s1_tab_lock();\n    let g2 = g;\n    let mut g = g2;",
+        ),
+    ] {
+        let planted = body.replacen(from, to, 1);
+        assert_ne!(planted, body, "仕込めていない: {to}");
+        assert!(
+            !lock_held_through(&planted, &AFTER),
+            "ロックを放す変異を見逃した: {to}"
+        );
+    }
+    // 窓の層の知らせは世代を確かめてから送る
+    let win = strip_comments(TAB_WINDOW_RS);
+    let apply = &win[win.find("pub fn apply(").expect("apply")..];
+    let gen_check = apply
+        .find("if MOTION_GEN.load(Ordering::SeqCst) == gen {")
+        .expect("世代");
+    let emit = apply
+        .find("handle.emit_to(LABEL, crate::s1_tab::STATE_EVENT, view)")
+        .expect("emit");
+    assert!(gen_check < emit);
+}
+
+/// `body` で、関数の頭の字下げ（4 空白）でガード `g` を 1 度だけ取り、`after` のどれよりも前にあり、
+/// 途中でガードを放す・動かす書き方が無いか。
+fn lock_held_through(body: &str, after: &[&str]) -> bool {
+    let Some(lock) = body.find("\n    let mut g = s1_tab_lock();") else {
+        return false;
+    };
+    let squashed: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+    if squashed.contains("drop(g)")
+        || squashed.matches("s1_tab_lock()").count() != 1
+        || squashed.contains("=g;")
+    {
+        return false;
+    }
+    after
+        .iter()
+        .filter_map(|a| body.find(a))
+        .all(|at| at > lock)
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "s1-tab",
+  "description": "Stage 1 right-edge bookmark tab window (ADR-060 D4, macOS for now). Least privilege: listening to its shape event and unlistening. It calls the app commands get_s1_tab_state and s1_tab_press (app commands are not restricted per window, no AppManifest, same as the other secondary windows).",
+  "windows": ["s1-tab"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -38,7 +38,11 @@ fn strip_bottom_pt(frame_origin_y: f64, visible_origin_y: f64, fullscreen: bool)
 /// 見えている扱いのまま・2026-11-12 の画面の確かめ）。画面がロックされている・この利用者の画面が前に出ていない
 /// （ユーザーの切り替え）・主画面が眠っているときは、見えていない。読めなかった値は見えていない側に倒す。
 /// 拾えないもの: ロックしないスクリーンセーバー・Dock に隠れた分。
-fn strip_seen(occlusion_visible: bool, session: Option<SessionView>, display_asleep: bool) -> bool {
+pub(crate) fn strip_seen(
+    occlusion_visible: bool,
+    session: Option<SessionView>,
+    display_asleep: bool,
+) -> bool {
     let Some(session) = session else {
         return false;
     };
@@ -47,7 +51,7 @@ fn strip_seen(occlusion_visible: bool, session: Option<SessionView>, display_asl
 
 /// 画面のセッションの読み（`CGSessionCopyCurrentDictionary`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct SessionView {
+pub(crate) struct SessionView {
     /// `CGSSessionScreenIsLocked` が真（ロックしていない間は鍵そのものが無い）。
     locked: bool,
     /// `kCGSSessionOnConsoleKey` が真（ユーザーの切り替えで裏にいるときは偽）。鍵が無ければ偽。
@@ -477,6 +481,11 @@ mod imp {
         })
     }
 
+    /// 画面のセッションの読み（右の縁のしおりのタブ `s1_tab_window` も同じ読み方をする・ADR-060 D4）。
+    pub(crate) fn session_view() -> Option<SessionView> {
+        read_session()
+    }
+
     /// 主画面に、他のアプリの全画面の窓（層 0・幅いっぱいで下端まで）が出ているか。
     /// 読むのは窓の層・持ち主の pid・大きさだけで、アプリや窓の名前は読まない。
     /// 見張りのスレッドから呼ぶ（CGWindowListCopyWindowInfo はメインスレッドを要しない）。
@@ -582,6 +591,9 @@ pub use imp::{close, emit_hold, emit_state, open, setup, spot, visible};
 // 近さを帯の窓へ送る口は crate の中だけ（呼べるのは `lib.rs` のポインタのスレッドだけ・検査が縛る）。
 #[cfg(target_os = "macos")]
 pub(crate) use imp::emit_near;
+// 見えているかの読み（右の縁のしおりのタブ `s1_tab_window` も同じ読み方をする・ADR-060 D4）。
+#[cfg(target_os = "macos")]
+pub(crate) use imp::session_view;
 
 #[cfg(test)]
 mod tests {

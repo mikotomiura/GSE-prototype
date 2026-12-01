@@ -66,8 +66,13 @@ pub mod handmark_store;
 pub mod s1_day_state;
 // 段 1 の再生（`gse-replay --probes`・`--day-questions`・記録から調停器を回し直して照合する・純粋）。
 pub mod s1_replay;
+/// 段 1 の右の縁のしおりのタブ（ADR-060 D4）の純粋な部分（形・提示の記録）。
+pub mod s1_tab;
 /// しおり（段 1 の後期・ADR-059）の純粋な部分。
 pub mod shiori;
+// 段 1 の右の縁のしおりのタブの窓（macOS だけ・ADR-060 D4）。
+#[cfg(target_os = "macos")]
+pub mod s1_tab_window;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
 mod overlay_panel;
@@ -2743,6 +2748,8 @@ fn s1_apply_locked(
     if outcome.save_failed {
         d.mark_unsaved();
     }
+    // タブの形（誘いの開閉）。★ `S1_TAB` は葉のロックなので `S1_DRIVER` を持ったまま取ってよい
+    s1_tab_sync(app);
 }
 
 /// 段 1: 駆動役を動かし、出来事を実行する（コマンドから使う）。
@@ -3016,8 +3023,8 @@ fn handmark_finish_before_end(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>)
 //   `SHIORI` を持ったまま他のロック（`S1_DRIVER`・`HANDMARK_DRIVER`・`LogState`）を取らない。純粋な部分は `shiori`（出来事 `Effect` を返す）。
 //   ロックの順: `SHIORI` は出来事を受け取る間だけ持ち、放してから配る（配る先は `S1_DRIVER`・
 //   `HANDMARK_DRIVER`・ロガーの口・トレイの Atomic）。⚠️ `SHIORI` を持ったまま他のロックを取らない。
-//   使える日（後期）は手跡の駆動役が知っているので、手跡の駆動スレッドが毎刻み知らせる
-//   （★ 手跡の駆動役が無い走行＝段 1 でない・macOS でない走行では、項目を出さない）。
+//   ★ 使える日は、段 1 の問いの同意がある間の全日（ADR-060 D5）。段 1 の駆動スレッドが毎秒知らせる
+//   （OS に依らない口・ADR-059 決めずに残すもの 2 を閉じる）。段 1 でない走行では駆動スレッドが無いので出さない。
 // ===========================================================================
 
 static SHIORI: Mutex<crate::shiori::Shiori> = Mutex::new(crate::shiori::Shiori::new());
@@ -3060,18 +3067,35 @@ fn apply_shiori_tray(fx: &[crate::shiori::Effect]) {
     for e in fx {
         match *e {
             Effect::TrayItem(t) => crate::tray::set_shiori_item(t),
-            Effect::Icon { marked } => crate::tray::set_shiori_icon(marked),
+            Effect::Icon { marked } => {
+                crate::tray::set_shiori_icon(marked);
+                // タブの形も同じ印で決める（挟んでいる間だけ真）
+                SHIORI_ON.store(marked, Ordering::Release);
+            }
             _ => {}
         }
     }
 }
 
-/// トレイの「しおりを挟む」／「しおりから戻る」。`shown` はメニューに出ていた項目（今の状態と違えば何もしない）。
+/// しおりを挟んでいるか（タブの形を決める・`apply_shiori_tray` が `SHIORI` を持ったまま書く）。
+static SHIORI_ON: AtomicBool = AtomicBool::new(false);
+
+/// トレイの「しおりを挟む」／「しおりから戻る」。
+pub(crate) fn shiori_press_from_tray(app: &tauri::AppHandle, shown: crate::shiori::TrayItem) {
+    shiori_press(app, shown, crate::shiori::ShioriBy::Person);
+}
+
+/// しおりの押下（トレイかタブ）。`shown` は押した時に出ていた項目（今の状態と違えば何もしない）。
+/// `by` は入口（トレイ `Person`・タブ `Tab`・判断 1）。
 /// ★ 一時停止は今の値で見直してから押す（刻みで知らされた値は最大 250 ms 古い）。終了中も何もしない。
 /// ★ 前提: トレイのメニューの処理と `set_recording_paused`（同期のコマンド）はどちらもメインスレッドで順に走るので、
 ///   一時停止を読んでから行を送るまでの間に止まることはない（Tauri 2 の既定・コマンドを async にするなら見直す）。
 ///   終了した後の押下は部品が受けない（`Shiori::on_quit` の後は閉じている）。
-pub(crate) fn shiori_press_from_tray(app: &tauri::AppHandle, shown: crate::shiori::TrayItem) {
+fn shiori_press(
+    app: &tauri::AppHandle,
+    shown: crate::shiori::TrayItem,
+    by: crate::shiori::ShioriBy,
+) {
     if is_shutting_down() {
         return;
     }
@@ -3084,7 +3108,7 @@ pub(crate) fn shiori_press_from_tray(app: &tauri::AppHandle, shown: crate::shior
         let mut s = shiori_lock();
         let available = s.is_available();
         let mut fx = s.set_context(available, crate::recording::is_paused());
-        fx.extend(s.press(shown, now));
+        fx.extend(s.press(shown, now, by));
         apply_shiori_tray(&fx);
         fx
     };
@@ -3097,9 +3121,11 @@ pub(crate) fn shiori_press_from_tray(app: &tauri::AppHandle, shown: crate::shior
     }
     drop(hg);
     run_shiori_effects(&log_tx, fx);
+    // タブの形（挟んだ・戻した）を合わせる
+    s1_tab_sync(app);
 }
 
-/// しおりに、使える日かと一時停止を知らせる（手跡の駆動スレッドが毎刻み呼ぶ・`HANDMARK_DRIVER` を放した後）。
+/// しおりに、使える日かと一時停止を知らせる（段 1 の駆動スレッドが毎秒呼ぶ・`S1_DRIVER` を放した後）。
 fn shiori_set_context(log_tx: &Sender<LogEntry>, available: bool) {
     let fx = {
         let mut s = shiori_lock();
@@ -3119,6 +3145,184 @@ fn shiori_finish_before_end(log_tx: &Sender<LogEntry>) {
         fx
     };
     run_shiori_effects(log_tx, fx);
+}
+
+// ===========================================================================
+// 段 1 の右の縁のしおりのタブ（ADR-060 D4）の配線。純粋な部分は `s1_tab`、macOS の窓は `s1_tab_window`。
+//   ★ `S1_TAB` は葉のロック（持ったまま他のロックを取らない）。`S1_DRIVER` を持ったまま取ってよい。
+//   入力は Atomic とファイル（同意）から読む: 段 1・同意・一時停止・`SHIORI_ON`・`S1_INVITE_OPEN`。
+//   形が変わったときだけ窓（`s1-tab-state`）と窓の層へ配り、伸びが終わったら提示の記録の戻りの行を書く。
+// ===========================================================================
+
+/// タブの状態（最後に配った形・提示の記録・終了したか）。
+struct S1TabState {
+    last: crate::s1_tab::TabView,
+    presence: crate::s1_tab::Presence,
+    /// 終了の処理で戻りの行を書いた（★ その後は形も行も受けない・`End` の後ろに行を積まない）。
+    closed: bool,
+}
+
+static S1_TAB: Mutex<S1TabState> = Mutex::new(S1TabState {
+    last: crate::s1_tab::TabView {
+        visible: false,
+        bookmarked: false,
+        extended: false,
+    },
+    presence: crate::s1_tab::Presence::new(),
+    closed: false,
+});
+
+/// 提示の記録の行の送り口（段 1 の駆動スレッドを起こすときに置く）。
+static S1_TAB_LOG_TX: std::sync::OnceLock<Sender<LogEntry>> = std::sync::OnceLock::new();
+
+fn s1_tab_lock() -> std::sync::MutexGuard<'static, S1TabState> {
+    S1_TAB.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// `s1_tab` 行を送る。★ `S1_TAB` を持ったまま呼ぶ（行を作ってから送るまでに、他のスレッドの行や
+/// `End` が割り込まない・/cross-review の Codex）。`try_send` は待たず、他のロックを取らない。
+/// 段 1・同意あり・一時停止でない・デバッグの周期でない間だけ書く。書かないときは診断に残す。
+fn s1_tab_send_row_locked(row: crate::s1_tab::TabRow) {
+    let Some(tx) = S1_TAB_LOG_TX.get() else {
+        return;
+    };
+    if !crate::s1::is_s1() {
+        return;
+    }
+    if !crate::submission::s1_probe_consent_acknowledged() {
+        // 取り消しの後は行を 0 にする（誘いの閉じる行 `revoke` と同じ・本タスクの判断 10）
+        tracing::info!("stage 1: tab presence row after consent revocation; not written");
+        return;
+    }
+    if crate::recording::is_paused() {
+        // 黙って落とさず診断に残す（解析は `recording_pause` で閉じたとみなす・腕のくじの判断 9 と同じ）
+        tracing::info!("stage 1: tab presence row while paused; not written");
+        return;
+    }
+    if s1_tab_debug_cycle() {
+        // デバッグの周期の伸びは誘いではないので、本物の提示の記録に混ぜない（security-checker LOW）
+        tracing::info!("stage 1: tab presence row in the DEBUG cycle; not written");
+        return;
+    }
+    if let Err(e) = tx.try_send(LogEntry::S1Tab(row)) {
+        tracing::warn!("stage 1: tab row not sent: {}", log_send_error(e));
+    }
+}
+
+/// デバッグ用: 誘いの開閉を 8 秒ごとに切り替えてタブの伸び縮みを画面で見る（★ `GSE_DEBUG=1` と
+/// `GSE_DEBUG_S1_TAB_CYCLE=1` の両方があるときだけ・本人と参加者の起動では立たない）。
+/// 立っている間は `s1_tab` 行を書かない。
+fn s1_tab_debug_cycle() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = ensure_debug_enabled().is_ok()
+            && std::env::var("GSE_DEBUG_S1_TAB_CYCLE").is_ok_and(|v| v == "1");
+        if on {
+            tracing::warn!(
+                "stage 1: DEBUG tab cycle is on (the tab extends every 8 s without an invitation; no s1_tab rows)"
+            );
+        }
+        on
+    })
+}
+
+/// タブの入力を今の値から集める。
+fn s1_tab_input() -> crate::s1_tab::TabInput {
+    let debug_invite = s1_tab_debug_cycle() && (epoch_ms() / 8_000).is_multiple_of(2);
+    crate::s1_tab::TabInput {
+        shown: crate::s1::is_s1()
+            && !is_shutting_down()
+            && !crate::recording::is_paused()
+            && crate::submission::s1_probe_consent_acknowledged(),
+        bookmarked: SHIORI_ON.load(Ordering::Acquire),
+        invite_open: S1_INVITE_OPEN.load(Ordering::Relaxed) || debug_invite,
+    }
+}
+
+/// タブの形を今の入力に合わせる。変わったときだけ窓へ配る。伸びが終わったら戻りの行を書く。
+///
+/// ★ 入力を読む・`last` を書く・行を送る・窓へ配る（`emit_to`・`apply`）を、すべて `S1_TAB` を持ったまま行う
+///   （/cross-review の両者一致・security-checker MEDIUM: ロックの外で配ると、2 つのスレッドの形が逆の順に
+///   窓へ当たり、`last` と窓がずれたまま次の変化まで直らない）。中で取るのは葉のロック（窓の層の `TARGET`）だけで、
+///   `emit_to`・`run_on_main_thread` は待たない。
+///   ⚠️ 前提: Tauri の `tracing` 機能が無効であること（有効だと webview への eval が結果を待ち、`S1_DRIVER`・
+///   `S1_TAB` を持ったままメインスレッドを待つので、メインスレッドの `shiori_press` と互いに待つ・/cross-review
+///   2 巡目の Claude LOW・`tauri-runtime-wry` 2.10 の `eval_script`。Cargo.toml の tauri の行にも書いた）。
+fn s1_tab_sync(app: &tauri::AppHandle) {
+    if !crate::s1::is_s1() {
+        return;
+    }
+    let mut g = s1_tab_lock();
+    if g.closed {
+        return;
+    }
+    let view = crate::s1_tab::view(s1_tab_input());
+    if g.last == view {
+        return;
+    }
+    if g.last.extended && !view.extended {
+        if let Some(row) = g.presence.end(epoch_ms()) {
+            s1_tab_send_row_locked(row);
+        }
+    }
+    g.last = view;
+    // macOS: 窓の層が、窓の大きさと形の知らせを同じ世代で確かめて配る（古い形を後から当てない）。
+    #[cfg(target_os = "macos")]
+    crate::s1_tab_window::apply(app, view);
+    // 窓の層の無い OS（今は Windows・別のタスクで窓を作る）は知らせだけを送る。
+    #[cfg(not(target_os = "macos"))]
+    if let Err(e) = app.emit_to(
+        crate::s1_tab::WINDOW_LABEL,
+        crate::s1_tab::STATE_EVENT,
+        view,
+    ) {
+        tracing::warn!("s1-tab-state emit failed: {}", e);
+    }
+}
+
+/// 窓の層の見張りの 1 刻み（macOS の見張りのスレッドから）。★ 形が伸びている間だけ数える
+/// （戻る動きの途中で窓がまだ伸びた大きさでも、新しい伸びとして数えない）。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn s1_tab_presence_sample(applied_extended: bool, seen: bool) {
+    let mut g = s1_tab_lock();
+    if g.closed || !g.last.extended {
+        return;
+    }
+    if let Some(row) = g.presence.sample(epoch_ms(), applied_extended, seen) {
+        s1_tab_send_row_locked(row);
+    }
+}
+
+/// 終了: 伸びていれば戻りの行を `End` の前に書き、以後は形も行も受けない。
+fn s1_tab_finish_before_end() {
+    let mut g = s1_tab_lock();
+    g.closed = true;
+    g.last.extended = false;
+    if let Some(row) = g.presence.end(epoch_ms()) {
+        s1_tab_send_row_locked(row);
+    }
+}
+
+/// タブの窓が起動したときに今の形を読む（emit の取りこぼし対策）。
+#[tauri::command]
+fn get_s1_tab_state() -> crate::s1_tab::TabView {
+    s1_tab_lock().last
+}
+
+/// タブを押した。`bookmarked` は窓が描いていた形（今の状態と違えばしおりの部品が捨てる）。
+/// ★ 段 1・同意・一時停止をこちらでも見る（窓が古い形を描いていても、押せない時は何もしない）。
+#[tauri::command]
+fn s1_tab_press(app: tauri::AppHandle, bookmarked: bool) {
+    #[cfg(target_os = "macos")]
+    crate::s1_tab_window::resign_key(&app);
+    if !s1_tab_input().shown {
+        return;
+    }
+    shiori_press(
+        &app,
+        crate::s1_tab::press_item(bookmarked),
+        crate::shiori::ShioriBy::Tab,
+    );
 }
 
 /// 窓の層の様子。★ 呼ぶのは macOS の駆動スレッドだけ（macOS 以外は窓も駆動役も無い。
@@ -3267,9 +3471,7 @@ fn spawn_handmark_driver(
             d.on_strip_visible(crate::handmark_edge_strip::visible());
             fx.extend(d.tick(fs, wall, today));
             run_handmark_effects(&app, &log_tx, fx);
-            let available = d.in_late_period();
-            drop(g);
-            shiori_set_context(&log_tx, available);
+            // ★ しおりの使える日はここ（後期）では決めない。段 1 の駆動スレッドが同意で決める（ADR-060 D5）
         }
     });
 }
@@ -3288,6 +3490,7 @@ fn spawn_s1_driver(
     use crate::s1_day_state::DayStateLoad;
     use rand::SeedableRng;
 
+    let _ = S1_TAB_LOG_TX.set(log_tx.clone());
     thread::spawn(move || {
         tracing::info!("stage 1 driver thread started");
         let day = match crate::s1_day_state::state_path() {
@@ -3378,6 +3581,10 @@ fn spawn_s1_driver(
                 }));
                 s1_apply_locked(&app, &log_tx, d, fx, None);
             }
+            // ★ しおりは段 1 の問いの同意がある間の全日で使える（ADR-060 D5・駆動役のロックの外で）
+            shiori_set_context(&log_tx, crate::submission::s1_probe_consent_acknowledged());
+            // タブの形（一時停止・同意の変化を拾う）
+            s1_tab_sync(&app);
             // ★ 駆動役のロックの外で、答えのキーの期限を見る
             s1_tick_answer_keys(&app, epoch_ms());
             let dropped = S1_INPUT_DROPPED.load(Ordering::Relaxed);
@@ -4081,6 +4288,9 @@ fn set_recording_paused(
             //   ログが詰まっているという内部事情で断らない。
             tracing::warn!("failed to log recording_pause transition: {e:?}");
         }
+        drop(guard);
+        // タブ: 一時停止の間は隠す（判断 3）。刻みを待たずに合わせる。
+        s1_tab_sync(&app);
     }
     paused
 }
@@ -5870,6 +6080,8 @@ fn shutdown(app: &tauri::AppHandle, log: &Arc<Mutex<LogState>>) {
     {
         let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
         s1_finish_before_end(app, &log_tx);
+        // タブ: 伸びていれば戻りの行を `End` の前に書く（ADR-060 D4・判断 2）。
+        s1_tab_finish_before_end();
         // しおり: 挟んだままなら戻す行を `End` の前に書く（手跡の最後の行より前に）。
         shiori_finish_before_end(&log_tx);
         // 手跡: 最後の行も `End` の前に書く。
@@ -8034,6 +8246,8 @@ pub fn run() {
             if crate::s1::is_s1() {
                 crate::handmark_stage::setup(app);
                 crate::handmark_edge_strip::setup(app);
+                // 右の縁のしおりのタブ（ADR-060 D4）。出すかは形（同意・一時停止）で決まる。
+                crate::s1_tab_window::setup(app);
             }
 
             // ★★ 常駐トレイ。⚠️ **窓を閉じると UI ごと消えるのに計測は生きている**という穴を塞ぐ
@@ -8121,6 +8335,8 @@ pub fn run() {
             get_s1_card,
             acknowledge_s1_probe_consent,
             revoke_s1_probe_consent,
+            get_s1_tab_state,
+            s1_tab_press,
             record_probe_response,
             record_probe_progress,
             record_probe_skip,
@@ -9054,6 +9270,34 @@ mod s1_driver_wiring_tests {
 
     fn squash(s: &str) -> String {
         s.chars().filter(|c| !c.is_whitespace()).collect()
+    }
+
+    /// ★ しおりは段 1 の問いの同意がある間の全日で使える（ADR-060 D5）。使える日を知らせるのは段 1 の駆動スレッドだけで、
+    /// 手跡の後期（`in_late_period`）からは知らせない。タブの形は駆動スレッド・誘いの開閉・押下・一時停止で合わせる。
+    #[test]
+    fn shiori_is_available_on_every_day_with_consent() {
+        let code = squash(&production_code());
+        let set_ctx = "shiori_set_context(&log_tx,";
+        assert_eq!(
+            code.matches(set_ctx).count(),
+            1,
+            "しおりの使える日を知らせる口は 1 か所だけ"
+        );
+        assert!(code.contains(
+            "shiori_set_context(&log_tx,crate::submission::s1_probe_consent_acknowledged());"
+        ));
+        assert!(!code.contains("letavailable=d.in_late_period();"));
+        // 駆動スレッドの中にある（段 1 の駆動スレッドの本体の後ろ側）
+        let driver = code.find("fnspawn_s1_driver(").expect("駆動スレッド");
+        let at = code.find(set_ctx).unwrap();
+        assert!(at > driver, "段 1 の駆動スレッドの外で知らせている");
+        // タブの形を合わせる 4 か所（押下・駆動の tick・出来事の後・一時停止）
+        assert_eq!(
+            code.matches("s1_tab_sync(&app);").count() + code.matches("s1_tab_sync(app);").count(),
+            4
+        );
+        // タブの押下は by: Tab
+        assert!(code.contains("crate::shiori::ShioriBy::Tab,"));
     }
 
     /// 引き継ぎ §2 の 3: 6 択の門には段 1 の判定と段 1 の同意の印を渡し、`o1::is_o1()` を渡さない。

@@ -215,6 +215,7 @@ pub fn time_key(line_type: &str) -> &'static str {
 /// | `probe_suppressed` | `candidate_ts` 〜 `t`（候補の時刻から判定まで） |
 /// | `probe_invite` | `scheduled_ts` 〜 `t`（機会の時刻から開閉まで） |
 /// | `probe_arm` | `scheduled_ts − max(since_press_ms, since_focus_ms)` 〜 `t`（経過が指す過去の押下・遷移まで） |
+/// | `s1_tab` | `t − shown_ms` 〜 `t`（タブが伸びていた間・`shown_ms` は頭打ち） |
 /// | それ以外 | 点（[`line_timestamp`]） |
 /// | `meta` / `session_meta` / `invitation_condition` / `probe_frame` | **`None`（常に残す）** |
 ///
@@ -252,6 +253,15 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
                 // ⚠️ 壊れた値で epoch からの全区間にしない（書き手の頭打ちと同じ上限）
                 .min(crate::analysis::probe_arbiter::SINCE_CAP_MS);
             (s.saturating_sub(back), point)
+        }),
+        // ★ 段 1 のタブ（ADR-060 D4・`.steering/20261201-stage1-tab-macos/` の判断 2）: 戻りの行の
+        //   `shown_ms` は伸びていた間を指すので、そこまで消す側に倒す（`seen_ms` はその内側）。
+        //   伸びた行は `shown_ms` が 0 なので点。⚠️ 壊れた値で epoch まで広げない（書き手と同じ上限）。
+        Some("s1_tab") => num("shown_ms").filter(|&v| v > 0).map(|back| {
+            (
+                point.saturating_sub(back.min(crate::s1_tab::SHOWN_CAP_MS)),
+                point,
+            )
         }),
         _ => None,
     };
@@ -1162,6 +1172,29 @@ mod tests {
         // 削除の区間が経過の指す過去にかかれば消える
         let (kept, removed) = retain_outside_range([arm, invite], 3500, 3600);
         assert_eq!((kept, removed), (vec![invite], 1));
+    }
+
+    /// `s1_tab` の戻りの行は伸びていた間（`t − shown_ms`〜`t`）を持つ。伸びた行は点（判断 2）。
+    #[test]
+    fn s1_tab_off_covers_the_extension() {
+        let on = r#"{"type":"s1_tab","t":10000,"on":true,"seen":true,"shown_ms":0,"seen_ms":0}"#;
+        assert_eq!(line_interval(on), Some((10000, 10000)));
+        let off = r#"{"type":"s1_tab","t":190000,"on":false,"seen":true,"shown_ms":180000,"seen_ms":5000}"#;
+        assert_eq!(line_interval(off), Some((10000, 190000)));
+        // ⚠️ 壊れた大きな値でも頭打ちより前へ広げない
+        let huge = off
+            .replace(r#""shown_ms":180000"#, r#""shown_ms":99999999999999"#)
+            .replace(r#""t":190000"#, r#""t":1800000000000"#);
+        assert_eq!(
+            line_interval(&huge),
+            Some((
+                1_800_000_000_000 - crate::s1_tab::SHOWN_CAP_MS,
+                1_800_000_000_000
+            ))
+        );
+        // 伸びていた間にかかる削除で戻りの行も消える
+        let (kept, removed) = retain_outside_range([on, off], 50_000, 60_000);
+        assert_eq!((kept, removed), (vec![on], 1));
     }
 
     /// `probe_frame` は区間の削除で消さない（系の設定だけ・計画の判断 8）。対照の候補の行は消える。

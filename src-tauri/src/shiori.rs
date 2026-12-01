@@ -19,6 +19,8 @@
 pub enum ShioriBy {
     /// 本人がトレイで押した。
     Person,
+    /// 本人が右の縁のタブで押した（ADR-060 D4・判断 1）。
+    Tab,
     /// 挟んだまま終了した。
     Quit,
 }
@@ -27,6 +29,7 @@ impl ShioriBy {
     pub fn as_str(self) -> &'static str {
         match self {
             ShioriBy::Person => "person",
+            ShioriBy::Tab => "tab",
             ShioriBy::Quit => "quit",
         }
     }
@@ -151,21 +154,22 @@ impl Shiori {
         fx
     }
 
-    /// トレイの押下。`shown` はメニューに出ていた項目（今の状態と違えば何もしない＝表示が古い）。
-    pub fn press(&mut self, shown: TrayItem, t: u64) -> Vec<Effect> {
+    /// 押下（トレイかタブ）。`shown` は押した時に出ていた項目（今の状態と違えば何もしない＝表示が古い）。
+    /// `by` は入口（トレイは `Person`・タブは `Tab`）。`Quit` は受けない。
+    pub fn press(&mut self, shown: TrayItem, t: u64, by: ShioriBy) -> Vec<Effect> {
         let mut fx = Vec::new();
-        if self.closed || self.paused || shown != self.tray() {
+        if self.closed || self.paused || by == ShioriBy::Quit || shown != self.tray() {
             return fx;
         }
         match shown {
             TrayItem::Hidden => return fx,
             TrayItem::Insert => {
                 self.since = Some(t);
-                self.toggled(t, true, ShioriBy::Person, &mut fx);
+                self.toggled(t, true, by, &mut fx);
             }
             TrayItem::Return => {
                 self.since = None;
-                self.toggled(t, false, ShioriBy::Person, &mut fx);
+                self.toggled(t, false, by, &mut fx);
             }
         }
         self.sync_tray(&mut fx);
@@ -230,14 +234,14 @@ mod tests {
     fn insert_then_return_writes_two_rows_and_tells_everyone() {
         let mut s = ready();
         assert_eq!(s.tray(), TrayItem::Insert);
-        let fx = s.press(TrayItem::Insert, 100);
+        let fx = s.press(TrayItem::Insert, 100, ShioriBy::Person);
         assert_eq!(rows(&fx), vec![(100, true, ShioriBy::Person)]);
         assert!(fx.contains(&Effect::Arbiter { t: 100, on: true }));
         assert!(fx.contains(&Effect::Handmark { t: 100, on: true }));
         assert!(fx.contains(&Effect::Icon { marked: true }));
         assert!(fx.contains(&Effect::TrayItem(TrayItem::Return)));
         assert!(s.is_bookmarked());
-        let fx = s.press(TrayItem::Return, 900);
+        let fx = s.press(TrayItem::Return, 900, ShioriBy::Person);
         assert_eq!(rows(&fx), vec![(900, false, ShioriBy::Person)]);
         assert!(fx.contains(&Effect::Arbiter { t: 900, on: false }));
         assert!(fx.contains(&Effect::Handmark { t: 900, on: false }));
@@ -250,10 +254,13 @@ mod tests {
     #[test]
     fn stale_or_double_press_does_nothing() {
         let mut s = ready();
-        assert!(s.press(TrayItem::Return, 10).is_empty());
-        assert!(!s.press(TrayItem::Insert, 20).is_empty());
-        assert!(s.press(TrayItem::Insert, 21).is_empty(), "二重押し");
-        assert!(s.press(TrayItem::Hidden, 22).is_empty());
+        assert!(s.press(TrayItem::Return, 10, ShioriBy::Person).is_empty());
+        assert!(!s.press(TrayItem::Insert, 20, ShioriBy::Person).is_empty());
+        assert!(
+            s.press(TrayItem::Insert, 21, ShioriBy::Person).is_empty(),
+            "二重押し"
+        );
+        assert!(s.press(TrayItem::Hidden, 22, ShioriBy::Person).is_empty());
         assert!(s.is_bookmarked());
     }
 
@@ -261,18 +268,18 @@ mod tests {
     #[test]
     fn pause_hides_the_item_and_keeps_the_state() {
         let mut s = ready();
-        s.press(TrayItem::Insert, 10);
+        s.press(TrayItem::Insert, 10, ShioriBy::Person);
         let fx = s.set_context(true, true);
         assert_eq!(fx, vec![Effect::TrayItem(TrayItem::Hidden)]);
-        assert!(s.press(TrayItem::Return, 20).is_empty());
-        assert!(s.press(TrayItem::Hidden, 20).is_empty());
+        assert!(s.press(TrayItem::Return, 20, ShioriBy::Person).is_empty());
+        assert!(s.press(TrayItem::Hidden, 20, ShioriBy::Person).is_empty());
         assert!(s.is_bookmarked());
         let fx = s.set_context(true, false);
         assert_eq!(fx, vec![Effect::TrayItem(TrayItem::Return)]);
         // 挟んでいない間の一時停止でも挟めない
         let mut s = ready();
         s.set_context(true, true);
-        assert!(s.press(TrayItem::Insert, 30).is_empty());
+        assert!(s.press(TrayItem::Insert, 30, ShioriBy::Person).is_empty());
         assert!(!s.is_bookmarked());
     }
 
@@ -282,13 +289,13 @@ mod tests {
         let mut s = Shiori::new();
         s.set_context(false, false);
         assert_eq!(s.tray(), TrayItem::Hidden);
-        assert!(s.press(TrayItem::Insert, 1).is_empty());
+        assert!(s.press(TrayItem::Insert, 1, ShioriBy::Person).is_empty());
         let mut s = ready();
-        s.press(TrayItem::Insert, 5);
+        s.press(TrayItem::Insert, 5, ShioriBy::Person);
         assert!(s.set_context(false, false).is_empty(), "戻るのまま");
         assert_eq!(s.tray(), TrayItem::Return);
         assert_eq!(
-            rows(&s.press(TrayItem::Return, 9)),
+            rows(&s.press(TrayItem::Return, 9, ShioriBy::Person)),
             vec![(9, false, ShioriBy::Person)]
         );
         assert_eq!(s.tray(), TrayItem::Hidden);
@@ -297,7 +304,7 @@ mod tests {
     #[test]
     fn quit_while_bookmarked_writes_a_return_row() {
         let mut s = ready();
-        s.press(TrayItem::Insert, 10);
+        s.press(TrayItem::Insert, 10, ShioriBy::Person);
         assert_eq!(
             rows(&s.on_quit(50, false)),
             vec![(50, false, ShioriBy::Quit)]
@@ -305,13 +312,13 @@ mod tests {
         assert!(!s.is_bookmarked());
         assert!(s.on_quit(60, false).is_empty(), "挟んでいなければ書かない");
         // ★ 終了した後の押下は受けない（`End` の後ろに行を積まない）
-        assert!(s.press(TrayItem::Insert, 61).is_empty());
+        assert!(s.press(TrayItem::Insert, 61, ShioriBy::Person).is_empty());
         let mut s = ready();
         assert!(s.on_quit(62, false).is_empty());
-        assert!(s.press(TrayItem::Insert, 63).is_empty());
+        assert!(s.press(TrayItem::Insert, 63, ShioriBy::Person).is_empty());
         // 一時停止の間の終了は行を書けない
         let mut s = ready();
-        s.press(TrayItem::Insert, 10);
+        s.press(TrayItem::Insert, 10, ShioriBy::Person);
         assert!(s.on_quit(70, true).is_empty());
     }
 
@@ -319,7 +326,7 @@ mod tests {
     #[test]
     fn rows_carry_only_time_direction_and_by() {
         let mut s = ready();
-        let fx = s.press(TrayItem::Insert, 123);
+        let fx = s.press(TrayItem::Insert, 123, ShioriBy::Person);
         for e in fx {
             if let Effect::Row { t, on, by } = e {
                 assert_eq!((t, on, by), (123, true, ShioriBy::Person));
@@ -336,6 +343,26 @@ mod tests {
         assert_eq!(TrayItem::Return.label(), Some("しおりから戻る"));
         assert_eq!(TrayItem::Hidden.label(), None);
         assert_eq!(ShioriBy::Person.as_str(), "person");
+        assert_eq!(ShioriBy::Tab.as_str(), "tab");
         assert_eq!(ShioriBy::Quit.as_str(), "quit");
+    }
+
+    /// ★ タブの押下は `by: tab` の行を書き、トレイと同じ状態を動かす（判断 1）。`Quit` は押下として受けない。
+    #[test]
+    fn tab_press_writes_by_tab_and_shares_state_with_the_tray() {
+        let mut s = ready();
+        assert_eq!(
+            rows(&s.press(TrayItem::Insert, 10, ShioriBy::Tab)),
+            vec![(10, true, ShioriBy::Tab)]
+        );
+        // トレイで戻せる（同じ状態）
+        assert_eq!(
+            rows(&s.press(TrayItem::Return, 20, ShioriBy::Person)),
+            vec![(20, false, ShioriBy::Person)]
+        );
+        // 古い表示のタブの押下は何もしない
+        assert!(s.press(TrayItem::Return, 30, ShioriBy::Tab).is_empty());
+        assert!(s.press(TrayItem::Insert, 31, ShioriBy::Quit).is_empty());
+        assert!(!s.is_bookmarked());
     }
 }

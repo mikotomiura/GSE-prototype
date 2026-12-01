@@ -730,6 +730,19 @@ pub enum LogEntryDto {
     /// 起動したときは挟んでいない（落ちて戻す行が無いときも、次の走行は挟んでいない状態から始まる）。
     /// 区間指定削除では `t` で行ごと消える。
     Shiori { t: u64, on: bool, by: ShioriByDto },
+    /// 段 1 の右の縁のしおりのタブ（ADR-060 D4・ADR-026 PC-12）。誘い（腕 b）でタブの窓が実際に伸びた
+    /// （`on: true`・伸びた後の最初の見張りの刻み）・戻った（`on: false`）時刻。`meta.s1_mode` があり、
+    /// タブの窓のある OS（今は macOS）のときだけ出る。`seen` はその時にタブが見えていたか（窓が覆われていない・
+    /// 画面がロックされていない・主画面が眠っていない）。`shown_ms` は伸びていた長さ、`seen_ms` はその間に
+    /// 見えていた長さ（どちらも `on: true` では 0）。推定の入力にもラベルにも使わない。
+    /// 区間指定削除では `t − shown_ms` 〜 `t` の区間で消える。
+    S1Tab {
+        t: u64,
+        on: bool,
+        seen: bool,
+        shown_ms: u64,
+        seen_ms: u64,
+    },
 }
 
 /// 機会に割り付けた腕（ADR-060 D2）。
@@ -760,11 +773,12 @@ pub enum ProbeInviteByDto {
     AlreadyBookmarked,
 }
 
-/// しおりを戻した者（挟んだ行は常に `person`）。
+/// しおりの入口（`person` はトレイ・`tab` は右の縁のタブ・`quit` は挟んだまま終了した戻し）。
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ShioriByDto {
     Person,
+    Tab,
     Quit,
 }
 

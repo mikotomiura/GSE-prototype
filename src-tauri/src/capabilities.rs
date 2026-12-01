@@ -119,6 +119,8 @@ pub const KNOWN_LINE_TYPES: &[&str] = &[
     // 段 1（ADR-060 D2）: 機会の腕のくじと、誘い（腕 b）の開閉。段 1 のときだけ `config_gated`。
     "probe_arm",
     "probe_invite",
+    // 段 1（ADR-060 D4・PC-12）: 右の縁のタブが誘いで実際に伸びた・戻った。段 1 かつタブの窓のある OS のときだけ。
+    "s1_tab",
 ];
 
 /// **閾値ゲート付き**の行種 (ADR-013 D1)。
@@ -278,6 +280,7 @@ pub fn config_gated() -> Vec<&'static str> {
     }
     v.extend(eh3_line_types(crate::eh3::is_eh3()));
     v.extend(s1_line_types(crate::s1::is_s1()));
+    v.extend(s1_tab_line_types(crate::s1::is_s1(), HAS_S1_TAB_WINDOW));
     v.extend(normal_invitation_line_types(
         crate::eh3::is_eh3(),
         crate::o1::is_o1(),
@@ -322,6 +325,21 @@ fn s1_line_types(s1: bool) -> Vec<&'static str> {
             "progress_label",
             "shiori",
         ]
+    } else {
+        Vec::new()
+    }
+}
+
+/// このビルドに右の縁のタブの窓（`s1_tab` の送出元）があるか。今は macOS だけ（Windows は別のタスク）。
+const HAS_S1_TAB_WINDOW: bool = cfg!(target_os = "macos");
+
+/// 段 1 のタブの提示の行種 (純関数・ADR-060 D4・本タスクの判断 4)。
+///
+/// 段 1 で、かつタブの窓のある OS のときだけ宣言する。送出元の無い OS で宣言すると、
+/// 0 行が「提示されなかった」と読まれる（ADR-013 D2）。`config_gated` に置く（同意が無い走行では出ない）。
+fn s1_tab_line_types(s1: bool, has_window: bool) -> Vec<&'static str> {
+    if s1 && has_window {
+        vec!["s1_tab"]
     } else {
         Vec::new()
     }
@@ -551,6 +569,7 @@ mod tests {
             "probe_suppressed",
             "progress_label",
             "shiori",
+            "s1_tab",
         ];
 
         let mut lhs: BTreeSet<&str> = declared();
@@ -608,6 +627,23 @@ mod tests {
         for t in s1_line_types(true) {
             assert!(!eh3_line_types(true).contains(&t), "{t:?} が EH3 と重なる");
         }
+    }
+
+    /// ★ `s1_tab` は段 1 かつタブの窓のある OS でだけ宣言する（判断 4）。両 OS の対を 1 つのテストで縛る。
+    #[test]
+    fn s1_tab_is_declared_only_in_s1_with_a_tab_window() {
+        assert!(s1_tab_line_types(false, true).is_empty());
+        assert!(s1_tab_line_types(false, false).is_empty());
+        assert!(
+            s1_tab_line_types(true, false).is_empty(),
+            "窓の無い OS で宣言しない"
+        );
+        assert_eq!(s1_tab_line_types(true, true), vec!["s1_tab"]);
+        assert_eq!(HAS_S1_TAB_WINDOW, cfg!(target_os = "macos"));
+        // 送出元と writer がある
+        assert!(include_str!("lib.rs").contains("LogEntry::S1Tab("));
+        assert!(line_types_in_logger_source().contains("s1_tab"));
+        assert!(!s1_line_types(true).contains(&"s1_tab"));
     }
 
     /// ★ ADR-013 D3-2 (OS 対): `ime_shadow` は **両 OS で**宣言される。

@@ -1429,6 +1429,9 @@ pub enum LogEntry {
         on: bool,
         by: crate::shiori::ShioriBy,
     },
+    /// 段 1: 右の縁のタブが誘いで実際に伸びた（`on`）・戻った（ADR-060 D4・ADR-026 PC-12）。
+    /// ★ 時刻・向き・見えていたか・伸びていた長さ・見えていた長さだけ。推定の入力にもラベルにも使わない。
+    S1Tab(crate::s1_tab::TabRow),
     /// **G1: ブロック終了マーカー。** 現ファイルに `session_end` を書いて flush するが、
     /// ★ **書込先は切り替えない**。切り替えは次の `Rotate` が行う。
     ///
@@ -1512,6 +1515,7 @@ impl LogEntry {
             LogEntry::Shiori { .. } => "shiori",
             LogEntry::ProbeArm(_) => "probe_arm",
             LogEntry::ProbeInvite { .. } => "probe_invite",
+            LogEntry::S1Tab(_) => "s1_tab",
             // ★ ここから下は**行を書かない制御エントリ**である
             //   (`BlockEnd` / `Rotate` は `meta`(session_end/session_start) を副作用で書くが、
             //   ⚠️ それは `meta` 行であってこのエントリ自身の行ではない)。
@@ -2164,6 +2168,14 @@ fn format_shiori_line(timestamp: u64, on: bool, by: crate::shiori::ShioriBy) -> 
         timestamp,
         on,
         by.as_str()
+    )
+}
+
+/// `s1_tab` 行の本文（改行なし・ADR-060 D4・判断 2）。
+fn format_s1_tab_line(r: &crate::s1_tab::TabRow) -> String {
+    format!(
+        r#"{{"type":"s1_tab","t":{},"on":{},"seen":{},"shown_ms":{},"seen_ms":{}}}"#,
+        r.t, r.on, r.seen, r.shown_ms, r.seen_ms
     )
 }
 
@@ -3163,6 +3175,10 @@ impl SessionLogger {
                             LogEntry::Shiori { timestamp, on, by } => {
                                 let _ =
                                     writeln!(writer, "{}", format_shiori_line(timestamp, on, by));
+                                dirty = true;
+                            }
+                            LogEntry::S1Tab(r) => {
+                                let _ = writeln!(writer, "{}", format_s1_tab_line(&r));
                                 dirty = true;
                             }
                             LogEntry::BlockEnd => {
@@ -4820,9 +4836,46 @@ mod tests {
             off,
             r#"{"type":"shiori","t":1800000060000,"on":false,"by":"quit"}"#
         );
-        for l in [on, off] {
+        let tab = format_shiori_line(1_800_000_000_500, true, ShioriBy::Tab);
+        assert_eq!(
+            tab,
+            r#"{"type":"shiori","t":1800000000500,"on":true,"by":"tab"}"#
+        );
+        for l in [on, off, tab] {
             let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
             assert_eq!(v.as_object().map(|o| o.len()), Some(4), "欄が増えた");
+        }
+    }
+
+    /// `s1_tab` の書き出しを byte-equal で固定する（★ 時刻・向き・見えていたか・2 つの長さだけ・判断 2）。
+    #[test]
+    fn s1_tab_line_is_fixed_and_valid_json() {
+        use crate::s1_tab::TabRow;
+        let on = format_s1_tab_line(&TabRow {
+            t: 1_800_000_000_000,
+            on: true,
+            seen: true,
+            shown_ms: 0,
+            seen_ms: 0,
+        });
+        assert_eq!(
+            on,
+            r#"{"type":"s1_tab","t":1800000000000,"on":true,"seen":true,"shown_ms":0,"seen_ms":0}"#
+        );
+        let off = format_s1_tab_line(&TabRow {
+            t: 1_800_000_180_000,
+            on: false,
+            seen: false,
+            shown_ms: 180_000,
+            seen_ms: 42_250,
+        });
+        assert_eq!(
+            off,
+            r#"{"type":"s1_tab","t":1800000180000,"on":false,"seen":false,"shown_ms":180000,"seen_ms":42250}"#
+        );
+        for l in [on, off] {
+            let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
+            assert_eq!(v.as_object().map(|o| o.len()), Some(6), "欄が増えた");
         }
     }
 
@@ -5121,6 +5174,13 @@ mod tests {
                 scheduled_ts: 1,
                 by: crate::s1_driver::InviteBy::Arm,
             },
+            LogEntry::S1Tab(crate::s1_tab::TabRow {
+                t: 1,
+                on: true,
+                seen: true,
+                shown_ms: 0,
+                seen_ms: 0,
+            }),
             LogEntry::Key {
                 vk_code: 0x41,
                 timestamp: 1,
