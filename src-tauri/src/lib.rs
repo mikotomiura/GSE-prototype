@@ -3201,7 +3201,14 @@ fn s1_tab_send_row_locked(row: crate::s1_tab::TabRow) {
     }
     if s1_tab_debug_cycle() {
         // デバッグの周期の伸びは誘いではないので、本物の提示の記録に混ぜない（security-checker LOW）
-        tracing::info!("stage 1: tab presence row in the DEBUG cycle; not written");
+        // 行の中身（真偽値と長さだけ）を診断に出し、窓の層の見張りを実機で確かめられるようにする（2026-12-02）
+        tracing::info!(
+            "stage 1: tab presence row in the DEBUG cycle; not written (on={} seen={} shown_ms={} seen_ms={})",
+            row.on,
+            row.seen,
+            row.shown_ms,
+            row.seen_ms
+        );
         return;
     }
     if let Err(e) = tx.try_send(LogEntry::S1Tab(row)) {

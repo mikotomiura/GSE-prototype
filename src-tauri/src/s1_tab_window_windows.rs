@@ -11,31 +11,47 @@
 //! - ★ 画面の共有・収録に写さない: `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` を読み返し、違えば出さない
 //!   （fail-closed・出すたびに読み返す）。
 //! - ★ 共有・収録が起きているか・他のアプリの窓を読む API は使わない（ADR-026 PC-8・M11 の 2 を `s1_tab_guard` が縛る）。
-//!   見えているかは、自窓が見えているか・自窓が cloak されていないか・画面がロックされていないか、だけで読む
+//!   見えているかは、自窓が見えているか・自窓が cloak されていないか・画面がロックされていないか・画面が点いているか
+//!   （`GUID_CONSOLE_DISPLAY_STATE` を自窓で受ける・macOS の `is_asleep` に当たる）、だけで読む
 //!   （最前面の窓は、ウィンドウの全画面のアプリより上に出るので、前面の窓の矩形は読まない）。
 //!   ⚠️ 排他的全画面（ゲームなど）や他の最前面の窓に覆われていても「見えていた」と数えうる（読める範囲の限界）。
+//!   ⚠️ 仮想デスクトップを切り替えると、タブの窓は cloak されうる（macOS は全 Space に出す）。そのときは
+//!   cloak の読みで「見えていない」に倒れる（記録の意味は両 OS でそろう・出ている範囲は違いうる）。
+//! - ★ 出している間も 250ms ごとに affinity を読み返し、外れていたら隠す。出すたびに拡張スタイルも読み返し、
+//!   置いた後には矩形を読み返す（タブの大きさに置けなければ出さない）。
 
 use super::LABEL;
 use crate::s1_tab::{geometry, TabView};
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, AtomicU8, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::Win32::System::Power::{RegisterPowerSettingNotification, POWERBROADCAST_SETTING};
 use windows::Win32::System::StationsAndDesktops::{
     CloseDesktop, GetUserObjectInformationW, OpenInputDesktop, DESKTOP_ACCESS_FLAGS,
     DESKTOP_CONTROL_FLAGS, UOI_NAME,
 };
-use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowDisplayAffinity, GetWindowLongPtrW, GetWindowRect, IsWindowVisible,
     SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, ShowWindow, SystemParametersInfoW,
-    GWL_EXSTYLE, HWND_TOPMOST, MA_NOACTIVATE, SPI_GETWORKAREA, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE,
-    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WM_MOUSEACTIVATE,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    DEVICE_NOTIFY_WINDOW_HANDLE, GWL_EXSTYLE, HWND_TOPMOST, MA_NOACTIVATE, PBT_POWERSETTINGCHANGE,
+    SPI_GETWORKAREA, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SW_HIDE, SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE,
+    WM_MOUSEACTIVATE, WM_NCDESTROY, WM_POWERBROADCAST, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
+
+/// `GUID_CONSOLE_DISPLAY_STATE`（画面が点いているか・切れているか・暗くなったか）。windows crate では
+/// `Win32_System_SystemServices` の feature にあるので、feature を増やさずに値を写す（同じ GUID）。
+const GUID_CONSOLE_DISPLAY_STATE: windows::core::GUID =
+    windows::core::GUID::from_u128(0x6fe69556_704a_47a0_8f24_c28d936fda47);
+/// 画面の状態（`DISPLAY_STATE`）: まだ知らない・点いている・切れている・暗い（見えている）。
+const DISPLAY_UNKNOWN: u8 = 0;
+const DISPLAY_ON: u8 = 1;
+const DISPLAY_OFF: u8 = 2;
+const DISPLAY_DIMMED: u8 = 3;
 
 /// 見張りの間隔。
 const PROBE_EVERY: Duration = Duration::from_millis(250);
@@ -52,14 +68,32 @@ static BUILD_FAILED: AtomicBool = AtomicBool::new(false);
 static WARNED: AtomicBool = AtomicBool::new(false);
 /// ロックが読めなかったことを 1 回だけ残したか。
 static SESSION_WARNED: AtomicBool = AtomicBool::new(false);
+/// 画面の状態の知らせを登録できなかったことを 1 回だけ残したか。
+static DISPLAY_WARNED: AtomicBool = AtomicBool::new(false);
 /// 窓が出ている間だけ true。
 static SHOWN: AtomicBool = AtomicBool::new(false);
 /// 見張りのスレッドが生きている（1 本だけ）。
 static PROBE_RUNNING: AtomicBool = AtomicBool::new(false);
 /// 動きの世代（新しい形が来たら前の動きを止める）。
 static MOTION_GEN: AtomicU64 = AtomicU64::new(0);
-/// 窓が伸びきった大きさに達している（見張りが読む・動きが書く）。
-static AT_EXTENDED: AtomicBool = AtomicBool::new(false);
+/// 窓が伸びきった大きさに達した世代（0 = 達していない）。見張りは「今の世代と同じ」ときだけ伸びきったと読む。
+/// ★ 真偽値で持つと、`apply` が新しい世代で偽を書いた後に、古い世代の処理が真を書き戻しうる（/cross-review の
+///   Claude L10）。世代の番号で持てば、`apply` が世代を進めた時点で古い印は自動で無効になる。
+static EXTENDED_GEN: AtomicU64 = AtomicU64::new(0);
+
+/// 窓が今の世代で伸びきった大きさに達しているか。
+fn at_extended() -> bool {
+    let g = EXTENDED_GEN.load(Ordering::Acquire);
+    g != 0 && g == MOTION_GEN.load(Ordering::SeqCst)
+}
+
+/// 世代 `gen` で伸びきったと書く（伸びの形でなければ印を消す）。
+fn mark_extended(gen: u64, extended: bool) {
+    EXTENDED_GEN.store(if extended { gen } else { 0 }, Ordering::Release);
+}
+/// 画面の状態（`GUID_CONSOLE_DISPLAY_STATE` の知らせを自窓のサブクラスが書く・見張りが読む）。
+/// 登録の直後に今の状態が 1 回届く。届くまで（と登録に失敗したとき）は「知らない」＝見えていない側。
+static DISPLAY_STATE: AtomicU8 = AtomicU8::new(DISPLAY_UNKNOWN);
 /// タブの窓の HWND（`setup()` で 1 度だけ書く。窓は壊さない＝隠すだけなので、アプリの終了まで生きている）。
 static HWND_RAW: AtomicIsize = AtomicIsize::new(0);
 /// 最後に渡された形と、今の窓の大きさ（論理の点）。
@@ -150,7 +184,24 @@ fn make_tab_window(window: &tauri::WebviewWindow<Wry>) -> Result<(), String> {
     if !unsafe { SetWindowSubclass(h, Some(no_activate_on_click), SUBCLASS_ID, 0) }.as_bool() {
         return Err("SetWindowSubclass failed".to_string());
     }
-    // SAFETY: `h` は生きた窓。WDA_EXCLUDEFROMCAPTURE は Windows 10 2004 以降で効く（以前は失敗し Err になる）。
+    // 画面が切れたか（macOS の `is_asleep` に当たる）の知らせを自窓で受ける。失敗しても窓は出す
+    // （状態は「知らない」のまま＝提示の記録は見えていない側に倒れる・理由を 1 行残す）。
+    // SAFETY: `h` は生きた窓で、知らせはサブクラスが受ける。GUID はこの関数の中で生きている定数への参照。
+    //   登録のハンドルは窓と同じくアプリの終了まで使うので解除しない。
+    if let Err(e) = unsafe {
+        RegisterPowerSettingNotification(
+            HANDLE(h.0),
+            &GUID_CONSOLE_DISPLAY_STATE,
+            DEVICE_NOTIFY_WINDOW_HANDLE,
+        )
+    } {
+        warn_once(
+            &DISPLAY_WARNED,
+            &format!("display state notification unavailable: {e}"),
+        );
+    }
+    // SAFETY: `h` は生きた窓。WDA_EXCLUDEFROMCAPTURE は Windows 10 2004 以降で効く（それより前は
+    //   WDA_MONITOR として振る舞い、呼び出しは成功しうる。下の読み返しが 0x11 でないので出さない）。
     unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }
         .map_err(|e| format!("SetWindowDisplayAffinity failed: {e}"))?;
     check_excluded_from_capture(h)?;
@@ -158,13 +209,15 @@ fn make_tab_window(window: &tauri::WebviewWindow<Wry>) -> Result<(), String> {
     Ok(())
 }
 
+/// 焦点を取らない・タスクバーに出さない印（拡張スタイル）。
+const NO_ACTIVATE_STYLE: isize = (WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize;
+
 /// 拡張スタイルに `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` を足し、読み返す。
 fn set_no_activate_style(h: HWND) -> Result<(), String> {
-    let want = (WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize;
     // SAFETY: `h` は生きた窓。拡張スタイルを読み、足して書き、枠の変更を知らせる（位置・大きさ・順は変えない）。
-    let now = unsafe {
+    unsafe {
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        SetWindowLongPtrW(h, GWL_EXSTYLE, ex | want);
+        SetWindowLongPtrW(h, GWL_EXSTYLE, ex | NO_ACTIVATE_STYLE);
         let _ = SetWindowPos(
             h,
             None,
@@ -174,8 +227,16 @@ fn set_no_activate_style(h: HWND) -> Result<(), String> {
             0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
         );
-        GetWindowLongPtrW(h, GWL_EXSTYLE)
-    };
+    }
+    check_no_activate_style(h)
+}
+
+/// 拡張スタイルに `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` が付いているかを読み返す（出すたびにも呼ぶ・
+/// Tauri の窓の設定が拡張スタイルを書き直しても、印の落ちた窓を出さない）。
+fn check_no_activate_style(h: HWND) -> Result<(), String> {
+    let want = NO_ACTIVATE_STYLE;
+    // SAFETY: `h` は生きた窓。拡張スタイルを読むだけ。
+    let now = unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) };
     if now & want != want {
         return Err(format!(
             "extended style read back is {now:#x}, without WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW"
@@ -199,8 +260,50 @@ unsafe extern "system" fn no_activate_on_click(
     if msg == WM_MOUSEACTIVATE {
         return LRESULT(MA_NOACTIVATE as isize);
     }
+    if msg == WM_POWERBROADCAST && wparam.0 == PBT_POWERSETTINGCHANGE as usize {
+        // SAFETY: PBT_POWERSETTINGCHANGE の lparam は、この呼び出しの間だけ生きている POWERBROADCAST_SETTING を指す
+        //   （null は弾く）。中身は読むだけで、Data は DataLength バイトの可変長なので、4 バイト以上あるときだけ
+        //   先頭の u32 を揃っていない読みで読む。
+        if let Some(state) = unsafe { display_state_from(lparam) } {
+            DISPLAY_STATE.store(state, Ordering::Release);
+        }
+    }
+    if msg == WM_NCDESTROY {
+        // 窓が壊れる前にサブクラスを外す（MS の文書の作法。タブの窓は隠すだけで壊さないが、終了の時に来る）。
+        // SAFETY: 同じ窓・同じコールバック・同じ識別子で付けたものを外すだけ。
+        let _ = unsafe { RemoveWindowSubclass(hwnd, Some(no_activate_on_click), SUBCLASS_ID) };
+    }
     // SAFETY: サブクラスの既定の処理へそのまま渡す（同じ窓・同じ引数）。
     unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+}
+
+/// `PBT_POWERSETTINGCHANGE` の lparam から画面の状態を読む。画面の状態の知らせでなければ None。
+///
+/// # Safety
+/// `lparam` は 0 か、`WM_POWERBROADCAST` が渡した生きた `POWERBROADCAST_SETTING` を指すこと。
+unsafe fn display_state_from(lparam: LPARAM) -> Option<u8> {
+    let p = lparam.0 as *const POWERBROADCAST_SETTING;
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: 呼び手の約束（生きた POWERBROADCAST_SETTING）。頭の固定部分だけを読む。
+    let (guid, len) = unsafe { ((*p).PowerSetting, (*p).DataLength) };
+    if guid != GUID_CONSOLE_DISPLAY_STATE || len < 4 {
+        return None;
+    }
+    // SAFETY: DataLength が 4 以上なので、Data の先頭から 4 バイトは同じ塊の中にある。
+    let raw = unsafe { std::ptr::addr_of!((*p).Data).cast::<u32>().read_unaligned() };
+    Some(display_state_code(raw))
+}
+
+/// `GUID_CONSOLE_DISPLAY_STATE` の値（0 = 切れた・1 = 点いた・2 = 暗い）を状態にする（純粋）。
+fn display_state_code(raw: u32) -> u8 {
+    match raw {
+        0 => DISPLAY_OFF,
+        1 => DISPLAY_ON,
+        2 => DISPLAY_DIMMED,
+        _ => DISPLAY_UNKNOWN,
+    }
 }
 
 /// 取り込みの除外を読み返す。`WDA_EXCLUDEFROMCAPTURE` でなければ Err（fail-closed）。
@@ -220,7 +323,7 @@ fn check_excluded_from_capture(h: HWND) -> Result<(), String> {
 /// 隠す（壊さない）。メインスレッドから呼ぶ。
 fn hide(app: &AppHandle<Wry>) {
     SHOWN.store(false, Ordering::SeqCst);
-    AT_EXTENDED.store(false, Ordering::Release);
+    EXTENDED_GEN.store(0, Ordering::Release);
     match hwnd() {
         // SAFETY: `setup()` で覚えた生きた窓を隠すだけ（戻り値は前に見えていたか）。
         Some(h) => {
@@ -262,16 +365,7 @@ fn set_frame(app: &AppHandle<Wry>, h: HWND, w: f64, hgt: f64, topmost: bool) -> 
         return false;
     };
     let (x, y, cw, ch) = geometry::frame_px(wa.right, wa.top, wa.bottom, scale, w, hgt);
-    let mut now = RECT::default();
-    // SAFETY: `h` は生きた窓。矩形をこの関数の中の RECT に読むだけ。
-    let same = unsafe { GetWindowRect(h, &mut now) }.is_ok()
-        && (
-            now.left,
-            now.top,
-            now.right - now.left,
-            now.bottom - now.top,
-        ) == (x, y, cw, ch);
-    if same && !topmost {
+    if frame_is(h, (x, y, cw, ch)) && !topmost {
         return true;
     }
     let mut flags = SWP_NOACTIVATE;
@@ -280,15 +374,31 @@ fn set_frame(app: &AppHandle<Wry>, h: HWND, w: f64, hgt: f64, topmost: bool) -> 
     }
     // SAFETY: `h` は生きた窓。位置と大きさを決める（焦点は動かさない）。
     unsafe { SetWindowPos(h, HWND_TOPMOST, x, y, cw, ch, flags) }.is_ok()
+        // ★ 置いた後に読み返す（最小の大きさなどで広げられ、透明な余白が後ろのクリックを奪う窓を出さない）。
+        && frame_is(h, (x, y, cw, ch))
+}
+
+/// 窓の矩形が `(x, y, 幅, 高さ)`（物理ピクセル）と同じか。読めなければ偽。
+fn frame_is(h: HWND, want: (i32, i32, i32, i32)) -> bool {
+    let mut now = RECT::default();
+    // SAFETY: `h` は生きた窓。矩形をこの関数の中の RECT に読むだけ。
+    unsafe { GetWindowRect(h, &mut now) }.is_ok()
+        && (
+            now.left,
+            now.top,
+            now.right - now.left,
+            now.bottom - now.top,
+        ) == want
 }
 
 /// 窓を出す（焦点を取らない）。メインスレッドから呼ぶ。
 fn show_at(app: &AppHandle<Wry>, w: f64, hgt: f64) -> Result<(), String> {
     let h = hwnd().ok_or_else(|| "window is not available".to_string())?;
-    // 出すたびに共有から外れているかを読み返す（fail-closed）。
+    // 出すたびに共有から外れているか・焦点を取らない印が付いているかを読み返す（fail-closed）。
     check_excluded_from_capture(h)?;
+    check_no_activate_style(h)?;
     if !set_frame(app, h, w, hgt, true) {
-        return Err("no work area or monitor scale".to_string());
+        return Err("could not place the window at the tab size on the right edge".to_string());
     }
     // SAFETY: `h` は生きた窓。焦点を取らずに見せる（戻り値は前に見えていたか）。
     let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
@@ -307,7 +417,6 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
         g.0 = view;
         prev
     };
-    AT_EXTENDED.store(false, Ordering::Release);
     // 形を窓の部品へ知らせるのも、窓の大きさと同じ世代で確かめるメインスレッドの処理の中で行う
     // （macOS と同じ・/cross-review 2 巡目の両者一致 MEDIUM）。
     let handle = app.clone();
@@ -337,7 +446,7 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
             match show_at(&handle, to_size.0, to_size.1) {
                 Ok(()) => {
                     target_lock().1 = to_size;
-                    AT_EXTENDED.store(view.extended, Ordering::Release);
+                    mark_extended(gen, view.extended);
                     SHOWN.store(true, Ordering::SeqCst);
                     start_probe(handle.clone());
                 }
@@ -361,6 +470,16 @@ pub fn apply(app: &AppHandle<Wry>, view: TabView) {
     if spawned.is_err() {
         warn_once(&WARNED, "motion thread could not start");
     }
+}
+
+/// 動きの 1 段の結果。
+enum Step {
+    /// 置けた。
+    Placed,
+    /// 新しい形が来た・隠した（やり直さない）。
+    Stale,
+    /// 置けなかった（やり直す）。
+    Failed,
 }
 
 /// 大きさを `from` から `to` へ `total` かけて段で動かす。新しい形が来たら（世代が変わったら）止める。
@@ -391,34 +510,37 @@ fn motion(
         let (tx, rx) = mpsc::channel();
         let dispatched = app.run_on_main_thread(move || {
             if MOTION_GEN.load(Ordering::SeqCst) != gen || !SHOWN.load(Ordering::Acquire) {
-                let _ = tx.send(false);
+                let _ = tx.send(Step::Stale);
                 return;
             }
             let ok = hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false));
             if ok {
                 target_lock().1 = size;
                 if done {
-                    AT_EXTENDED.store(extended, Ordering::Release);
+                    mark_extended(gen, extended);
                 }
             }
-            let _ = tx.send(ok);
+            let _ = tx.send(if ok { Step::Placed } else { Step::Failed });
         });
         if dispatched.is_err() {
             warn_once(&WARNED, "motion stopped: main thread is not available");
             return;
         }
         match rx.recv_timeout(STEP_EVERY * 10) {
-            Ok(true) => misses = 0,
-            // 新しい形が来た・隠した・窓が無い（その経路が後を引き受ける）
-            Ok(false) => return,
+            Ok(Step::Placed) => misses = 0,
+            // 新しい形が来た・隠した（その経路が後を引き受ける）
+            Ok(Step::Stale) => return,
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
-            // 待ち切れ: 次の段（時間の進んだ大きさ）でやり直す。続けば諦めて警告を残す。
-            Err(mpsc::RecvTimeoutError::Timeout) => {
+            // 置けなかった（画面の抜き差し・眠りからの戻りの瞬間など）・待ち切れ: 次の段（時間の進んだ大きさ）で
+            // やり直す。1 回で諦めると伸びかけのまま止まり、見張りは途中の大きさを当て直すだけで戻らない
+            // （/cross-review の Codex P2・Claude M4 の一致）。続けば諦めて警告を残す。
+            Ok(Step::Failed) | Err(mpsc::RecvTimeoutError::Timeout) => {
                 misses += 1;
                 if misses >= MAX_MISSES {
-                    warn_once(&WARNED, "motion stopped: main thread did not answer");
+                    warn_once(&WARNED, "motion stopped: the window could not be placed");
                     return;
                 }
+                std::thread::sleep(STEP_EVERY);
                 continue;
             }
         }
@@ -484,8 +606,17 @@ fn read_locked() -> Option<bool> {
 }
 
 /// 自窓の読みから「見えている」を決める（純粋）。読めないものは見えていない側に倒す。
-fn tab_seen(window_visible: bool, cloaked: Option<bool>, locked: Option<bool>) -> bool {
-    window_visible && cloaked == Some(false) && locked == Some(false)
+/// 画面が切れている・状態を知らない間は見えていない（macOS の `is_asleep` に当たる）。暗くなっただけは見えている。
+fn tab_seen(
+    window_visible: bool,
+    cloaked: Option<bool>,
+    locked: Option<bool>,
+    display: u8,
+) -> bool {
+    window_visible
+        && cloaked == Some(false)
+        && locked == Some(false)
+        && matches!(display, DISPLAY_ON | DISPLAY_DIMMED)
 }
 
 /// 250ms ごとに、伸びきっているかと見えているかを読み、提示の記録へ渡す。作業領域が変わっていれば置き直す。隠れたら抜ける。
@@ -504,9 +635,14 @@ fn probe_loop(app: AppHandle<Wry>) {
         }
         let locked = read_locked();
         if locked.is_none() {
-            warn_once(&SESSION_WARNED, "input desktop unavailable");
+            // ロック中は入力のデスクトップを開けないことがある（見えていない側に倒れる）。
+            warn_once(
+                &SESSION_WARNED,
+                "input desktop unavailable (the screen may be locked)",
+            );
         }
-        // 置き直し（タスクバーの移動・倍率の変更）と自窓の読みはメインスレッドで行う。
+        // 共有から外れているかの読み返し・置き直し（タスクバーの移動・倍率の変更）・自窓の読み・伸びきったかの読みを、
+        // メインスレッドの同じ処理の中で行う（別の時点の読みを組み合わせない・/cross-review の Codex P2）。
         let (tx, rx) = mpsc::channel();
         let handle = app.clone();
         let dispatched = app.run_on_main_thread(move || {
@@ -514,35 +650,124 @@ fn probe_loop(app: AppHandle<Wry>) {
             if !SHOWN.load(Ordering::Acquire) {
                 return;
             }
+            // ★ 出している間も読み返す（出す瞬間だけでなく、出し続ける間も fail-closed・security-checker M1）。
+            if let Err(e) = check_excluded_from_capture(h) {
+                warn_once(&WARNED, &format!("hidden: {e}"));
+                hide(&handle);
+                return;
+            }
             let size = target_lock().1;
             let placed = set_frame(&handle, h, size.0, size.1, false);
             // SAFETY: `h` は生きた自窓。見えているかを問うだけ。
             let visible = placed && unsafe { IsWindowVisible(h) }.as_bool();
-            let _ = tx.send((visible, is_cloaked(h)));
+            let applied = SHOWN.load(Ordering::Acquire) && at_extended();
+            let _ = tx.send((visible, is_cloaked(h), applied));
         });
-        // 読めなかった刻みは見えていない側に倒す。
-        let (visible, cloaked) = if dispatched.is_ok() {
-            rx.recv_timeout(PROBE_EVERY * 4).unwrap_or((false, None))
+        // 読めなかった刻みは見えていない側に倒す（伸びきったとも数えない）。
+        let (visible, cloaked, applied) = if dispatched.is_ok() {
+            rx.recv_timeout(PROBE_EVERY * 4)
+                .unwrap_or((false, None, false))
         } else {
-            (false, None)
+            (false, None, false)
         };
-        let seen = tab_seen(visible, cloaked, locked);
-        let applied = SHOWN.load(Ordering::Acquire) && AT_EXTENDED.load(Ordering::Acquire);
+        let seen = tab_seen(
+            visible,
+            cloaked,
+            locked,
+            DISPLAY_STATE.load(Ordering::Acquire),
+        );
         crate::s1_tab_presence_sample(applied, seen);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::tab_seen;
+    use super::*;
 
     #[test]
     fn unreadable_reads_count_as_not_seen() {
-        assert!(tab_seen(true, Some(false), Some(false)));
-        assert!(!tab_seen(false, Some(false), Some(false)));
-        assert!(!tab_seen(true, Some(true), Some(false)), "cloak");
-        assert!(!tab_seen(true, Some(false), Some(true)), "ロック");
-        assert!(!tab_seen(true, None, Some(false)), "cloak が読めない");
-        assert!(!tab_seen(true, Some(false), None), "ロックが読めない");
+        let on = DISPLAY_ON;
+        assert!(tab_seen(true, Some(false), Some(false), on));
+        assert!(
+            tab_seen(true, Some(false), Some(false), DISPLAY_DIMMED),
+            "暗いだけ"
+        );
+        assert!(!tab_seen(false, Some(false), Some(false), on));
+        assert!(!tab_seen(true, Some(true), Some(false), on), "cloak");
+        assert!(!tab_seen(true, Some(false), Some(true), on), "ロック");
+        assert!(!tab_seen(true, None, Some(false), on), "cloak が読めない");
+        assert!(!tab_seen(true, Some(false), None, on), "ロックが読めない");
+        assert!(
+            !tab_seen(true, Some(false), Some(false), DISPLAY_OFF),
+            "画面が切れた"
+        );
+        assert!(
+            !tab_seen(true, Some(false), Some(false), DISPLAY_UNKNOWN),
+            "画面の状態を知らない"
+        );
+    }
+
+    #[test]
+    fn display_state_codes_follow_the_power_setting_values() {
+        assert_eq!(display_state_code(0), DISPLAY_OFF);
+        assert_eq!(display_state_code(1), DISPLAY_ON);
+        assert_eq!(display_state_code(2), DISPLAY_DIMMED);
+        assert_eq!(display_state_code(7), DISPLAY_UNKNOWN);
+    }
+
+    #[test]
+    fn display_state_is_read_only_from_the_display_guid() {
+        // SAFETY: 0 は弾く約束。
+        assert_eq!(unsafe { display_state_from(LPARAM(0)) }, None);
+        // Data（可変長）の後ろに余白を持たせた塊を作り、先頭の 4 バイトに値を書いて読む
+        for (raw, want) in [(0u32, DISPLAY_OFF), (1, DISPLAY_ON), (2, DISPLAY_DIMMED)] {
+            let mut blob = Blob2 {
+                s: POWERBROADCAST_SETTING {
+                    PowerSetting: GUID_CONSOLE_DISPLAY_STATE,
+                    DataLength: 4,
+                    Data: [0],
+                },
+                rest: [0; 8],
+            };
+            let data = std::ptr::addr_of_mut!(blob.s.Data).cast::<u32>();
+            // SAFETY: Blob2 は repr(C) で、Data の後ろに 8 バイトの余白を持つので 4 バイトは塊の中に収まる。
+            unsafe { data.write_unaligned(raw) };
+            let lp = LPARAM(std::ptr::addr_of!(blob) as isize);
+            // SAFETY: lp は生きた Blob2（先頭が POWERBROADCAST_SETTING）を指す。
+            assert_eq!(unsafe { display_state_from(lp) }, Some(want));
+        }
+        // 別の GUID・短い長さは読まない
+        let other = Blob2 {
+            s: POWERBROADCAST_SETTING {
+                PowerSetting: windows::core::GUID::from_u128(1),
+                DataLength: 4,
+                Data: [1],
+            },
+            rest: [0; 8],
+        };
+        // SAFETY: 同上。
+        assert_eq!(
+            unsafe { display_state_from(LPARAM(std::ptr::addr_of!(other) as isize)) },
+            None
+        );
+        let short = Blob2 {
+            s: POWERBROADCAST_SETTING {
+                PowerSetting: GUID_CONSOLE_DISPLAY_STATE,
+                DataLength: 1,
+                Data: [1],
+            },
+            rest: [0; 8],
+        };
+        // SAFETY: 同上。
+        assert_eq!(
+            unsafe { display_state_from(LPARAM(std::ptr::addr_of!(short) as isize)) },
+            None
+        );
+    }
+
+    #[repr(C)]
+    struct Blob2 {
+        s: POWERBROADCAST_SETTING,
+        rest: [u8; 8],
     }
 }

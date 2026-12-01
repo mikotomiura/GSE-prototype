@@ -155,7 +155,7 @@ fn text_or_quantity_violations(src: &str) -> Vec<String> {
 /// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。後ろの 12 個は Windows（2026-12-02）:
 /// 他のプロセスの窓の列挙・前面の窓・窓の題名・画面の取り込み（Graphics Capture・DXGI の複製・GDI の写し）。
 /// ⚠️ 名前どうしが部分文字列にならないように選ぶ（仕込みの検査が 1 つだけ赤になることを見る）。
-const SHARING_STATE_APIS: [&str; 24] = [
+const SHARING_STATE_APIS: [&str; 39] = [
     "SCShareableContent",
     "SCStream",
     "SCContentFilter",
@@ -180,6 +180,22 @@ const SHARING_STATE_APIS: [&str; 24] = [
     "DuplicateOutput",
     "PrintWindow",
     "BitBlt",
+    // /cross-review の Claude M5・security-checker L1（2026-12-02）: 他の窓・前面・画面の中身を読む口
+    "GetWindowTextA",
+    "InternalGetWindowText",
+    "GetWindowThreadProcessId",
+    "GetGUIThreadInfo",
+    "WindowFromPoint",
+    "GetTopWindow",
+    "GetShellWindow",
+    "GetWindow(",
+    "GetClassName",
+    "SetWinEventHook",
+    "IUIAutomation",
+    "SHQueryUserNotificationState",
+    "GetDC(",
+    "GetWindowDC",
+    "GetPixel",
 ];
 
 fn sharing_state_violations(src: &str) -> Vec<&'static str> {
@@ -264,6 +280,8 @@ fn the_tab_layers_never_read_sharing_state() {
     let win = strip_comments(TAB_WINDOW_WIN_RS);
     assert!(win.contains("SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE)"));
     assert!(win.matches("check_excluded_from_capture(h)?;").count() >= 2);
+    // 出している間も見張りが読み返し、外れていたら隠す（security-checker M1）
+    assert!(win.contains("if let Err(e) = check_excluded_from_capture(h) {"));
     assert!(win.contains("if affinity != WDA_EXCLUDEFROMCAPTURE.0 {"));
     // 共有から外す受動的な印（自窓の sharingType を None にする）は使ってよく、使っている（fail-closed の読み返し）
     let code = strip_comments(TAB_WINDOW_RS);
@@ -397,6 +415,20 @@ fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
             "hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false))",
             "true",
         ),
+        // Tauri の窓の出し方・設定（拡張スタイルを書き直しうる）
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.show(); }\nfn hide("),
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_always_on_top(true); }\nfn hide("),
+        // 出すと同時に見せる・焦点を取りうる出し方
+        ("let mut flags = SWP_NOACTIVATE;", "let mut flags = SWP_NOACTIVATE | SWP_SHOWWINDOW;"),
+        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_RESTORE)"),
+        // 2 本目の SetWindowPos（SWP_NOACTIVATE の無い置き方）
+        ("fn hide(", "fn z(h: HWND) { let _ = unsafe { SetWindowPos(h, None, 0, 0, 1, 1, SWP_NOZORDER) }; }\nfn hide("),
+        // 読み返しを外す（出すたびの拡張スタイル・置いた後の矩形・見張りの affinity）
+        ("    check_no_activate_style(h)?;\n    if !set_frame(", "    if !set_frame("),
+        ("        && frame_is(h, (x, y, cw, ch))\n", "\n"),
+        ("if let Err(e) = check_excluded_from_capture(h) {", "if let Err(e) = Ok::<(), String>(()) {"),
+        // 画面が切れていても見えていたと数える
+        ("&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)", ""),
     ] {
         let planted = TAB_WINDOW_WIN_RS.replacen(from, to, 1);
         assert_ne!(planted, TAB_WINDOW_WIN_RS, "仕込めていない: {to}");
@@ -420,6 +452,13 @@ fn windows_window_violations(src: &str) -> Vec<String> {
         "set_focus",
         "SW_SHOW)",
         "SW_SHOWNORMAL",
+        "SW_SHOWDEFAULT",
+        "SW_RESTORE",
+        "SW_SHOWMAXIMIZED",
+        "SW_NORMAL",
+        "SWP_SHOWWINDOW",
+        ".show()",
+        ".set_",
     ] {
         if code.contains(needle) {
             v.push(format!("使ってはいけない: {needle}"));
@@ -435,6 +474,12 @@ fn windows_window_violations(src: &str) -> Vec<String> {
         "if msg == WM_MOUSEACTIVATE {\n        return LRESULT(MA_NOACTIVATE as isize);",
         "ShowWindow(h, SW_SHOWNOACTIVATE)",
         ".focused(false)",
+        // 出すたびの拡張スタイルの読み返し・置いた後の矩形の読み返し・見張りの affinity の読み返し
+        "    check_no_activate_style(h)?;\n    if !set_frame(",
+        "        && frame_is(h, (x, y, cw, ch))\n",
+        "if let Err(e) = check_excluded_from_capture(h) {\n                warn_once(&WARNED, &format!(\"hidden: {e}\"));\n                hide(&handle);",
+        // 画面が切れている間は見えていない
+        "&& matches!(display, DISPLAY_ON | DISPLAY_DIMMED)",
     ] {
         if !code.contains(needle) {
             v.push(format!("無い: {needle}"));
@@ -443,6 +488,11 @@ fn windows_window_violations(src: &str) -> Vec<String> {
     // 動かすときは焦点を取らない印を必ず付ける
     if !code.contains("let mut flags = SWP_NOACTIVATE;") {
         v.push("SetWindowPos に SWP_NOACTIVATE が無い".to_string());
+    }
+    // SetWindowPos は 2 か所だけ（拡張スタイルの反映と set_frame・どちらも SWP_NOACTIVATE）
+    let n = code.matches("SetWindowPos(").count();
+    if n != 2 {
+        v.push(format!("SetWindowPos の数が 2 でない: {n}"));
     }
     v
 }
