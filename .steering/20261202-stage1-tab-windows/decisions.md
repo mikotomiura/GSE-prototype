@@ -73,3 +73,10 @@
   7. Claude L2・L3・L4・L5: 拡張スタイルの反映の `SetWindowPos` の旗を針にし、`SWP_NOACTIVATE` を外す変異を足した。変異を「赤になるべき理由」と組にし、その理由で赤になることを照合するようにした（意味を潰す変異: `frame_is` を常に真・`check_no_activate_style` を常に通す・置けないのに出したまま・世代の照合を外す・動きの印を外す）。禁止の一覧に `GetDCEx`・`StretchBlt`、焦点の禁止に UFCS の `::show(` を足した。古い注釈の数を直した。
 - **採らなかったもの**: Claude M3（画面の状態の知らせの登録に失敗すると、その機械の `seen` がずっと偽になり記録で見分けられない）は、専用の旗（`DISPLAY_WARNED`）の警告で applog に痕跡が残るので、このタスクではそれで足りるとした。解析で `seen_ms` を使う段で、機械単位の欠けとして扱うかを決める（記録に残す）。
 - **確かめ**: `cargo test --workspace`（lib 1422）・clippy `-D warnings`・fmt・tsc・`emit_schema` 一致・golden 15 一致。実機（開発版・周期つき・見るだけ）で、伸び縮み 10→19→22 px、診断 3 回とも `seen=true`・`seen_ms == shown_ms`、引っ込めの警告なし。研究者が G-GEAR を触っている可能性があるので、合成のクリックは送っていない。
+
+## 判断 8: 研究者の確かめと決定（画面・共有・push）
+
+- **判断日時**: 2026-12-02（研究者が AskUserQuestion で答えた）
+- **画面**: 研究者が G-GEAR の画面で開発版のタブ（形・色・伸び方）を見て「このままでよい」。値は Mac と同じ（普段 10×44・伸びて 22・挟むと 12×76 の臙脂）。
+- **共有・収録**: Teams／Zoom の画面共有と Snipping Tool の録画の確かめは、Mac の判断 9 と同じく「みなし」で閉じる。根拠の範囲（正確に）: G-GEAR で `GetWindowDisplayAffinity` = 0x11 と、GDI の画面の写し（`CopyFromScreen`）に写らないことまでを確かめた。会議アプリの共有と録画（Windows Graphics Capture）は未確認のまま（ADR-060 決めずに残すもの 1 は、みなしで扱うと記録した状態）。
+- **push**: 枝 `feature/s1-tab-windows` を origin へ push する（PR は作らない・引き継ぎ §3）。

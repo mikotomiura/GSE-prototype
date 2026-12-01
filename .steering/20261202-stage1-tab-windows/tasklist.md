@@ -9,7 +9,7 @@
 - [x] M11 の検査に Windows の窓（禁じる名前・焦点・世代の順・仕込みで赤）
 - [x] clippy `-D warnings`・`cargo test --workspace`（lib 1420）・tsc・fmt・`emit_schema` の照合・golden の `--snapshot`（15 一致）
 - [x] 開発版（identifier を変え・`USERPROFILE` を一時フォルダに）で実機の確かめ: 右の縁・押すと挟む／戻る・誘いで伸びる・外のクリックが後ろへ・前面の窓が変わらない・affinity・スクリーンショットに写らない・記録
-- [ ] 研究者に画面を見てもらう（スクリーンショット）・会議アプリの共有は研究者に聞く
+- [x] 研究者に画面を見てもらう（「このままでよい」）・会議アプリの共有と録画は「みなし」（判断 8）
 - [x] `/cross-review`（Codex）と security-checker（1 巡目を判断 5 で直した・2 巡目は下）
-- [ ] コミット・push（研究者に確かめる・PR は作らない）
+- [x] コミット・push（研究者が承認・PR は作らない・判断 8）
 - [x] `/cross-review` 2 巡目（直した差分の境界・判断 7 で直した）
