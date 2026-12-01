@@ -11,6 +11,7 @@
 | `GSE_handmark_design.pptx` | 手跡の整理と設計（34 枚・2026-11-20）。手跡とは（全体のコンセプト「手が動けば自分の跡、止まれば同居者」・手跡と招待が解く問題）・今の手跡・文献（S-CX・S-SN）・見いだせる価値・設計（ADR-056 の止まり・守り・日の問い）・これから。出どころは ADR-048/050/051/056 と design-proposal.md |
 | `GSE_overall_design_concept.pptx` | GSE の全体の設計と研究コンセプトの現状（47 枚・2026-11-28・内部用・研究者のレビューと議論のたたき台）。何をしたいか（一言・これまでとの違い・何がうれしいか）・分かったこと・系の設計（裏）・人が触れる面（表・余白としおり）・全体のどこが動くか・研究計画（段 1 の問いのカードの作り直しを含む）・弱さと議論（11-28 に決めたこと・判断 16〜24）。組み方は `figs_all.py`・`figs_s1.py` → `build_overall.py`。投稿の状態を内部の文として含むので外に出さない |
 | `GSE_stage1_design_plan.pptx` | 段 1（ユーザー検証）の研究設計と計画（26 枚・2026-11-28・内部用・たたき台）。全体・ラベルの作り直し（判断 23: 進みの手応えを一手で）・段 1 の設計・確かめたこと・残りと議論。組み方は `figs_s1.py`・`figs_all.py` → `build_stage1.py` |
+| `GSE_redo_concept_design.pptx` | 作り直しのコンセプトと設計の案（19 枚・2026-12-01・内部用・議論のたたき台）。なぜ作り直すか（今の形の弱さ・選び方・比べの結果）・新しいコンセプト（問う／誘う／何もしないの 3 つの腕・問いの代価・誘いの近い効果・鏡）・裏と計画・残すもの。出どころは `.steering/20261126-gse-concept-field-companion/` の判断 26〜29・design.md・redo/。組み方は `figs_redo.py` → `build_redo.py`。図の文字は `textlay.py` でネイティブの文字として重ねる（handdrawn-deck Skill のルール 2b） |
 | `deckkit.py` | 詳細版・知見版・技術版に共通の部品（build.py の部品を関数にまとめ直したもの） |
 | `build_detail.py`・`build_findings.py`・`build_tech.py` | 3 本をそれぞれ組む |
 | `tpl.pptx` | 元のテンプレート（`deck_temp_template-original.pptx` の写し）。背景画像・地の色・配色はここから取る |
@@ -29,6 +30,7 @@ python3 -m venv .venv && .venv/bin/pip install python-pptx Pillow lxml
 .venv/bin/python build_detail.py; .venv/bin/python build_findings.py; .venv/bin/python build_tech.py
 .venv/bin/python figs3.py; .venv/bin/python build_handmark.py   # 手跡の整理と設計案
 .venv/bin/python figs_s1.py; .venv/bin/python figs_all.py; .venv/bin/python build_overall.py; .venv/bin/python build_stage1.py   # 全体の設計と、段 1（ユーザー検証）の計画（内部用）
+.venv/bin/python figs_redo.py; .venv/bin/python build_redo.py   # 作り直しのコンセプトと設計の案（2026-12-01・内部用）
 ```
 
 - フォントは手書き風の **Klee One**（SIL OFL）。`sketch.py` は `~/Library/Fonts/KleeOne-SemiBold.ttf` を読む（別の場所なら環境変数 `GSE_DECK_FONT`）。
