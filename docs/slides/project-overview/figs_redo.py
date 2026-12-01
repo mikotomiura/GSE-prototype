@@ -123,7 +123,7 @@ def fig_oneline():
     for dx, dy in ((-25, -25), (0, 0), (25, 25)):
         sk.d.ellipse([(430 + dx - 7) * 2, (170 + dy - 7) * 2, (430 + dx + 7) * 2, (170 + dy + 7) * 2], fill=INK)
     sk.text(430, 245, "くじ", 28, INK, "mm")
-    for i, (lab, sub, c) in enumerate((("問う", "カード", INDIGO), ("誘う", "入口が開く", ORANGE), ("何もしない", "枠だけ記録", GRAY))):
+    for i, (lab, sub, c) in enumerate((("問う", "カード", INDIGO), ("誘う", "タブが伸びる", ORANGE), ("何もしない", "枠だけ記録", GRAY))):
         x = 120 + i * 210
         sk.arrow(430, 270, x + 90, 305, GRAY, 3, 12)
         box(sk, x, 310, 180, 110, c, [lab, sub], 30, 26)
@@ -154,7 +154,7 @@ def fig_arms():
         sk.rect(x, y - 22, 70, 44, col[a], 3, fill=PALE.get(col[a], WHITE))
         sk.text(x + 35, y, a, 28, INK, "mm")
         sk.rect(x + 74, y - 10, 46, 20, col[a], 2, fill=None)
-    for i, (a, lab) in enumerate((("a", "問う"), ("b", "誘う（入口が開く）"), ("c", "何もしない"))):
+    for i, (a, lab) in enumerate((("a", "問う"), ("b", "誘う（タブが伸びる）"), ("c", "何もしない"))):
         x = 60 + i * 380
         sk.rect(x, 40, 56, 40, col[a], 3, fill=PALE.get(col[a], WHITE))
         sk.text(x + 28, 60, a, 26, INK, "mm")
@@ -192,9 +192,9 @@ def fig_cost():
 
 def fig_invite():
     sk = SkT(W, 520, 707)
-    box(sk, 10, 40, 220, 150, GRAY, ["普段", "入口は同じ所"], 30, 26)
+    box(sk, 10, 40, 220, 150, GRAY, ["普段", "縁のタブ"], 30, 26)
     harrow(sk, 235, 115, 285)
-    box(sk, 290, 40, 220, 150, ORANGE, ["誘い", "入口が少し開く"], 30, 26)
+    box(sk, 290, 40, 220, 150, ORANGE, ["誘い", "タブが少し伸びる"], 30, 26)
     sk.arrow(515, 90, 590, 60, GRAY, 4, 16)
     sk.arrow(515, 150, 590, 230, GRAY, 4, 16)
     box(sk, 595, 10, 260, 120, GRAY, ["見送る", "静かに閉じる"], 30, 26, fill=False)
@@ -303,10 +303,10 @@ def fig_stages():
 
 def fig_changes():
     sk = SkT(W, 500, 712)
-    items = [("実装", "腕の割付・入口が開く形", "鏡の課題・b に縛る描画", ORANGE),
+    items = [("実装", "腕の割付・縁のタブ", "鏡の課題・b に縛る描画", ORANGE),
              ("記録の形", "腕と確率・誘いの開閉", "鏡の試行（本文なし）", TEAL),
              ("事前登録", "主の問いを置き換える", "H1〜H3 は記述か副へ", INDIGO),
-             ("同意文書", "問われない時がある", "入口が開く・鏡の課題", PLUM),
+             ("同意文書", "問われない時がある", "タブが伸びる・鏡の課題", PLUM),
              ("ADR", "段の設計を新しい ADR で", "ADR-043・047・059 の一部", OLIVE),
              ("変えない", "本文を保存しない", "本人に量を返さない", GRAY)]
     for i, (a, b, c2, col) in enumerate(items):
@@ -472,7 +472,7 @@ def fig_flow():
     sk.text(659, 205, "区切りか最中かも記録", 26, TEAL, "mm")
     harrow(sk, 747, 105, 782)
     box(sk, 786, 40, 150, 130, ORANGE, ["くじ", "1/3 ずつ"], 30, 26)
-    arms = [("問う", "カード", INDIGO), ("誘う", "入口が開く", ORANGE), ("何もしない", "枠だけ", GRAY)]
+    arms = [("問う", "カード", INDIGO), ("誘う", "タブが伸びる", ORANGE), ("何もしない", "枠だけ", GRAY)]
     for i, (a, b, c) in enumerate(arms):
         y = 10 + i * 118
         box(sk, 980, y, 210, 104, c, [a, b], 28, 26)
@@ -569,9 +569,33 @@ def fig_map():
     sk.save(OUT + "fig_rd_map.png")
 
 
+# ---------------------------------------------------------------- 2026-12-01 の 5 版（判断 31）
+def fig_tab():
+    sk = SkT(W, 500, 723)
+    states = [("普段", 18, ORANGE, False, "押せば挟める"), ("誘い", 60, ORANGE, False, "少し伸びて、静かに戻る"),
+              ("挟んでいる間", 26, TEAL, True, "垂れた形で、押せば戻る")]
+    for i, (lab, ext, col, hang, sub) in enumerate(states):
+        x0 = 20 + i * 395
+        sk.rect(x0, 50, 340, 230, INK, 3, fill=WHITE)
+        sk.rect(x0 + 30, 80, 230, 150, GRAY, 2, fill=WHITE)
+        sk.text(x0 + 145, 155, "作業", 28, GRAY, "mm")
+        tx = x0 + 340
+        if hang:
+            sk.rect(tx - 14, 130, 14, 80, col, 3, fill=PALE[col])
+            _ribbon(sk, tx - 14, 205, 60, col)
+        else:
+            sk.rect(tx - ext, 140, ext, 50, col, 3, fill=PALE[col])
+        sk.text(x0 + 170, 330, lab, 32, col, "mm")
+        sk.text(x0 + 170, 380, sub, 26, INK, "mm")
+        if i < 2:
+            harrow(sk, x0 + 348, 165, x0 + 390)
+    sk.text(600, 455, "右の縁の中ほど ・ 全日 ・ 両 OS で同じ ・ 文字も数も出さない", 28, GRAY, "mm")
+    sk.save(OUT + "fig_rd_tab.png")
+
+
 if __name__ == "__main__":
     for f in (fig_weak, fig_process, fig_results, fig_oneline, fig_arms, fig_cost, fig_invite, fig_mirror,
               fig_mirror_curve, fig_back, fig_stages, fig_changes, fig_dropped, fig_whole, fig_dice, fig_mhd,
-              fig_compare, fig_mirror_why, fig_roadmap, fig_flow, fig_margin, fig_map):
+              fig_compare, fig_mirror_why, fig_roadmap, fig_flow, fig_margin, fig_map, fig_tab):
         f()
         print(f.__name__)
