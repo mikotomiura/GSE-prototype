@@ -2120,6 +2120,29 @@ pub(crate) fn s1_effect_row(effect: crate::s1_driver::Effect) -> Option<LogEntry
             debug,
         }),
         Effect::DayRow(r) => Some(s1_day_question_entry(r)),
+        Effect::Arm(r) => Some(LogEntry::ProbeArm(crate::logger::ProbeArmRow {
+            timestamp: r.t,
+            scheduled_ts: r.scheduled_ts,
+            stratum: r.stratum.into(),
+            arm: r.draw.arm,
+            p_ask: r.p_ask,
+            p_invite: r.p_invite,
+            p_none: r.p_none,
+            probe_id: r.probe_id,
+            since_press_ms: r.draw.since_press_ms,
+            since_focus_ms: r.draw.since_focus_ms,
+        })),
+        Effect::Invite {
+            t,
+            on,
+            scheduled_ts,
+            by,
+        } => Some(LogEntry::ProbeInvite {
+            timestamp: t,
+            on,
+            scheduled_ts,
+            by,
+        }),
         _ => None,
     }
 }
@@ -2176,6 +2199,7 @@ fn run_s1_effects(
 ) -> S1EffectOutcome {
     use crate::s1_driver::Effect;
     let mut changed = false;
+    let mut invite_changed = false;
     let mut outcome = S1EffectOutcome::default();
     // ★ 同意を読む（取り消しの後に問いの行を 1 行も出さない・本タスクの判断 2）。
     let consent = crate::submission::s1_probe_consent_acknowledged();
@@ -2186,6 +2210,8 @@ fn run_s1_effects(
             Effect::Frame { .. }
             | Effect::Suppressed { .. }
             | Effect::Assigned { .. }
+            | Effect::Arm(_)
+            | Effect::Invite { .. }
             | Effect::DayRow(_)
                 if !consent =>
             {
@@ -2197,8 +2223,20 @@ fn run_s1_effects(
                 tracing::info!("stage 1: end-of-day question closed while paused; no row written");
                 None
             }
-            e @ (Effect::Frame { .. } | Effect::Suppressed { .. } | Effect::Assigned { .. }) => {
-                s1_effect_row(e)
+            // ★ 予備の経路（tick が止まった縁を見つけた）で閉じた誘いも、止めた後なので書けない。
+            //   黙って落とさず診断に残す（解析は `recording_pause` で閉じたとみなす・security-checker MEDIUM）
+            Effect::Invite { on: false, .. } if paused => {
+                tracing::info!("stage 1: invitation closed while paused; no row written");
+                None
+            }
+            e @ (Effect::Frame { .. }
+            | Effect::Suppressed { .. }
+            | Effect::Assigned { .. }
+            | Effect::Arm(_)
+            | Effect::Invite { .. }) => s1_effect_row(e),
+            Effect::InviteChanged => {
+                invite_changed = true;
+                None
             }
             Effect::Superseded { t, card } => {
                 emit_s1_superseded(log_tx, t, &card);
@@ -2245,6 +2283,13 @@ fn run_s1_effects(
             }
         }
     }
+    if invite_changed {
+        // ★ タブへの信号の口（ADR-060 D4・表示は次のタスク）。開閉だけを送り、腕・時刻は送らない
+        let open = S1_INVITE_OPEN.load(Ordering::Relaxed);
+        if let Err(e) = app.emit("s1_invite_state", S1InviteState { open }) {
+            tracing::warn!("s1_invite_state emit failed: {}", e);
+        }
+    }
     if changed {
         if let Err(e) = app.emit("s1_card_state", view) {
             tracing::warn!("s1_card_state emit failed: {}", e);
@@ -2253,6 +2298,15 @@ fn run_s1_effects(
         s1_request_answer_keys(app, view);
     }
     outcome
+}
+
+/// 段 1: 誘い（腕 b）が開いているか（★ 駆動役のロックの中で書く・画面の問い合わせはこれを読む）。
+static S1_INVITE_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// 段 1: 誘いの開閉の信号（`s1_invite_state`）。
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+struct S1InviteState {
+    open: bool,
 }
 
 /// 段 1: 状態ファイルの保存の失敗を警告したか（続けて失敗している間は 1 回だけ出す）。
@@ -2681,6 +2735,7 @@ fn s1_apply_locked(
     view: Option<crate::s1_driver::S1CardView>,
 ) {
     let view = view.unwrap_or_else(|| d.visible_card(crate::recording::is_paused()));
+    S1_INVITE_OPEN.store(d.invite().is_some(), Ordering::Relaxed);
     let outcome = run_s1_effects(app, log_tx, fx, &view);
     if outcome.frame_failed {
         d.forget_frame();

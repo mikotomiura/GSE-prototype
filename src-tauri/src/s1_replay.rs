@@ -21,8 +21,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::analysis::probe_arbiter::{
-    bookmarked_at, Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger,
-    OpenCard, Stratum, SuppressReason, TickInput, ARBITER_VERSION,
+    bookmarked_at, Action, Arbiter, ArbiterConfig, Arm, ArmDraw, DayClosedBy, DayQuestion,
+    DayState, DayTrigger, OpenCard, Stratum, SuppressReason, TickInput, ARBITER_VERSION,
+    ARBITER_VERSION_V1,
 };
 use crate::analysis::probe_scheduler::ProbeConfig;
 use crate::s1_driver::{local_clock, split_due_pairs, GAP_AS_POWER_RESUME_MS, S1_TICK_LAG_MS};
@@ -87,6 +88,8 @@ pub enum Row {
     },
     Frame(FrameRow),
     Assigned(AssignedRow),
+    /// 機会の腕のくじ（`probe_arm`・ADR-060 D2）。
+    Arm(ArmRow),
     Suppressed(SuppressedRow),
     Label(LabelRow),
     Day(DayRow),
@@ -106,6 +109,16 @@ pub struct AssignedRow {
     pub scheduled_ts: u64,
     pub stratum: Stratum,
     pub debug: bool,
+}
+
+/// `probe_arm`（機会の腕と、区切りか最中かの生の量）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArmRow {
+    pub t: u64,
+    pub scheduled_ts: u64,
+    pub stratum: Stratum,
+    pub draw: ArmDraw,
+    pub probe_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,6 +189,7 @@ fn row_time(r: &Row) -> Option<u64> {
         // ★ 枠の行の `t` は起点（同意の時刻を残さない・2 本目の判断 1）なので、置かれた位置の時刻にしない
         Row::Frame(_) | Row::Assigned(_) => None,
         Row::Suppressed(s) => Some(s.t),
+        Row::Arm(a) => Some(a.t),
         Row::Label(l) => Some(l.t),
         Row::Day(d) => Some(d.t),
     }
@@ -187,6 +201,7 @@ fn all_times(r: &Row) -> Vec<u64> {
         Row::Frame(f) => vec![f.t, f.anchor_ms],
         Row::Assigned(a) => vec![a.scheduled_ts],
         Row::Suppressed(x) => vec![x.t, x.candidate_ts],
+        Row::Arm(a) => vec![a.t, a.scheduled_ts],
         Row::Day(d) => vec![d.t, d.shown_ts],
         r => row_time(r).into_iter().collect(),
     }
@@ -233,13 +248,21 @@ fn debug_of(v: &Value) -> bool {
 }
 
 /// `probe_frame` の行から設定を戻す（`logger::format_probe_frame_line` の逆）。
+///
+/// ★ `s1-arbiter-1`（v0.1.49 まで・腕の欄なし）は腕を外した設定で読む（同じ振る舞い）。
 fn frame_of(v: &Value) -> Result<FrameRow> {
     let version = str_of(v, "arbiter_version")?;
-    if version != ARBITER_VERSION {
+    let v1 = version == ARBITER_VERSION_V1;
+    if !v1 && version != ARBITER_VERSION {
         return Err(format!(
-            "arbiter_version が違う（記録 {version}・再生 {ARBITER_VERSION}）"
+            "arbiter_version が違う（記録 {version}・再生 {ARBITER_VERSION} か {ARBITER_VERSION_V1}）"
         ));
     }
+    let f64_of = |k: &str| -> Result<f64> {
+        v.get(k)
+            .and_then(Value::as_f64)
+            .ok_or_else(|| format!("`{k}` が数でない"))
+    };
     let lambda = v
         .get("lambda_per_ms")
         .and_then(Value::as_f64)
@@ -278,6 +301,29 @@ fn frame_of(v: &Value) -> Result<FrameRow> {
         eod_window_end_min: u32_of("eod_window_end_min")?,
         eod_idle_ms: u64_of(v, "eod_idle_ms")?,
         eod_yield_before_random_ms: u64_of(v, "eod_yield_before_random_ms")?,
+        arms_enabled: false,
+        ..ArbiterConfig::default()
+    };
+    let config = if v1 {
+        config.without_arms()
+    } else {
+        let p = [
+            f64_of("arm_p_ask")?,
+            f64_of("arm_p_invite")?,
+            f64_of("arm_p_none")?,
+        ];
+        // ★ 確率は有限で 0 以上・和が正（壊れた値でくじを引かない・fail-closed）
+        if p.iter().any(|x| !x.is_finite() || *x < 0.0) || p.iter().sum::<f64>() <= 0.0 {
+            return Err("腕の確率が壊れている".to_string());
+        }
+        ArbiterConfig {
+            arms_enabled: bool_of(v, "arms_enabled")?,
+            arm_p_ask: p[0],
+            arm_p_invite: p[1],
+            arm_p_none: p[2],
+            invite_window_ms: u64_of(v, "invite_window_ms")?,
+            ..config
+        }
     };
     Ok(FrameRow {
         t: u64_of(v, "t")?,
@@ -341,6 +387,33 @@ pub fn parse_line(line: &str) -> Result<Option<Row>> {
                 scheduled_ts: u64_of(&v, "scheduled_ts")?,
                 stratum,
                 debug: debug_of(&v),
+            })
+        }
+        "probe_arm" => {
+            let opt = |k: &str| -> Result<Option<u64>> {
+                match v.get(k) {
+                    None | Some(Value::Null) => Ok(None),
+                    Some(x) => x
+                        .as_u64()
+                        .map(Some)
+                        .ok_or_else(|| format!("`{k}` が整数でない")),
+                }
+            };
+            Row::Arm(ArmRow {
+                t: u64_of(&v, "t")?,
+                scheduled_ts: u64_of(&v, "scheduled_ts")?,
+                stratum: stratum_parse(str_of(&v, "stratum")?)
+                    .ok_or_else(|| "知らない stratum".to_string())?,
+                draw: ArmDraw {
+                    arm: Arm::parse(str_of(&v, "arm")?)
+                        .ok_or_else(|| "知らない arm".to_string())?,
+                    since_press_ms: opt("since_press_ms")?,
+                    since_focus_ms: opt("since_focus_ms")?,
+                },
+                probe_id: v
+                    .get("probe_id")
+                    .and_then(Value::as_str)
+                    .map(str::to_string),
             })
         }
         "probe_suppressed" => Row::Suppressed(SuppressedRow {
@@ -519,6 +592,8 @@ struct Timeline {
     day_closes: Vec<(u64, i64, bool, bool)>,
     power_resumes: Vec<u64>,
     assigned: Vec<AssignedRow>,
+    /// 腕のくじの行（★ ある鍵では `assigned` より優先して照合する）。
+    arms: Vec<ArmRow>,
     suppressed: Vec<SuppressedRow>,
     labels: Vec<LabelRow>,
     days: Vec<DayRow>,
@@ -624,6 +699,10 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                 Row::Suppressed(s) => {
                     tl.suppressed.push(*s);
                     tl.decision_times.push(s.t);
+                }
+                Row::Arm(a) => {
+                    tl.arms.push(a.clone());
+                    tl.decision_times.push(a.t);
                 }
                 Row::Label(l) => {
                     if let Some(k) = open_probes.iter().position(|p| p.0 == l.probe_id) {
@@ -739,6 +818,8 @@ enum Replayed {
         key_ms: u64,
         /// `None` = 発火、`Some` = 抑制の理由。
         suppressed: Option<SuppressReason>,
+        /// 発火の腕（腕を外した設定なら `None`）。
+        arm: Option<ArmDraw>,
     },
     /// 差し替え（`probe_id` は記録の層化のカード）。
     Supersede {
@@ -990,14 +1071,19 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
                     Action::FireProbe {
                         stratum,
                         scheduled_ts,
+                        arm,
                     } => {
-                        fired_at
-                            .entry((code(stratum), scheduled_ts))
-                            .or_insert(wall);
+                        // ★ カードの区間を直すのは、カードを出した腕（問う・腕の無い版）だけ
+                        if arm.is_none_or(|d| d.arm == Arm::Ask) {
+                            fired_at
+                                .entry((code(stratum), scheduled_ts))
+                                .or_insert(wall);
+                        }
                         out.push(Replayed::Decision {
                             stratum,
                             key_ms: scheduled_ts,
                             suppressed: None,
+                            arm,
                         });
                     }
                     Action::Suppress {
@@ -1008,6 +1094,7 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
                         stratum,
                         key_ms: candidate_ts,
                         suppressed: Some(reason),
+                        arm: None,
                     }),
                     Action::SupersedeOpenStrat => {
                         // ★ 確かめ用のカードの差し替えは記録の側でも照合の外（`debug` の行）
@@ -1188,6 +1275,64 @@ fn outcome_str(s: Option<SuppressReason>) -> String {
     }
 }
 
+/// 腕のある発火の照合の文字列（腕・区切りか最中かの生の量まで一致させる）。
+fn arm_outcome_str(d: &ArmDraw) -> String {
+    let opt = |v: Option<u64>| v.map_or_else(|| "null".to_string(), |x| x.to_string());
+    format!(
+        "fire:{}:{}:{}",
+        d.arm.as_str(),
+        opt(d.since_press_ms),
+        opt(d.since_focus_ms)
+    )
+}
+
+/// 記録の腕の行と割り当ての行の食い違いの数。
+///
+/// 数えるもの: 同じ鍵の腕の行の重複・同じ鍵の割り当ての行の重複・`ask` なのに同じ `probe_id` の
+/// 割り当てが無い・割り当てがあるのに腕が `ask` でないか `probe_id` が違う（カードの区間は `probe_id` で
+/// 結ぶので、照合の側でも見る・/cross-review の Codex MEDIUM）。腕の行の無い鍵の割り当て（v1）は数えない。
+fn arm_assignment_mismatch(tl: &Timeline) -> usize {
+    let mut arms: HashMap<(u8, u64), Vec<&ArmRow>> = HashMap::new();
+    for a in &tl.arms {
+        arms.entry((code(a.stratum), a.scheduled_ts))
+            .or_default()
+            .push(a);
+    }
+    let mut assigned: HashMap<(u8, u64), Vec<&str>> = HashMap::new();
+    for a in tl.assigned.iter().filter(|a| !a.debug) {
+        assigned
+            .entry((code(a.stratum), a.scheduled_ts))
+            .or_default()
+            .push(a.probe_id.as_str());
+    }
+    let mut n = 0;
+    for v in arms.values() {
+        n += v.len() - 1;
+    }
+    for v in assigned.values() {
+        n += v.len() - 1;
+    }
+    for (k, v) in &arms {
+        let a = v[0];
+        let ids = assigned.get(k);
+        match a.draw.arm {
+            Arm::Ask => {
+                let ok = ids.is_some_and(|ids| a.probe_id.as_deref() == Some(ids[0]));
+                if !ok {
+                    n += 1;
+                }
+            }
+            _ => {
+                // 割り当てがある・`probe_id` を持つ、のどちらも食い違い（/cross-review 2 巡目の Claude LOW）
+                if ids.is_some() || a.probe_id.is_some() {
+                    n += 1;
+                }
+            }
+        }
+    }
+    n
+}
+
 /// 照合の生の結果（分類の前）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Raw {
@@ -1244,8 +1389,26 @@ fn compare(tl: &Timeline, replayed: &[Replayed]) -> Vec<Raw> {
             e.replayed = rep;
         }
     };
-    // 判定（発火・抑制）
-    for a in tl.assigned.iter().filter(|a| !a.debug) {
+    // 判定（発火・抑制）。★ 腕の行がある鍵は腕の行で照合し、割り当ての行を二重に数えない
+    let arm_keys: HashSet<(u8, u64)> = tl
+        .arms
+        .iter()
+        .map(|a| (code(a.stratum), a.scheduled_ts))
+        .collect();
+    for a in &tl.arms {
+        put(
+            kind_of(a.stratum),
+            a.scheduled_ts,
+            a.scheduled_ts.to_string(),
+            Some(arm_outcome_str(&a.draw)),
+            None,
+        );
+    }
+    for a in tl
+        .assigned
+        .iter()
+        .filter(|a| !a.debug && !arm_keys.contains(&(code(a.stratum), a.scheduled_ts)))
+    {
         put(
             kind_of(a.stratum),
             a.scheduled_ts,
@@ -1331,12 +1494,16 @@ fn compare(tl: &Timeline, replayed: &[Replayed]) -> Vec<Raw> {
                 stratum,
                 key_ms,
                 suppressed,
+                arm,
             } => put(
                 kind_of(*stratum),
                 *key_ms,
                 key_ms.to_string(),
                 None,
-                Some(outcome_str(*suppressed)),
+                Some(match arm {
+                    Some(d) if suppressed.is_none() => arm_outcome_str(d),
+                    _ => outcome_str(*suppressed),
+                }),
             ),
             Replayed::Supersede { probe_id_key, .. } => put(
                 Kind::Superseded,
@@ -1618,6 +1785,10 @@ pub struct ProbesReport {
     pub by_kind: BTreeMap<Kind, Counts>,
     /// `match` 以外の項目（鍵の時刻の順）。
     pub items: Vec<Item>,
+    /// 記録の腕の数（`層:腕` → 数・確かめ用の行を除く）。
+    pub arms: BTreeMap<String, usize>,
+    /// 記録の腕の行と割り当ての行の食い違いの数（`ask` なのに割り当てが無い・割り当てがあるのに `ask` でない）。
+    pub arm_assignment_mismatch: usize,
     pub cards: Cards,
     pub lag_check: LagCheck,
     /// 記録に無いので再生が推定したスリープからの復帰（溜まった候補の抑制の行から）。
@@ -1730,6 +1901,19 @@ pub fn replay_probes(files: &[InputFile], opts: &ReplayOptions) -> ProbesReport 
         counts,
         by_kind,
         items,
+        arms: {
+            let mut m = BTreeMap::new();
+            for a in &tl.arms {
+                *m.entry(format!(
+                    "{}:{}",
+                    stratum_str(a.stratum),
+                    a.draw.arm.as_str()
+                ))
+                .or_insert(0) += 1;
+            }
+            m
+        },
+        arm_assignment_mismatch: arm_assignment_mismatch(&tl),
         cards: cards(files),
         lag_check,
         power_resumes_inferred: tl.power_resumes.clone(),
@@ -2504,9 +2688,39 @@ mod tests {
                 _ => None,
             })
             .expect("無作為の割り当てがある");
+        // ★ 割り当てだけを消すと、腕の行が残るので判定は一致し、食い違いとして数える
+        let mut only_assignment = files.clone();
+        assert!(drop_row(
+            &mut only_assignment,
+            |r| matches!(r, Row::Assigned(a) if a.scheduled_ts == target)
+        ));
+        let r = replay_probes(&only_assignment, &jst());
+        assert_eq!(r0.arm_assignment_mismatch, 0);
+        assert_eq!(r.arm_assignment_mismatch, 1);
+        // `probe_id` が違う・割り当てが二重、も数える（/cross-review の Codex MEDIUM）
+        let mut other_id = files.clone();
+        let mut dup: Option<Row> = None;
+        for f in other_id.iter_mut() {
+            for row in f.rows.iter_mut() {
+                if let Row::Assigned(a) = row {
+                    if a.scheduled_ts == target {
+                        a.probe_id = "other".to_string();
+                        dup = Some(Row::Assigned(a.clone()));
+                    }
+                }
+            }
+        }
+        assert_eq!(replay_probes(&other_id, &jst()).arm_assignment_mismatch, 1);
+        other_id[0].rows.push(dup.expect("割り当てがある"));
+        assert_eq!(replay_probes(&other_id, &jst()).arm_assignment_mismatch, 2);
+        // 腕の行も消すと欠け
         assert!(drop_row(
             &mut files,
             |r| matches!(r, Row::Assigned(a) if a.scheduled_ts == target)
+        ));
+        assert!(drop_row(
+            &mut files,
+            |r| matches!(r, Row::Arm(a) if a.scheduled_ts == target)
         ));
         let r = replay_probes(&files, &jst());
         assert!(
@@ -2645,6 +2859,7 @@ mod tests {
             f.rows.retain(|r| match r {
                 Row::Suppressed(s) => s.candidate_ts < cut,
                 Row::Assigned(a) => a.scheduled_ts < cut,
+                Row::Arm(a) => a.scheduled_ts < cut,
                 Row::Label(l) => l.t < cut,
                 Row::Day(d) => d.t < cut,
                 Row::Key { t } | Row::Focus { t } => *t < cut,
@@ -2869,6 +3084,7 @@ mod tests {
             f.rows.retain(|r| match r {
                 Row::Suppressed(s) => s.candidate_ts < cut,
                 Row::Assigned(a) => a.scheduled_ts < cut,
+                Row::Arm(a) => a.scheduled_ts < cut,
                 Row::Label(l) => l.t < cut,
                 Row::Day(d) => d.t < cut,
                 _ => true,
@@ -2931,6 +3147,93 @@ mod tests {
         );
         let bad_version = line.replace(ARBITER_VERSION, "s1-arbiter-0");
         assert!(parse_line(&bad_version).is_err());
+    }
+
+    /// ★ v0.1.49 までの枠の行（`s1-arbiter-1`・腕の欄なし）は、腕を外した設定で読む（ADR-060 D2）。
+    #[test]
+    fn v1_frame_rows_are_read_without_arms() {
+        let cfg = ArbiterConfig::default();
+        let line = crate::logger::format_probe_frame_line(1_000, 7, 1_000, &cfg);
+        let cut = line.find(r#","arms_enabled""#).expect("腕の欄がある");
+        let v1 = format!("{}}}", &line[..cut]).replace(ARBITER_VERSION, ARBITER_VERSION_V1);
+        assert!(
+            !v1.contains("arm_p") && !v1.contains("arms_enabled"),
+            "{v1}"
+        );
+        let Some(Row::Frame(fr)) = parse_line(&v1).unwrap() else {
+            panic!("v1 の枠の行として読めない: {v1}");
+        };
+        assert_eq!(
+            format!("{:?}", fr.config),
+            format!("{:?}", cfg.without_arms())
+        );
+        // v2 の行で腕の欄が欠けていれば止める（fail-closed）
+        let v2_missing = format!("{}}}", &line[..cut]);
+        assert!(parse_line(&v2_missing).is_err());
+        // 壊れた確率も止める
+        for bad in [
+            r#""arm_p_ask":-1"#,
+            r#""arm_p_ask":0,"arm_p_invite":0,"arm_p_none":0"#,
+        ] {
+            let broken = line.replace(
+                r#""arm_p_ask":0.3333333333333333,"arm_p_invite":0.3333333333333333,"arm_p_none":0.3333333333333333"#,
+                if bad.contains("invite") {
+                    bad
+                } else {
+                    r#""arm_p_ask":-1,"arm_p_invite":0.5,"arm_p_none":0.5"#
+                },
+            );
+            assert_ne!(broken, line);
+            assert!(parse_line(&broken).is_err(), "{broken}");
+        }
+    }
+
+    /// 腕を外した設定（= v1 の振る舞い）でも往復が一致し、腕の行は書かれない。
+    #[test]
+    fn round_trip_without_arms_has_no_arm_rows() {
+        let mut sc = base();
+        sc.config = ArbiterConfig::default().without_arms();
+        let (r, files) = run(&sc, &jst());
+        assert_eq!(bad(&r), 0, "{:#?}", r.items);
+        assert!(r.arms.is_empty());
+        assert!(!files
+            .iter()
+            .flat_map(|f| f.rows.iter())
+            .any(|x| matches!(x, Row::Arm(_))));
+        assert!(r.by_kind.get(&Kind::Random).is_some_and(|c| c.matched >= 3));
+    }
+
+    /// 腕のある記録: 3 つの腕がどれも出て往復が一致し、記録の腕を書き換えると食い違う。
+    #[test]
+    fn round_trip_checks_arms_and_a_changed_arm_differs() {
+        let (r0, mut files) = run(&base(), &jst());
+        assert_eq!(bad(&r0), 0, "{:#?}", r0.items);
+        assert_eq!(r0.arm_assignment_mismatch, 0);
+        let total: usize = r0.arms.values().sum();
+        assert!(total >= 4, "{:?}", r0.arms);
+        let mut changed = None;
+        for f in files.iter_mut() {
+            for row in f.rows.iter_mut() {
+                if let Row::Arm(a) = row {
+                    if changed.is_none()
+                        && a.draw.arm == Arm::None
+                        && far_from_edges(&r0, a.scheduled_ts)
+                    {
+                        a.draw.arm = Arm::Invite;
+                        changed = Some(a.scheduled_ts);
+                    }
+                }
+            }
+        }
+        let key = changed.expect("何もしない腕の行がある");
+        let r = replay_probes(&files, &jst());
+        assert!(
+            r.items
+                .iter()
+                .any(|i| i.key_ms == key && i.class == Class::Differ),
+            "{:#?}",
+            r.items
+        );
     }
 
     #[test]

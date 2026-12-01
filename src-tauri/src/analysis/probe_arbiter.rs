@@ -36,7 +36,14 @@ use crate::analysis::invitation::SplitMix64;
 use crate::analysis::probe_scheduler::{ProbeConfig, ProbeScheduler};
 
 /// 調停器の版。★ 判定の規則を変えたら上げる（`probe_frame` 行に書き、再現の照合に使う）。
-pub const ARBITER_VERSION: &str = "s1-arbiter-1";
+///
+/// - `s1-arbiter-1`: 連鎖を通った機会はすべて問う（v0.1.49 まで）。
+/// - `s1-arbiter-2`: 機会ごとに 3 つの腕をくじで割り付ける（ADR-060 D2）。腕を外した設定
+///   （`arms_enabled = false`）は `s1-arbiter-1` と同じ振る舞いになる（再生は v1 の行をこれで読む）。
+pub const ARBITER_VERSION: &str = "s1-arbiter-2";
+
+/// 腕の無い前の版（再生が古い記録を読むためだけに使う）。
+pub const ARBITER_VERSION_V1: &str = "s1-arbiter-1";
 
 /// `frame_seed` の上限（2^53 − 1）。★ JS の数値で丸められない範囲（R1 の招待の seed と同じ制約）。
 pub const FRAME_SEED_MAX: u64 = (1u64 << 53) - 1;
@@ -73,6 +80,18 @@ pub const EOD_YIELD_BEFORE_RANDOM_MS: u64 = 120_000;
 pub const PICKUP_MAX_TARGET_AGE_DAYS: i64 = 1;
 /// 日の問いの状態に残す日数。
 pub const DAY_STATE_KEEP_DAYS: i64 = 7;
+/// 腕 (a) 問う の確率（ADR-060 D2・1/3 ずつ）。
+pub const ARM_P_ASK: f64 = 1.0 / 3.0;
+/// 腕 (b) 誘う の確率。
+pub const ARM_P_INVITE: f64 = 1.0 / 3.0;
+/// 腕 (c) 何もしない の確率。
+pub const ARM_P_NONE: f64 = 1.0 / 3.0;
+/// 誘いの窓（タブが伸びている長さ・仮の値・本タスクの判断 1）。★ 空け（6 分）より短くする。
+pub const INVITE_WINDOW_MS: u64 = 180_000;
+/// 区切りか最中かの生の量（直前の押下・遷移からの経過）の頭打ち（本タスクの判断 5）。
+pub const SINCE_CAP_MS: u64 = 600_000;
+/// くじの乱数の塩（候補の時刻の乱数の流れと分ける・本タスクの判断 4）。
+const ARM_SALT: u64 = 0xA2B3_C4D5_E6F7_0819;
 
 /// 調停器の設定（仮の定数の組）。`probe_frame` 行にそのまま書く。
 #[derive(Debug, Clone, Copy)]
@@ -94,6 +113,13 @@ pub struct ArbiterConfig {
     pub eod_window_end_min: u32,
     pub eod_idle_ms: u64,
     pub eod_yield_before_random_ms: u64,
+    /// 機会ごとに腕をくじで割り付けるか（ADR-060 D2）。★ 偽なら `s1-arbiter-1` と同じ（すべて問う）。
+    pub arms_enabled: bool,
+    pub arm_p_ask: f64,
+    pub arm_p_invite: f64,
+    pub arm_p_none: f64,
+    /// 誘いの窓（駆動役がタブを伸ばしておく長さ）。
+    pub invite_window_ms: u64,
 }
 
 impl Default for ArbiterConfig {
@@ -114,7 +140,20 @@ impl Default for ArbiterConfig {
             eod_window_end_min: EOD_WINDOW_END_MIN,
             eod_idle_ms: EOD_IDLE_MS,
             eod_yield_before_random_ms: EOD_YIELD_BEFORE_RANDOM_MS,
+            arms_enabled: true,
+            arm_p_ask: ARM_P_ASK,
+            arm_p_invite: ARM_P_INVITE,
+            arm_p_none: ARM_P_NONE,
+            invite_window_ms: INVITE_WINDOW_MS,
         }
+    }
+}
+
+impl ArbiterConfig {
+    /// 腕の無い前の版（`s1-arbiter-1`）の設定。★ 腕の欄だけを外し、他は引数のまま。
+    pub fn without_arms(mut self) -> Self {
+        self.arms_enabled = false;
+        self
     }
 }
 
@@ -136,6 +175,90 @@ impl ArbiterConfig {
     fn in_eod_window(&self, local_minute: u32) -> bool {
         (self.eod_window_start_min..self.eod_window_end_min).contains(&local_minute)
     }
+}
+
+/// 機会に割り付けた腕（ADR-060 D2・`probe_arm.arm`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arm {
+    /// (a) 問う（手応えのカードを出す）。
+    Ask,
+    /// (b) 誘う（右の縁のタブが伸びる・問わない）。
+    Invite,
+    /// (c) 何もしない（記録だけ）。
+    None,
+}
+
+impl Arm {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ask => "ask",
+            Self::Invite => "invite",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "ask" => Self::Ask,
+            "invite" => Self::Invite,
+            "none" => Self::None,
+            _ => return None,
+        })
+    }
+
+    pub const ALL: [Self; 3] = [Self::Ask, Self::Invite, Self::None];
+}
+
+/// 機会のくじの結果と、区切りか最中かの生の量（本タスクの判断 2）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArmDraw {
+    pub arm: Arm,
+    /// 機会の時刻より前の最後の押下からの経過（頭打ち [`SINCE_CAP_MS`]・無ければ `None`）。
+    pub since_press_ms: Option<u64>,
+    /// 機会の時刻より前の最後のフォーカスの遷移からの経過（同上）。
+    pub since_focus_ms: Option<u64>,
+}
+
+/// 層の符号（くじの鍵に混ぜる）。
+fn stratum_code(s: Stratum) -> u64 {
+    match s {
+        Stratum::Random => 0,
+        Stratum::LowOperationEnd => 1,
+        Stratum::Resumption => 2,
+    }
+}
+
+/// 機会の腕を引く（純関数・本タスクの判断 4）。★ `frame_seed`・層・機会の時刻だけで決まる。
+/// 候補の時刻の乱数（`StdRng`）とは別の流れなので、くじを足しても候補の時刻は動かない。
+pub fn draw_arm(config: &ArbiterConfig, frame_seed: u64, stratum: Stratum, ts: u64) -> Arm {
+    let key = frame_seed
+        ^ ARM_SALT
+        ^ ts.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ stratum_code(stratum).rotate_left(56);
+    let mut r = SplitMix64(key);
+    // 1 つ捨てる（鍵の近い値どうしの相関を薄める）
+    let _ = r.next_u64();
+    let u = r.next_unit();
+    let total = config.arm_p_ask + config.arm_p_invite + config.arm_p_none;
+    let x = u * total;
+    if x < config.arm_p_ask {
+        Arm::Ask
+    } else if x < config.arm_p_ask + config.arm_p_invite {
+        Arm::Invite
+    } else {
+        Arm::None
+    }
+}
+
+/// `t` より厳密に前の最後の時刻（今の tick の列 `in_tick` と前の tick までの最後 `prev`）から、経過を出す。
+fn since_before(t: u64, in_tick: &[u64], prev: Option<u64>) -> Option<u64> {
+    let last = in_tick
+        .iter()
+        .copied()
+        .filter(|&x| x < t)
+        .max()
+        .max(prev.filter(|&x| x < t))?;
+    Some(t.saturating_sub(last).min(SINCE_CAP_MS))
 }
 
 /// 問いが出た理由（`probe_assignment.stratum`）。★ `logger::ProbeStratum` に写す。
@@ -329,8 +452,13 @@ pub struct TickInput<'a> {
 /// 調停器の出力。駆動役が行（`probe_assignment`・`probe_suppressed`・`day_question`）と画面に変える。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
-    /// 問いを出す。`scheduled_ts` は無作為なら候補の時刻、層化なら引き金の押下の時刻。
-    FireProbe { stratum: Stratum, scheduled_ts: u64 },
+    /// 機会が連鎖を通った。`scheduled_ts` は無作為なら候補の時刻、層化なら引き金の押下の時刻。
+    /// `arm` は腕のくじ（`arms_enabled` のときだけ `Some`）。`None` か `Some(Ask)` ならカードを出す。
+    FireProbe {
+        stratum: Stratum,
+        scheduled_ts: u64,
+        arm: Option<ArmDraw>,
+    },
     /// 候補を出さなかった。
     Suppress {
         stratum: Stratum,
@@ -916,6 +1044,8 @@ pub struct Arbiter {
     strata: StrataDetector,
     day: DayQuestion,
     last_press_ms: Option<u64>,
+    /// 前の tick までの最後のフォーカスの遷移（区切りか最中かの生の量だけに使う）。
+    last_focus_ms: Option<u64>,
     resumed_at_ms: Option<u64>,
 }
 
@@ -940,6 +1070,7 @@ impl Arbiter {
             strata: StrataDetector::default(),
             day,
             last_press_ms: None,
+            last_focus_ms: None,
             resumed_at_ms: None,
         }
     }
@@ -976,6 +1107,33 @@ impl Arbiter {
         self.day
     }
 
+    /// 連鎖を通った機会の腕を引く（腕を外した設定なら `None`）。★ `record_fire` の後に呼ぶ（ADR-060 D2）。
+    ///
+    /// 経過の量は、一時停止の再開・スリープからの復帰より前の時刻を見ない（観測していない時間を
+    /// 「区切り」と読ませない・/cross-review の Claude MEDIUM）。見なければ `None`（枠の起点の前も同じ）。
+    fn draw(
+        &self,
+        stratum: Stratum,
+        ts: u64,
+        input: &TickInput,
+        prev_press: Option<u64>,
+        prev_focus: Option<u64>,
+    ) -> Option<ArmDraw> {
+        if !self.config.arms_enabled {
+            return None;
+        }
+        let floor = self.resumed_at_ms.unwrap_or(0).max(self.anchor_ms);
+        let since = |in_tick: &[u64], prev: Option<u64>| {
+            let kept: Vec<u64> = in_tick.iter().copied().filter(|&x| x >= floor).collect();
+            since_before(ts, &kept, prev.filter(|&x| x >= floor))
+        };
+        Some(ArmDraw {
+            arm: draw_arm(&self.config, self.frame_seed, stratum, ts),
+            since_press_ms: since(input.key_presses_ms, prev_press),
+            since_focus_ms: since(input.focus_transitions_ms, prev_focus),
+        })
+    }
+
     /// 1 秒に 1 回進める。順は ① 無作為 → ② 層化 → ③ 日の問い。
     pub fn tick(&mut self, input: &TickInput) -> Vec<Action> {
         let mut out = Vec::new();
@@ -996,6 +1154,9 @@ impl Arbiter {
             input.local_minute,
         );
         let mut open = input.open_card;
+        // 前の tick までの最後の押下と遷移（区切りか最中かの生の量に使う・この tick の終わりに進める）
+        let prev_press = self.last_press_ms;
+        let prev_focus = self.last_focus_ms;
 
         if input.paused {
             // ★ 一時停止の間の候補は判定しない（行を書けない）。入力も見ない。
@@ -1036,21 +1197,31 @@ impl Arbiter {
                     reason,
                 }),
                 None => {
+                    // ★ 腕によらず空けと上限に数える（腕で次の機会の時刻が変わらない・ADR-060 D2）
                     self.frame.record_fire(c);
-                    if open == Some(OpenCard::Strat) {
+                    let arm = self.draw(Stratum::Random, c, input, prev_press, prev_focus);
+                    // ★ カードを開くのは (a) 問う（と腕の無い版）だけ
+                    let asks = arm.is_none_or(|d| d.arm == Arm::Ask);
+                    if asks && open == Some(OpenCard::Strat) {
                         out.push(Action::SupersedeOpenStrat);
                     }
                     out.push(Action::FireProbe {
                         stratum: Stratum::Random,
                         scheduled_ts: c,
+                        arm,
                     });
-                    open = Some(OpenCard::Random);
+                    if asks {
+                        open = Some(OpenCard::Random);
+                    }
                 }
             }
             self.frame.advance();
         }
         if let Some(&last) = input.key_presses_ms.last() {
             self.last_press_ms = Some(last);
+        }
+        if let Some(&last) = input.focus_transitions_ms.last() {
+            self.last_focus_ms = Some(last);
         }
 
         // ② 層化（① の枠は読むだけ）。★ 一時停止の再開・スリープの復帰では、前の押下を忘れる
@@ -1085,12 +1256,17 @@ impl Arbiter {
                         reason,
                     }),
                     None => {
+                        // ★ 層化の機会にも腕を当て、無作為とは別の層として記録する（判断 33）
                         self.strata.record_fire(t);
+                        let arm = self.draw(stratum, t, input, prev_press, prev_focus);
                         out.push(Action::FireProbe {
                             stratum,
                             scheduled_ts: t,
+                            arm,
                         });
-                        open = Some(OpenCard::Strat);
+                        if arm.is_none_or(|d| d.arm == Arm::Ask) {
+                            open = Some(OpenCard::Strat);
+                        }
                     }
                 }
             }
@@ -1230,6 +1406,8 @@ mod tests {
             inp.local_day = DAY0 + (m as i64 - 240).div_euclid(1440);
             for a in arb.tick(&inp) {
                 match a {
+                    // ★ カードを開くのは (a) 問う（と腕の無い版）だけ
+                    Action::FireProbe { arm: Some(d), .. } if d.arm != Arm::Ask => {}
                     Action::FireProbe {
                         stratum: Stratum::Random,
                         ..
@@ -1322,26 +1500,24 @@ mod tests {
     #[test]
     fn strata_never_change_random_candidates_or_fires() {
         // ★ カードを閉じるまでの時間を 2 通り: 20 秒（ふつう）と 8 分（層化のカードが無作為の候補と重なる）
-        for (seed, answer_after) in [
-            (3u64, 20 * SEC),
-            (17, 8 * MIN),
-            (2026, 8 * MIN),
-            (77_777, 20 * SEC),
+        // ★ 腕のある版と無い版の両方で（腕のある版では (b)・(c) がカードを開かないので重なりは減る）
+        for (seed, answer_after, base) in [
+            (3u64, 20 * SEC, ArbiterConfig::default()),
+            (17, 8 * MIN, ArbiterConfig::default().without_arms()),
+            (2026, 8 * MIN, ArbiterConfig::default().without_arms()),
+            (77_777, 20 * SEC, ArbiterConfig::default()),
+            (17, 8 * MIN, ArbiterConfig::default()),
+            (2026, 8 * MIN, ArbiterConfig::default()),
         ] {
-            let with = simulate_with(
-                &mut new_arb(seed, ArbiterConfig::default()),
-                8 * 3_600_000,
-                SEC,
-                answer_after,
-            );
+            let with = simulate_with(&mut new_arb(seed, base), 8 * 3_600_000, SEC, answer_after);
             let cfg_off = ArbiterConfig {
                 strata_enabled: false,
-                ..ArbiterConfig::default()
+                ..base
             };
             let mut off = Arbiter::new(cfg_off, seed, T0, DayQuestion::disabled());
             let without = simulate_with(&mut off, 8 * 3_600_000, SEC, answer_after);
             assert_eq!(random_only(&with), random_only(&without), "seed={seed}");
-            if answer_after > 20 * SEC {
+            if answer_after > 20 * SEC && !base.arms_enabled {
                 assert!(
                     with.iter().any(|(_, a)| *a == Action::SupersedeOpenStrat),
                     "seed={seed}: 層化のカードと無作為の候補が重なっていない（検査が空回りする）"
@@ -1385,7 +1561,8 @@ mod tests {
     /// 層化のカードが開いていても無作為は出し、層化のカードを差し替える。
     #[test]
     fn random_fires_over_open_strat_card_and_supersedes_it() {
-        let mut arb = new_arb(5, ArbiterConfig::default());
+        // 腕の無い版（すべて問う）。腕のある版は `only_ask_opens_a_card_and_supersedes`
+        let mut arb = new_arb(5, ArbiterConfig::default().without_arms());
         let c = arb.frame().next_candidate_ms();
         let presses = [c - SEC];
         let mut inp = input(c, &presses, &[]);
@@ -1397,7 +1574,8 @@ mod tests {
                 Action::SupersedeOpenStrat,
                 Action::FireProbe {
                     stratum: Stratum::Random,
-                    scheduled_ts: c
+                    scheduled_ts: c,
+                    arm: None,
                 }
             ]
         );
@@ -1534,6 +1712,7 @@ mod tests {
                 Action::FireProbe {
                     stratum: Stratum::Random,
                     scheduled_ts,
+                    ..
                 } => Some(*scheduled_ts),
                 _ => None,
             })
@@ -1970,6 +2149,7 @@ mod tests {
                 Action::FireProbe {
                     stratum,
                     scheduled_ts,
+                    ..
                 } if stratum != Stratum::Random => {
                     assert!(!inside(&toggles, scheduled_ts), "しおりの間に層化を出した");
                 }
@@ -2007,6 +2187,7 @@ mod tests {
                 Action::FireProbe {
                     stratum: Stratum::Random,
                     scheduled_ts,
+                    ..
                 } => {
                     assert_eq!(scheduled_ts, c1, "挟んだ後の候補を出した");
                     saw_before = true;
@@ -2887,5 +3068,213 @@ mod tests {
             assert_eq!(DayClosedBy::parse(c.as_str()), Some(c));
         }
         assert_eq!(SuppressReason::parse("thin"), None);
+    }
+
+    // --- 3 つの腕（ADR-060 D2） ------------------------------------------
+
+    /// くじは種・層・機会の時刻だけで決まり、1/3 ずつに近い。
+    #[test]
+    fn arm_draw_is_deterministic_and_about_one_third_each() {
+        let cfg = ArbiterConfig::default();
+        let n = 30_000u64;
+        let mut counts = [0usize; 3];
+        for i in 0..n {
+            let ts = T0 + i * 7_919;
+            let a = draw_arm(&cfg, 42, Stratum::Random, ts);
+            assert_eq!(a, draw_arm(&cfg, 42, Stratum::Random, ts));
+            counts[Arm::ALL.iter().position(|&x| x == a).unwrap()] += 1;
+        }
+        for c in counts {
+            let p = c as f64 / n as f64;
+            assert!((p - 1.0 / 3.0).abs() < 0.015, "{counts:?}");
+        }
+        // 種と層で変わる（同じ時刻でも列が別）
+        let col = |seed: u64, st: Stratum| -> Vec<Arm> {
+            (0..64)
+                .map(|i| draw_arm(&cfg, seed, st, T0 + i * MIN))
+                .collect()
+        };
+        assert_ne!(col(1, Stratum::Random), col(2, Stratum::Random));
+        assert_ne!(col(1, Stratum::Random), col(1, Stratum::Resumption));
+        // 確率を変えれば比率も変わる（設定を読んでいる）
+        let only_none = ArbiterConfig {
+            arm_p_ask: 0.0,
+            arm_p_invite: 0.0,
+            arm_p_none: 1.0,
+            ..cfg
+        };
+        assert!((0..100).all(|i| draw_arm(&only_none, 9, Stratum::Random, T0 + i) == Arm::None));
+    }
+
+    /// ★ どの腕も空けと上限に数える: 開いているカードを同じに渡せば、腕のある版と無い版で
+    /// 候補・発火・抑制の理由の列が等しい（腕で次の機会の時刻が変わらない）。
+    #[test]
+    fn every_arm_counts_toward_gap_and_cap() {
+        for seed in [3u64, 11, 77] {
+            let (presses, focus) = workload(6 * 3_600_000);
+            let run = |cfg: ArbiterConfig| {
+                let mut arb = new_arb(seed, cfg);
+                let (mut pi, mut fi) = (0, 0);
+                let mut out = Vec::new();
+                let mut now = T0;
+                while now < T0 + 6 * 3_600_000 {
+                    now += SEC;
+                    let ps = pi;
+                    while pi < presses.len() && presses[pi] <= now {
+                        pi += 1;
+                    }
+                    let fs = fi;
+                    while fi < focus.len() && focus[fi] <= now {
+                        fi += 1;
+                    }
+                    for a in arb.tick(&input(now, &presses[ps..pi], &focus[fs..fi])) {
+                        out.push(match a {
+                            Action::FireProbe {
+                                stratum,
+                                scheduled_ts,
+                                arm,
+                            } => (stratum, scheduled_ts, None, arm.map(|d| d.arm)),
+                            Action::Suppress {
+                                stratum,
+                                candidate_ts,
+                                reason,
+                            } => (stratum, candidate_ts, Some(reason), None),
+                            _ => continue,
+                        });
+                    }
+                }
+                out
+            };
+            let with = run(ArbiterConfig::default());
+            let without = run(ArbiterConfig::default().without_arms());
+            let strip = |v: &[(Stratum, u64, Option<SuppressReason>, Option<Arm>)]| {
+                v.iter().map(|x| (x.0, x.1, x.2)).collect::<Vec<_>>()
+            };
+            assert_eq!(strip(&with), strip(&without), "seed={seed}");
+            // 腕のある版は発火のすべてに腕があり、3 つの腕がどれも出る。無い版には腕が無い
+            let fires: Vec<Arm> = with
+                .iter()
+                .filter(|x| x.2.is_none())
+                .map(|x| x.3.expect("発火に腕が無い"))
+                .collect();
+            assert!(fires.len() >= 12, "seed={seed}: {}", fires.len());
+            for arm in Arm::ALL {
+                assert!(fires.contains(&arm), "seed={seed}: {arm:?} が出ない");
+            }
+            assert!(without.iter().all(|x| x.3.is_none()));
+            // 層化にも腕が当たる（判断 33）
+            assert!(
+                with.iter()
+                    .any(|x| x.0 != Stratum::Random && x.2.is_none() && x.3.is_some()),
+                "seed={seed}: 層化の発火が無い"
+            );
+        }
+    }
+
+    /// 最初の候補の腕が `want` になる種を探す（候補の前に 1 秒の押下を置く）。
+    fn seed_with_first_arm(want: Arm) -> (u64, u64) {
+        (1u64..500)
+            .find_map(|seed| {
+                let arb = new_arb(seed, ArbiterConfig::default());
+                let c = arb.frame().next_candidate_ms();
+                (c > T0 + 2 * MIN && draw_arm(arb.config(), seed, Stratum::Random, c) == want)
+                    .then_some((seed, c))
+            })
+            .expect("種が見つからない")
+    }
+
+    /// (a) 問う だけがカードを開いて層化のカードを差し替える。(b)・(c) は開いているカードを変えない。
+    #[test]
+    fn only_ask_opens_a_card_and_supersedes() {
+        for want in Arm::ALL {
+            let (seed, c) = seed_with_first_arm(want);
+            let mut arb = new_arb(seed, ArbiterConfig::default());
+            let presses = [c - 3 * SEC];
+            let focus = [c - 10 * SEC];
+            let mut inp = input(c, &presses, &focus);
+            inp.open_card = Some(OpenCard::Strat);
+            let acts = arb.tick(&inp);
+            let fire = acts
+                .iter()
+                .find_map(|a| match a {
+                    Action::FireProbe { arm, .. } => Some(arm.expect("腕")),
+                    _ => None,
+                })
+                .expect("発火");
+            assert_eq!(fire.arm, want);
+            // 区切りか最中かの生の量（候補より前の最後の押下・遷移から）
+            assert_eq!(fire.since_press_ms, Some(3 * SEC));
+            assert_eq!(fire.since_focus_ms, Some(10 * SEC));
+            assert_eq!(
+                acts.contains(&Action::SupersedeOpenStrat),
+                want == Arm::Ask,
+                "{want:?}: {acts:?}"
+            );
+        }
+    }
+
+    /// 経過の量は候補より厳密に前の時刻だけを見て、頭打ちで止まる。無ければ `None`。
+    #[test]
+    fn since_values_look_strictly_before_and_are_capped() {
+        assert_eq!(since_before(100, &[100, 40], Some(10)), Some(60));
+        assert_eq!(since_before(100, &[100], Some(10)), Some(90));
+        assert_eq!(since_before(100, &[100], None), None);
+        assert_eq!(since_before(100, &[], Some(100)), None);
+        let t = T0 + 3_600_000;
+        assert_eq!(since_before(t, &[], Some(T0)), Some(SINCE_CAP_MS));
+    }
+
+    /// 経過の量は、一時停止の再開・スリープからの復帰より前の押下・遷移を見ない（/cross-review の Claude MEDIUM）。
+    #[test]
+    fn since_values_do_not_reach_across_a_resume() {
+        let (seed, c) = seed_with_first_arm(Arm::None);
+        let mut arb = new_arb(seed, ArbiterConfig::default());
+        // 候補のずっと前に押下と遷移があり、候補の 40 秒前に再開した
+        let early = [T0 + SEC];
+        arb.tick(&input(T0 + 2 * SEC, &early, &early));
+        let mut inp = input(c - 40 * SEC, &[], &[]);
+        inp.resumed = true;
+        arb.tick(&inp);
+        let presses = [c - 5 * SEC];
+        let acts = arb.tick(&input(c, &presses, &[]));
+        let draw = acts
+            .iter()
+            .find_map(|a| match a {
+                Action::FireProbe { arm, .. } => *arm,
+                _ => None,
+            })
+            .expect("発火");
+        assert_eq!(draw.since_press_ms, Some(5 * SEC));
+        assert_eq!(draw.since_focus_ms, None, "再開の前の遷移を見た");
+    }
+
+    /// ★ くじは推定器の欄を読まない（本文の検査が同じファイルにくじがあることを前提にしている）。
+    #[test]
+    fn arm_draw_lives_in_this_file() {
+        let src = include_str!("probe_arbiter.rs");
+        let body = src.split("#[cfg(test)]").next().unwrap();
+        assert!(body.contains("pub fn draw_arm("));
+    }
+
+    /// 腕の無い版の行（`s1-arbiter-1`）を読むための設定は、腕の欄だけを外す。
+    #[test]
+    fn without_arms_only_turns_off_arms() {
+        let a = ArbiterConfig::default();
+        let b = a.without_arms();
+        assert!(a.arms_enabled && !b.arms_enabled);
+        assert_eq!(
+            format!(
+                "{:?}",
+                ArbiterConfig {
+                    arms_enabled: true,
+                    ..b
+                }
+            ),
+            format!("{a:?}")
+        );
+        assert!(
+            a.invite_window_ms < a.random.gap_min_ms,
+            "誘いの窓は空けより短く"
+        );
     }
 }

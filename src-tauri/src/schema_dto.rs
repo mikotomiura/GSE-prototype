@@ -608,6 +608,48 @@ pub enum LogEntryDto {
         eod_window_end_min: u32,
         eod_idle_ms: u64,
         eod_yield_before_random_ms: u64,
+        /// 機会ごとに腕をくじで割り付けるか（ADR-060 D2・`s1-arbiter-2` から）。
+        /// ★ `s1-arbiter-1`（v0.1.49 まで）の行には腕の欄が無い（すべて問う）。
+        arms_enabled: Option<bool>,
+        /// 腕 (a) 問う の確率（既定 1/3）。
+        arm_p_ask: Option<f64>,
+        /// 腕 (b) 誘う の確率（既定 1/3）。
+        arm_p_invite: Option<f64>,
+        /// 腕 (c) 何もしない の確率（既定 1/3）。
+        arm_p_none: Option<f64>,
+        /// 誘いの窓（右の縁のタブが伸びている長さ・仮の値）。
+        invite_window_ms: Option<u64>,
+    },
+    /// 段 1 の機会の腕のくじ（ADR-060 D2）。`meta.s1_mode` があるときだけ出る。
+    ///
+    /// 抑止の連鎖を通った機会（無作為の候補・層化の引き金）ごとに 1 行。腕は `frame_seed`・層・
+    /// `scheduled_ts` だけから引く。(a) 問う では同じ `probe_id` の `probe_assignment` が続く。
+    /// (b)・(c) では `probe_assignment` を書かない。`since_press_ms`・`since_focus_ms` は機会の時刻より
+    /// 厳密に前の最後の押下・フォーカスの遷移からの経過（区切りか最中かの生の量・600000 で頭打ち・無ければ `null`）。
+    /// 推定器の出力を持たない。区間指定削除では `scheduled_ts − max(since)` 〜 `t` の区間で消える。
+    ProbeArm {
+        t: u64,
+        scheduled_ts: u64,
+        stratum: ProbeStratumDto,
+        arm: ProbeArmDto,
+        p_ask: f64,
+        p_invite: f64,
+        p_none: f64,
+        probe_id: Option<String>,
+        since_press_ms: Option<u64>,
+        since_focus_ms: Option<u64>,
+    },
+    /// 段 1 の誘い（腕 b）を開いた（`on: true`・`by: "arm"`）・閉じた。`meta.s1_mode` があるときだけ出る。
+    ///
+    /// `scheduled_ts` は機会の時刻（`probe_arm` と結ぶ）。`t` は調停器の時計（壁時計 − 2 秒・しおりの行と同じ基準）。
+    /// 閉じる契機は窓の時間・窓の中で挟んだ・一時停止・終了・次の機会の (a)・(b)・開く時に既に挟んでいた（長さ 0）。
+    /// 同意を取り消したとき・一時停止の後に閉じたときは閉じる行を書かない（解析は次の `recording_pause`・
+    /// `meta` の終わりで閉じたとみなす）。区間指定削除では `scheduled_ts` 〜 `t` の区間で消える。
+    ProbeInvite {
+        t: u64,
+        on: bool,
+        scheduled_ts: u64,
+        by: ProbeInviteByDto,
     },
     /// 段 1 の問いの候補を出さなかった記録。`meta.s1_mode` があるときだけ出る。
     ///
@@ -688,6 +730,34 @@ pub enum LogEntryDto {
     /// 起動したときは挟んでいない（落ちて戻す行が無いときも、次の走行は挟んでいない状態から始まる）。
     /// 区間指定削除では `t` で行ごと消える。
     Shiori { t: u64, on: bool, by: ShioriByDto },
+}
+
+/// 機会に割り付けた腕（ADR-060 D2）。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProbeArmDto {
+    /// (a) 問う（手応えのカード）。
+    Ask,
+    /// (b) 誘う（右の縁のタブが伸びる・問わない）。
+    Invite,
+    /// (c) 何もしない（記録だけ）。
+    None,
+}
+
+/// 誘いを開いた・閉じた契機。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProbeInviteByDto {
+    Arm,
+    Window,
+    Bookmark,
+    Pause,
+    Quit,
+    Revoke,
+    /// 開いている間に次の機会の (a)・(b) が来た（層化の誘いの窓の中の無作為の機会）。
+    Replaced,
+    /// 開こうとした時に既にしおりを挟んでいた（開いた時刻にすぐ閉じる・長さ 0）。
+    AlreadyBookmarked,
 }
 
 /// しおりを戻した者（挟んだ行は常に `person`）。

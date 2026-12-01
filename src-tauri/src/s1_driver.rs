@@ -23,8 +23,8 @@
 use serde::Serialize;
 
 use crate::analysis::probe_arbiter::{
-    bookmarked_at, Action, Arbiter, ArbiterConfig, DayClosedBy, DayQuestion, DayState, DayTrigger,
-    OpenCard, Stratum, SuppressReason, TickInput,
+    bookmarked_at, Action, Arbiter, ArbiterConfig, Arm, ArmDraw, DayClosedBy, DayQuestion,
+    DayState, DayTrigger, OpenCard, Stratum, SuppressReason, TickInput,
 };
 
 /// 調停器に渡す時刻の遅れ（壁時計 − この値）。★ その時刻までの押下が届き切ってから判定する。
@@ -75,6 +75,78 @@ pub struct DayCard {
     pub quit_flow: bool,
     /// 研究者の画面の確かめ用に出したカード（調停器の覚えの外）。★ 閉じても日の問いの状態を変えない。
     pub debug: bool,
+}
+
+/// 誘い（腕 b）を開いた・閉じた契機（`probe_invite.by`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InviteBy {
+    /// くじで (b) が出て開いた（開く行だけ）。
+    Arm,
+    /// 誘いの窓の時間が来た。
+    Window,
+    /// 本人がしおりを挟んだ。
+    Bookmark,
+    /// 一時停止を押した。
+    Pause,
+    /// 終了の直前。
+    Quit,
+    /// 同意を取り消した（★ 行は同意の門で落ちる。画面の信号だけ閉じる）。
+    Revoke,
+    /// 開いている間に次の機会の (a)・(b) が来た（層化の誘いの窓の中の無作為の機会）。
+    Replaced,
+    /// 開こうとした時に既にしおりを挟んでいた（開いた時刻にすぐ閉じる・長さ 0）。
+    AlreadyBookmarked,
+}
+
+impl InviteBy {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Arm => "arm",
+            Self::Window => "window",
+            Self::Bookmark => "bookmark",
+            Self::Pause => "pause",
+            Self::Quit => "quit",
+            Self::Revoke => "revoke",
+            Self::Replaced => "replaced",
+            Self::AlreadyBookmarked => "already_bookmarked",
+        }
+    }
+
+    pub const ALL: [Self; 8] = [
+        Self::Arm,
+        Self::Window,
+        Self::Bookmark,
+        Self::Pause,
+        Self::Quit,
+        Self::Revoke,
+        Self::Replaced,
+        Self::AlreadyBookmarked,
+    ];
+}
+
+/// 開いている誘い（腕 b・ADR-060 D2）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InviteOpen {
+    /// 機会の時刻（`probe_arm.scheduled_ts` と結ぶ）。
+    pub scheduled_ts: u64,
+    /// 開いた壁時計。
+    pub opened_ms: u64,
+    /// 閉じる壁時計（開いた時刻 + 誘いの窓）。
+    pub until_ms: u64,
+}
+
+/// `probe_arm` 行の中身（`lib.rs` が `logger::ProbeArmRow` に写す）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArmRowData {
+    pub t: u64,
+    pub scheduled_ts: u64,
+    pub stratum: Stratum,
+    pub draw: ArmDraw,
+    pub p_ask: f64,
+    pub p_invite: f64,
+    pub p_none: f64,
+    /// (a) 問う のときのカードの `probe_id`（他の腕は `None`）。
+    pub probe_id: Option<String>,
 }
 
 /// 画面の確かめ用のカードの番号の帯（★ 2^53 未満にする: 画面の JavaScript の数で丸められないように。
@@ -133,6 +205,17 @@ pub enum Effect {
         stratum: Stratum,
         reason: SuppressReason,
     },
+    /// `probe_arm` 行（腕のくじ・ADR-060 D2）。
+    Arm(ArmRowData),
+    /// `probe_invite` 行（誘いを開いた・閉じた）。
+    Invite {
+        t: u64,
+        on: bool,
+        scheduled_ts: u64,
+        by: InviteBy,
+    },
+    /// 誘いの開閉が変わった（`s1_invite_state` を emit する・タブへの信号の口）。
+    InviteChanged,
     /// `probe_assignment` 行。
     Assigned {
         probe_id: String,
@@ -174,6 +257,8 @@ pub struct S1Driver {
     frame_gen: Option<u64>,
     probe: Option<ProbeCard>,
     day: Option<DayCard>,
+    /// 開いている誘い（腕 b）。
+    invite: Option<InviteOpen>,
     presses: Vec<u64>,
     focus: Vec<u64>,
     /// まだ調停器に渡していないしおりの切り替え（時刻・挟んだなら true・ADR-059）。
@@ -202,6 +287,7 @@ impl S1Driver {
             frame_gen: None,
             probe: None,
             day: None,
+            invite: None,
             presses: Vec::new(),
             focus: Vec::new(),
             bookmark: Vec::new(),
@@ -286,6 +372,64 @@ impl S1Driver {
         }
     }
 
+    /// いま開いている誘い（腕 b）。
+    pub fn invite(&self) -> Option<InviteOpen> {
+        self.invite
+    }
+
+    /// 止める・終えるときに誘いを閉じる。★ まだ調停器に渡していない `wall` までの挟みと窓の終わりを先に見る
+    /// （挟んでから 2 秒以内に止めても「挟んだ」を落とさない・/cross-review 2 巡目の Claude LOW）。
+    fn close_invite_for_stop(&mut self, wall: u64, by: InviteBy) -> Vec<Effect> {
+        let mut pending: Vec<(u64, bool)> = self
+            .bookmark
+            .iter()
+            .copied()
+            .filter(|&(t, _)| t <= wall)
+            .collect();
+        pending.sort_by_key(|&(t, _)| t);
+        let now = wall.saturating_sub(S1_TICK_LAG_MS);
+        let mut out = self.invite_tick(&pending, now);
+        out.extend(self.close_invite(now, by));
+        out
+    }
+
+    /// 開いている誘いを閉じる（行と信号）。開いていなければ何もしない。
+    fn close_invite(&mut self, t: u64, by: InviteBy) -> Vec<Effect> {
+        match self.invite.take() {
+            Some(inv) => vec![
+                Effect::Invite {
+                    t: t.max(inv.opened_ms),
+                    on: false,
+                    scheduled_ts: inv.scheduled_ts,
+                    by,
+                },
+                Effect::InviteChanged,
+            ],
+            None => Vec::new(),
+        }
+    }
+
+    /// 開いている誘いを、窓の中で挟んだ（挟んだ時刻で）・窓の時間が来た（窓の終わりの時刻で）ときに閉じる。
+    ///
+    /// ★ 時刻はすべて調停器の時計（壁時計 − [`S1_TICK_LAG_MS`]）で比べる。しおりの切り替えもこの時計で
+    ///   取り出すので、`now` が窓の終わりを越えた tick では窓の中の切り替えはすべて届いている。
+    ///   窓の外（開く前・終わった後）の切り替えでは閉じない（/cross-review の両者一致）。
+    fn invite_tick(&mut self, toggles: &[(u64, bool)], now: u64) -> Vec<Effect> {
+        let Some(inv) = self.invite else {
+            return Vec::new();
+        };
+        if let Some(&(t, _)) = toggles
+            .iter()
+            .find(|&&(t, on)| on && t >= inv.opened_ms && t <= inv.until_ms)
+        {
+            return self.close_invite(t, InviteBy::Bookmark);
+        }
+        if now >= inv.until_ms {
+            return self.close_invite(inv.until_ms, InviteBy::Window);
+        }
+        Vec::new()
+    }
+
     /// 調停器に渡す、いま開いているカード。★ プローブが出ていれば日の問いを伏せていても `Random`/`Strat`。
     pub fn open_card_for_arbiter(&self) -> Option<OpenCard> {
         match (&self.probe, &self.day) {
@@ -353,8 +497,8 @@ impl S1Driver {
         split_due_pairs(&mut self.bookmark, now, &mut toggles);
         let bookmarked_before = self.bookmarked;
         self.bookmarked = bookmarked_at(bookmarked_before, &toggles, now);
-
         if self.arbiter.is_none() {
+            out.extend(self.invite_tick(&toggles, now));
             self.presses.clear();
             self.focus.clear();
             out.extend(self.save_if_changed());
@@ -391,7 +535,12 @@ impl S1Driver {
             Some(a) => a.tick(&input),
             None => Vec::new(),
         };
+        // ★ 前の誘いの閉じ（窓の中の挟み・窓の終わり）を、次の機会の置き換えより先に確定する
+        //   （同じ tick で重なったとき `replaced` に奪わせない・/cross-review 2 巡目の両者一致）
+        out.extend(self.invite_tick(&toggles, now));
         out.extend(self.apply(&actions, wall, new_probe_id));
+        // ★ 誘いを閉じるのは腕を写した後（この tick で開いた誘いも見る・/cross-review の両者一致）
+        out.extend(self.invite_tick(&toggles, now));
         out.extend(self.save_if_changed());
         out
     }
@@ -405,6 +554,9 @@ impl S1Driver {
     ) -> Vec<Effect> {
         let mut out = Vec::new();
         let anchor = self.arbiter.as_ref().map_or(0, Arbiter::anchor_ms);
+        let config = self.arbiter.as_ref().map(|a| *a.config());
+        // 誘いの開閉は調停器の時計で（しおりの切り替えと同じ基準）
+        let now = wall.saturating_sub(S1_TICK_LAG_MS);
         for action in actions {
             match *action {
                 Action::Suppress {
@@ -432,8 +584,63 @@ impl S1Driver {
                 Action::FireProbe {
                     stratum,
                     scheduled_ts,
+                    arm,
                 } => {
+                    let arm_row = |probe_id: Option<String>| {
+                        let c = config.unwrap_or_default();
+                        arm.map(|draw| {
+                            Effect::Arm(ArmRowData {
+                                t: wall.max(scheduled_ts),
+                                scheduled_ts,
+                                stratum,
+                                draw,
+                                p_ask: c.arm_p_ask,
+                                p_invite: c.arm_p_invite,
+                                p_none: c.arm_p_none,
+                                probe_id,
+                            })
+                        })
+                    };
+                    match arm.map(|d| d.arm) {
+                        Some(Arm::None) => {
+                            out.extend(arm_row(None));
+                            continue;
+                        }
+                        Some(Arm::Invite) => {
+                            out.extend(arm_row(None));
+                            let opened = now.max(scheduled_ts);
+                            out.extend(self.close_invite(opened, InviteBy::Replaced));
+                            let window = config.map_or(0, |c| c.invite_window_ms);
+                            self.invite = Some(InviteOpen {
+                                scheduled_ts,
+                                opened_ms: opened,
+                                until_ms: opened.saturating_add(window),
+                            });
+                            out.push(Effect::Invite {
+                                t: opened,
+                                on: true,
+                                scheduled_ts,
+                                by: InviteBy::Arm,
+                            });
+                            out.push(Effect::InviteChanged);
+                            // ★ 候補の後・開く前に挟んでいた（調停器の時計で今挟んでいる）なら、開いた時刻ですぐ閉じる。
+                            //   挟む前の誘いを「誘いの中で挟んだ」と数えない（/cross-review の両者一致）
+                            if self.bookmarked {
+                                out.extend(self.close_invite(opened, InviteBy::AlreadyBookmarked));
+                            }
+                            continue;
+                        }
+                        Some(Arm::Ask) => {
+                            // ★ 層化の誘いの窓の中に無作為の (a) が来うる（層化は無作為に 120 秒しか譲らない）。
+                            //   誘いとカードを同時に出さない（/cross-review の Claude HIGH）
+                            out.extend(
+                                self.close_invite(now.max(scheduled_ts), InviteBy::Replaced),
+                            );
+                        }
+                        None => {}
+                    }
                     let probe_id = new_probe_id();
+                    out.extend(arm_row(Some(probe_id.clone())));
                     let (window_start_ms, window_end_ms) =
                         crate::analysis::probe_scheduler::random_probe_window(scheduled_ts);
                     out.push(Effect::Assigned {
@@ -577,7 +784,8 @@ impl S1Driver {
     /// （止めた後は行を書けない・本人の `dismissed` と混ぜない）、日の問いは伏せたまま持つ。
     pub fn on_pause_requested(&mut self, wall: u64, utc_offset_secs: i32) -> Vec<Effect> {
         self.pause_handled = true;
-        let mut out = Vec::new();
+        // ★ 誘いは止める前に閉じる（止めた後は行を書けない）
+        let mut out = self.close_invite_for_stop(wall, InviteBy::Pause);
         if self.probe.take().is_some() {
             out.push(Effect::CardChanged);
         }
@@ -635,7 +843,7 @@ impl S1Driver {
 
     /// 終了の直前（`End` の前）。開いている日の問いを `closed_by = quit` で書き、プローブは行なしで下ろす。
     pub fn finish_before_end(&mut self, wall: u64) -> Vec<Effect> {
-        let mut out = Vec::new();
+        let mut out = self.close_invite_for_stop(wall, InviteBy::Quit);
         self.probe = None;
         if let Some(d) = self.day {
             if let Some(row) =
@@ -651,6 +859,8 @@ impl S1Driver {
 
     /// 同意の取り消し（本タスクの判断 2）。カードは行を書かずに下ろし、調停器を捨てる（以後の行は 0）。
     pub fn revoke(&mut self) -> Vec<Effect> {
+        // ★ 行は同意の門で落ちる。画面の信号だけ閉じる
+        let invite = self.close_invite(0, InviteBy::Revoke);
         self.probe = None;
         if let Some(d) = self.day.take() {
             if let Some(q) = self.day_question_mut() {
@@ -663,7 +873,8 @@ impl S1Driver {
         self.frame_gen = None;
         self.presses.clear();
         self.focus.clear();
-        let mut out = vec![Effect::CardChanged];
+        let mut out = invite;
+        out.push(Effect::CardChanged);
         out.extend(self.save_if_changed());
         out
     }
@@ -683,6 +894,7 @@ impl S1Driver {
             &[Action::FireProbe {
                 stratum,
                 scheduled_ts: wall,
+                arm: None,
             }],
             wall,
             &mut || probe_id.clone(),
@@ -830,6 +1042,370 @@ mod tests {
         );
     }
 
+    // ---- 3 つの腕（ADR-060 D2） ----
+
+    /// 6 時間ぶん回し、腕の行・割り当て・誘いの開閉の出来事を集める（カードは出たらすぐ閉じる）。
+    fn run_arms(
+        d: &mut S1Driver,
+        hours: u64,
+        on_tick: &mut dyn FnMut(&mut S1Driver, u64),
+    ) -> Vec<Effect> {
+        let anchor = 1_000_000;
+        let mut wall = anchor;
+        let mut all = Vec::new();
+        while wall < anchor + hours * 3_600_000 {
+            wall += 1_000;
+            d.push_press(wall - 1_500);
+            on_tick(d, wall);
+            let fx = d.tick(&env(wall), &mut ids());
+            for e in &fx {
+                if let Effect::Assigned { probe_id, .. } = e {
+                    d.close_probe(probe_id);
+                }
+            }
+            all.extend(fx);
+        }
+        all
+    }
+
+    /// 腕の行は機会ごとに 1 行。(a) 問う だけが割り当てとカードを出し、同じ `probe_id` で結ぶ。
+    /// (b) 誘う は誘いを開き、窓の時間で閉じる。
+    #[test]
+    fn arms_write_rows_and_only_ask_opens_a_card() {
+        let mut d = driver_with_frame(1_000_000);
+        let fx = run_arms(&mut d, 8, &mut |_, _| {});
+        let arms: Vec<&ArmRowData> = fx
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Arm(r) => Some(r),
+                _ => None,
+            })
+            .collect();
+        let assigned: Vec<(String, u64)> = fx
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Assigned {
+                    probe_id,
+                    scheduled_ts,
+                    ..
+                } => Some((probe_id.clone(), *scheduled_ts)),
+                _ => None,
+            })
+            .collect();
+        for arm in Arm::ALL {
+            assert!(arms.iter().any(|r| r.draw.arm == arm), "{arm:?} が出ない");
+        }
+        let asks: Vec<(String, u64)> = arms
+            .iter()
+            .filter(|r| r.draw.arm == Arm::Ask)
+            .map(|r| {
+                (
+                    r.probe_id.clone().expect("問うに probe_id が無い"),
+                    r.scheduled_ts,
+                )
+            })
+            .collect();
+        assert_eq!(asks, assigned);
+        assert!(arms
+            .iter()
+            .filter(|r| r.draw.arm != Arm::Ask)
+            .all(|r| r.probe_id.is_none()));
+        assert!(arms
+            .iter()
+            .all(|r| (r.p_ask + r.p_invite + r.p_none - 1.0).abs() < 1e-12));
+        // 誘いは (b) の数だけ開き、どれも窓の時間で閉じる（開いた時刻 + 3 分）
+        let invites: Vec<(u64, bool, u64, InviteBy)> = fx
+            .iter()
+            .filter_map(|e| match *e {
+                Effect::Invite {
+                    t,
+                    on,
+                    scheduled_ts,
+                    by,
+                } => Some((t, on, scheduled_ts, by)),
+                _ => None,
+            })
+            .collect();
+        let n_invite = arms.iter().filter(|r| r.draw.arm == Arm::Invite).count();
+        assert_eq!(invites.iter().filter(|x| x.1).count(), n_invite);
+        for pair in invites.chunks(2) {
+            let [(t_on, true, s_on, InviteBy::Arm), (t_off, false, s_off, InviteBy::Window)] = pair
+            else {
+                panic!("開閉の対が崩れた: {pair:?}");
+            };
+            assert_eq!(s_on, s_off);
+            assert_eq!(
+                t_off - t_on,
+                crate::analysis::probe_arbiter::INVITE_WINDOW_MS
+            );
+        }
+        assert!(d.invite().is_none() || invites.len() % 2 == 1);
+    }
+
+    /// 誘いは、挟んだら挟んだ時刻で・一時停止を押したら・終了の直前に閉じる。取り消しでも信号を閉じる。
+    #[test]
+    fn invite_closes_on_bookmark_pause_quit_and_revoke() {
+        for by in [
+            InviteBy::Bookmark,
+            InviteBy::Pause,
+            InviteBy::Quit,
+            InviteBy::Revoke,
+        ] {
+            let mut d = driver_with_frame(1_000_000);
+            let mut closed: Vec<(u64, InviteBy)> = Vec::new();
+            let mut opened_at: Option<u64> = None;
+            let fx = run_arms(&mut d, 8, &mut |d, wall| {
+                if opened_at.is_some() || d.invite().is_none() {
+                    return;
+                }
+                opened_at = Some(wall);
+                let extra = match by {
+                    InviteBy::Bookmark => {
+                        d.push_bookmark(wall + 10_000, true);
+                        Vec::new()
+                    }
+                    InviteBy::Pause => d.on_pause_requested(wall + 10_000, JST),
+                    InviteBy::Quit => d.finish_before_end(wall + 10_000),
+                    _ => d.revoke(),
+                };
+                for e in extra {
+                    if let Effect::Invite {
+                        t, on: false, by, ..
+                    } = e
+                    {
+                        closed.push((t, by));
+                    }
+                }
+            });
+            for e in &fx {
+                if let Effect::Invite {
+                    t, on: false, by, ..
+                } = *e
+                {
+                    closed.push((t, by));
+                }
+            }
+            let at = opened_at.expect("誘いが開かなかった");
+            let hit: Vec<u64> = closed.iter().filter(|c| c.1 == by).map(|c| c.0).collect();
+            assert_eq!(hit.len(), 1, "{by:?}: {closed:?}");
+            if by == InviteBy::Revoke {
+                assert!(!d.is_active());
+            } else {
+                // しおりは挟んだ時刻、一時停止・終了は調停器の時計（壁時計 − 2 秒）
+                let want = if by == InviteBy::Bookmark {
+                    at + 10_000
+                } else {
+                    at + 10_000 - S1_TICK_LAG_MS
+                };
+                assert_eq!(hit[0], want, "{by:?}");
+                // その誘いは窓の時間では閉じない（二重に閉じない）
+                assert!(
+                    !closed
+                        .iter()
+                        .any(|c| c.1 == InviteBy::Window && c.0 > at && c.0 <= at + 200_000),
+                    "{by:?}: {closed:?}"
+                );
+            }
+        }
+    }
+
+    /// 腕のくじの結果を手で作る（境目の検査用）。
+    fn fire(scheduled_ts: u64, arm: Arm) -> Action {
+        Action::FireProbe {
+            stratum: Stratum::Random,
+            scheduled_ts,
+            arm: Some(ArmDraw {
+                arm,
+                since_press_ms: None,
+                since_focus_ms: None,
+            }),
+        }
+    }
+
+    fn invite_rows(fx: &[Effect]) -> Vec<(u64, bool, InviteBy)> {
+        fx.iter()
+            .filter_map(|e| match *e {
+                Effect::Invite { t, on, by, .. } => Some((t, on, by)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// 境目（/cross-review の両者一致）: 開く前に挟んだしおりでは「窓の中で挟んだ」にしない。
+    /// 開いた時に挟んでいれば長さ 0 で閉じる。窓の後に挟んだしおりは窓の閉じを奪わない。
+    #[test]
+    fn invite_boundaries_follow_the_arbiter_clock() {
+        let anchor = 1_000_000;
+        let wall = anchor + 600_000;
+        let now = wall - S1_TICK_LAG_MS;
+        // (i) 挟んだ状態で開く → すぐ閉じる
+        let mut d = driver_with_frame(anchor);
+        d.bookmarked = true;
+        let fx = d.apply(&[fire(now - 500, Arm::Invite)], wall, &mut ids());
+        assert_eq!(
+            invite_rows(&fx),
+            vec![
+                (now, true, InviteBy::Arm),
+                (now, false, InviteBy::AlreadyBookmarked)
+            ]
+        );
+        assert!(d.invite().is_none());
+        // (ii) 開く前の切り替えは窓の外（同じ tick に届いても閉じない）
+        let mut d = driver_with_frame(anchor);
+        d.apply(&[fire(now - 500, Arm::Invite)], wall, &mut ids());
+        let inv = d.invite().expect("開いた");
+        assert_eq!(
+            (inv.opened_ms, inv.until_ms - inv.opened_ms),
+            (now, 180_000)
+        );
+        assert!(d.invite_tick(&[(now - 1, true)], now).is_empty());
+        // 窓の後の切り替えは窓の閉じを奪わない（スリープで tick が遅れた）
+        let late = inv.until_ms + 30_000;
+        assert_eq!(
+            invite_rows(&d.invite_tick(&[(late - 1_000, true)], late)),
+            vec![(inv.until_ms, false, InviteBy::Window)]
+        );
+        // (iii) 窓の終わりちょうどに挟んだのは窓の中
+        let mut d = driver_with_frame(anchor);
+        d.apply(&[fire(now - 500, Arm::Invite)], wall, &mut ids());
+        let until = d.invite().unwrap().until_ms;
+        assert_eq!(
+            invite_rows(&d.invite_tick(&[(until, true)], until + 2_000)),
+            vec![(until, false, InviteBy::Bookmark)]
+        );
+    }
+
+    /// 誘いの窓の中に (a) 問う が来たら、誘いを閉じてからカードを出す（同時に出さない・Claude HIGH）。
+    #[test]
+    fn ask_inside_an_invite_window_replaces_it() {
+        let anchor = 1_000_000;
+        let wall = anchor + 600_000;
+        let mut d = driver_with_frame(anchor);
+        d.apply(&[fire(wall - 3_000, Arm::Invite)], wall, &mut ids());
+        let wall2 = wall + 150_000;
+        let fx = d.apply(&[fire(wall2 - 3_000, Arm::Ask)], wall2, &mut ids());
+        assert_eq!(
+            invite_rows(&fx),
+            vec![(wall2 - S1_TICK_LAG_MS, false, InviteBy::Replaced)]
+        );
+        assert!(d.invite().is_none());
+        assert!(d.probe.is_some());
+        // (c) 何もしない は誘いを閉じない
+        let mut d = driver_with_frame(anchor);
+        d.apply(&[fire(wall - 3_000, Arm::Invite)], wall, &mut ids());
+        let fx = d.apply(&[fire(wall2 - 3_000, Arm::None)], wall2, &mut ids());
+        assert!(invite_rows(&fx).is_empty());
+        assert!(d.invite().is_some());
+    }
+
+    /// 最初の無作為の候補の腕が `want` になる種と、その候補の時刻（枠の起点 `anchor`）。
+    fn seed_with_first_arm(anchor: u64, want: Arm) -> (u64, u64) {
+        let cfg = ArbiterConfig::default();
+        (1u64..2_000)
+            .find_map(|seed| {
+                let a = Arbiter::new(cfg, seed, anchor, DayQuestion::disabled());
+                let c = a.frame().next_candidate_ms();
+                (c > anchor + 120_000
+                    && crate::analysis::probe_arbiter::draw_arm(&cfg, seed, Stratum::Random, c)
+                        == want)
+                    .then_some((seed, c))
+            })
+            .expect("種が見つからない")
+    }
+
+    /// 境目（/cross-review 2 巡目の両者一致）: 前の誘いの窓の中で挟み、同じ tick で次の機会の (a)・(b) が
+    /// 来ても、前の誘いは `bookmark` で閉じる（`replaced` に奪わせない）。窓の終わりの tick でも `window`。
+    #[test]
+    fn earlier_closes_win_over_replacement_in_the_same_tick() {
+        let anchor = 1_000_000;
+        for (want, case) in [
+            (Arm::Ask, "bookmark"),
+            (Arm::Invite, "bookmark"),
+            (Arm::Ask, "window"),
+            (Arm::Invite, "window"),
+        ] {
+            let (seed, c) = seed_with_first_arm(anchor, want);
+            let mut d = S1Driver::new(DayQuestion::new(DayState::default()), &env(anchor));
+            d.start_frame(0, anchor, seed, ArbiterConfig::default());
+            // 前の誘い（手で開く）: 挟む場合は窓が候補を覆い、窓の場合は候補の 500 ms 後に終わる
+            let window = crate::analysis::probe_arbiter::INVITE_WINDOW_MS;
+            let opened = if case == "window" {
+                c + 500 - window
+            } else {
+                c - 60_000
+            };
+            let mut wall = anchor;
+            let mut opened_done = false;
+            let mut rows = Vec::new();
+            // 候補が判定される tick の手前まで回す（押下は 1 秒おき）
+            while wall + 1_000 < c + S1_TICK_LAG_MS {
+                wall += 1_000;
+                d.push_press(wall - 1_500);
+                if !opened_done && wall - S1_TICK_LAG_MS >= opened {
+                    d.apply(
+                        &[fire(opened, Arm::Invite)],
+                        opened + S1_TICK_LAG_MS,
+                        &mut ids(),
+                    );
+                    opened_done = true;
+                }
+                rows.extend(invite_rows(&d.tick(&env(wall), &mut ids())));
+            }
+            assert!(
+                d.invite().is_some(),
+                "{want:?} {case}: 前の誘いが開いていない"
+            );
+            let until = d.invite().unwrap().until_ms;
+            if case == "bookmark" {
+                d.push_bookmark(c + 300, true);
+            }
+            // 候補 c と挟み（c+300）・窓の終わり（c+500）を同じ tick で渡す
+            let fx = d.tick(&env(c + S1_TICK_LAG_MS + 700), &mut ids());
+            let got = invite_rows(&fx);
+            let first_close = got.iter().find(|r| !r.1).copied().expect("閉じていない");
+            if case == "bookmark" {
+                assert_eq!(
+                    first_close,
+                    (c + 300, false, InviteBy::Bookmark),
+                    "{want:?}: {got:?}"
+                );
+            } else {
+                assert_eq!(
+                    first_close,
+                    (until, false, InviteBy::Window),
+                    "{want:?}: {got:?}"
+                );
+            }
+            assert!(
+                !got.iter().any(|r| r.2 == InviteBy::Replaced),
+                "{want:?} {case}: {got:?}"
+            );
+        }
+    }
+
+    /// 挟んでから 2 秒以内に止めた・終えたときも、誘いは `bookmark` で閉じる（/cross-review 2 巡目の Claude LOW）。
+    #[test]
+    fn stop_right_after_a_bookmark_keeps_the_bookmark_close() {
+        let anchor = 1_000_000;
+        let wall = anchor + 600_000;
+        for stop in [InviteBy::Pause, InviteBy::Quit] {
+            let mut d = driver_with_frame(anchor);
+            d.apply(&[fire(wall - 3_000, Arm::Invite)], wall, &mut ids());
+            let w2 = wall + 30_000;
+            d.push_bookmark(w2 - 1_000, true);
+            let fx = if stop == InviteBy::Pause {
+                d.on_pause_requested(w2, JST)
+            } else {
+                d.finish_before_end(w2)
+            };
+            assert_eq!(
+                invite_rows(&fx),
+                vec![(w2 - 1_000, false, InviteBy::Bookmark)],
+                "{stop:?}"
+            );
+        }
+    }
+
     // ---- しおり（ADR-059） ----
 
     /// しおりの間の無作為の候補は `bookmark` で記録され、枠を作り直しても挟んだ状態が続く。
@@ -925,6 +1501,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 2_100_000,
+                arm: None,
             }],
             2_100_500,
             &mut ids(),
@@ -1048,6 +1625,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::LowOperationEnd,
                 scheduled_ts: 2_000_000,
+                arm: None,
             }],
             2_000_000,
             &mut ids(),
@@ -1061,6 +1639,7 @@ mod tests {
                 Action::FireProbe {
                     stratum: Stratum::Random,
                     scheduled_ts: 2_200_000,
+                    arm: None,
                 },
             ],
             2_200_100,
@@ -1085,6 +1664,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 2_000_000,
+                arm: None,
             }],
             2_000_000,
             &mut ids(),
@@ -1101,6 +1681,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Resumption,
                 scheduled_ts: 1_500_000,
+                arm: None,
             }],
             1_500_000,
             &mut ids(),
@@ -1132,6 +1713,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 2_100_000,
+                arm: None,
             }],
             2_100_000,
             &mut ids(),
@@ -1168,6 +1750,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 2_100_000,
+                arm: None,
             }],
             2_100_000,
             &mut ids(),
@@ -1195,6 +1778,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 2_100_000,
+                arm: None,
             }],
             2_100_000,
             &mut ids(),
@@ -1339,6 +1923,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::Random,
                 scheduled_ts: 1_500_000,
+                arm: None,
             }],
             1_500_000,
             &mut ids(),
@@ -1379,6 +1964,7 @@ mod tests {
             &[Action::FireProbe {
                 stratum: Stratum::LowOperationEnd,
                 scheduled_ts: 2_000_000,
+                arm: None,
             }],
             2_000_000,
             &mut ids(),

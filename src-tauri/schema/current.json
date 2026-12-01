@@ -1269,6 +1269,37 @@
         "arbiter_version": {
           "type": "string"
         },
+        "arm_p_ask": {
+          "description": "腕 (a) 問う の確率（既定 1/3）。",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "arm_p_invite": {
+          "description": "腕 (b) 誘う の確率（既定 1/3）。",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "arm_p_none": {
+          "description": "腕 (c) 何もしない の確率（既定 1/3）。",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "arms_enabled": {
+          "description": "機会ごとに腕をくじで割り付けるか（ADR-060 D2・`s1-arbiter-2` から）。 ★ `s1-arbiter-1`（v0.1.49 まで）の行には腕の欄が無い（すべて問う）。",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "away_idle_ms": {
           "type": "integer",
           "format": "uint64",
@@ -1312,6 +1343,15 @@
         },
         "gap_min_ms": {
           "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "invite_window_ms": {
+          "description": "誘いの窓（右の縁のタブが伸びている長さ・仮の値）。",
+          "type": [
+            "integer",
+            "null"
+          ],
           "format": "uint64",
           "minimum": 0.0
         },
@@ -1384,6 +1424,113 @@
           "type": "integer",
           "format": "uint64",
           "minimum": 0.0
+        }
+      }
+    },
+    {
+      "description": "段 1 の機会の腕のくじ（ADR-060 D2）。`meta.s1_mode` があるときだけ出る。\n\n抑止の連鎖を通った機会（無作為の候補・層化の引き金）ごとに 1 行。腕は `frame_seed`・層・ `scheduled_ts` だけから引く。(a) 問う では同じ `probe_id` の `probe_assignment` が続く。 (b)・(c) では `probe_assignment` を書かない。`since_press_ms`・`since_focus_ms` は機会の時刻より 厳密に前の最後の押下・フォーカスの遷移からの経過（区切りか最中かの生の量・600000 で頭打ち・無ければ `null`）。 推定器の出力を持たない。区間指定削除では `scheduled_ts − max(since)` 〜 `t` の区間で消える。",
+      "type": "object",
+      "required": [
+        "arm",
+        "p_ask",
+        "p_invite",
+        "p_none",
+        "scheduled_ts",
+        "stratum",
+        "t",
+        "type"
+      ],
+      "properties": {
+        "arm": {
+          "$ref": "#/definitions/ProbeArmDto"
+        },
+        "p_ask": {
+          "type": "number",
+          "format": "double"
+        },
+        "p_invite": {
+          "type": "number",
+          "format": "double"
+        },
+        "p_none": {
+          "type": "number",
+          "format": "double"
+        },
+        "probe_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scheduled_ts": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "since_focus_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "since_press_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "stratum": {
+          "$ref": "#/definitions/ProbeStratumDto"
+        },
+        "t": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "probe_arm"
+          ]
+        }
+      }
+    },
+    {
+      "description": "段 1 の誘い（腕 b）を開いた（`on: true`・`by: \"arm\"`）・閉じた。`meta.s1_mode` があるときだけ出る。\n\n`scheduled_ts` は機会の時刻（`probe_arm` と結ぶ）。`t` は調停器の時計（壁時計 − 2 秒・しおりの行と同じ基準）。 閉じる契機は窓の時間・窓の中で挟んだ・一時停止・終了・次の機会の (a)・(b)・開く時に既に挟んでいた（長さ 0）。 同意を取り消したとき・一時停止の後に閉じたときは閉じる行を書かない（解析は次の `recording_pause`・ `meta` の終わりで閉じたとみなす）。区間指定削除では `scheduled_ts` 〜 `t` の区間で消える。",
+      "type": "object",
+      "required": [
+        "by",
+        "on",
+        "scheduled_ts",
+        "t",
+        "type"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/definitions/ProbeInviteByDto"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "scheduled_ts": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "t": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "probe_invite"
+          ]
         }
       }
     },
@@ -1920,6 +2067,62 @@
       "enum": [
         "calibration_blind",
         "post_intervention"
+      ]
+    },
+    "ProbeArmDto": {
+      "description": "機会に割り付けた腕（ADR-060 D2）。",
+      "oneOf": [
+        {
+          "description": "(a) 問う（手応えのカード）。",
+          "type": "string",
+          "enum": [
+            "ask"
+          ]
+        },
+        {
+          "description": "(b) 誘う（右の縁のタブが伸びる・問わない）。",
+          "type": "string",
+          "enum": [
+            "invite"
+          ]
+        },
+        {
+          "description": "(c) 何もしない（記録だけ）。",
+          "type": "string",
+          "enum": [
+            "none"
+          ]
+        }
+      ]
+    },
+    "ProbeInviteByDto": {
+      "description": "誘いを開いた・閉じた契機。",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "arm",
+            "window",
+            "bookmark",
+            "pause",
+            "quit",
+            "revoke"
+          ]
+        },
+        {
+          "description": "開いている間に次の機会の (a)・(b) が来た（層化の誘いの窓の中の無作為の機会）。",
+          "type": "string",
+          "enum": [
+            "replaced"
+          ]
+        },
+        {
+          "description": "開こうとした時に既にしおりを挟んでいた（開いた時刻にすぐ閉じる・長さ 0）。",
+          "type": "string",
+          "enum": [
+            "already_bookmarked"
+          ]
+        }
       ]
     },
     "ProbeSourceDto": {

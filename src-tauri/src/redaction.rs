@@ -213,6 +213,8 @@ pub fn time_key(line_type: &str) -> &'static str {
 /// | `realtime_label` | `analysis_window_start_ms` 〜 `analysis_window_end_ms` ∪ `ts` |
 /// | `day_question` | `shown_ts` 〜 `t`（表示から閉じるまで） |
 /// | `probe_suppressed` | `candidate_ts` 〜 `t`（候補の時刻から判定まで） |
+/// | `probe_invite` | `scheduled_ts` 〜 `t`（機会の時刻から開閉まで） |
+/// | `probe_arm` | `scheduled_ts − max(since_press_ms, since_focus_ms)` 〜 `t`（経過が指す過去の押下・遷移まで） |
 /// | それ以外 | 点（[`line_timestamp`]） |
 /// | `meta` / `session_meta` / `invitation_condition` / `probe_frame` | **`None`（常に残す）** |
 ///
@@ -240,6 +242,17 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
         // ⚠️ 2 つ目の時刻が 0（欠けた値）なら点に倒す（epoch からの全区間にしない・security-checker LOW）。
         Some("day_question") => num("shown_ts").filter(|&v| v > 0).zip(Some(point)),
         Some("probe_suppressed") => num("candidate_ts").filter(|&v| v > 0).zip(Some(point)),
+        Some("probe_invite") => num("scheduled_ts").filter(|&v| v > 0).zip(Some(point)),
+        // ★ 経過の量は過去の押下・遷移の時刻を指すので、そこまで消す側に倒す（本タスク
+        //   `.steering/20261201-stage1-arms-lottery/` の判断 5・頭打ちで最大 10 分）
+        Some("probe_arm") => num("scheduled_ts").filter(|&v| v > 0).map(|s| {
+            let back = num("since_press_ms")
+                .unwrap_or(0)
+                .max(num("since_focus_ms").unwrap_or(0))
+                // ⚠️ 壊れた値で epoch からの全区間にしない（書き手の頭打ちと同じ上限）
+                .min(crate::analysis::probe_arbiter::SINCE_CAP_MS);
+            (s.saturating_sub(back), point)
+        }),
         _ => None,
     };
     Some(match window {
@@ -914,10 +927,11 @@ mod tests {
             }
 
             // ★ この行が実際に書いている時刻キーを拾う (★ 走査は 1 行に閉じる)。
-            let key = if src_line.contains("\"scheduled_ts\":") {
-                "scheduled_ts"
-            } else if src_line.contains("\"t\":") {
+            //   `"t"` を先に見る（`probe_arm`・`probe_invite` は `t` と `scheduled_ts` を両方書き、`t` が点の鍵）。
+            let key = if src_line.contains("\"t\":") {
                 "t"
+            } else if src_line.contains("\"scheduled_ts\":") {
+                "scheduled_ts"
             } else if src_line.contains("\"ts\":") {
                 "ts"
             } else {
@@ -1121,6 +1135,33 @@ mod tests {
         let (kept, removed) = retain_outside_range([line], 500, 5000);
         assert_eq!(removed, 0);
         assert_eq!(kept.len(), 1);
+    }
+
+    /// `probe_arm` は経過が指す過去の押下まで、`probe_invite` は機会の時刻まで区間を持つ（ADR-060 D2・判断 5）。
+    #[test]
+    fn probe_arm_and_invite_cover_the_times_they_point_to() {
+        let arm = r#"{"type":"probe_arm","t":10000,"scheduled_ts":8000,"stratum":"random","arm":"none","p_ask":0.3,"p_invite":0.3,"p_none":0.4,"probe_id":null,"since_press_ms":1500,"since_focus_ms":5000}"#;
+        assert_eq!(line_interval(arm), Some((3000, 10000)));
+        // 経過が null なら機会の時刻まで
+        let arm_null = arm
+            .replace(r#""since_press_ms":1500"#, r#""since_press_ms":null"#)
+            .replace(r#""since_focus_ms":5000"#, r#""since_focus_ms":null"#);
+        assert_eq!(line_interval(&arm_null), Some((8000, 10000)));
+        // ⚠️ 壊れた大きな値でも頭打ちより前へ広げない
+        let huge = arm.replace(
+            r#""since_focus_ms":5000"#,
+            r#""since_focus_ms":99999999999"#,
+        );
+        let big_t = huge
+            .replace(r#""scheduled_ts":8000"#, r#""scheduled_ts":5000000"#)
+            .replace(r#""t":10000"#, r#""t":5002000"#);
+        assert_eq!(line_interval(&big_t), Some((4400000, 5002000)));
+        let invite =
+            r#"{"type":"probe_invite","t":190000,"on":false,"scheduled_ts":8000,"by":"window"}"#;
+        assert_eq!(line_interval(invite), Some((8000, 190000)));
+        // 削除の区間が経過の指す過去にかかれば消える
+        let (kept, removed) = retain_outside_range([arm, invite], 3500, 3600);
+        assert_eq!((kept, removed), (vec![invite], 1));
     }
 
     /// `probe_frame` は区間の削除で消さない（系の設定だけ・計画の判断 8）。対照の候補の行は消える。

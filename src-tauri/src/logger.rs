@@ -1413,6 +1413,15 @@ pub enum LogEntry {
     /// 段 1 の後期: 手跡の日ごとの累計の写し（ADR-051 D4）。机上では日ごとに最後の行を採る。
     /// ⚠️ 打鍵の時刻・キー・風の値を持たない（`HandmarkDayRow`）。
     HandmarkDay(HandmarkDayRow),
+    /// 段 1: 連鎖を通った機会の腕のくじ（ADR-060 D2）。★ 時刻・層・腕・確率・経過の量だけ。
+    ProbeArm(ProbeArmRow),
+    /// 段 1: 誘い（腕 b）を開いた（`on`）・閉じた。★ 時刻と向きと機会の時刻と契機だけ。
+    ProbeInvite {
+        timestamp: u64,
+        on: bool,
+        scheduled_ts: u64,
+        by: crate::s1_driver::InviteBy,
+    },
     /// 段 1 の後期: しおりを挟んだ（`on`）・戻した（ADR-059）。★ 時刻と向きと `by` だけ。
     /// 推定の入力にもラベルにも使わない（コンセプトの判断 19 の 2）。
     Shiori {
@@ -1501,6 +1510,8 @@ impl LogEntry {
             LogEntry::DayQuestion(_) => "day_question",
             LogEntry::HandmarkDay(_) => "handmark_day",
             LogEntry::Shiori { .. } => "shiori",
+            LogEntry::ProbeArm(_) => "probe_arm",
+            LogEntry::ProbeInvite { .. } => "probe_invite",
             // ★ ここから下は**行を書かない制御エントリ**である
             //   (`BlockEnd` / `Rotate` は `meta`(session_end/session_start) を副作用で書くが、
             //   ⚠️ それは `meta` 行であってこのエントリ自身の行ではない)。
@@ -2035,7 +2046,8 @@ pub(crate) fn format_probe_frame_line(
             r#""strat_yield_before_random_ms":{},"#,
             r#""no_ask_enabled":{},"no_ask_block_ms":{},"no_ask_fraction":{},"#,
             r#""eod_window_start_min":{},"eod_window_end_min":{},"eod_idle_ms":{},"#,
-            r#""eod_yield_before_random_ms":{}}}"#
+            r#""eod_yield_before_random_ms":{},"#,
+            r#""arms_enabled":{},"arm_p_ask":{},"arm_p_invite":{},"arm_p_none":{},"invite_window_ms":{}}}"#
         ),
         timestamp,
         frame_seed & crate::analysis::probe_arbiter::FRAME_SEED_MAX,
@@ -2062,6 +2074,11 @@ pub(crate) fn format_probe_frame_line(
         c.eod_window_end_min,
         c.eod_idle_ms,
         c.eod_yield_before_random_ms,
+        c.arms_enabled,
+        num(c.arm_p_ask),
+        num(c.arm_p_invite),
+        num(c.arm_p_none),
+        c.invite_window_ms,
     )
 }
 
@@ -2078,6 +2095,65 @@ fn format_probe_suppressed_line(
         candidate_ts,
         stratum.as_str(),
         reason.as_str()
+    )
+}
+
+/// `probe_arm` 行の中身（ADR-060 D2）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProbeArmRow {
+    pub timestamp: u64,
+    pub scheduled_ts: u64,
+    pub stratum: ProbeStratum,
+    pub arm: crate::analysis::probe_arbiter::Arm,
+    pub p_ask: f64,
+    pub p_invite: f64,
+    pub p_none: f64,
+    /// (a) 問う のカードの `probe_id`（他の腕は `None`）。
+    pub probe_id: Option<String>,
+    pub since_press_ms: Option<u64>,
+    pub since_focus_ms: Option<u64>,
+}
+
+/// `probe_arm` 行の本文（改行なし）。
+fn format_probe_arm_line(r: &ProbeArmRow) -> String {
+    let num = |x: f64| serde_json::to_string(&x).unwrap_or_else(|_| "null".to_string());
+    let opt = |v: Option<u64>| v.map_or_else(|| "null".to_string(), |x| x.to_string());
+    let id = r.probe_id.as_ref().map_or_else(
+        || "null".to_string(),
+        |s| serde_json::to_string(s).unwrap_or_else(|_| "null".to_string()),
+    );
+    format!(
+        concat!(
+            r#"{{"type":"probe_arm","t":{},"scheduled_ts":{},"stratum":"{}","arm":"{}","#,
+            r#""p_ask":{},"p_invite":{},"p_none":{},"probe_id":{},"#,
+            r#""since_press_ms":{},"since_focus_ms":{}}}"#
+        ),
+        r.timestamp,
+        r.scheduled_ts,
+        r.stratum.as_str(),
+        r.arm.as_str(),
+        num(r.p_ask),
+        num(r.p_invite),
+        num(r.p_none),
+        id,
+        opt(r.since_press_ms),
+        opt(r.since_focus_ms),
+    )
+}
+
+/// `probe_invite` 行の本文（改行なし）。
+fn format_probe_invite_line(
+    timestamp: u64,
+    on: bool,
+    scheduled_ts: u64,
+    by: crate::s1_driver::InviteBy,
+) -> String {
+    format!(
+        r#"{{"type":"probe_invite","t":{},"on":{},"scheduled_ts":{},"by":"{}"}}"#,
+        timestamp,
+        on,
+        scheduled_ts,
+        by.as_str()
     )
 }
 
@@ -3065,6 +3141,23 @@ impl SessionLogger {
                             }
                             LogEntry::HandmarkDay(row) => {
                                 let _ = writeln!(writer, "{}", format_handmark_day_line(&row));
+                                dirty = true;
+                            }
+                            LogEntry::ProbeArm(row) => {
+                                let _ = writeln!(writer, "{}", format_probe_arm_line(&row));
+                                dirty = true;
+                            }
+                            LogEntry::ProbeInvite {
+                                timestamp,
+                                on,
+                                scheduled_ts,
+                                by,
+                            } => {
+                                let _ = writeln!(
+                                    writer,
+                                    "{}",
+                                    format_probe_invite_line(timestamp, on, scheduled_ts, by)
+                                );
                                 dirty = true;
                             }
                             LogEntry::Shiori { timestamp, on, by } => {
@@ -4653,6 +4746,66 @@ mod tests {
         }
     }
 
+    fn sample_probe_arm_row() -> ProbeArmRow {
+        ProbeArmRow {
+            timestamp: 1_800_000_002_000,
+            scheduled_ts: 1_800_000_000_000,
+            stratum: ProbeStratum::Random,
+            arm: crate::analysis::probe_arbiter::Arm::Ask,
+            p_ask: 1.0 / 3.0,
+            p_invite: 1.0 / 3.0,
+            p_none: 1.0 / 3.0,
+            probe_id: Some("p-1".to_string()),
+            since_press_ms: Some(1_500),
+            since_focus_ms: None,
+        }
+    }
+
+    /// `probe_arm`・`probe_invite` の書き出しを byte-equal で固定する（★ 時刻・層・腕・確率・経過だけ・ADR-060 D2）。
+    #[test]
+    fn probe_arm_and_invite_lines_are_fixed_and_valid_json() {
+        use crate::analysis::probe_arbiter::Arm;
+        use crate::s1_driver::InviteBy;
+        let ask = format_probe_arm_line(&sample_probe_arm_row());
+        assert_eq!(
+            ask,
+            concat!(
+                r#"{"type":"probe_arm","t":1800000002000,"scheduled_ts":1800000000000,"stratum":"random","#,
+                r#""arm":"ask","p_ask":0.3333333333333333,"p_invite":0.3333333333333333,"#,
+                r#""p_none":0.3333333333333333,"probe_id":"p-1","since_press_ms":1500,"since_focus_ms":null}"#
+            )
+        );
+        let none = format_probe_arm_line(&ProbeArmRow {
+            arm: Arm::None,
+            stratum: ProbeStratum::LowOperationEnd,
+            probe_id: None,
+            since_focus_ms: Some(600_000),
+            ..sample_probe_arm_row()
+        });
+        assert!(none.contains(r#""stratum":"low_operation_end","arm":"none""#));
+        assert!(none.contains(r#""probe_id":null"#));
+        let open =
+            format_probe_invite_line(1_800_000_002_000, true, 1_800_000_000_000, InviteBy::Arm);
+        assert_eq!(
+            open,
+            r#"{"type":"probe_invite","t":1800000002000,"on":true,"scheduled_ts":1800000000000,"by":"arm"}"#
+        );
+        let close = format_probe_invite_line(
+            1_800_000_182_000,
+            false,
+            1_800_000_000_000,
+            InviteBy::Window,
+        );
+        for (l, n) in [(ask, 11), (none, 11), (open, 5), (close, 5)] {
+            let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
+            assert_eq!(v.as_object().map(|o| o.len()), Some(n), "欄が増えた: {l}");
+        }
+        for by in InviteBy::ALL {
+            let l = format_probe_invite_line(1, false, 1, by);
+            assert!(serde_json::from_str::<serde_json::Value>(&l).is_ok());
+        }
+    }
+
     /// `shiori` の書き出しを byte-equal で固定する（★ 時刻と向きと `by` だけ・ADR-059）。
     #[test]
     fn shiori_line_is_fixed_and_valid_json() {
@@ -4844,7 +4997,7 @@ mod tests {
         assert_eq!(
             format_probe_frame_line(5, 42, 3, &ArbiterConfig::default()),
             concat!(
-                r#"{"type":"probe_frame","t":5,"frame_seed":42,"anchor_ms":3,"arbiter_version":"s1-arbiter-1","#,
+                r#"{"type":"probe_frame","t":5,"frame_seed":42,"anchor_ms":3,"arbiter_version":"s1-arbiter-2","#,
                 r#""lambda_per_ms":1.111111111111111e-6,"gap_min_ms":360000,"cap_window_ms":1200000,"#,
                 r#""cap_count":2,"max_gap_ms":1320000,"away_idle_ms":180000,"warmup_ms":31000,"#,
                 r#""strata_enabled":true,"strat_low_op_min_gap_ms":90000,"strat_resume_min_gap_ms":15000,"#,
@@ -4852,7 +5005,9 @@ mod tests {
                 r#""strat_yield_before_random_ms":120000,"#,
                 r#""no_ask_enabled":false,"no_ask_block_ms":3600000,"no_ask_fraction":0.2,"#,
                 r#""eod_window_start_min":1020,"eod_window_end_min":1380,"eod_idle_ms":1200000,"#,
-                r#""eod_yield_before_random_ms":120000}"#
+                r#""eod_yield_before_random_ms":120000,"#,
+                r#""arms_enabled":true,"arm_p_ask":0.3333333333333333,"arm_p_invite":0.3333333333333333,"#,
+                r#""arm_p_none":0.3333333333333333,"invite_window_ms":180000}"#
             )
         );
     }
@@ -4958,6 +5113,13 @@ mod tests {
                 timestamp: 1,
                 on: true,
                 by: crate::shiori::ShioriBy::Person,
+            },
+            LogEntry::ProbeArm(sample_probe_arm_row()),
+            LogEntry::ProbeInvite {
+                timestamp: 1,
+                on: true,
+                scheduled_ts: 1,
+                by: crate::s1_driver::InviteBy::Arm,
             },
             LogEntry::Key {
                 vk_code: 0x41,

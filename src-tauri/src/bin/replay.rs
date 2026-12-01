@@ -1188,6 +1188,12 @@ enum ReplayEvent {
     /// `--probes` は `s1_replay` が別に読む。
     #[serde(rename = "shiori")]
     Shiori(#[allow(dead_code)] serde_json::Value),
+    /// 読み飛ばし専用。段 1 の機会の腕のくじ（ADR-060 D2）。`--probes` は `s1_replay` が別に読む。
+    #[serde(rename = "probe_arm")]
+    ProbeArm(#[allow(dead_code)] serde_json::Value),
+    /// 読み飛ばし専用。段 1 の誘い（腕 b）の開閉（記録のみ・推論へ流さない）。
+    #[serde(rename = "probe_invite")]
+    ProbeInvite(#[allow(dead_code)] serde_json::Value),
     /// ⚠️★★★ **O1 の監査 criterion**（ADR-031 D1）。★ 読み飛ばし専用。
     ///
     /// ⚠️★★★ **2026-09-14 に足し忘れて実測で踏んだ。**★ `activity_label` 行を 1 本足した
@@ -1308,6 +1314,8 @@ impl ReplayEvent {
             ReplayEvent::DayQuestion(_) => None,
             ReplayEvent::HandmarkDay(_) => None,
             ReplayEvent::Shiori(_) => None,
+            ReplayEvent::ProbeArm(_) => None,
+            ReplayEvent::ProbeInvite(_) => None,
             // ⚠️★★★ 監査 criterion（ADR-031）。★ 記録のみで推論へ流さない。
             ReplayEvent::ActivityLabel(_) => None,
             ReplayEvent::ProgressLabel(_) => None,
@@ -4830,6 +4838,8 @@ fn run_replay(session_path: &PathBuf) -> Result<Vec<FeatSnapshot>, String> {
             | ReplayEvent::DayQuestion(_)
             | ReplayEvent::HandmarkDay(_)
             | ReplayEvent::Shiori(_)
+            | ReplayEvent::ProbeArm(_)
+            | ReplayEvent::ProbeInvite(_)
             // ⚠️★★★ 監査 criterion (ADR-031)。★ 記録のみで推論へ流さない。
             | ReplayEvent::ActivityLabel(_)
             | ReplayEvent::ProgressLabel(_)
@@ -8041,6 +8051,14 @@ not json\n";
             (
                 "shiori",
                 r#"{"type":"shiori","t":2,"on":true,"by":"person"}"#,
+            ),
+            (
+                "probe_arm",
+                r#"{"type":"probe_arm","t":2,"scheduled_ts":1,"stratum":"random","arm":"invite","p_ask":0.3333333333333333,"p_invite":0.3333333333333333,"p_none":0.3333333333333333,"probe_id":null,"since_press_ms":900,"since_focus_ms":null}"#,
+            ),
+            (
+                "probe_invite",
+                r#"{"type":"probe_invite","t":2,"on":true,"scheduled_ts":1,"by":"arm"}"#,
             ),
         ];
 
