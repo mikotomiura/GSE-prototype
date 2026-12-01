@@ -455,9 +455,122 @@ def fig_roadmap():
     sk.save(OUT + "fig_rd_roadmap.png")
 
 
+# ---------------------------------------------------------------- 2026-12-01 の 3 版で足した図
+def _ribbon(sk, x, y, h=70, col=ORANGE):
+    sk._poly([(x, y), (x + 34, y), (x + 34, y + h), (x + 17, y + h - 16), (x, y + h), (x, y)], col, 4)
+
+
+def fig_flow():
+    sk = SkT(W, 520, 720)
+    box(sk, 10, 40, 220, 130, GRAY, ["候補の時刻", "種から決まる", "間隔も無作為"], 28, 26)
+    harrow(sk, 233, 105, 268)
+    box(sk, 272, 40, 260, 130, PLUM, ["抑止の連鎖", "しおり・離席・空け", "上限・別のカード"], 28, 26)
+    varrow(sk, 400, 174, 238)
+    box(sk, 272, 242, 260, 100, GRAY, ["出さずに記録", "理由つき"], 28, 26, fill=False)
+    harrow(sk, 535, 105, 570)
+    box(sk, 574, 40, 170, 130, TEAL, ["機会", "全部を通った"], 28, 26)
+    harrow(sk, 747, 105, 782)
+    box(sk, 786, 40, 150, 130, ORANGE, ["くじ", "1/3 ずつ"], 30, 26)
+    arms = [("問う", "カード", INDIGO), ("誘う", "入口が開く", ORANGE), ("何もしない", "枠だけ", GRAY)]
+    for i, (a, b, c) in enumerate(arms):
+        y = 10 + i * 118
+        box(sk, 980, y, 210, 104, c, [a, b], 28, 26)
+        sk.arrow(938, 105, 976, y + 52, GRAY, 3, 12)
+    sk.text(860, 205, "腕と確率を記録", 26, ORANGE, "mm")
+    sk.rect(574, 380, 616, 90, TEAL, 3, fill=PALE[TEAL])
+    sk.text(882, 425, "どの腕でも、その後を同じように記録", 26, INK, "mm")
+    varrow(sk, 1085, 365, 378)
+    sk.text(20, 400, "推定器はこの流れに入らない", 28, PLUM, "lm")
+    sk.text(20, 445, "記録から同じ列を再生できる", 26, GRAY, "lm")
+    sk.save(OUT + "fig_rd_flow.png")
+
+
+def fig_margin():
+    sk = SkT(W, 520, 721)
+    sk.rect(30, 30, 520, 320, INK, 3, fill=WHITE)
+    sk.hatch(36, 36, 508, 308, (236, 233, 228), gap=14, width=2)
+    sk.rect(110, 80, 360, 200, INK, 3, fill=WHITE)
+    sk.text(290, 180, "作業", 32, INK, "mm")
+    sk.curve([(120, 320), (170, 300), (220, 330), (280, 305), (340, 325)], TEAL, 4)
+    sk.text(290, 390, "余白: 系が出しゃばらない約束", 30, PLUM, "mm")
+    sk.text(290, 440, "判定しない ・ 量を返さない", 26, INK, "mm")
+    sk.text(290, 482, "出すかはくじ ・ 出さない時もある", 26, INK, "mm")
+    _ribbon(sk, 640, 120)
+    sk.text(657, 225, "挟む", 28, ORANGE, "mm")
+    harrow(sk, 690, 155, 730)
+    box(sk, 735, 50, 270, 220, TEAL, ["挟んでいる間", "記録は続く", "問わない・誘わない", "手跡は淡く止まる"], 28, 26)
+    harrow(sk, 1008, 155, 1045)
+    box(sk, 1050, 80, 140, 150, INDIGO, ["戻る", "1 枚 →", "今へ"], 28, 26)
+    sk.text(915, 390, "しおり: 本人が一手で区切りを挟み", 30, ORANGE, "mm")
+    sk.text(915, 440, "一手で戻す（長さは本人が決める）", 26, INK, "mm")
+    sk.save(OUT + "fig_rd_margin.png")
+
+
+def fig_map():
+    sk = SkT(W, 520, 722)
+    ox, oy, ex, ey = 110, 452, 1180, 20
+    sk.blob_rect(ox + 0.5 * (ex - ox), ey + 5, 0.5 * (ex - ox) - 5, 0.42 * (oy - ey), PALE[TEAL], 230)
+    sk.text(ex - 15, ey + 30, "採った", 30, TEAL, "rm")
+    sk.line(ox, oy, ex, oy, INK, 3)
+    sk.line(ox, oy, ox, ey, INK, 3)
+    sk.text(ox + 260, oy + 45, "新しさ（先行研究で確かめた）→", 26, INK, "mm")
+    sk.text(ox - 15, ey + 20, "主張が", 26, INK, "rm")
+    sk.text(ox - 15, ey + 58, "立つ", 26, INK, "rm")
+    sk.text(ox - 15, oy - 10, "↓", 26, GRAY, "rm")
+    def P(fx, fy):
+        return ox + fx * (ex - ox), oy - fy * (oy - ey)
+    items = [
+        ("問いの代価", 0.88, 0.80, TEAL, "card"),
+        ("鏡", 0.62, 0.88, TEAL, "mirror"),
+        ("誘い", 0.70, 0.62, TEAL, "ribbon"),
+        ("上限の証明", 0.30, 0.90, INDIGO, "lock"),
+        ("手の調子の紙", 0.20, 0.62, INDIGO, "paper"),
+        ("機械学習の上限", 0.48, 0.42, INDIGO, "net"),
+        ("置いた跡に戻る", 0.40, 0.22, GRAY, "hand"),
+        ("窓の明かり", 0.18, 0.30, GRAY, "window"),
+        ("余白としおり（今）", 0.70, 0.22, GRAY, "dash"),
+    ]
+    for lab, fx, fy, col, kind in items:
+        x, y = P(fx, fy)
+        if kind == "card":
+            sk.rect(x - 28, y - 30, 56, 44, col, 4, fill=WHITE)
+            sk.text(x, y - 8, "?", 26, col, "mm")
+        elif kind == "mirror":
+            sk.rect(x - 42, y - 30, 38, 44, col, 4, fill=WHITE)
+            sk.rect(x + 4, y - 30, 38, 44, col, 4, fill=WHITE)
+        elif kind == "ribbon":
+            _ribbon(sk, x - 17, y - 36, 50, col)
+        elif kind == "lock":
+            sk.rect(x - 24, y - 14, 48, 34, col, 4, fill=WHITE)
+            sk.curve([(x - 14, y - 14), (x - 14, y - 36), (x + 14, y - 36), (x + 14, y - 14)], col, 4)
+        elif kind == "paper":
+            sk.rect(x - 26, y - 34, 52, 50, col, 4, fill=WHITE)
+            sk.dots(x - 14, y - 10, 3, 14, 4, col)
+        elif kind == "net":
+            for a, b in (((-26, 10), (0, -26)), ((0, -26), (26, 10)), ((-26, 10), (26, 10))):
+                sk.line(x + a[0], y + a[1], x + b[0], y + b[1], col, 3)
+            for c in ((-26, 10), (0, -26), (26, 10)):
+                sk.ellipse(x + c[0], y + c[1], 8, 8, col, 3, fill=WHITE)
+        elif kind == "hand":
+            sk.ellipse(x - 12, y - 6, 14, 22, col, 3)
+            sk.ellipse(x + 14, y - 14, 14, 22, col, 3)
+        elif kind == "window":
+            sk.rect(x - 28, y - 32, 56, 48, col, 4, fill=(250, 236, 205))
+            sk.line(x, y - 32, x, y + 16, col, 3)
+        elif kind == "dash":
+            for xx in range(int(x - 30), int(x + 30), 14):
+                sk.line(xx, y - 30, xx + 7, y - 30, col, 3, jit=0.4, passes=1)
+                sk.line(xx, y + 14, xx + 7, y + 14, col, 3, jit=0.4, passes=1)
+        if col == GRAY:
+            sk.cross(x + 40, y - 30, 26, ORANGE, 5)
+        sk.text(x, y + 42, lab, 26, INK if col != GRAY else GRAY, "mm")
+    sk.text(ex, oy + 45, "位置は比べの要約（目安）", 26, GRAY, "rm")
+    sk.save(OUT + "fig_rd_map.png")
+
+
 if __name__ == "__main__":
     for f in (fig_weak, fig_process, fig_results, fig_oneline, fig_arms, fig_cost, fig_invite, fig_mirror,
               fig_mirror_curve, fig_back, fig_stages, fig_changes, fig_dropped, fig_whole, fig_dice, fig_mhd,
-              fig_compare, fig_mirror_why, fig_roadmap):
+              fig_compare, fig_mirror_why, fig_roadmap, fig_flow, fig_margin, fig_map):
         f()
         print(f.__name__)
