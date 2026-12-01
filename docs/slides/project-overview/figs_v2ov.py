@@ -191,7 +191,46 @@ def fig_road():
     sk.save(OUT + "fig_v2ov_road.png")
 
 
+# ---------------------------------------------------------------- 置いて離れる（判断 32）
+def fig_leave():
+    sk = SkT(W, 500, 806)
+    from sketch import cloud
+    # 1 挟む: 画面と右の縁のタブ、一行の欄
+    sk.rect(20, 30, 360, 230, INK, 3, fill=WHITE)
+    sk.rect(366, 110, 14, 50, ORANGE, 3, fill=PALE[ORANGE])
+    sk.rect(45, 150, 300, 64, ORANGE, 3, fill=PALE[ORANGE])
+    sk.text(195, 182, "次: 2 節の図から", 26, INK, "mm")
+    sk.text(195, 92, "一言は書いても", 26, GRAY, "mm")
+    sk.text(195, 124, "書かなくてもよい", 26, GRAY, "mm")
+    sk.text(200, 310, "1. 挟む", 32, ORANGE, "mm")
+    sk.text(200, 358, "タブを押す", 26, INK, "mm")
+    sk.text(200, 400, "次の一手を一言置ける", 26, INK, "mm")
+    harrow(sk, 395, 150, 440)
+    # 2 離れる: 窓の外を見る人、空の吹き出し
+    sk.rect(470, 40, 150, 170, INK, 3, fill=(232, 240, 246))
+    sk.line(545, 40, 545, 210, INK, 3)
+    sk.line(470, 125, 620, 125, INK, 3)
+    person(sk, 700, 130, 1.1, INK, arms=None)
+    sk.line(696, 218, 684, 262, INK, 3)
+    sk.line(696, 218, 712, 262, INK, 3)
+    cloud(sk, 770, 62, 110, 64)
+    sk.text(600, 310, "2. 置いて離れる", 32, TEAL, "mm")
+    sk.text(600, 358, "続きは一言が覚えている", 26, INK, "mm")
+    sk.text(600, 400, "問わない・時間を見せない", 26, INK, "mm")
+    harrow(sk, 800, 150, 845)
+    # 3 戻る: 一言と淡い一枚を一度だけ
+    sk.rect(860, 30, 320, 230, INK, 3, fill=WHITE)
+    sk.hatch(880, 50, 280, 80, (226, 220, 236), gap=12, width=2)
+    sk.rect(880, 160, 280, 64, ORANGE, 3, fill=PALE[ORANGE])
+    sk.text(1020, 192, "次: 2 節の図から", 26, INK, "mm")
+    sk.text(1020, 310, "3. 戻る", 32, INDIGO, "mm")
+    sk.text(1020, 358, "一言と一枚を", 26, INK, "mm")
+    sk.text(1020, 400, "一度だけ見せて消す", 26, INK, "mm")
+    sk.text(600, 470, "書いた一言はメモリにだけ置き、ディスクにも記録にも書かない（案）", 26, GRAY, "mm")
+    sk.save(OUT + "fig_v2ov_leave.png")
+
+
 if __name__ == "__main__":
-    for f in (fig_whole, fig_margin, fig_lottery, fig_claims, fig_road):
+    for f in (fig_whole, fig_margin, fig_lottery, fig_claims, fig_road, fig_leave):
         f()
         print(f.__name__)
