@@ -330,8 +330,8 @@ fn s1_line_types(s1: bool) -> Vec<&'static str> {
     }
 }
 
-/// このビルドに右の縁のタブの窓（`s1_tab` の送出元）があるか。今は macOS だけ（Windows は別のタスク）。
-const HAS_S1_TAB_WINDOW: bool = cfg!(target_os = "macos");
+/// このビルドに右の縁のタブの窓（`s1_tab` の送出元）があるか。macOS と Windows（2026-12-02 に Windows の窓を足した）。
+const HAS_S1_TAB_WINDOW: bool = cfg!(any(target_os = "macos", windows));
 
 /// 段 1 のタブの提示の行種 (純関数・ADR-060 D4・本タスクの判断 4)。
 ///
@@ -639,7 +639,15 @@ mod tests {
             "窓の無い OS で宣言しない"
         );
         assert_eq!(s1_tab_line_types(true, true), vec!["s1_tab"]);
-        assert_eq!(HAS_S1_TAB_WINDOW, cfg!(target_os = "macos"));
+        assert_eq!(HAS_S1_TAB_WINDOW, cfg!(any(target_os = "macos", windows)));
+        // 送出元（窓の層の見張り）が両 OS にある
+        let win = include_str!("s1_tab_window.rs");
+        assert!(
+            win.contains("#[cfg(target_os = \"macos\")]\npub use imp::{apply, resign_key, setup};")
+        );
+        assert!(win.contains("#[cfg(windows)]\npub use imp_windows::{apply, setup};"));
+        assert!(include_str!("s1_tab_window_windows.rs")
+            .contains("crate::s1_tab_presence_sample(applied, seen);"));
         // 送出元と writer がある
         assert!(include_str!("lib.rs").contains("LogEntry::S1Tab("));
         assert!(line_types_in_logger_source().contains("s1_tab"));

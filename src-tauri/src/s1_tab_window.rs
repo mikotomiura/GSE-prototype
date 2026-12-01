@@ -1,4 +1,4 @@
-//! 段 1 の右の縁のしおりのタブの窓（macOS だけ・ADR-060 D4）。
+//! 段 1 の右の縁のしおりのタブの窓（ADR-060 D4）。下の `imp` は macOS、Windows は `s1_tab_window_windows.rs`。
 //!
 //! 主画面の使える領域（Dock とメニューバーを除く）の右端の中ほどに、タブの大きさだけの透明な窓を 1 枚出す。
 //! 非アクティブの NSPanel・浮く層（Floating・昇格させない）・全 Space・全画面の補助。
@@ -454,3 +454,11 @@ mod imp {
 
 #[cfg(target_os = "macos")]
 pub use imp::{apply, resign_key, setup};
+
+// Windows の窓の層（`WS_EX_NOACTIVATE`・`WDA_EXCLUDEFROMCAPTURE`）。作り方の約束は macOS と同じ。
+#[cfg(windows)]
+#[path = "s1_tab_window_windows.rs"]
+mod imp_windows;
+
+#[cfg(windows)]
+pub use imp_windows::{apply, setup};

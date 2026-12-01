@@ -70,8 +70,8 @@ pub mod s1_replay;
 pub mod s1_tab;
 /// しおり（段 1 の後期・ADR-059）の純粋な部分。
 pub mod shiori;
-// 段 1 の右の縁のしおりのタブの窓（macOS だけ・ADR-060 D4）。
-#[cfg(target_os = "macos")]
+// 段 1 の右の縁のしおりのタブの窓（macOS と Windows・ADR-060 D4）。
+#[cfg(any(target_os = "macos", windows))]
 pub mod s1_tab_window;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
@@ -3266,11 +3266,11 @@ fn s1_tab_sync(app: &tauri::AppHandle) {
         }
     }
     g.last = view;
-    // macOS: 窓の層が、窓の大きさと形の知らせを同じ世代で確かめて配る（古い形を後から当てない）。
-    #[cfg(target_os = "macos")]
+    // macOS・Windows: 窓の層が、窓の大きさと形の知らせを同じ世代で確かめて配る（古い形を後から当てない）。
+    #[cfg(any(target_os = "macos", windows))]
     crate::s1_tab_window::apply(app, view);
-    // 窓の層の無い OS（今は Windows・別のタスクで窓を作る）は知らせだけを送る。
-    #[cfg(not(target_os = "macos"))]
+    // 窓の層の無い OS は知らせだけを送る。
+    #[cfg(not(any(target_os = "macos", windows)))]
     if let Err(e) = app.emit_to(
         crate::s1_tab::WINDOW_LABEL,
         crate::s1_tab::STATE_EVENT,
@@ -3280,9 +3280,9 @@ fn s1_tab_sync(app: &tauri::AppHandle) {
     }
 }
 
-/// 窓の層の見張りの 1 刻み（macOS の見張りのスレッドから）。★ 形が伸びている間だけ数える
+/// 窓の層の見張りの 1 刻み（macOS・Windows の見張りのスレッドから）。★ 形が伸びている間だけ数える
 /// （戻る動きの途中で窓がまだ伸びた大きさでも、新しい伸びとして数えない）。
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) fn s1_tab_presence_sample(applied_extended: bool, seen: bool) {
     let mut g = s1_tab_lock();
     if g.closed || !g.last.extended {
@@ -8247,6 +8247,11 @@ pub fn run() {
                 crate::handmark_stage::setup(app);
                 crate::handmark_edge_strip::setup(app);
                 // 右の縁のしおりのタブ（ADR-060 D4）。出すかは形（同意・一時停止）で決まる。
+                crate::s1_tab_window::setup(app);
+            }
+            // 右の縁のしおりのタブ（Windows・ADR-060 D4）。手跡の窓は macOS だけだが、タブは両 OS に出す。
+            #[cfg(windows)]
+            if crate::s1::is_s1() {
                 crate::s1_tab_window::setup(app);
             }
 

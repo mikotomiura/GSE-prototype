@@ -200,6 +200,9 @@ windows = { version = "0.58", features = [
     "Win32_System_Power",
     # ⚠️ O1 自動起動 (G-1・2026-09-28): HKCU の Run キーに書く (`RegSetKeyValueW`・`autostart.rs`)。
     "Win32_System_Registry",
+    # 段 1 の右の縁のタブ（ADR-060 D4・`s1_tab_window_windows.rs`）: 画面がロックされているかを入力のデスクトップの名前で読む
+    #   （`OpenInputDesktop`・`GetUserObjectInformationW`）。提示の記録の「見えていたか」に使う。
+    "Win32_System_StationsAndDesktops",
 ] }
 lazy_static = "1.4"
 

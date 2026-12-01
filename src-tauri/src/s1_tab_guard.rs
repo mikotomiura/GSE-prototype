@@ -16,6 +16,8 @@
 const TAB_TSX: &str = include_str!("../../src/components/S1Tab.tsx");
 const TAB_RS: &str = include_str!("s1_tab.rs");
 const TAB_WINDOW_RS: &str = include_str!("s1_tab_window.rs");
+/// Windows の窓の層（`#[cfg(windows)]` のときだけコンパイルされるが、検査は両 OS で本文を読む）。
+const TAB_WINDOW_WIN_RS: &str = include_str!("s1_tab_window_windows.rs");
 
 /// 注釈（`//` から行末・`/* … */`）を除く。注釈の中の語で赤にしない。
 fn strip_comments(src: &str) -> String {
@@ -150,8 +152,10 @@ fn text_or_quantity_violations(src: &str) -> Vec<String> {
     v
 }
 
-/// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。
-const SHARING_STATE_APIS: [&str; 12] = [
+/// 2 の失敗条件（共有状態・他のアプリの窓を読む API）。後ろの 12 個は Windows（2026-12-02）:
+/// 他のプロセスの窓の列挙・前面の窓・窓の題名・画面の取り込み（Graphics Capture・DXGI の複製・GDI の写し）。
+/// ⚠️ 名前どうしが部分文字列にならないように選ぶ（仕込みの検査が 1 つだけ赤になることを見る）。
+const SHARING_STATE_APIS: [&str; 24] = [
     "SCShareableContent",
     "SCStream",
     "SCContentFilter",
@@ -164,6 +168,18 @@ const SHARING_STATE_APIS: [&str; 12] = [
     "CGRequestScreenCaptureAccess",
     "getDisplayMedia",
     "kCGWindowSharingState",
+    "EnumWindows",
+    "EnumDesktopWindows",
+    "EnumChildWindows",
+    "FindWindow",
+    "GetForegroundWindow",
+    "GetWindowTextW",
+    "GraphicsCaptureItem",
+    "GraphicsCaptureSession",
+    "Direct3D11CaptureFramePool",
+    "DuplicateOutput",
+    "PrintWindow",
+    "BitBlt",
 ];
 
 fn sharing_state_violations(src: &str) -> Vec<&'static str> {
@@ -222,6 +238,7 @@ fn the_tab_layers_never_read_sharing_state() {
         ("S1Tab.tsx", TAB_TSX),
         ("s1_tab.rs", TAB_RS),
         ("s1_tab_window.rs", TAB_WINDOW_RS),
+        ("s1_tab_window_windows.rs", TAB_WINDOW_WIN_RS),
     ] {
         assert_eq!(
             sharing_state_violations(src),
@@ -236,7 +253,18 @@ fn the_tab_layers_never_read_sharing_state() {
             vec![api],
             "{api} を見逃した"
         );
+        let planted_win = format!("{TAB_WINDOW_WIN_RS}\nfn x() {{ unsafe {{ {api}(); }} }}\n");
+        assert_eq!(
+            sharing_state_violations(&planted_win),
+            vec![api],
+            "{api} を Windows の窓で見逃した"
+        );
     }
+    // Windows: 自窓を共有から外し、読み返す（設定の後と、出すたびの 2 か所以上）
+    let win = strip_comments(TAB_WINDOW_WIN_RS);
+    assert!(win.contains("SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE)"));
+    assert!(win.matches("check_excluded_from_capture(h)?;").count() >= 2);
+    assert!(win.contains("if affinity != WDA_EXCLUDEFROMCAPTURE.0 {"));
     // 共有から外す受動的な印（自窓の sharingType を None にする）は使ってよく、使っている（fail-closed の読み返し）
     let code = strip_comments(TAB_WINDOW_RS);
     assert!(code.contains("set_content_protected(true)"));
@@ -345,6 +373,80 @@ fn the_tab_window_is_sized_to_the_tab() {
     assert!(!code.contains("setLevel"));
 }
 
+/// Windows のタブの窓も、伸び縮みを窓の大きさで行い、クリックを受け、焦点を取らない（2026-12-02）。
+#[test]
+fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
+    assert_eq!(
+        windows_window_violations(TAB_WINDOW_WIN_RS),
+        Vec::<String>::new()
+    );
+    // 仕込み: どれも赤
+    for (from, to) in [
+        // 焦点を奪う呼び出し
+        ("fn hide(", "fn z() { unsafe { SetForegroundWindow(h); } }\nfn hide("),
+        ("fn hide(", "fn z() { unsafe { SetFocus(h); } }\nfn hide("),
+        ("fn hide(", "fn z() { unsafe { SetActiveWindow(h); } }\nfn hide("),
+        // 焦点を取って出す
+        ("ShowWindow(h, SW_SHOWNOACTIVATE)", "ShowWindow(h, SW_SHOW)"),
+        // クリックを後ろへ通す印（透明な余白で後ろのクリックを奪う型に戻る）
+        ("fn hide(", "fn z(w: &tauri::WebviewWindow<Wry>) { let _ = w.set_ignore_cursor_events(true); }\nfn hide("),
+        // 押しても前に出さない答えを外す
+        ("return LRESULT(MA_NOACTIVATE as isize);", "return LRESULT(0);"),
+        // 窓の大きさで動かさない
+        (
+            "hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false))",
+            "true",
+        ),
+    ] {
+        let planted = TAB_WINDOW_WIN_RS.replacen(from, to, 1);
+        assert_ne!(planted, TAB_WINDOW_WIN_RS, "仕込めていない: {to}");
+        assert!(
+            !windows_window_violations(&planted).is_empty(),
+            "見逃した: {to}"
+        );
+    }
+}
+
+/// Windows の窓の層の失敗条件（焦点を取る・クリックを通す・窓の大きさで動かさない）。
+fn windows_window_violations(src: &str) -> Vec<String> {
+    let code = strip_comments(src);
+    let mut v = Vec::new();
+    for needle in [
+        "SetForegroundWindow",
+        "SetFocus",
+        "SetActiveWindow",
+        "BringWindowToTop",
+        "set_ignore_cursor_events",
+        "set_focus",
+        "SW_SHOW)",
+        "SW_SHOWNORMAL",
+    ] {
+        if code.contains(needle) {
+            v.push(format!("使ってはいけない: {needle}"));
+        }
+    }
+    for needle in [
+        "geometry::size(view)",
+        "geometry::frame_px(",
+        "let ok = hwnd().is_some_and(|h| set_frame(&handle, h, size.0, size.1, false));",
+        "WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0",
+        "if now & want != want {",
+        "SetWindowSubclass(h, Some(no_activate_on_click), SUBCLASS_ID, 0)",
+        "if msg == WM_MOUSEACTIVATE {\n        return LRESULT(MA_NOACTIVATE as isize);",
+        "ShowWindow(h, SW_SHOWNOACTIVATE)",
+        ".focused(false)",
+    ] {
+        if !code.contains(needle) {
+            v.push(format!("無い: {needle}"));
+        }
+    }
+    // 動かすときは焦点を取らない印を必ず付ける
+    if !code.contains("let mut flags = SWP_NOACTIVATE;") {
+        v.push("SetWindowPos に SWP_NOACTIVATE が無い".to_string());
+    }
+    v
+}
+
 /// `src` の中で `handmark_edge_strip::` の後に続く名前（`(` まで）を集める。
 fn strip_calls(src: &str) -> Vec<String> {
     let code = strip_comments(src);
@@ -430,16 +532,18 @@ fn the_tab_sync_holds_the_lock_through_the_dispatch() {
             "ロックを放す変異を見逃した: {to}"
         );
     }
-    // 窓の層の知らせは世代を確かめてから送る
-    let win = strip_comments(TAB_WINDOW_RS);
-    let apply = &win[win.find("pub fn apply(").expect("apply")..];
-    let gen_check = apply
-        .find("if MOTION_GEN.load(Ordering::SeqCst) == gen {")
-        .expect("世代");
-    let emit = apply
-        .find("handle.emit_to(LABEL, crate::s1_tab::STATE_EVENT, view)")
-        .expect("emit");
-    assert!(gen_check < emit);
+    // 窓の層の知らせは世代を確かめてから送る（macOS と Windows）
+    for src in [TAB_WINDOW_RS, TAB_WINDOW_WIN_RS] {
+        let win = strip_comments(src);
+        let apply = &win[win.find("pub fn apply(").expect("apply")..];
+        let gen_check = apply
+            .find("if MOTION_GEN.load(Ordering::SeqCst) == gen {")
+            .expect("世代");
+        let emit = apply
+            .find("handle.emit_to(LABEL, crate::s1_tab::STATE_EVENT, view)")
+            .expect("emit");
+        assert!(gen_check < emit);
+    }
 }
 
 /// `body` で、関数の頭の字下げ（4 空白）でガード `g` を 1 度だけ取り、`after` のどれよりも前にあり、

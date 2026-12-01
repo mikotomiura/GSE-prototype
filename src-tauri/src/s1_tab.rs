@@ -213,6 +213,24 @@ pub mod geometry {
         let top = mid_y + HEIGHT_REST / 2.0;
         (right - w, top - h)
     }
+
+    /// 右の縁に寄せた窓の矩形（Windows の座標・左上が原点・物理ピクセル）。`work_*` は主画面の作業領域
+    /// （物理ピクセル）、`scale` は論理→物理の倍率、`w`・`h` は論理の点。返すのは `(x, y, 幅, 高さ)`。
+    /// 上端を形によらずそろえる（垂れるのは下へ）。右端は作業領域の右端に接する。
+    pub fn frame_px(
+        work_right: i32,
+        work_top: i32,
+        work_bottom: i32,
+        scale: f64,
+        w: f64,
+        h: f64,
+    ) -> (i32, i32, i32, i32) {
+        let px = |v: f64| ((v * scale).round() as i32).max(1);
+        let (cw, ch) = (px(w), px(h));
+        let mid = work_top + (work_bottom - work_top) / 2;
+        let top = mid - px(HEIGHT_REST) / 2;
+        (work_right - cw, top, cw, ch)
+    }
 }
 
 // ADR-026 M11 の検査（タブに文字・量を出さない・共有状態を読まない・誘いの間空でない）。両 OS で走る。
@@ -378,6 +396,36 @@ mod tests {
         assert_eq!(x1, 1430.0);
         assert_eq!(x2, 1428.0);
         assert_eq!(y1 + geometry::HEIGHT_REST, y2 + geometry::HEIGHT_BOOKMARKED);
+        // Windows（左上が原点・物理ピクセル）: 右端に接し、上端をそろえ、倍率で大きさが変わる
+        for scale in [1.0, 1.5, 2.0] {
+            let rest = geometry::frame_px(1920, 0, 1032, scale, 10.0, geometry::HEIGHT_REST);
+            let ext = geometry::frame_px(1920, 0, 1032, scale, 22.0, geometry::HEIGHT_REST);
+            let bm = geometry::frame_px(
+                1920,
+                0,
+                1032,
+                scale,
+                geometry::WIDTH_BOOKMARKED,
+                geometry::HEIGHT_BOOKMARKED,
+            );
+            for (x, _, w, _) in [rest, ext, bm] {
+                assert_eq!(x + w, 1920, "右端に接する");
+            }
+            assert_eq!(rest.1, ext.1);
+            assert_eq!(rest.1, bm.1, "上端をそろえる（垂れるのは下へ）");
+            assert!(bm.3 > rest.3);
+            assert!(ext.2 > rest.2);
+            assert_eq!(rest.2, (10.0 * scale).round() as i32);
+            // 縦の中ほど（普段の高さの中心が作業領域の中心）
+            assert!((rest.1 + rest.3 / 2 - 516).abs() <= 1);
+        }
+        // 作業領域が上にずれている（タスクバーが上）・負の座標（主画面の左上が原点でない構成）でも
+        let r = geometry::frame_px(1500, 40, 1040, 1.25, 10.0, geometry::HEIGHT_REST);
+        assert_eq!((r.0 + r.2, r.1 + r.3 / 2), (1500, 540));
+        assert_eq!(
+            geometry::frame_px(0, -1080, 0, 1.0, 10.0, 44.0),
+            (-10, -562, 10, 44)
+        );
         assert_eq!(geometry::ease(0.0), 0.0);
         assert_eq!(geometry::ease(1.0), 1.0);
         assert!((geometry::ease(0.5) - 0.5).abs() < 1e-9);
