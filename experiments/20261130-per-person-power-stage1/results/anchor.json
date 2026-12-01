@@ -1,0 +1,15 @@
+{
+ "bag_sha256": "b063b74ab9cefb55e1612f733bf72c868c663a827d26d41a9ed2a7b429a70533",
+ "min_sessions": 5,
+ "n_writers": {
+  "speed": 28,
+  "corr": 28,
+  "pause": 28
+ },
+ "sd_between": {
+  "speed": 0.18402766851917401,
+  "corr": 0.3759911369997782,
+  "pause": 0.21971867756550467
+ },
+ "code_sha256": "dbb0a09b9d3c09176d917aaebc37d1989dc0c430115d4d7ca56b718321619c93"
+}
