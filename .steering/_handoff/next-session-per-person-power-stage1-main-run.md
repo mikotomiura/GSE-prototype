@@ -27,6 +27,8 @@
 
 ## Mac か HP Z2（土台 R・λ の目安）
 
+> 2026-12-01 の追記（判断 21）: Mac は anchor・calibrate-r・rnull まで済んだが、plan-r の 1 本目が 6,846 秒で、削りを全部当てても見積もりが 247.2 時間（予算 240）になり止まった。研究者の判断で、土台 R は **HP Z2 で袋から回し直す**（下の 1〜4 を HP Z2 で全部・JOBS は HP Z2 の論理コア数）。Mac の `results/anchor.json` はそのまま使い、anchor は回し直さない。Mac の較正と止まった plan.json は写さない。HP Z2 には `~/gse-public-data/coauthor/raw/`（アーカイブとメタデータ 2 本）と `~/gse-public-data/landscape/holdout.json` を置き、run.sh の SHA-256 の照らしを通すこと。袋の中身の SHA-256（bag_info の sha256・ファイル自体のハッシュではない）が b063b74a… でなければ止める。plan-r は何日もかかるので切り離して起動する。HP Z2 でも予算を超えたら研究者に聞く。
+
 1. 袋は前の Mac のセッション（ea2f3856）で `~/gse-public-data/landscape/stage1/bag.pkl` に作った（SHA-256 b063b74a…・`results/bag_info.json`）。無いときだけ `DATA_DIR=~/gse-public-data bash run.sh rbag` で作り直す（base_r.py は変わっていないので同じ SHA-256 になるはず。違えば止める）。
 2. `bash run.sh anchor` → `results/anchor.json`（書き手の間の標準偏差だけ）。
 3. `bash run.sh calibrate-r` → `bash run.sh rnull`（落ちたら R を外して研究者に聞く・D8 の最後の節）→ `bash run.sh plan-r`。
