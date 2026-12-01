@@ -333,8 +333,131 @@ def fig_dropped():
     sk.save(OUT + "fig_rd_dropped.png")
 
 
+# ---------------------------------------------------------------- 2026-12-01 の 2 版で足した図
+def fig_whole():
+    sk = SkT(W, 500, 714)
+    cols = [("観測", ["本文を", "保存しない"], TEAL), ("検査", ["分かる範囲を", "先に測る"], INDIGO),
+            ("表", ["手跡としおり", "量を返さない"], PLUM), ("関わり", ["問う・誘う", "くじから始める"], ORANGE)]
+    for i, (a, ls, c) in enumerate(cols):
+        x = 10 + i * 300
+        box(sk, x, 20, 260, 170, c, [a] + ls, 32, 26)
+        if i < 3:
+            harrow(sk, x + 263, 105, x + 297)
+    box(sk, 310, 250, 260, 110, INDIGO, ["予測・定義", "漏れ・対応"], 28, 26, fill=False)
+    varrow(sk, 440, 195, 245)
+    box(sk, 610, 250, 260, 110, PLUM, ["鏡で", "約束を確かめる"], 28, 26, fill=False)
+    varrow(sk, 740, 195, 245)
+    box(sk, 910, 250, 280, 110, ORANGE, ["推定器は", "くじに勝ったら"], 28, 26, fill=False)
+    varrow(sk, 1050, 195, 245)
+    sk.text(600, 440, "段 1 で確かめるのは、このうち 表 と 関わり の土台", 28, GRAY, "mm")
+    sk.save(OUT + "fig_rd_whole.png")
+
+
+def fig_dice():
+    sk = SkT(W, 480, 715)
+    items = [("原因と言える", ["止まっていたから答えたのか", "答えたから止まったのか", "を分けられる"], INDIGO),
+             ("分かったふりをしない", ["系は今のあなたを", "判定しない", "出すかはくじ"], PLUM),
+             ("推定器の物差し", ["くじの記録で", "推定器の時機を", "後から試せる"], ORANGE)]
+    for i, (a, ls, c) in enumerate(items):
+        x = 10 + i * 397
+        sk.rect(x, 10, 370, 450, c, 3, fill=PALE.get(c, WHITE))
+        sk.rect(x + 145, 40, 80, 80, INK, 3, fill=WHITE)
+        for dx, dy in ((-20, -20), (0, 0), (20, 20)):
+            sk.d.ellipse([(x + 185 + dx - 6) * 2, (80 + dy - 6) * 2, (x + 185 + dx + 6) * 2, (80 + dy + 6) * 2], fill=INK)
+        sk.text(x + 185, 175, a, 32, c, "mm")
+        for j, L in enumerate(ls):
+            sk.text(x + 185, 260 + j * 50, L, 26, INK, "mm")
+    sk.save(OUT + "fig_rd_dice.png")
+
+
+def fig_mhd():
+    sk = SkT(W, 500, 716)
+    sk.text(10, 30, "旧: 推定器から始める", 30, GRAY, "lm")
+    old = [("推定器", GRAY), ("時機を決める", GRAY), ("誘う", GRAY)]
+    for i, (a, c) in enumerate(old):
+        x = 10 + i * 250
+        box(sk, x, 60, 210, 90, c, [a], 28, 26, fill=False)
+        if i < 2:
+            harrow(sk, x + 213, 105, x + 247)
+    sk.cross(810, 105, 40, ORANGE, 6)
+    sk.text(860, 85, "AUC ほぼ 0.5: ほぼくじ", 26, ORANGE, "lm")
+    sk.text(860, 128, "なのに、そうと分からない", 26, ORANGE, "lm")
+    sk.text(10, 215, "新: くじから始め、推定器は挑戦者", 30, TEAL, "lm")
+    new = [("くじ", ORANGE), ("問う・誘う", ORANGE), ("確率つきの記録", TEAL)]
+    for i, (a, c) in enumerate(new):
+        x = 10 + i * 300
+        box(sk, x, 245, 260, 90, c, [a], 28, 26)
+        if i < 2:
+            harrow(sk, x + 263, 290, x + 297)
+    sk.arrow(880, 338, 880, 385, GRAY, 4, 16)
+    new2 = [("机上で試す", "記録で時機を評価", INDIGO), ("同じ見た目で比べる", "推定器の時機 対 くじ", INDIGO), ("勝てば任せる", "負ければくじのまま", TEAL)]
+    for i, (a, b, c) in enumerate(new2):
+        x = 1190 - (3 - i) * 395 + 15
+        box(sk, x, 390, 360, 105, c, [a, b], 28, 26)
+        if i < 2:
+            harrow(sk, x + 363, 442, x + 393)
+    sk.save(OUT + "fig_rd_mhd.png")
+
+
+def fig_compare():
+    sk = SkT(W, 500, 717)
+    xs = [10, 330, 765, 1190]
+    sk.rect(10, 10, 1180, 480, INK, 3, fill=WHITE)
+    sk.text((xs[1] + xs[2]) / 2, 45, "推定器から（旧）", 30, GRAY, "mm")
+    sk.text((xs[2] + xs[3]) / 2, 45, "くじから（新）", 30, TEAL, "mm")
+    rows = [("推定器が弱い", ["介入がほぼくじ", "それと分からない"], ["くじだと明かす", "比べは立つ"]),
+            ("ラベルが取れない", ["効果を確かめ", "られない"], ["結果は打鍵から", "機械で数える"]),
+            ("推定器を足すとき", ["比べる相手が", "無い"], ["くじが物差し", "記録で机上評価"]),
+            ("本人から見ると", ["判定されている", "感じ"], ["判定しない", "約束どおり"])]
+    for i, (lab, a, b) in enumerate(rows):
+        y = 80 + i * 102
+        sk.line(20, y, 1180, y, GRAY, 2, jit=0.5, passes=1)
+        sk.text(xs[0] + 160, y + 51, lab, 28, INK, "mm")
+        for j, L in enumerate(a):
+            sk.text((xs[1] + xs[2]) / 2, y + 30 + j * 40, L, 26, GRAY, "mm")
+        for j, L in enumerate(b):
+            sk.text((xs[2] + xs[3]) / 2, y + 30 + j * 40, L, 26, INK, "mm")
+    sk.line(xs[1], 20, xs[1], 480, GRAY, 2, jit=0.5, passes=1)
+    sk.line(xs[2], 20, xs[2], 480, GRAY, 2, jit=0.5, passes=1)
+    sk.save(OUT + "fig_rd_compare.png")
+
+
+def fig_mirror_why():
+    sk = SkT(W, 500, 718)
+    sk.rect(330, 60, 360, 230, INK, 3, fill=WHITE)
+    sk.curve([(355, 200), (400, 130), (450, 210), (500, 140), (550, 220), (600, 150), (660, 190)], TEAL, 5)
+    sk.text(510, 30, "画面を共有したときの手跡", 26, GRAY, "mm")
+    person(sk, 160, 150, 1.2)
+    sk.check(120, 330, 34, TEAL, 6)
+    sk.text(170, 330, "本人: 自分の手だ", 28, TEAL, "lm")
+    person(sk, 860, 150, 1.2)
+    sk.text(940, 110, "?", 56, ORANGE, "mm")
+    sk.text(760, 330, "同僚や機械:", 28, ORANGE, "lm")
+    sk.text(760, 372, "何をしていたか分からない", 28, ORANGE, "lm")
+    sk.rect(10, 410, 1180, 80, PLUM, 3, fill=PALE[PLUM])
+    sk.text(600, 450, "手跡は GSE が本人に見せる唯一のもの。この 2 つの約束を確かめるのが鏡", 28, INK, "mm")
+    sk.save(OUT + "fig_rd_mirror_why.png")
+
+
+def fig_roadmap():
+    sk = SkT(W, 500, 719)
+    stages = [("段 1", ["本人 → 3 名", "問いの代価", "誘い・鏡"], TEAL),
+              ("門", ["推定器を机上で", "公開データの上限", "段 1 の記録で評価"], PLUM),
+              ("段 2（案）", ["推定器の時機 対", "くじの時機", "しおりのあり／なし"], ORANGE),
+              ("段 3（案）", ["採択後の群で", "同じ凍結版を", "再現する"], INDIGO)]
+    for i, (a, ls, c) in enumerate(stages):
+        x = 10 + i * 300
+        box(sk, x, 30, 265, 300, c, [a] + ls, 32, 26)
+        if i < 3:
+            harrow(sk, x + 268, 180, x + 297)
+    sk.text(600, 400, "推定器は、くじに勝てたときだけ時機を任される", 30, INK, "mm")
+    sk.text(600, 450, "段 2・段 3 は案（まだ決めていない）", 26, GRAY, "mm")
+    sk.save(OUT + "fig_rd_roadmap.png")
+
+
 if __name__ == "__main__":
     for f in (fig_weak, fig_process, fig_results, fig_oneline, fig_arms, fig_cost, fig_invite, fig_mirror,
-              fig_mirror_curve, fig_back, fig_stages, fig_changes, fig_dropped):
+              fig_mirror_curve, fig_back, fig_stages, fig_changes, fig_dropped, fig_whole, fig_dice, fig_mhd,
+              fig_compare, fig_mirror_why, fig_roadmap):
         f()
         print(f.__name__)
