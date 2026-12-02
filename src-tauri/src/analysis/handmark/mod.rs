@@ -7,6 +7,7 @@ pub mod assignment;
 pub mod day;
 pub mod desk;
 pub mod gate;
+pub mod mirror;
 pub mod state;
 pub mod trace;
 pub mod trace_replay;

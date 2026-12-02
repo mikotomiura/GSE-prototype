@@ -2054,3 +2054,81 @@ fn the_strip_event_prefix_appears_only_in_the_strip_window() {
         );
     }
 }
+
+/// 鏡（ADR-060 D6）の本文。`FILES` の添字の検査を動かさないよう、別の表に置く。
+const MIRROR_FILES: [(&str, &str); 5] = [
+    (
+        "analysis/handmark/mirror/mod.rs",
+        include_str!("analysis/handmark/mirror/mod.rs"),
+    ),
+    (
+        "analysis/handmark/mirror/symbol.rs",
+        include_str!("analysis/handmark/mirror/symbol.rs"),
+    ),
+    (
+        "analysis/handmark/mirror/render.rs",
+        include_str!("analysis/handmark/mirror/render.rs"),
+    ),
+    (
+        "analysis/handmark/mirror/replay.rs",
+        include_str!("analysis/handmark/mirror/replay.rs"),
+    ),
+    (
+        "analysis/handmark/mirror/bound.rs",
+        include_str!("analysis/handmark/mirror/bound.rs"),
+    ),
+];
+
+/// 描画が打鍵に触れる語（実行時に連結して作る。禁じる語をこのファイルに書かない）。
+fn mirror_render_press_words() -> [String; 3] {
+    [
+        format!("{}{}", "Quant", "izer"),
+        format!("{}{}", "pre", "ss"),
+        format!("{}{}", "enc", "ode("),
+    ]
+}
+
+/// 本番のコード（`#[cfg(test)]` を除く）に出る、描画が打鍵に触れる語。
+fn mirror_render_violations(src: &str) -> Vec<String> {
+    let body = strip_test_items(src);
+    mirror_render_press_words()
+        .into_iter()
+        .filter(|w| body.contains(w.as_str()))
+        .collect()
+}
+
+/// 鏡の描画（`render.rs`）は記号と窓の番号と種だけを受け、打鍵の時刻も量子化も使わない（上限の証明の前提）。
+#[test]
+fn mirror_render_takes_no_press_times() {
+    let (name, body) = MIRROR_FILES[2];
+    assert_eq!(name, "analysis/handmark/mirror/render.rs");
+    assert!(
+        mirror_render_violations(body).is_empty(),
+        "{name}: {:?}",
+        mirror_render_violations(body)
+    );
+}
+
+#[test]
+fn the_mirror_render_check_is_red_on_a_planted_word() {
+    // 陽性対照: 本文の本番の部分に量子化の型を足すと赤になる。テストの項目の中だけなら赤にならない。
+    let word = format!("{}{}", "Quant", "izer");
+    let planted = format!("{}\nfn x(q: {word}) {{}}", MIRROR_FILES[2].1);
+    assert_eq!(mirror_render_violations(&planted), vec![word.clone()]);
+    let in_test = format!(
+        "{}\n#[cfg(test)]\nmod more {{ fn x(q: {word}) {{}} }}",
+        MIRROR_FILES[2].1
+    );
+    assert!(mirror_render_violations(&in_test).is_empty());
+}
+
+#[test]
+fn mirror_files_open_no_recording_channel() {
+    for (name, body) in MIRROR_FILES {
+        assert!(
+            log_entry_violations(body).is_empty()
+                && !body.contains(&format!("{}{}", "Log", "Entry")),
+            "{name}"
+        );
+    }
+}
