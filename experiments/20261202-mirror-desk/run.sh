@@ -51,23 +51,7 @@ if [ "${1:-}" = records ]; then
   "$PY" -I "$LEAK/prepare_records.py" --records-dir "$RECORDS_DIR" --out "$RUNW/rec" \
     --manifest "$RUNW/manifest.json" ${LEDGER_ARG[@]+"${LEDGER_ARG[@]}"} > "$RUNW/prep.json"
   # 最初の meta の session_start が 2020〜2100 年の外の記録を除く（conditions.md 版 3 の追記）。読むのは meta だけ
-  "$PY" -I - "$RUNW/rec" > "$RUNW/out_of_range.json" <<'PYEOF'
-import json, os, sys
-d = sys.argv[1]
-lo, hi = 1_577_836_800_000, 4_102_444_800_000
-out = []
-for n in sorted(os.listdir(d)):
-    with open(os.path.join(d, n), encoding="utf-8") as fh:
-        for line in fh:
-            r = json.loads(line)
-            if r.get("type") == "meta" and "session_start" in r:
-                if not lo <= r["session_start"] <= hi:
-                    out.append(n)
-                break
-for n in out:
-    os.remove(os.path.join(d, n))
-print(json.dumps({"excluded_out_of_range": out}))
-PYEOF
+  "$PY" -I "$LEAK/drop_out_of_range.py" "$RUNW/rec" > "$RUNW/out_of_range.json"
   PYTHONUTF8=1 "$PY" -I "$REPO_ROOT/scripts/capabilities_gate.py" "$RUNW/rec" --require key --require feat \
     --json > "$OUT/capabilities_${RUN_ID}.json"
   RED=()

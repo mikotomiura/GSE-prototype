@@ -125,12 +125,14 @@ case "$MODE" in
     "$PY" -I "$SC/prepare_records.py" --records-dir "$RECORDS_DIR" --out "$RUNW/rec" \
       --manifest "$RUNW/manifest.json" ${LEDGER_ARG[@]+"${LEDGER_ARG[@]}"} ${SYN[@]+"${SYN[@]}"} > "$RUNW/prep.json"
     # Step 0（ADR-013 Migration 4）: この解析が読む行種（写しに対して）
+    # 条件の版 2（C2 の追記）: 時刻が範囲の外の記録を除く（読むのは最初の meta だけ）
+    "$PY" -I "$SC/drop_out_of_range.py" "$RUNW/rec" > "$RUNW/out_of_range.json"
     PYTHONUTF8=1 "$PY" -I "$REPO_ROOT/scripts/capabilities_gate.py" "$RUNW/rec" --require key --require feat \
       --json > "$RUNW/capabilities.json"
     RED=()
     [ "$LEDGER" = none ] || RED=(--handmark-redactions "$RUNW/ledger.jsonl")
     "$REPLAY" "$RUNW"/rec/*.ndjson --handmark-windows --utc-offset-secs "$UTC_OFFSET_SECS" \
-      --handmark-table "$TABLE_JSON" --handmark-table-sha "$TABLE_SHA" --labels recorded --samples 10 \
+      --handmark-table "$TABLE_JSON" --handmark-table-sha "$TABLE_SHA" --labels recorded --samples 10 --clip-overlaps \
       ${RED[@]+"${RED[@]}"} --frames "$RUNW/frames.bin" > "$RUNW/w.ndjson"
     node "$SC/pixels.mjs" "$RUNW/frames.bin" 10 "$RUNW/p.ndjson"
     rm -f "$RUNW/frames.bin"
@@ -155,11 +157,13 @@ case "$MODE" in
     # repo に残すのは集計・入力の SHA-256・行種の門の結果だけ（元のファイル名は日付と時刻なので残さない）
     cp "$RUNW/summary.json" "$OUT/summary_${RUN_PHASE}_${RUN_ID}.json"
     cp "$RUNW/capabilities.json" "$OUT/capabilities_${RUN_ID}.json"
-    "$PY" -I - "$RUNW/manifest.json" > "$OUT/inputs_${RUN_ID}.json" <<'PY'
+    "$PY" -I - "$RUNW/manifest.json" "$RUNW/out_of_range.json" > "$OUT/inputs_${RUN_ID}.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1], encoding="utf-8"))
+x = json.load(open(sys.argv[2], encoding="utf-8"))
 out = {"records": [{k: r[k] for k in ("copy", "sha256", "last_line_cut")} for r in m["records"]],
-       "redaction_ledger": m["redaction_ledger"] and {"sha256": m["redaction_ledger"]["sha256"]}}
+       "redaction_ledger": m["redaction_ledger"] and {"sha256": m["redaction_ledger"]["sha256"]},
+       "excluded_out_of_range": x["excluded_out_of_range"]}
 print(json.dumps(out, ensure_ascii=False, indent=1))
 PY
     "$PY" -I - "$RUNW/summary.json" "$RUNW/prep.json" "$RUN_PHASE" "$RUN_ID" >> "$RUNS" <<'PY'
