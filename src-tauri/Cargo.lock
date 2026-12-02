@@ -1747,7 +1747,7 @@ dependencies = [
 
 [[package]]
 name = "gse-next"
-version = "0.1.49"
+version = "0.1.50"
 dependencies = [
  "age",
  "arboard",
