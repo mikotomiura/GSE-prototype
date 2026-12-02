@@ -208,6 +208,52 @@ pub fn points(files: &[DeskFile], cfg: &DeskConfig) -> Result<PointsOut> {
     Ok(out)
 }
 
+/// 課題の 1 回の試行の刺激（判断 13）: 2 枚の面の記号の列（窓の順・`TRIAL_MS / W` 個）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrialStimulus {
+    pub live: Vec<u8>,
+    pub replay: Vec<u8>,
+}
+
+/// `mirror_trial` の行（`task_seed`・`trial`・`bits`・`window_ms`・`trial_t0`・`source_t0`）と記録の押下の時刻
+/// （昇順・端末の生の記録の `key` 行）から、本人が見た 2 枚の面を作り直す。本番の [`MirrorStage`] と
+/// 試行の描画の種（`task::trial_render_seed`）を使う。今の面は `[trial_t0, trial_t0 + TRIAL_MS)` の押下、再生の面は
+/// `[source_t0, source_t0 + TRIAL_MS)` の押下を起点へずらしたもの。
+/// 行の `bits`・`window_ms` が課題の種から引いた条件と違えば誤り（別の課題の行と取り違えない）。
+pub fn trial_stimulus(
+    task_seed: u64,
+    trial: u8,
+    bits: u8,
+    window_ms: u64,
+    trial_t0: u64,
+    source_t0: u64,
+    presses: &[u64],
+) -> Result<TrialStimulus> {
+    use super::mirror::task::{draw_trials, segment_offsets, trial_render_seed, TRIAL_MS};
+    let idx = usize::from(trial);
+    let (params, _) = *draw_trials(task_seed)
+        .get(idx)
+        .ok_or_else(|| format!("試行の番号 {trial} が範囲の外"))?;
+    if params.bits.get() != bits || params.window.ms() != window_ms {
+        return Err(format!(
+            "行の条件（b = {bits}・{window_ms} ms）が課題の種から引いた条件と違う"
+        ));
+    }
+    let seed = trial_render_seed(task_seed, idx);
+    let end = trial_t0 + TRIAL_MS;
+    let live_presses: Vec<u64> = segment_offsets(presses, trial_t0)
+        .into_iter()
+        .map(|o| trial_t0 + o)
+        .collect();
+    let replay_presses: Vec<u64> = segment_offsets(presses, source_t0)
+        .into_iter()
+        .map(|o| trial_t0 + o)
+        .collect();
+    let (_, live) = segment_symbols(seed, params, trial_t0, end, &live_presses)?;
+    let (_, replay) = segment_symbols(seed, params, trial_t0, end, &replay_presses)?;
+    Ok(TrialStimulus { live, replay })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,6 +332,113 @@ mod tests {
             .points
             .iter()
             .all(|p| p.m7_excluded != Some("few_feats")));
+    }
+
+    #[test]
+    fn trial_stimulus_matches_what_the_task_showed() {
+        use crate::analysis::handmark::mirror::task::{
+            build_plans, segment_offsets, MirrorTask, PhaseView, Side, TRIAL_MS,
+        };
+        use crate::analysis::handmark::state::splitmix64;
+        // 過去の日の押下（再生の元）と、今日の押下
+        let src_day: Vec<u64> = (0..3_000u64)
+            .map(|i| T - 86_400_000 + i * 700 + (splitmix64(i) % 300))
+            .collect();
+        for task_seed in [1u64, 7, 42] {
+            let segs: Vec<(u64, Vec<u64>)> = (0..6u64)
+                .map(|k| {
+                    let s0 = T - 86_400_000 + 20_000 + k * 40_000;
+                    (s0, segment_offsets(&src_day, s0))
+                })
+                .collect();
+            let plans = build_plans(task_seed, segs).unwrap();
+            let mut task = MirrorTask::new(task_seed, plans).unwrap();
+            let mut now = T + 1_000_000 + task_seed * 13;
+            let mut today: Vec<u64> = Vec::new();
+            let mut rows = Vec::new();
+            let mut shown: Vec<(Vec<u64>, Vec<u64>)> = Vec::new();
+            for trial in 0..6u64 {
+                assert!(task.begin(now));
+                let (mut lv, mut rv) = (Vec::new(), Vec::new());
+                let stop = now + 20_000;
+                while now < stop && task.view().phase != PhaseView::Choose {
+                    now += 50;
+                    if splitmix64(now ^ trial).is_multiple_of(5) {
+                        task.on_press(now);
+                        today.push(now);
+                    }
+                    if task.tick(now) {
+                        let v = task.view();
+                        lv.push(v.left.speed.to_bits());
+                        rv.push(v.right.speed.to_bits());
+                    }
+                }
+                shown.push((lv, rv));
+                let row = task.choose(Side::Left, now + 300).unwrap();
+                rows.push(row);
+                now += 2_000;
+            }
+            let mut all: Vec<u64> = src_day.iter().copied().chain(today).collect();
+            all.sort_unstable();
+            for (row, (lv, rv)) in rows.iter().zip(&shown) {
+                let st = trial_stimulus(
+                    row.task_seed,
+                    row.trial,
+                    row.bits,
+                    row.window_ms,
+                    row.trial_t0.unwrap(),
+                    row.source_t0,
+                    &all,
+                )
+                .unwrap();
+                let w = row.window_ms;
+                assert_eq!(st.live.len() as u64, TRIAL_MS / w);
+                let p = MirrorParams {
+                    bits: Bits::try_from(row.bits).unwrap(),
+                    window: if w == 500 {
+                        WindowSpec::Half
+                    } else {
+                        WindowSpec::Two
+                    },
+                };
+                let speed = |v: &u8| level_speed(p.bits, *v).to_bits();
+                let (l, r) = match row.live_side {
+                    Side::Left => (&st.live, &st.replay),
+                    Side::Right => (&st.replay, &st.live),
+                };
+                // 画面に出た面の速さの組の列（変わった刻みごと）は、作り直した記号の速さの組の列の、続く同じ値をまとめたもの
+                let pairs_shown: Vec<(u64, u64)> =
+                    lv.iter().copied().zip(rv.iter().copied()).collect();
+                let pairs_made: Vec<(u64, u64)> =
+                    l.iter().map(speed).zip(r.iter().map(speed)).collect();
+                let mut ds: Vec<(u64, u64)> = Vec::new();
+                for x in pairs_shown {
+                    if ds.last() != Some(&x) {
+                        ds.push(x);
+                    }
+                }
+                let mut dm: Vec<(u64, u64)> = Vec::new();
+                for x in pairs_made {
+                    if dm.last() != Some(&x) {
+                        dm.push(x);
+                    }
+                }
+                assert_eq!(ds, dm, "seed {task_seed} trial {}", row.trial);
+            }
+            // 条件が合わない行は誤り
+            let r0 = rows[0];
+            let other_bits = (r0.bits + 1) % 5;
+            assert!(trial_stimulus(
+                r0.task_seed,
+                r0.trial,
+                other_bits,
+                r0.window_ms,
+                r0.trial_t0.unwrap(),
+                r0.source_t0,
+                &all
+            )
+            .is_err());
+        }
     }
 
     #[test]
