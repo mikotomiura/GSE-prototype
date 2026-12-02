@@ -1953,12 +1953,30 @@ fn keyboard_layout_fragment() -> String {
 /// ★ 値域は `O1Source` で型に閉じているので、⚠️ 外部由来の文字列が JSON を壊す経路は無い
 /// (`g1_mode` が security review MEDIUM で採った作法と同じ)。
 fn o1_mode_fragment() -> String {
-    mode_meta_fragments(
+    let s1 = crate::s1::mode();
+    let mut s = mode_meta_fragments(
         crate::o1::mode(),
         crate::o1::install_id().as_deref(),
-        crate::s1::mode(),
+        s1,
         crate::eh3::mode().zip(crate::eh3::assignment().map(|a| a.trigger)),
-    )
+    );
+    s.push_str(&handmark_stage_fragment(
+        s1,
+        crate::handmark_driver::LIVE_MODE,
+    ));
+    s
+}
+
+/// `meta` に足す手跡の描き方の断片（段 1 のときだけ・判断 19）。段 1 でなければ空文字列（従来と同じ）。
+/// 段 1 の断片（と、立たないが EH3 の断片）の後に置く。
+fn handmark_stage_fragment(
+    s1: Option<crate::s1::S1Source>,
+    stage: crate::handmark_driver::StageMode,
+) -> String {
+    match s1 {
+        Some(_) => stage.meta_fragment(),
+        None => String::new(),
+    }
 }
 
 /// `o1_mode_fragment` の純関数部分。★ キーの順は `o1_mode` → `o1_install_id` → `s1_mode` → `eh3_*`。
@@ -4044,6 +4062,27 @@ mod tests {
         let line = format!(r#"{{"type":"meta","session_start":1{both}}}"#);
         let v: serde_json::Value = serde_json::from_str(&line).expect("valid json");
         assert_eq!(v["s1_mode"], "env");
+    }
+
+    /// 手跡の描き方の断片は段 1 のときだけ出て、`meta` 行が JSON として読める（判断 19）。
+    #[test]
+    fn handmark_stage_fragment_only_in_s1() {
+        use crate::analysis::handmark::mirror::symbol::MirrorParams;
+        use crate::handmark_driver::StageMode;
+        use crate::s1::S1Source;
+        let mirror = StageMode::Mirror(MirrorParams::ALWAYS_ON);
+        assert_eq!(handmark_stage_fragment(None, mirror), "");
+        let frag = handmark_stage_fragment(Some(S1Source::Marker), mirror);
+        let line = format!(
+            r#"{{"type":"meta","session_start":1{}{frag}}}"#,
+            s1_meta_fragment(Some(S1Source::Marker))
+        );
+        let v: serde_json::Value = serde_json::from_str(&line).expect("valid json");
+        assert_eq!(v["handmark_stage"], "mirror");
+        assert_eq!(v["handmark_bits"], 2);
+        assert_eq!(v["handmark_window_ms"], 2000);
+        let cont = handmark_stage_fragment(Some(S1Source::Env), StageMode::Continuous);
+        assert_eq!(cont, r#","handmark_stage":"continuous""#);
     }
 
     #[test]

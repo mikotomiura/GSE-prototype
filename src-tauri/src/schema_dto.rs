@@ -125,6 +125,20 @@ pub enum LogEntryDto {
         /// （`.steering/20261012-eh3-trigger-values/`）。`Option` である（旧ログには無い・ADR-005）。
         #[serde(skip_serializing_if = "Option::is_none")]
         invitation_trigger: Option<InvitationTriggerDto>,
+        /// 段 1 の手跡の描き方 (`"continuous"` | `"mirror"`)。**start 形状のみ**。段 1 のときだけ出る。
+        ///
+        /// 1 回の起動の中で描き方は変わらないので、ファイル（走行）ごとに記録する。机上の道具が、走行ごとに
+        /// 同じ描き方で描き直すために読む（`.steering/20261202-stage1-mirror/` 判断 19）。旧ログには無く、
+        /// 無ければ連続の版（`Option`・ADR-005）。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        handmark_stage: Option<HandmarkStageDto>,
+        /// 鏡の記号のビット数 b（0〜4）。`handmark_stage` が `"mirror"` のときだけ出る。**start 形状のみ**。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(range(max = 4))]
+        handmark_bits: Option<u8>,
+        /// 鏡の窓の長さ（ms・500 か 2000）。`handmark_stage` が `"mirror"` のときだけ出る。**start 形状のみ**。
+        #[serde(skip_serializing_if = "Option::is_none")]
+        handmark_window_ms: Option<u64>,
         /// ★ アプリの版 (**粗い semver のみ**)。**start 形状のみ** (ADR-013 D1)。
         ///
         /// ⚠️ git SHA / ビルドホスト名 / ビルド時刻 / マシン GUID は
@@ -938,6 +952,15 @@ pub enum InvitationTriggerDto {
     Main,
     #[serde(rename = "proto")]
     Proto,
+}
+
+/// 段 1 の手跡の描き方。NDJSON 文字列は "continuous" / "mirror"（`handmark_driver::StageMode::meta_fragment`）。
+#[derive(Serialize, JsonSchema)]
+pub enum HandmarkStageDto {
+    #[serde(rename = "continuous")]
+    Continuous,
+    #[serde(rename = "mirror")]
+    Mirror,
 }
 
 /// ★ 収集仕様の自己記述 (ADR-013 D1)。`meta`(session_start) 行にのみ現れる。

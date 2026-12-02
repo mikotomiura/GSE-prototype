@@ -42,6 +42,36 @@
             "null"
           ]
         },
+        "handmark_bits": {
+          "description": "鏡の記号のビット数 b（0〜4）。`handmark_stage` が `\"mirror\"` のときだけ出る。**start 形状のみ**。",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 4.0,
+          "minimum": 0.0
+        },
+        "handmark_stage": {
+          "description": "段 1 の手跡の描き方 (`\"continuous\"` | `\"mirror\"`)。**start 形状のみ**。段 1 のときだけ出る。\n\n1 回の起動の中で描き方は変わらないので、ファイル（走行）ごとに記録する。机上の道具が、走行ごとに 同じ描き方で描き直すために読む（`.steering/20261202-stage1-mirror/` 判断 19）。旧ログには無く、 無ければ連続の版（`Option`・ADR-005）。",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HandmarkStageDto"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "handmark_window_ms": {
+          "description": "鏡の窓の長さ（ms・500 か 2000）。`handmark_stage` が `\"mirror\"` のときだけ出る。**start 形状のみ**。",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0.0
+        },
         "hmm_version": {
           "type": [
             "string",
@@ -2143,6 +2173,14 @@
         "after_table",
         "window_unavailable",
         "paths_unavailable"
+      ]
+    },
+    "HandmarkStageDto": {
+      "description": "段 1 の手跡の描き方。NDJSON 文字列は \"continuous\" / \"mirror\"（`handmark_driver::StageMode::meta_fragment`）。",
+      "type": "string",
+      "enum": [
+        "continuous",
+        "mirror"
       ]
     },
     "HandmarkToggleDto": {

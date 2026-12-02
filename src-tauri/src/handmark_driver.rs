@@ -57,6 +57,19 @@ impl StageMode {
     pub fn pointer_allowed(self) -> bool {
         matches!(self, Self::Continuous)
     }
+
+    /// 記録の `meta`（session_start）に足す描き方の断片（判断 19・机上の道具が走行ごとの描き方を知るため）。
+    /// 値は型と定数だけから作る（外の文字列が JSON を壊す経路は無い）。
+    pub fn meta_fragment(self) -> String {
+        match self {
+            Self::Continuous => r#","handmark_stage":"continuous""#.to_string(),
+            Self::Mirror(p) => format!(
+                r#","handmark_stage":"mirror","handmark_bits":{},"handmark_window_ms":{}"#,
+                p.bits.get(),
+                p.window.ms()
+            ),
+        }
+    }
 }
 
 /// 本番の手跡の描き方（判断 5: 鏡・b=2・窓 2 秒）。`lib.rs` が駆動役を作るときと、窓へ寄せの時間を配るときに使う。

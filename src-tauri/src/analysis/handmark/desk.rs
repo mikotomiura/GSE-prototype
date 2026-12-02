@@ -27,6 +27,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::assignment::draw_seed;
+use super::mirror::replay::MirrorStage;
+use super::mirror::symbol::{Bits, MirrorParams, WindowSpec};
 use super::state::{Stage, StageState, LIVE_LAG_MS};
 use super::trace::{Step, TraceField, CELLS};
 use super::trace_replay::{Synth, REP_PT};
@@ -40,7 +42,9 @@ pub type Result<T> = std::result::Result<T, String>;
 
 /// 道具の版（表のヘッダに書く）。窓・特徴・対象の規則を変えたら上げる。
 /// hm-desk-2（2026-11-16）: 感度分析の日（conditions.md C7）の印 `sens` と要約を足した。主の窓・特徴・対象は変えていない。
-pub const DESK_VERSION: &str = "hm-desk-2";
+/// hm-desk-3（2026-12-02）: `meta.handmark_stage` が鏡の記録は、鏡（`MirrorStage`）で描き直す（判断 19）。
+/// 印の無い記録の出力は変えていない。
+pub const DESK_VERSION: &str = "hm-desk-3";
 /// 窓の長さ（ADR-051 D3）。
 pub const WINDOW_MS: u64 = 30_000;
 /// 区間の始まりから捨てる長さ（状態が 0 から立ち上がる間）。
@@ -153,6 +157,31 @@ pub struct DeskFile {
     pub hm_days: BTreeMap<i64, HmDay>,
     /// `handmark_day` の全部の行に書かれた表の SHA-256（同じ日の古い行も含む。畳む前に照らすため）。
     pub table_shas: Vec<String>,
+    /// 走行の手跡の描き方（`meta.handmark_stage`）。鏡なら `Some`、連続の版（印の無い古い記録を含む）は `None`。
+    pub mirror: Option<MirrorParams>,
+}
+
+/// `meta`（session_start）の手跡の描き方（判断 19）。無ければ連続の版。値が壊れていれば誤り。
+fn stage_of_meta(v: &Value) -> std::result::Result<Option<MirrorParams>, String> {
+    match v.get("handmark_stage").and_then(Value::as_str) {
+        None if v.get("handmark_stage").is_none() => Ok(None),
+        Some("continuous") => Ok(None),
+        Some("mirror") => {
+            let bits = v
+                .get("handmark_bits")
+                .and_then(Value::as_u64)
+                .and_then(|b| u8::try_from(b).ok())
+                .and_then(|b| Bits::try_from(b).ok())
+                .ok_or("handmark_bits が無いか 0〜4 でない")?;
+            let window = match v.get("handmark_window_ms").and_then(Value::as_u64) {
+                Some(500) => WindowSpec::Half,
+                Some(2_000) => WindowSpec::Two,
+                _ => return Err("handmark_window_ms が 500 か 2000 でない".to_string()),
+            };
+            Ok(Some(MirrorParams { bits, window }))
+        }
+        _ => Err("handmark_stage が continuous か mirror でない".to_string()),
+    }
 }
 
 fn u64_of(v: &Value, key: &str) -> Result<u64> {
@@ -184,6 +213,7 @@ pub fn parse_file(name: &str, text: &str) -> Result<DeskFile> {
     let mut session_end: Option<u64> = None;
     let mut max_t: u64 = 0;
     let mut pause_marks: Vec<(u64, bool)> = Vec::new();
+    let mut stage_seen = false;
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
             continue;
@@ -225,6 +255,15 @@ pub fn parse_file(name: &str, text: &str) -> Result<DeskFile> {
                 }
                 if let Some(h) = v.get("hmm_version").and_then(Value::as_str) {
                     f.hmm_version = Some(h.to_string());
+                }
+                if v.get("session_start").is_some() {
+                    let m = stage_of_meta(&v).map_err(at)?;
+                    // 1 本の記録の中で描き方が変わることは無い（変われば止める）
+                    if stage_seen && f.mirror != m {
+                        return Err(at("handmark_stage が記録の途中で変わる".to_string()));
+                    }
+                    f.mirror = m;
+                    stage_seen = true;
                 }
             }
             Some("key") => {
@@ -757,7 +796,7 @@ pub fn stream_samples(
     qs: &[u64],
     transform: &dyn Fn(StageState, Option<f64>) -> StageState,
 ) -> Stream {
-    let mut stage = Stage::new(seg.seed, seg.t0);
+    let mut stage = DeskStage::new(f.mirror, seg.seed, seg.t0);
     let mut field = TraceField::new(seg.t0);
     let q_last = qs.last().copied().unwrap_or(seg.t0);
     let mut synth = Synth::new(&f.bins, seg.seed, seg.t0, q_last);
@@ -779,8 +818,8 @@ pub fn stream_samples(
             pi += 1;
         }
         stage.advance_to(target);
-        // 場（刻み k の時刻は g0 + 16 k）
-        while g0 + super::trace::STEP_MS * (k + 1) <= q {
+        // 場（刻み k の時刻は g0 + 16 k）。鏡の走行はカーソルとクリックの経路を閉じている（判断 1）
+        while f.mirror.is_none() && g0 + super::trace::STEP_MS * (k + 1) <= q {
             let Some(p) = synth.next() else { break };
             k += 1;
             if let Some(r) = field.step(Step {
@@ -818,6 +857,42 @@ pub fn stream_samples(
     Stream {
         samples: out,
         ripple_starts,
+    }
+}
+
+/// 机上で描き直す段（走行の描き方に合わせる）。
+enum DeskStage {
+    Continuous(Box<Stage>),
+    Mirror(MirrorStage),
+}
+
+impl DeskStage {
+    fn new(mirror: Option<MirrorParams>, seed: u64, t0: u64) -> Self {
+        match mirror {
+            None => Self::Continuous(Box::new(Stage::new(seed, t0))),
+            Some(p) => Self::Mirror(MirrorStage::new(seed, p, t0)),
+        }
+    }
+
+    fn advance_to(&mut self, t: u64) {
+        match self {
+            Self::Continuous(s) => s.advance_to(t),
+            Self::Mirror(m) => m.advance_with(t, |_| {}),
+        }
+    }
+
+    fn press(&mut self, t: u64) {
+        match self {
+            Self::Continuous(s) => s.press(t),
+            Self::Mirror(m) => m.press(t),
+        }
+    }
+
+    fn state(&self) -> StageState {
+        match self {
+            Self::Continuous(s) => s.state(),
+            Self::Mirror(m) => m.state(),
+        }
     }
 }
 
@@ -1562,6 +1637,92 @@ mod tests {
                 b.extend(cells.iter().flat_map(|c| c.iter().map(|v| v.to_bits())));
                 assert_eq!(a, b, "case {case} q {q}");
             }
+        }
+    }
+
+    #[test]
+    fn the_meta_stage_marker_is_read_and_fails_closed() {
+        let t = |x: u64| (T + x).to_string();
+        let base = r#"{"type":"meta","session_start":@1000,"hmm_version":"0.5.0"STAGE}"#;
+        let parse = |stage: &str| parse_file("a", &rel(&base.replace("STAGE", stage), &t));
+        assert_eq!(parse("").unwrap().mirror, None);
+        assert_eq!(
+            parse(r#","handmark_stage":"continuous""#).unwrap().mirror,
+            None
+        );
+        assert_eq!(
+            parse(r#","handmark_stage":"mirror","handmark_bits":2,"handmark_window_ms":2000"#)
+                .unwrap()
+                .mirror,
+            Some(MirrorParams::ALWAYS_ON)
+        );
+        for bad in [
+            r#","handmark_stage":"mirror","handmark_bits":5,"handmark_window_ms":2000"#,
+            r#","handmark_stage":"mirror","handmark_bits":2,"handmark_window_ms":1000"#,
+            r#","handmark_stage":"mirror""#,
+            r#","handmark_stage":"other""#,
+            r#","handmark_stage":3"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        // 1 本の記録の途中で描き方が変われば止める（ローテートの meta は同じ描き方）
+        let two = format!(
+            "{}\n{}",
+            base.replace(
+                "STAGE",
+                r#","handmark_stage":"mirror","handmark_bits":2,"handmark_window_ms":2000"#
+            ),
+            base.replace("STAGE", r#","handmark_stage":"continuous""#)
+                .replace("@1000", "@9000")
+        );
+        assert!(parse_file("a", &rel(&two, &t)).is_err());
+    }
+
+    #[test]
+    fn a_mirror_run_is_redrawn_with_the_mirror_stage() {
+        use super::super::mirror::replay::MirrorStage;
+        for case in 0..6u64 {
+            let t0 = 1_700_000_000_123 + case * 7;
+            let mut f = random_file(case, t0, 120_000);
+            f.mirror = Some(MirrorParams::ALWAYS_ON);
+            let seg = Segment {
+                file: 0,
+                day: 0,
+                t0,
+                end: t0 + 120_000,
+                t0_recorded: false,
+                seed: 0x1234 ^ case,
+            };
+            let mut r = SplitMix64::new(case + 7);
+            let mut qs: Vec<u64> = (0..40).map(|_| t0 + 1 + r.below(119_000)).collect();
+            qs.sort_unstable();
+            qs.dedup();
+            let out = stream_samples(&seg, &f, &qs, &ident);
+            assert!(out.ripple_starts.is_empty());
+            for (q, s) in qs.iter().zip(&out.samples) {
+                let mut m = MirrorStage::new(seg.seed, MirrorParams::ALWAYS_ON, t0);
+                let target = q.saturating_sub(LIVE_LAG_MS);
+                for &p in f.presses.iter().filter(|&&p| p >= t0 && p <= target) {
+                    m.advance_with(p, |_| {});
+                    m.press(p);
+                }
+                m.advance_with(target, |_| {});
+                assert_eq!(s.state.bits(), m.state().bits(), "case {case} q {q}");
+                assert!(s.field.is_none() && s.ripples.is_empty());
+            }
+            // 連続の版で描くと（同じ打鍵でも）違う状態になる
+            f.mirror = None;
+            let cont = stream_samples(&seg, &f, &qs, &ident);
+            assert_ne!(
+                cont.samples
+                    .iter()
+                    .map(|s| s.state.bits())
+                    .collect::<Vec<_>>(),
+                out.samples
+                    .iter()
+                    .map(|s| s.state.bits())
+                    .collect::<Vec<_>>()
+            );
         }
     }
 
