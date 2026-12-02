@@ -145,7 +145,8 @@ pub struct HmDay {
 pub struct DeskFile {
     pub name: String,
     pub session_start: u64,
-    /// 記録の終わり（`meta.session_end` か、時刻を持つ行の最大）。
+    /// 記録の終わり（`meta.session_end` か、時刻を持つ行の最大）。起動時の回収が閉じた記録は、
+    /// 時刻を持つ行の最大（判断 22・`ndjson_scan::ended_by_sweep`）。
     pub end: u64,
     pub hmm_version: Option<String>,
     /// `key` 行で `press = true` の時刻（昇順）。
@@ -398,7 +399,18 @@ pub fn parse_file(name: &str, text: &str) -> Result<DeskFile> {
         }
     }
     f.session_start = start.ok_or_else(|| format!("{name}: meta.session_start が無い"))?;
-    f.end = session_end.unwrap_or(max_t).max(f.session_start);
+    // ★ 起動時の回収が閉じた記録は、検出の時刻ではなく最後の行で終わる（判断 22）
+    let ends_paused = pause_marks.iter().max_by_key(|m| m.0).is_some_and(|m| m.1);
+    let swept = match (session_end, f.feats.iter().map(|x| x.t).max()) {
+        (Some(end), Some(last)) => crate::ndjson_scan::ended_by_sweep(end, last, ends_paused),
+        _ => false,
+    };
+    f.end = if swept {
+        max_t
+    } else {
+        session_end.unwrap_or(max_t)
+    }
+    .max(f.session_start);
     if f.end - f.session_start > MAX_FILE_SPAN_MS {
         return Err(format!(
             "{name}: 記録の幅が {} 日を超える",
@@ -1354,6 +1366,62 @@ mod tests {
             parse_file("p", &text).unwrap().pauses,
             vec![(T + 10, T + 99)]
         );
+    }
+
+    /// 判断 21〜22: 起動時の回収が次の起動の時刻を `session_end` に書いた記録は、最後の行で終わる。
+    /// 正常に閉じた記録と、一時停止のまま閉じた記録（止めた区間は終わりまで）は `session_end` のまま。
+    #[test]
+    fn a_record_closed_by_the_sweep_ends_at_its_last_row() {
+        let feat =
+            |t: u64| format!(r#"{{"type":"feat","t":{t},"p_flow":0.2,"p_inc":0.3,"p_stuck":0.5}}"#);
+        let meta = |k: &str, t: u64| format!(r#"{{"type":"meta","{k}":{t}}}"#);
+        let swept = [
+            meta("session_start", T),
+            feat(T + 1_000),
+            format!(
+                r#"{{"type":"pointer_bin","t":{},"moved":1,"buttons":0,"wheel":0}}"#,
+                T + 2_400
+            ),
+            meta("session_end", T + 12 * 3_600_000),
+        ]
+        .join("\n");
+        assert_eq!(parse_file("s", &swept).unwrap().end, T + 2_400);
+        let clean = [
+            meta("session_start", T),
+            feat(T + 1_000),
+            meta("session_end", T + 1_900),
+        ]
+        .join("\n");
+        assert_eq!(parse_file("c", &clean).unwrap().end, T + 1_900);
+        let paused = [
+            meta("session_start", T),
+            feat(T + 1_000),
+            format!(
+                r#"{{"type":"recording_pause","t":{},"paused":true}}"#,
+                T + 1_100
+            ),
+            meta("session_end", T + 99_000),
+        ]
+        .join("\n");
+        let p = parse_file("p", &paused).unwrap();
+        assert_eq!(
+            (p.end, p.pauses.clone()),
+            (T + 99_000, vec![(T + 1_100, T + 99_000)])
+        );
+        // 次の記録の始まりより後の session_end でも、切らずに済む（重なりにならない）
+        let mut xs = [
+            parse_file("s", &swept).unwrap(),
+            parse_file(
+                "n",
+                &[
+                    meta("session_start", T + 3_600_000),
+                    meta("session_end", T + 3_700_000),
+                ]
+                .join("\n"),
+            )
+            .unwrap(),
+        ];
+        assert_eq!(clip_overlaps(&mut xs).unwrap(), (0, 0));
     }
 
     #[test]

@@ -62,6 +62,10 @@ pub const STRAT_CAP_WINDOW_MS: u64 = 1_200_000;
 pub const STRAT_YIELD_BEFORE_RANDOM_MS: u64 = 120_000;
 /// 1 時間の問いの最大の合計（無作為 6 ＋ 層化 3）。★ 同意文書（R4）に書く数と一致させる。
 pub const S1_MAX_PROBES_PER_HOUR: u64 = 9;
+/// 溜まった最古の候補が今よりこれを超えて古ければ、時計の飛びとして行を書かずに枠を今まで進める（判断 23）。
+/// 2026-11-22 に時計が 1976 年のまま起動し、2026 年へ飛んだ tick で 50 年分の候補（約 190 万行）を
+/// 抑制の行にしてログの通り道をあふれさせた。週末や連休のスリープの復帰はこれまでどおり行を書く。
+pub const CLOCK_JUMP_SKIP_MS: u64 = 30 * 86_400_000;
 /// 申告を求めない区間を使うか（既定は無効・計画の判断 2）。
 pub const NO_ASK_ENABLED: bool = false;
 /// 申告を求めない区間の区画の長さ。
@@ -1172,6 +1176,21 @@ impl Arbiter {
             );
             return out;
         }
+        // ★ 時計の飛び（判断 23）: 一時停止の間と同じく、行を書かずに枠を今まで進める
+        if now.saturating_sub(self.frame.next_candidate_ms()) > CLOCK_JUMP_SKIP_MS {
+            let from = self.frame.next_candidate_ms();
+            let mut skipped: u64 = 0;
+            while self.frame.next_candidate_ms() <= now {
+                self.frame.advance();
+                skipped += 1;
+            }
+            tracing::warn!(
+                from_ms = from,
+                now_ms = now,
+                skipped,
+                "stage 1 arbiter: the clock jumped forward; skipped the pending candidates without rows"
+            );
+        }
         // ① 無作為の枠（★ この tick の押下は、候補の時刻以前のものだけを判定に入れる）
         while self.frame.next_candidate_ms() <= now {
             let c = self.frame.next_candidate_ms();
@@ -1622,6 +1641,40 @@ mod tests {
         }
         assert_eq!(fired_or_suppressed, 0);
         assert!(arb.frame().next_candidate_ms() > now, "枠は進んでいる");
+    }
+
+    /// 判断 23: 時計が大きく前へ飛んだ tick は、溜まった候補を行にせず枠を今まで進める。
+    /// 週末のスリープ（2 日）の復帰はこれまでどおり候補ごとに行を書く。
+    #[test]
+    fn a_clock_jump_skips_pending_candidates_but_a_weekend_sleep_does_not() {
+        let rows = |gap: u64| {
+            let mut arb = new_arb(9, ArbiterConfig::default());
+            let first = arb.frame().next_candidate_ms();
+            let now = first + gap;
+            let mut inp = input(now, &[], &[]);
+            inp.power_resumed = true;
+            let n = arb
+                .tick(&inp)
+                .iter()
+                .filter(|a| matches!(a, Action::FireProbe { .. } | Action::Suppress { .. }))
+                .count();
+            assert!(
+                arb.frame().next_candidate_ms() > now,
+                "枠は今まで進んでいる"
+            );
+            n
+        };
+        assert!(
+            rows(2 * 86_400_000) > 50,
+            "週末のスリープの候補を行にしなかった"
+        );
+        assert_eq!(
+            rows(CLOCK_JUMP_SKIP_MS + 1),
+            0,
+            "時計の飛びの候補を行にした"
+        );
+        // 境: ちょうどしきい値なら、これまでどおり行にする
+        assert!(rows(CLOCK_JUMP_SKIP_MS) > 1_000);
     }
 
     /// 再開の直後はウォームアップをやり直す。

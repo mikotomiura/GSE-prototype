@@ -47,6 +47,7 @@ pub const ACTIVATION_BOUNDARY_MS: u64 = 3_000;
 pub const DAY_SHOWN_TOLERANCE_MS: u64 = 1_000;
 /// 前のファイルの終わりから次のファイルの始まりまでがこれより短ければローテート（同じ走行）とみなす。
 pub const ROTATION_GAP_MS: u64 = 1_000;
+pub use crate::ndjson_scan::SWEPT_END_GAP_MS;
 /// 走行の始まりからこの幅の拾い直しの不一致は `unverified.app_start`（起動とローテートの別が推定のため）。
 pub const APP_START_WINDOW_MS: u64 = 10_000;
 /// ファイルの始まりより前に出てよい時刻の幅（書き込みの順の揺れ）。
@@ -158,6 +159,10 @@ pub struct InputFile {
     pub rows: Vec<Row>,
     /// JSON として読めず飛ばした行の数（落ちた走行の書きかけの最後の行など・`--invitation` と同じ扱い）。
     pub skipped_lines: usize,
+    /// `feat` の行の `t` の最大（再生には使わない行。判断 22: 回収で閉じた記録を見分ける）。
+    /// `feat` は走っている間（一時停止の外）毎秒書かれるので、最後の `feat` が走行の最後の瞬間になる。
+    /// 他の行は間が空きうるので使わない（打鍵の無い時間が長いだけの記録を回収と誤らない）。
+    pub last_feat_ms: Option<u64>,
 }
 
 impl InputFile {
@@ -175,8 +180,38 @@ impl InputFile {
         })
     }
 
-    /// 最後の時刻（`meta` の終わり、無ければ最後の時刻つきの行）。
+    /// 起動時の回収が `session_end` に検出の時刻を書いた記録か（判断 22）。
+    ///
+    /// 落ちた走行の記録は、次に起動したとき（何日も後のことがある）の時刻で閉じられる。その時刻を終わりに
+    /// 使うと、次の記録との重なり・ローテートの続きと誤る・締めまで続いたと誤る、が起きる。
+    /// 一時停止のまま閉じた記録は、止めている間に行が無いので除く（`session_end` が本当の終わり）。
+    pub fn closed_by_sweep(&self) -> bool {
+        let (Some(end), Some(last)) = (self.session_end(), self.last_feat_ms) else {
+            return false;
+        };
+        let ends_paused = self
+            .rows
+            .iter()
+            .rev()
+            .find_map(|r| match r {
+                Row::Pause { paused, .. } => Some(*paused),
+                _ => None,
+            })
+            .unwrap_or(false);
+        crate::ndjson_scan::ended_by_sweep(end, last, ends_paused)
+    }
+
+    /// 最後の時刻（`meta` の終わり、無ければ最後の時刻つきの行）。回収で閉じた記録は最後のデータ行。
     pub fn last_ms(&self) -> Option<u64> {
+        if self.closed_by_sweep() {
+            return self.last_feat_ms.max(
+                self.rows
+                    .iter()
+                    .filter(|r| !matches!(r, Row::MetaEnd { .. }))
+                    .filter_map(row_time)
+                    .max(),
+            );
+        }
         self.session_end()
             .or_else(|| self.rows.iter().rev().find_map(row_time))
     }
@@ -474,7 +509,16 @@ const UNREADABLE: &str = "JSON として読めない";
 pub fn parse_file(name: &str, text: &str) -> Result<InputFile> {
     let mut rows = Vec::new();
     let mut skipped_lines = 0;
+    let mut last_feat_ms: Option<u64> = None;
     for (i, line) in text.lines().enumerate() {
+        if line.contains(r#""type":"feat""#) {
+            if let Some(t) = serde_json::from_str::<Value>(line)
+                .ok()
+                .and_then(|v| v.get("t").and_then(Value::as_u64))
+            {
+                last_feat_ms = last_feat_ms.max(Some(t));
+            }
+        }
         match parse_line(line) {
             Ok(Some(r)) => rows.push(r),
             Ok(None) => {}
@@ -486,6 +530,7 @@ pub fn parse_file(name: &str, text: &str) -> Result<InputFile> {
         name: name.to_string(),
         rows,
         skipped_lines,
+        last_feat_ms,
     })
 }
 
@@ -2019,10 +2064,11 @@ fn cards(files: &[InputFile]) -> Cards {
         let rotated_into_next = files.get(fi + 1).is_some_and(|n| {
             n.session_start()
                 .unwrap_or(0)
-                .saturating_sub(files[fi].session_end().unwrap_or(0))
+                .saturating_sub(files[fi].last_ms().unwrap_or(0))
                 < ROTATION_GAP_MS
         });
-        if files[fi].session_end().is_some() && !rotated_into_next {
+        // ★ 回収で閉じた記録は終了ではなく落ちた走行（判断 22）
+        if files[fi].session_end().is_some() && !files[fi].closed_by_sweep() && !rotated_into_next {
             c.dropped_at_quit += 1;
         } else {
             c.open_at_input_end += 1;
@@ -2570,6 +2616,7 @@ mod tests {
                 name: name.into(),
                 rows: all,
                 skipped_lines: 0,
+                last_feat_ms: None,
             }
         };
         // 1 本目で挟み、戻す行の無いまま終わる。2 本目は 10 分後（別の走行）・3 本目は続き（ローテート）
@@ -3437,5 +3484,126 @@ mod tests {
         ])
         .unwrap();
         assert!(day_question_presses(&files, JST)[0].input_covers_cutoff);
+    }
+
+    // ---- 判断 21〜22: 起動時の回収が閉じた記録 ----
+
+    fn feat_line(t: u64) -> String {
+        format!(r#"{{"type":"feat","t":{t},"keys":0}}"#)
+    }
+
+    fn meta_line(key: &str, t: u64) -> String {
+        format!(r#"{{"type":"meta","{key}":{t}}}"#)
+    }
+
+    /// 2026-11-24 の記録の形: 走行が落ち、12 時間後の次の起動の回収が、次の記録の始まりの 0.1 秒後の時刻を
+    /// `session_end` に書いた。終わりを `session_end` で読むと、重なりで止まり、ローテートの続きと誤る。
+    #[test]
+    fn a_record_closed_by_the_sweep_ends_at_its_last_feat() {
+        let day_t = T0 + 2 * 60 * MIN;
+        let last = day_t + 10 * MIN;
+        let next_start = last + 12 * 60 * MIN;
+        let a = [
+            meta_line("session_start", T0),
+            format!(r#"{{"type":"day_question","t":{day_t},"shown_ts":{},"in_eod_window":true,"target_day":20764,"trigger":"evening_idle","delayed":false,"answered":true,"closed_by":"answer","items_version":"dq-draft-1","motivation":4,"latency_ms":1,"duration_ms":1}}"#, day_t - 5_000),
+            r#"{"type":"probe_assignment","probe_id":"A","scheduled_ts":0,"session_elapsed_ms":1000,"stratum":"random"}"#.replace(":0,", &format!(":{},", last - MIN)),
+            feat_line(T0 + 1_000),
+            feat_line(last),
+            meta_line("session_end", next_start + 100),
+        ]
+        .join("\n");
+        let b = [
+            meta_line("session_start", next_start),
+            feat_line(next_start + 1_000),
+            feat_line(next_start + 20 * 60 * MIN),
+            meta_line("session_end", next_start + 20 * 60 * MIN + 300),
+        ]
+        .join("\n");
+        let files = order_inputs(vec![
+            parse_file("a", &a).unwrap(),
+            parse_file("b", &b).unwrap(),
+        ])
+        .expect("回収で閉じた記録の session_end で重なりと読んだ");
+        assert!(files[0].closed_by_sweep());
+        assert_eq!(files[0].last_ms(), Some(last));
+        assert!(!files[1].closed_by_sweep());
+        assert_eq!(files[1].last_ms(), Some(next_start + 20 * 60 * MIN + 300));
+        // 締め（翌 04:00）の前に記録が途切れている。次の記録はローテートではない
+        assert!(
+            !day_question_presses(&files, JST)[0].input_covers_cutoff,
+            "落ちた走行を締めまで続いたと読んだ"
+        );
+        // 開いていたカードは終了で下ろしたのではなく、記録の終わりで開いていた
+        let c = cards(&files);
+        assert_eq!((c.dropped_at_quit, c.open_at_input_end), (0, 1));
+    }
+
+    /// 2026-11-21 の記録の形: 次の記録の始まりより何日も後の `session_end`（回収が遅れた）。
+    #[test]
+    fn a_sweep_end_days_later_does_not_overlap_the_next_records() {
+        let last = T0 + 8 * 60 * MIN;
+        let a = [
+            meta_line("session_start", T0),
+            feat_line(last),
+            meta_line("session_end", T0 + 4 * 24 * 60 * MIN),
+        ]
+        .join("\n");
+        let b = [
+            meta_line("session_start", last + 7 * 60 * MIN),
+            feat_line(last + 8 * 60 * MIN),
+            meta_line("session_end", last + 8 * 60 * MIN + 500),
+        ]
+        .join("\n");
+        let files = order_inputs(vec![
+            parse_file("a", &a).unwrap(),
+            parse_file("b", &b).unwrap(),
+        ])
+        .unwrap();
+        assert_eq!(files[0].last_ms(), Some(last));
+    }
+
+    /// 正常に閉じた記録（最後の `feat` の 1 秒未満後の `session_end`）とローテートは変わらない。
+    /// 一時停止のまま閉じた記録は、止めている間に `feat` が無いので `session_end` のまま。
+    #[test]
+    fn clean_ends_and_paused_ends_keep_session_end() {
+        let end = T0 + 30 * MIN;
+        let clean = [
+            meta_line("session_start", T0),
+            feat_line(end - 800),
+            meta_line("session_end", end),
+        ]
+        .join("\n");
+        let f = parse_file("c", &clean).unwrap();
+        assert!(!f.closed_by_sweep());
+        assert_eq!(f.last_ms(), Some(end));
+        let paused = [
+            meta_line("session_start", T0),
+            feat_line(T0 + 5 * MIN),
+            format!(
+                r#"{{"type":"recording_pause","t":{},"paused":true}}"#,
+                T0 + 5 * MIN + 10
+            ),
+            meta_line("session_end", end),
+        ]
+        .join("\n");
+        let f = parse_file("p", &paused).unwrap();
+        assert!(!f.closed_by_sweep());
+        assert_eq!(f.last_ms(), Some(end));
+        // 境: 2 秒ちょうどは正常・それを超えると回収
+        let at = |gap: u64| {
+            parse_file(
+                "g",
+                &[
+                    meta_line("session_start", T0),
+                    feat_line(end - gap),
+                    meta_line("session_end", end),
+                ]
+                .join("\n"),
+            )
+            .unwrap()
+            .closed_by_sweep()
+        };
+        assert!(!at(SWEPT_END_GAP_MS));
+        assert!(at(SWEPT_END_GAP_MS + 1));
     }
 }

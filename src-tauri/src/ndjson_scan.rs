@@ -62,6 +62,21 @@ pub fn is_data_row(line: &str) -> bool {
     !NON_DATA_ROW_TYPES.iter().any(|n| t.contains(n))
 }
 
+/// `meta.session_end` が最後の `feat` の行よりこれを超えて後なら、起動時の回収
+/// （`o1::close_orphaned_sessions`）が検出の時刻を書いた記録とみなす（段 1 の鏡の判断 22）。
+/// 実測（2026-12-02・本人の記録 86 本）: 正常に閉じた記録は 1 秒未満、回収された記録は 4.9〜313,984 秒。
+pub const SWEPT_END_GAP_MS: u64 = 2_000;
+
+/// この記録の `session_end` は、起動時の回収が書いた検出の時刻か（純関数・読み手の単一真実源）。
+///
+/// 回収は落ちた走行の記録を次の起動の時刻で閉じる（48 時間の削除の窓のため・`o1.rs` の注記）。読み手が
+/// その時刻を記録の終わりに使うと、次の記録との重なり・ローテートの続き・締めまで続いた、を誤る。
+/// `feat` は走っている間（一時停止の外）毎秒書かれるので、最後の `feat` を走行の最後の瞬間とみなす。
+/// 一時停止のまま閉じた記録（最後の一時停止の行が「止めた」）は、止めている間に `feat` が無いので除く。
+pub fn ended_by_sweep(session_end_ms: u64, last_feat_ms: u64, ends_paused: bool) -> bool {
+    session_end_ms > last_feat_ms.saturating_add(SWEPT_END_GAP_MS) && !ends_paused
+}
+
 /// この行は「開始する」の押下痕 (`session_start` 行) か。
 pub fn is_session_start_row(line: &str) -> bool {
     line.contains(NEEDLE_SESSION_START)
