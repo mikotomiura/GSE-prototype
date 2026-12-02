@@ -8,3 +8,4 @@ pub mod bound;
 pub mod render;
 pub mod replay;
 pub mod symbol;
+pub mod task;

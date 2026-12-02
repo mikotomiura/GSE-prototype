@@ -1432,6 +1432,9 @@ pub enum LogEntry {
     /// 段 1: 右の縁のタブが誘いで実際に伸びた（`on`）・戻った（ADR-060 D4・ADR-026 PC-12）。
     /// ★ 時刻・向き・見えていたか・伸びていた長さ・見えていた長さだけ。推定の入力にもラベルにも使わない。
     S1Tab(crate::s1_tab::TabRow),
+    /// 段 1: 鏡の本人の課題の 1 回の試行（ADR-060 D6・判断 6〜9）。★ 条件・押した側・正誤・秒数・時刻だけ。
+    /// ⚠️ 打ち込み欄の文字・打鍵の時刻列を持たない（`analysis::handmark::mirror::task::TrialRow`）。
+    MirrorTrial(crate::analysis::handmark::mirror::task::TrialRow),
     /// **G1: ブロック終了マーカー。** 現ファイルに `session_end` を書いて flush するが、
     /// ★ **書込先は切り替えない**。切り替えは次の `Rotate` が行う。
     ///
@@ -1516,6 +1519,7 @@ impl LogEntry {
             LogEntry::ProbeArm(_) => "probe_arm",
             LogEntry::ProbeInvite { .. } => "probe_invite",
             LogEntry::S1Tab(_) => "s1_tab",
+            LogEntry::MirrorTrial(_) => "mirror_trial",
             // ★ ここから下は**行を書かない制御エントリ**である
             //   (`BlockEnd` / `Rotate` は `meta`(session_end/session_start) を副作用で書くが、
             //   ⚠️ それは `meta` 行であってこのエントリ自身の行ではない)。
@@ -2176,6 +2180,37 @@ fn format_s1_tab_line(r: &crate::s1_tab::TabRow) -> String {
     format!(
         r#"{{"type":"s1_tab","t":{},"on":{},"seen":{},"shown_ms":{},"seen_ms":{}}}"#,
         r.t, r.on, r.seen, r.shown_ms, r.seen_ms
+    )
+}
+
+/// `mirror_trial` 行の本文（改行なし）。★ 値はすべて数・真偽・固定の文字列（外部由来の文字列を入れない）。
+fn format_mirror_trial_line(r: &crate::analysis::handmark::mirror::task::TrialRow) -> String {
+    let opt = |v: Option<u64>| v.map_or_else(|| "null".to_string(), |x| x.to_string());
+    let side = |v: Option<crate::analysis::handmark::mirror::task::Side>| {
+        v.map_or_else(|| "null".to_string(), |s| format!("\"{}\"", s.as_str()))
+    };
+    let correct = r
+        .correct
+        .map_or_else(|| "null".to_string(), |c| c.to_string());
+    format!(
+        concat!(
+            r#"{{"type":"mirror_trial","t":{},"task_seed":{},"trial":{},"bits":{},"window_ms":{},"#,
+            r#""live_side":"{}","chose":{},"correct":{},"rt_ms":{},"skipped":{},"restarts":{},"#,
+            r#""trial_t0":{},"source_t0":{}}}"#
+        ),
+        r.t,
+        r.task_seed,
+        r.trial,
+        r.bits,
+        r.window_ms,
+        r.live_side.as_str(),
+        side(r.chose),
+        correct,
+        opt(r.rt_ms),
+        r.skipped,
+        r.restarts,
+        opt(r.trial_t0),
+        r.source_t0,
     )
 }
 
@@ -3179,6 +3214,10 @@ impl SessionLogger {
                             }
                             LogEntry::S1Tab(r) => {
                                 let _ = writeln!(writer, "{}", format_s1_tab_line(&r));
+                                dirty = true;
+                            }
+                            LogEntry::MirrorTrial(r) => {
+                                let _ = writeln!(writer, "{}", format_mirror_trial_line(&r));
                                 dirty = true;
                             }
                             LogEntry::BlockEnd => {
@@ -4847,6 +4886,54 @@ mod tests {
         }
     }
 
+    /// `mirror_trial` の書き出しを byte-equal で固定する（★ 条件・側・正誤・秒数・時刻だけ・本文を持たない）。
+    #[test]
+    fn mirror_trial_line_is_fixed_and_valid_json() {
+        use crate::analysis::handmark::mirror::task::{Side, TrialRow};
+        let answered = format_mirror_trial_line(&TrialRow {
+            t: 1_800_000_012_345,
+            task_seed: 42,
+            trial: 2,
+            bits: 3,
+            window_ms: 500,
+            live_side: Side::Right,
+            chose: Some(Side::Left),
+            correct: Some(false),
+            rt_ms: Some(1_234),
+            skipped: false,
+            restarts: 1,
+            trial_t0: Some(1_800_000_000_000),
+            source_t0: 1_799_900_000_000,
+        });
+        assert_eq!(
+            answered,
+            r#"{"type":"mirror_trial","t":1800000012345,"task_seed":42,"trial":2,"bits":3,"window_ms":500,"live_side":"right","chose":"left","correct":false,"rt_ms":1234,"skipped":false,"restarts":1,"trial_t0":1800000000000,"source_t0":1799900000000}"#
+        );
+        let skipped = format_mirror_trial_line(&TrialRow {
+            t: 1_800_000_090_000,
+            task_seed: u64::MAX,
+            trial: 5,
+            bits: 0,
+            window_ms: 2_000,
+            live_side: Side::Left,
+            chose: None,
+            correct: None,
+            rt_ms: None,
+            skipped: true,
+            restarts: 0,
+            trial_t0: None,
+            source_t0: 1,
+        });
+        assert_eq!(
+            skipped,
+            r#"{"type":"mirror_trial","t":1800000090000,"task_seed":18446744073709551615,"trial":5,"bits":0,"window_ms":2000,"live_side":"left","chose":null,"correct":null,"rt_ms":null,"skipped":true,"restarts":0,"trial_t0":null,"source_t0":1}"#
+        );
+        for l in [answered, skipped] {
+            let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
+            assert_eq!(v.as_object().map(|o| o.len()), Some(14), "欄が増えた");
+        }
+    }
+
     /// `s1_tab` の書き出しを byte-equal で固定する（★ 時刻・向き・見えていたか・2 つの長さだけ・判断 2）。
     #[test]
     fn s1_tab_line_is_fixed_and_valid_json() {
@@ -5180,6 +5267,21 @@ mod tests {
                 seen: true,
                 shown_ms: 0,
                 seen_ms: 0,
+            }),
+            LogEntry::MirrorTrial(crate::analysis::handmark::mirror::task::TrialRow {
+                t: 1,
+                task_seed: 1,
+                trial: 0,
+                bits: 0,
+                window_ms: 500,
+                live_side: crate::analysis::handmark::mirror::task::Side::Left,
+                chose: None,
+                correct: None,
+                rt_ms: None,
+                skipped: true,
+                restarts: 0,
+                trial_t0: None,
+                source_t0: 1,
             }),
             LogEntry::Key {
                 vk_code: 0x41,

@@ -743,6 +743,39 @@ pub enum LogEntryDto {
         shown_ms: u64,
         seen_ms: u64,
     },
+    /// 段 1 の鏡の本人の課題の 1 回の試行（ADR-060 D6）。日の終わりの問いが閉じた直後に 1 日 1 回、2 枚の面の
+    /// どちらが今の自分の打鍵で動いているかを 6 回選ぶ。もう片方は本人の過去の日の打鍵の時刻の再生。
+    /// `meta.s1_mode` があり、課題を出す OS（今は macOS）のときだけ出る。`t` は選んだ（やめた）時刻。
+    /// `task_seed` はその日の課題の種（試行のくじと描画の種を決める）、`trial` は 0〜5。`bits`（0〜4）と
+    /// `window_ms`（500・2000）は面の条件。`live_side` は今の打鍵で動いていた側、`chose` は本人が選んだ側、
+    /// `correct` はその一致（本人には見せない）。`rt_ms` は面が止まってから押すまで。`skipped` は「今日はやめる」で
+    /// 飛ばした試行（`chose`・`correct`・`rt_ms`・`trial_t0` は `null`）。`restarts` は面が伏せられて
+    /// （無作為の問い・一時停止）やり直した回数。`trial_t0` は試行の起点、`source_t0` は再生の元の区間
+    /// （10 秒）の始まり。打ち込み欄の文字・打鍵の時刻列は持たない。推定の入力にもラベルにも使わない。
+    /// 区間指定削除では `trial_t0`〜`t` の区間と、`source_t0` から 10 秒の区間のどちらでも消える。
+    MirrorTrial {
+        t: u64,
+        task_seed: u64,
+        trial: u8,
+        bits: u8,
+        window_ms: u64,
+        live_side: MirrorSideDto,
+        chose: Option<MirrorSideDto>,
+        correct: Option<bool>,
+        rt_ms: Option<u64>,
+        skipped: bool,
+        restarts: u32,
+        trial_t0: Option<u64>,
+        source_t0: u64,
+    },
+}
+
+/// 鏡の課題の面の側。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MirrorSideDto {
+    Left,
+    Right,
 }
 
 /// 機会に割り付けた腕（ADR-060 D2）。

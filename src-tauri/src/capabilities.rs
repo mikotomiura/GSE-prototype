@@ -121,6 +121,8 @@ pub const KNOWN_LINE_TYPES: &[&str] = &[
     "probe_invite",
     // 段 1（ADR-060 D4・PC-12）: 右の縁のタブが誘いで実際に伸びた・戻った。段 1 かつタブの窓のある OS のときだけ。
     "s1_tab",
+    // 段 1（ADR-060 D6）: 鏡の本人の課題の 1 回の試行。段 1 かつ課題を出す OS（今は macOS）のときだけ。
+    "mirror_trial",
 ];
 
 /// **閾値ゲート付き**の行種 (ADR-013 D1)。
@@ -281,6 +283,7 @@ pub fn config_gated() -> Vec<&'static str> {
     v.extend(eh3_line_types(crate::eh3::is_eh3()));
     v.extend(s1_line_types(crate::s1::is_s1()));
     v.extend(s1_tab_line_types(crate::s1::is_s1(), HAS_S1_TAB_WINDOW));
+    v.extend(mirror_trial_line_types(crate::s1::is_s1(), HAS_MIRROR_TASK));
     v.extend(normal_invitation_line_types(
         crate::eh3::is_eh3(),
         crate::o1::is_o1(),
@@ -340,6 +343,21 @@ const HAS_S1_TAB_WINDOW: bool = cfg!(any(target_os = "macos", windows));
 fn s1_tab_line_types(s1: bool, has_window: bool) -> Vec<&'static str> {
     if s1 && has_window {
         vec!["s1_tab"]
+    } else {
+        Vec::new()
+    }
+}
+
+/// このビルドが鏡の本人の課題（`mirror_trial` の送出元）を出すか。今は macOS だけ（Windows の手跡は別のタスク）。
+const HAS_MIRROR_TASK: bool = cfg!(target_os = "macos");
+
+/// 鏡の本人の課題の行種 (純関数・ADR-060 D6・`.steering/20261202-stage1-mirror/` 判断 6〜9)。
+///
+/// 段 1 で、かつ課題を出す OS のときだけ宣言する。`config_gated` に置く（同意が無い走行・過去の日の記録が
+/// 無い日・日の問いが閉じなかった日は出ない）。
+fn mirror_trial_line_types(s1: bool, has_task: bool) -> Vec<&'static str> {
+    if s1 && has_task {
+        vec!["mirror_trial"]
     } else {
         Vec::new()
     }
@@ -570,6 +588,7 @@ mod tests {
             "progress_label",
             "shiori",
             "s1_tab",
+            "mirror_trial",
         ];
 
         let mut lhs: BTreeSet<&str> = declared();
@@ -653,6 +672,18 @@ mod tests {
         assert!(include_str!("lib.rs").contains("LogEntry::S1Tab("));
         assert!(line_types_in_logger_source().contains("s1_tab"));
         assert!(!s1_line_types(true).contains(&"s1_tab"));
+    }
+
+    /// ★ `mirror_trial` は段 1 かつ課題を出す OS（macOS）でだけ宣言する。送出元と writer がある。
+    #[test]
+    fn mirror_trial_is_declared_only_in_s1_with_the_task() {
+        assert!(mirror_trial_line_types(false, true).is_empty());
+        assert!(mirror_trial_line_types(true, false).is_empty());
+        assert_eq!(mirror_trial_line_types(true, true), vec!["mirror_trial"]);
+        assert_eq!(HAS_MIRROR_TASK, cfg!(target_os = "macos"));
+        assert!(include_str!("lib.rs").contains("LogEntry::MirrorTrial("));
+        assert!(line_types_in_logger_source().contains("mirror_trial"));
+        assert!(!s1_line_types(true).contains(&"mirror_trial"));
     }
 
     /// ★ ADR-013 D3-2 (OS 対): `ime_shadow` は **両 OS で**宣言される。

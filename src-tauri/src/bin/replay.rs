@@ -1197,6 +1197,9 @@ enum ReplayEvent {
     /// 読み飛ばし専用。段 1 の右の縁のタブが誘いで伸びた・戻った（提示の記録のみ・推論へ流さない）。
     #[serde(rename = "s1_tab")]
     S1Tab(#[allow(dead_code)] serde_json::Value),
+    /// 読み飛ばし専用。段 1 の鏡の本人の課題の試行（記録のみ・推論へ流さない）。
+    #[serde(rename = "mirror_trial")]
+    MirrorTrial(#[allow(dead_code)] serde_json::Value),
     /// ⚠️★★★ **O1 の監査 criterion**（ADR-031 D1）。★ 読み飛ばし専用。
     ///
     /// ⚠️★★★ **2026-09-14 に足し忘れて実測で踏んだ。**★ `activity_label` 行を 1 本足した
@@ -1320,6 +1323,7 @@ impl ReplayEvent {
             ReplayEvent::ProbeArm(_) => None,
             ReplayEvent::ProbeInvite(_) => None,
             ReplayEvent::S1Tab(_) => None,
+            ReplayEvent::MirrorTrial(_) => None,
             // ⚠️★★★ 監査 criterion（ADR-031）。★ 記録のみで推論へ流さない。
             ReplayEvent::ActivityLabel(_) => None,
             ReplayEvent::ProgressLabel(_) => None,
@@ -4845,6 +4849,7 @@ fn run_replay(session_path: &PathBuf) -> Result<Vec<FeatSnapshot>, String> {
             | ReplayEvent::ProbeArm(_)
             | ReplayEvent::ProbeInvite(_)
             | ReplayEvent::S1Tab(_)
+            | ReplayEvent::MirrorTrial(_)
             // ⚠️★★★ 監査 criterion (ADR-031)。★ 記録のみで推論へ流さない。
             | ReplayEvent::ActivityLabel(_)
             | ReplayEvent::ProgressLabel(_)
@@ -8068,6 +8073,10 @@ not json\n";
             (
                 "s1_tab",
                 r#"{"type":"s1_tab","t":2,"on":false,"seen":true,"shown_ms":1,"seen_ms":1}"#,
+            ),
+            (
+                "mirror_trial",
+                r#"{"type":"mirror_trial","t":2,"task_seed":1,"trial":0,"bits":2,"window_ms":2000,"live_side":"left","chose":"right","correct":false,"rt_ms":900,"skipped":false,"restarts":0,"trial_t0":1,"source_t0":1}"#,
             ),
         ];
 

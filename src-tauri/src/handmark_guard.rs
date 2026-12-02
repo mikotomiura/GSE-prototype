@@ -2056,7 +2056,7 @@ fn the_strip_event_prefix_appears_only_in_the_strip_window() {
 }
 
 /// 鏡（ADR-060 D6）の本文。`FILES` の添字の検査を動かさないよう、別の表に置く。
-const MIRROR_FILES: [(&str, &str); 5] = [
+const MIRROR_FILES: [(&str, &str); 6] = [
     (
         "analysis/handmark/mirror/mod.rs",
         include_str!("analysis/handmark/mirror/mod.rs"),
@@ -2076,6 +2076,10 @@ const MIRROR_FILES: [(&str, &str); 5] = [
     (
         "analysis/handmark/mirror/bound.rs",
         include_str!("analysis/handmark/mirror/bound.rs"),
+    ),
+    (
+        "analysis/handmark/mirror/task.rs",
+        include_str!("analysis/handmark/mirror/task.rs"),
     ),
 ];
 

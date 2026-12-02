@@ -68,6 +68,8 @@ pub mod s1_day_state;
 pub mod s1_replay;
 /// 段 1 の右の縁のしおりのタブ（ADR-060 D4）の純粋な部分（形・提示の記録）。
 pub mod s1_tab;
+// 段 1 の鏡の本人の課題の再生の元を、端末の記録の `key` 行の時刻から読む（IO・ADR-060 D6）。
+pub mod mirror_task_source;
 /// しおり（段 1 の後期・ADR-059）の純粋な部分。
 pub mod shiori;
 // 段 1 の右の縁のしおりのタブの窓（macOS と Windows・ADR-060 D4）。
@@ -4027,10 +4029,14 @@ fn record_day_question(
     }
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let now = epoch_ms();
-    let (res, quit) = with_s1_driver(&app, &log_tx, |d| {
+    let res = with_s1_driver(&app, &log_tx, |d| {
         let Some(card) = d.day_card().filter(|c| c.card_id == card_id) else {
             return (
-                (Err("このカードはもう閉じています。".to_string()), false),
+                (
+                    Err("このカードはもう閉じています。".to_string()),
+                    false,
+                    false,
+                ),
                 Vec::new(),
             );
         };
@@ -4043,24 +4049,355 @@ fn record_day_question(
             d.day_row_for_close(card_id, now, motivation, closed_by, latency_ms, duration_ms)
         else {
             return (
-                (Err("このカードはもう閉じています。".to_string()), false),
+                (
+                    Err("このカードはもう閉じています。".to_string()),
+                    false,
+                    false,
+                ),
                 Vec::new(),
             );
         };
         if let Err(e) = log_tx.try_send(s1_day_question_entry(row)) {
-            return ((Err(log_send_error(e)), false), Vec::new());
+            return ((Err(log_send_error(e)), false, false), Vec::new());
         }
+        let due = crate::s1_driver::mirror_due_after_day_close(&card, closed_by);
         (
-            (Ok(()), card.quit_flow),
+            (Ok(()), card.quit_flow, due),
             d.commit_day_close(card_id, row.answered),
         )
     })
-    .unwrap_or_else(|| (Err("段 1 の駆動役が動いていません。".to_string()), false));
+    .unwrap_or_else(|| {
+        (
+            Err("段 1 の駆動役が動いていません。".to_string()),
+            false,
+            false,
+        )
+    });
+    let (res, quit, mirror_due) = res;
     if res.is_ok() && quit {
         let app = app.clone();
         thread::spawn(move || shutdown_and_exit(&app));
     }
+    if res.is_ok() && mirror_due {
+        // 鏡の本人の課題（判断 9）: 日の問いが閉じた直後に、1 日 1 回まで
+        let current = log.lock().unwrap_or_else(|p| p.into_inner()).current_path();
+        mirror_task_offer(&app, log_tx, std::path::PathBuf::from(current), now, false);
+    }
     res
+}
+
+// ===========================================================================
+// 段 1 の鏡の本人の課題（ADR-060 D6・`.steering/20261202-stage1-mirror/` 判断 6〜9）
+//
+// 課題の中身（`MirrorTask`）はここが持ち、カードの順（プローブ > 日の問い > 課題）は段 1 の駆動役が持つ。
+// ⚠️ `MIRROR_TASK` と `S1_DRIVER` のロックを同時に持たない（片方を放してからもう片方を取る）。
+// ★ 画面へ送るのは 2 枚の面の状態と段階だけ（条件・正誤・今の面の側は送らない・ADR-060 D6）。
+// ★ 打ち込み欄の文字は画面の中だけにあり、backend へ来ない（`MirrorTaskCard.tsx`）。
+// ===========================================================================
+
+/// 課題を出す OS か（`capabilities::HAS_MIRROR_TASK` と同じ。Windows の手跡は別のタスク）。
+const MIRROR_TASK_ENABLED: bool = cfg!(target_os = "macos");
+/// 課題の駆動の刻み（面の状態は窓の確定から 50 ms 以内に届く）。
+const MIRROR_TICK_MS: u64 = 50;
+/// 課題のカードを開いておく上限（離れたまま置かれたら、行を書かずに閉じる）。
+const MIRROR_OPEN_CAP_MS: u64 = 30 * 60_000;
+/// 課題の様子を overlay へ配るイベント名（`src/components/MirrorTaskCard.tsx` と一致させる）。
+const MIRROR_EVENT: &str = "mirror-task-state";
+
+struct MirrorSlot {
+    session: u64,
+    task: crate::analysis::handmark::mirror::task::MirrorTask,
+    /// 研究者の画面の確かめ用（`GSE_DEBUG_MIRROR_TASK`）。★ 行を書かない。
+    debug: bool,
+}
+
+/// 開いている課題（`None` = 無い）。
+static MIRROR_TASK: Mutex<Option<MirrorSlot>> = Mutex::new(None);
+/// 課題が打鍵を受けているか（偽の間は口へ送らない・溜めない）。
+static MIRROR_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// 最後に課題を出そうとした現地の日（1 日 1 回・判断 9）。
+static MIRROR_LAST_DAY: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
+/// 課題の通し番号。
+static MIRROR_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn mirror_press_channel() -> &'static (
+    crossbeam_channel::Sender<u64>,
+    crossbeam_channel::Receiver<u64>,
+) {
+    static CH: std::sync::OnceLock<(
+        crossbeam_channel::Sender<u64>,
+        crossbeam_channel::Receiver<u64>,
+    )> = std::sync::OnceLock::new();
+    CH.get_or_init(|| crossbeam_channel::bounded(4096))
+}
+
+/// 課題へ打鍵の時刻を送る（課題が打鍵を受けている間だけ・満杯なら捨てる）。
+fn mirror_send_press(t_ms: u64) {
+    if MIRROR_ACTIVE.load(Ordering::Relaxed) {
+        let _ = mirror_press_channel().0.try_send(t_ms);
+    }
+}
+
+fn mirror_lock() -> std::sync::MutexGuard<'static, Option<MirrorSlot>> {
+    MIRROR_TASK.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// 課題の様子を overlay へ配る（閉じたときは `None`）。
+fn mirror_emit(
+    app: &tauri::AppHandle,
+    view: Option<crate::analysis::handmark::mirror::task::TaskView>,
+) {
+    if let Err(e) = app.emit_to("overlay", MIRROR_EVENT, view) {
+        tracing::warn!("mirror task: emit failed: {e}");
+    }
+}
+
+/// 日の問いが閉じた直後に呼ぶ。過去の日の記録から再生の区間を引けたら、課題のカードを開いて駆動を始める。
+/// `debug`（研究者の画面の確かめ用）は 1 日 1 回の印を見ず・立てず、行を書かず、開いたらすぐ始める。
+fn mirror_task_offer(
+    app: &tauri::AppHandle,
+    log_tx: Sender<LogEntry>,
+    current: std::path::PathBuf,
+    wall: u64,
+    debug: bool,
+) {
+    if !MIRROR_TASK_ENABLED || !crate::s1::is_s1() {
+        return;
+    }
+    let offset = UtcOffsetCache::new().get(wall);
+    let today = crate::eh3::local_day(wall, offset);
+    // ★ 1 日 1 回（判断 9）。引けなかった日も数える（同じ日に何度も記録を読みに行かない）
+    if !debug && MIRROR_LAST_DAY.swap(today, Ordering::SeqCst) == today {
+        return;
+    }
+    let app = app.clone();
+    thread::spawn(move || {
+        use crate::analysis::handmark::mirror::task::{build_plans, MirrorTask};
+        let seed = rand::random::<u64>();
+        let mut rng = crate::analysis::handmark::state::SplitMix64::new(
+            crate::analysis::handmark::state::splitmix64(seed ^ 0x6D69_7272_6F72_5F73),
+        );
+        let Some(dir) = current.parent().map(std::path::Path::to_path_buf) else {
+            return;
+        };
+        let Some(segs) =
+            crate::mirror_task_source::load_segments(&dir, Some(&current), today, offset, &mut rng)
+        else {
+            tracing::info!("mirror task: no past day with enough typing; not offered today");
+            return;
+        };
+        let Some(task) = build_plans(seed, segs).and_then(|p| MirrorTask::new(seed, p)) else {
+            return;
+        };
+        let session = MIRROR_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
+        {
+            let mut g = mirror_lock();
+            if g.is_some() {
+                return;
+            }
+            *g = Some(MirrorSlot {
+                session,
+                task,
+                debug,
+            });
+        }
+        let opened = with_s1_driver(&app, &log_tx, |d| {
+            let fx = d.open_mirror(session);
+            (!fx.is_empty(), fx)
+        })
+        .unwrap_or(false);
+        if !opened {
+            *mirror_lock() = None;
+            return;
+        }
+        let is_debug = debug;
+        tracing::info!(is_debug, "mirror task: offered");
+        if debug {
+            if let Some(slot) = mirror_lock().as_mut() {
+                slot.task.begin(epoch_ms());
+            }
+        }
+        mirror_run(&app, &log_tx, session);
+    });
+}
+
+/// 課題の駆動（終わる・閉じられる・上限まで）。
+fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
+    use crate::s1_driver::S1CardView;
+    let rx = &mirror_press_channel().1;
+    while rx.try_recv().is_ok() {}
+    MIRROR_ACTIVE.store(true, Ordering::Relaxed);
+    let opened_at = epoch_ms();
+    mirror_emit(app, mirror_lock().as_ref().map(|s| s.task.view()));
+    loop {
+        thread::sleep(Duration::from_millis(MIRROR_TICK_MS));
+        if is_shutting_down() {
+            break;
+        }
+        let (visible, still_ours) = {
+            let g = s1_driver_lock();
+            match g.as_ref() {
+                Some(d) => (
+                    d.visible_card(crate::recording::is_paused()) == S1CardView::Mirror { session },
+                    d.mirror_session() == Some(session),
+                ),
+                None => (false, false),
+            }
+        };
+        let now = epoch_ms();
+        if !still_ours || now.saturating_sub(opened_at) > MIRROR_OPEN_CAP_MS {
+            break;
+        }
+        let (view, done) = {
+            let mut g = mirror_lock();
+            let Some(slot) = g.as_mut().filter(|s| s.session == session) else {
+                break;
+            };
+            let mut changed = false;
+            if visible {
+                for t in rx.try_iter() {
+                    slot.task.on_press(t);
+                }
+                changed |= slot.task.tick(now);
+            } else {
+                // ★ 伏せられた（無作為の問い・一時停止）: 動いている試行はやり直す
+                while rx.try_recv().is_ok() {}
+                changed |= slot.task.on_hidden();
+            }
+            (changed.then(|| slot.task.view()), slot.task.is_done())
+        };
+        if let Some(v) = view {
+            mirror_emit(app, Some(v));
+        }
+        if done {
+            break;
+        }
+    }
+    MIRROR_ACTIVE.store(false, Ordering::Relaxed);
+    {
+        let mut g = mirror_lock();
+        if g.as_ref().is_some_and(|s| s.session == session) {
+            *g = None;
+        }
+    }
+    with_s1_driver(app, log_tx, |d| ((), d.close_mirror(session)));
+    mirror_emit(app, None);
+    tracing::info!("mirror task: closed");
+}
+
+/// 確かめ用: 段 1 の駆動役が枠を作る（同意の後）まで待ち、課題を 1 回出す（行は書かない）。
+fn spawn_debug_mirror_task(
+    app: tauri::AppHandle,
+    log_tx: Sender<LogEntry>,
+    log: Arc<Mutex<LogState>>,
+) {
+    thread::spawn(move || {
+        for _ in 0..600 {
+            thread::sleep(Duration::from_millis(500));
+            if is_shutting_down() {
+                return;
+            }
+            if s1_driver_lock().as_ref().is_some_and(|d| d.is_active()) {
+                let current = log.lock().unwrap_or_else(|p| p.into_inner()).current_path();
+                tracing::warn!("mirror task: debug offer (GSE_DEBUG_MIRROR_TASK)");
+                mirror_task_offer(
+                    &app,
+                    log_tx,
+                    std::path::PathBuf::from(current),
+                    epoch_ms(),
+                    true,
+                );
+                return;
+            }
+        }
+    });
+}
+
+/// 段 1 の鏡の課題: 今の様子（カードが開いたとき・取りこぼしの取り直し）。
+#[tauri::command]
+fn get_mirror_task() -> Option<crate::analysis::handmark::mirror::task::TaskView> {
+    mirror_lock().as_ref().map(|s| s.task.view())
+}
+
+/// 段 1 の鏡の課題: 「始める」。
+#[tauri::command]
+fn mirror_task_begin(app: tauri::AppHandle, session: u64) -> Result<(), String> {
+    s1_answer_gate()?;
+    let view = {
+        let mut g = mirror_lock();
+        let slot = g
+            .as_mut()
+            .filter(|s| s.session == session)
+            .ok_or_else(|| "この課題はもう閉じています。".to_string())?;
+        slot.task.begin(epoch_ms());
+        slot.task.view()
+    };
+    mirror_emit(&app, Some(view));
+    Ok(())
+}
+
+/// 段 1 の鏡の課題: 左右を選ぶ（面が止まってから）。行を書けたときだけ次の試行へ進む。
+#[tauri::command]
+fn mirror_task_choose(
+    app: tauri::AppHandle,
+    log: State<'_, Arc<Mutex<LogState>>>,
+    session: u64,
+    side: String,
+) -> Result<(), String> {
+    use crate::analysis::handmark::mirror::task::Side;
+    s1_answer_gate()?;
+    let side = Side::parse(&side).ok_or_else(|| format!("invalid side: {side}"))?;
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    let view = {
+        let mut g = mirror_lock();
+        let slot = g
+            .as_mut()
+            .filter(|s| s.session == session)
+            .ok_or_else(|| "この課題はもう閉じています。".to_string())?;
+        let mut next = slot.task.clone();
+        let row = next
+            .choose(side, epoch_ms())
+            .ok_or_else(|| "まだ選べません。".to_string())?;
+        if !slot.debug {
+            log_tx
+                .try_send(LogEntry::MirrorTrial(row))
+                .map_err(log_send_error)?;
+        }
+        slot.task = next;
+        slot.task.view()
+    };
+    mirror_emit(&app, Some(view));
+    Ok(())
+}
+
+/// 段 1 の鏡の課題: 「今日はやめる」（残りの試行を `skipped` の行にする・判断 8）。
+#[tauri::command]
+fn mirror_task_quit(
+    app: tauri::AppHandle,
+    log: State<'_, Arc<Mutex<LogState>>>,
+    session: u64,
+) -> Result<(), String> {
+    s1_answer_gate()?;
+    let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
+    let (rows, view) = {
+        let mut g = mirror_lock();
+        let slot = g
+            .as_mut()
+            .filter(|s| s.session == session)
+            .ok_or_else(|| "この課題はもう閉じています。".to_string())?;
+        let rows = slot.task.quit(epoch_ms());
+        // ★ 確かめ用の課題は行を書かない
+        let rows = if slot.debug { Vec::new() } else { rows };
+        (rows, slot.task.view())
+    };
+    let mut first_err = None;
+    for row in rows {
+        if let Err(e) = log_tx.try_send(LogEntry::MirrorTrial(row)) {
+            first_err.get_or_insert(log_send_error(e));
+        }
+    }
+    mirror_emit(&app, Some(view));
+    first_err.map_or(Ok(()), Err)
 }
 
 /// デバッグ用（`GSE_DEBUG=1` のときだけ）: 段 1 のプローブのカードを出す（画面の確かめ用）。
@@ -6696,6 +7033,8 @@ pub fn run() {
                     s1_send_press(k.timestamp);
                     // 手跡: 打鍵の時刻だけを駆動役へ(段 1 かつ macOS でなければ口が無く何もしない)。
                     handmark_send_press(k.timestamp);
+                    // 鏡の課題: 試行の間だけ、打鍵の時刻を課題へ(課題が無ければ何もしない)。
+                    mirror_send_press(k.timestamp);
                     if let Some((a, tracker)) = eh3_days.as_mut() {
                         let off = utc_offset.get(k.timestamp);
                         if let Some(d) = tracker.on_press(k.timestamp, off, a) {
@@ -6931,6 +7270,8 @@ pub fn run() {
     // プラグインのハンドラ(Fn)は Send + Sync が必要なので、Arc<Mutex<LogState>> を
     // move で持ち込む。
     let log_state_for_shortcut = log_state.clone();
+    // 鏡の課題の確かめ用（いま書いているファイルを再生の元から除く）。
+    let log_state_for_mirror = log_state.clone();
 
     let builder = tauri::Builder::default();
 
@@ -8133,6 +8474,16 @@ pub fn run() {
                 let (focus_tx, focus_rx) = crossbeam_channel::bounded::<u64>(256);
                 let _ = S1_PRESS_TX.set(press_tx);
                 let _ = S1_FOCUS_TX.set(focus_tx);
+                // 鏡の課題の確かめ用（`GSE_DEBUG=1` かつ `GSE_DEBUG_MIRROR_TASK=1`）: 同意の後に 1 回出す。
+                if ensure_debug_enabled().is_ok()
+                    && std::env::var("GSE_DEBUG_MIRROR_TASK").as_deref() == Ok("1")
+                {
+                    spawn_debug_mirror_task(
+                        app.handle().clone(),
+                        log_tx_s1.clone(),
+                        Arc::clone(&log_state_for_mirror),
+                    );
+                }
                 spawn_s1_driver(app.handle().clone(), log_tx_s1, press_rx, focus_rx);
                 // 手跡(ADR-051): 段 1 の後期の背景。macOS だけ(窓が無い OS では行も書かない)。
                 #[cfg(target_os = "macos")]
@@ -8395,6 +8746,10 @@ pub fn run() {
             record_probe_skip,
             get_s1_answer_keys,
             record_day_question,
+            get_mirror_task,
+            mirror_task_begin,
+            mirror_task_choose,
+            mirror_task_quit,
             debug_force_s1_probe,
             debug_force_s1_day_question,
             record_self_marker,

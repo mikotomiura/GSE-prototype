@@ -169,6 +169,19 @@ pub enum S1CardView {
         delayed: bool,
         quit_flow: bool,
     },
+    /// 鏡の本人の課題（ADR-060 D6）。★ 条件・正誤・今の面の側は送らない（`mirror-task-state` も同じ）。
+    Mirror {
+        session: u64,
+    },
+}
+
+/// 日の問いのカードが閉じた後に、鏡の課題を出すか（`.steering/20261202-stage1-mirror/` 判断 9）。
+///
+/// 本人が答えた・閉じたときだけ。終了の補助の流れ・研究者の確かめ用のカード・日の切れ目まで開いていたときは出さない。
+pub fn mirror_due_after_day_close(card: &DayCard, closed_by: DayClosedBy) -> bool {
+    !card.quit_flow
+        && !card.debug
+        && matches!(closed_by, DayClosedBy::Answer | DayClosedBy::Dismiss)
 }
 
 /// `day_question` 行の中身（`lib.rs` が `logger::DayQuestionRow` に写す）。
@@ -257,6 +270,8 @@ pub struct S1Driver {
     frame_gen: Option<u64>,
     probe: Option<ProbeCard>,
     day: Option<DayCard>,
+    /// 開いている鏡の課題（通し番号）。★ 課題の中身は `lib.rs` が持つ（ここはカードの順だけ）。
+    mirror: Option<u64>,
     /// 開いている誘い（腕 b）。
     invite: Option<InviteOpen>,
     presses: Vec<u64>,
@@ -287,6 +302,7 @@ impl S1Driver {
             frame_gen: None,
             probe: None,
             day: None,
+            mirror: None,
             invite: None,
             presses: Vec::new(),
             focus: Vec::new(),
@@ -461,7 +477,34 @@ impl S1Driver {
                 delayed: d.delayed,
                 quit_flow: d.quit_flow,
             },
-            (None, None) => S1CardView::None,
+            (None, None) => match self.mirror {
+                Some(session) => S1CardView::Mirror { session },
+                None => S1CardView::None,
+            },
+        }
+    }
+
+    /// 鏡の課題のカードを開く（★ 同意の後だけ・既に開いていれば何もしない）。
+    pub fn open_mirror(&mut self, session: u64) -> Vec<Effect> {
+        if self.mirror.is_some() || !self.is_active() {
+            return Vec::new();
+        }
+        self.mirror = Some(session);
+        vec![Effect::CardChanged]
+    }
+
+    /// 開いている鏡の課題の通し番号（伏せられていても返す）。
+    pub fn mirror_session(&self) -> Option<u64> {
+        self.mirror
+    }
+
+    /// 鏡の課題のカードを閉じる（その通し番号のときだけ）。
+    pub fn close_mirror(&mut self, session: u64) -> Vec<Effect> {
+        if self.mirror == Some(session) {
+            self.mirror = None;
+            vec![Effect::CardChanged]
+        } else {
+            Vec::new()
         }
     }
 
@@ -845,6 +888,7 @@ impl S1Driver {
     pub fn finish_before_end(&mut self, wall: u64) -> Vec<Effect> {
         let mut out = self.close_invite_for_stop(wall, InviteBy::Quit);
         self.probe = None;
+        self.mirror = None;
         if let Some(d) = self.day {
             if let Some(row) =
                 self.day_row_for_close(d.card_id, wall, None, DayClosedBy::Quit, None, None)
@@ -862,6 +906,7 @@ impl S1Driver {
         // ★ 行は同意の門で落ちる。画面の信号だけ閉じる
         let invite = self.close_invite(0, InviteBy::Revoke);
         self.probe = None;
+        self.mirror = None;
         if let Some(d) = self.day.take() {
             if let Some(q) = self.day_question_mut() {
                 q.on_closed(d.card_id, d.target_day, false);
@@ -1519,6 +1564,70 @@ mod tests {
             S1CardView::Day { card_id: 3, .. }
         ));
         assert_eq!(d.day_card().map(|c| c.card_id), Some(3));
+    }
+
+    /// 鏡の課題のカードは最も低い順（プローブ > 日の問い > 課題）。伏せられても通し番号は変わらない。
+    #[test]
+    fn mirror_card_is_shown_below_probe_and_day_and_returns() {
+        let mut d = driver_with_frame(1_000_000);
+        assert_eq!(d.open_mirror(7).len(), 1);
+        assert!(d.open_mirror(8).is_empty(), "1 枚まで");
+        assert_eq!(d.visible_card(false), S1CardView::Mirror { session: 7 });
+        assert_eq!(
+            d.visible_card(true),
+            S1CardView::None,
+            "一時停止では出さない"
+        );
+        assert_eq!(d.open_card_for_arbiter(), None, "調停器には知らせない");
+        d.apply(
+            &[Action::FireProbe {
+                stratum: Stratum::Random,
+                scheduled_ts: 2_100_000,
+                arm: None,
+            }],
+            2_100_500,
+            &mut ids(),
+        );
+        let S1CardView::Probe { probe_id, .. } = d.visible_card(false) else {
+            panic!("probe should hide the task");
+        };
+        d.close_probe(&probe_id);
+        assert_eq!(d.visible_card(false), S1CardView::Mirror { session: 7 });
+        assert!(d.close_mirror(8).is_empty(), "別の番号では閉じない");
+        assert_eq!(d.close_mirror(7).len(), 1);
+        assert_eq!(d.visible_card(false), S1CardView::None);
+        // 同意の前（枠が無い）には開かない
+        let mut fresh = S1Driver::new(DayQuestion::new(DayState::default()), &env(1_000_000));
+        assert!(fresh.open_mirror(1).is_empty());
+    }
+
+    /// 判断 9: 本人が答えた・閉じたときだけ。終了の補助・確かめ用・日の切れ目では出さない。
+    #[test]
+    fn mirror_is_due_only_after_a_person_closes_a_real_day_card() {
+        let card = DayCard {
+            card_id: 1,
+            target_day: 5,
+            trigger: DayTrigger::EveningIdle,
+            delayed: false,
+            in_window: true,
+            shown_ts: 1,
+            quit_flow: false,
+            debug: false,
+        };
+        assert!(mirror_due_after_day_close(&card, DayClosedBy::Answer));
+        assert!(mirror_due_after_day_close(&card, DayClosedBy::Dismiss));
+        assert!(!mirror_due_after_day_close(&card, DayClosedBy::DayEnd));
+        assert!(!mirror_due_after_day_close(&card, DayClosedBy::Quit));
+        let quit = DayCard {
+            quit_flow: true,
+            ..card
+        };
+        assert!(!mirror_due_after_day_close(&quit, DayClosedBy::Answer));
+        let debug = DayCard {
+            debug: true,
+            ..card
+        };
+        assert!(!mirror_due_after_day_close(&debug, DayClosedBy::Answer));
     }
 
     #[test]

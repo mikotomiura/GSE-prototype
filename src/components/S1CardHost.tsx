@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { S1CardState } from "../probeTypes";
 import S1ProbeCard from "./S1ProbeCard";
 import DayQuestionCard from "./DayQuestionCard";
+import MirrorTaskCard from "./MirrorTaskCard";
 
 /** 取り直しの間隔（イベントを取りこぼしても、この間隔で backend の状態に戻る）。 */
 const S1_CARD_POLL_MS = 5000;
@@ -63,6 +64,9 @@ const S1CardHost: React.FC<S1CardHostProps> = ({ onActiveChange, onResize }) => 
         onDone={refresh}
       />
     );
+  }
+  if (card.kind === "mirror") {
+    return <MirrorTaskCard key={card.session} session={card.session} onResize={onResize} onDone={refresh} />;
   }
   return null;
 };

@@ -216,6 +216,7 @@ pub fn time_key(line_type: &str) -> &'static str {
 /// | `probe_invite` | `scheduled_ts` 〜 `t`（機会の時刻から開閉まで） |
 /// | `probe_arm` | `scheduled_ts − max(since_press_ms, since_focus_ms)` 〜 `t`（経過が指す過去の押下・遷移まで） |
 /// | `s1_tab` | `t − shown_ms` 〜 `t`（タブが伸びていた間・`shown_ms` は頭打ち） |
+/// | `mirror_trial` | `trial_t0` 〜 `t`（試行の起点から選ぶまで・頭打ち）。★ 加えて、再生の元の区間 `source_t0` 〜 `source_t0 + 10 秒`（[`line_second_interval`]） |
 /// | それ以外 | 点（[`line_timestamp`]） |
 /// | `meta` / `session_meta` / `invitation_condition` / `probe_frame` | **`None`（常に残す）** |
 ///
@@ -263,6 +264,11 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
                 point,
             )
         }),
+        // ★ 鏡の課題（`.steering/20261202-stage1-mirror/` 判断 6〜9）: 試行の起点から選ぶまで。
+        //   ⚠️ 壊れた値で epoch まで広げない（試行は数十秒。伏せてやり直した分を見込んで 1 時間で頭打ち）。
+        Some("mirror_trial") => num("trial_t0")
+            .filter(|&v| v > 0)
+            .map(|s| (s.max(point.saturating_sub(MIRROR_TRIAL_CAP_MS)), point)),
         _ => None,
     };
     Some(match window {
@@ -270,6 +276,27 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
         Some((ws, we)) if ws <= we && we > 0 => (point.min(ws), point.max(we)),
         _ => (point, point),
     })
+}
+
+/// `mirror_trial` の起点から選ぶまでの頭打ち（[`line_interval`]）。
+pub const MIRROR_TRIAL_CAP_MS: u64 = 3_600_000;
+
+/// 行が指す、もう 1 つの離れた区間（今は `mirror_trial` の再生の元の区間だけ）。
+///
+/// ★ 鏡の課題の行は、別の日の打鍵の区間（`source_t0` から 10 秒）を指す。その区間を消したのに行が残ると、
+/// 消した時間帯に本人が打っていたことが行に残る（[`line_interval`] の doc と同じ穴）。
+/// 1 つの区間にまとめると何日も広がって無関係な削除で落ちるので、別の区間として持つ。
+pub fn line_second_interval(line: &str) -> Option<(u64, u64)> {
+    let v: serde_json::Value = serde_json::from_str(line).ok()?;
+    let obj = v.as_object()?;
+    if obj.get("type").and_then(serde_json::Value::as_str) != Some("mirror_trial") {
+        return None;
+    }
+    let s = obj.get("source_t0")?.as_u64().filter(|&v| v > 0)?;
+    Some((
+        s,
+        s.saturating_add(crate::analysis::handmark::mirror::task::TRIAL_MS),
+    ))
 }
 
 /// `[from_ms, to_ms]`（★ **両端を含む**）に入る行を落とし、残す行だけを返す。
@@ -290,11 +317,12 @@ pub fn retain_outside_range<'a>(
         if from_ms <= to_ms {
             // ★ **区間が交差したら落とす**（ADR-031 D6・2026-09-14）。
             //   ⚠️ 点の行は `start == end` なので、従来どおり「点が範囲内か」になる。
-            if let Some((start, end)) = line_interval(line) {
-                if start <= to_ms && end >= from_ms {
-                    removed += 1;
-                    continue;
-                }
+            let hit = |iv: Option<(u64, u64)>| {
+                iv.is_some_and(|(start, end)| start <= to_ms && end >= from_ms)
+            };
+            if hit(line_interval(line)) || hit(line_second_interval(line)) {
+                removed += 1;
+                continue;
             }
         }
         kept.push(line);
@@ -1172,6 +1200,38 @@ mod tests {
         // 削除の区間が経過の指す過去にかかれば消える
         let (kept, removed) = retain_outside_range([arm, invite], 3500, 3600);
         assert_eq!((kept, removed), (vec![invite], 1));
+    }
+
+    /// `mirror_trial` は試行の区間（起点〜選ぶまで）と、再生の元の区間（別の日の 10 秒）の両方で消える。
+    #[test]
+    fn mirror_trial_covers_the_trial_and_the_source_segment() {
+        let row = r#"{"type":"mirror_trial","t":5000000,"task_seed":1,"trial":0,"bits":2,"window_ms":2000,"live_side":"left","chose":"left","correct":true,"rt_ms":900,"skipped":false,"restarts":0,"trial_t0":4980000,"source_t0":1000000}"#;
+        assert_eq!(line_interval(row), Some((4_980_000, 5_000_000)));
+        assert_eq!(line_second_interval(row), Some((1_000_000, 1_010_000)));
+        // 試行の途中を消す・再生の元を消す → 落ちる。間の無関係な区間 → 残る
+        assert_eq!(retain_outside_range([row], 4_990_000, 4_990_001).1, 1);
+        assert_eq!(retain_outside_range([row], 1_009_999, 1_200_000).1, 1);
+        assert_eq!(retain_outside_range([row], 2_000_000, 3_000_000).1, 0);
+        // 飛ばした行（起点なし）は点。元の区間ではやはり落ちる
+        let skipped = row
+            .replace(r#""trial_t0":4980000"#, r#""trial_t0":null"#)
+            .replace(r#""skipped":false"#, r#""skipped":true"#);
+        assert_eq!(line_interval(&skipped), Some((5_000_000, 5_000_000)));
+        assert_eq!(
+            retain_outside_range([skipped.as_str()], 1_000_000, 1_000_000).1,
+            1
+        );
+        // ⚠️ 壊れた起点で epoch まで広げない
+        let broken = row.replace(r#""trial_t0":4980000"#, r#""trial_t0":1"#);
+        assert_eq!(
+            line_interval(&broken),
+            Some((5_000_000 - MIRROR_TRIAL_CAP_MS, 5_000_000))
+        );
+        // 他の行種には 2 つ目の区間が無い
+        assert_eq!(
+            line_second_interval(r#"{"type":"key","t":1,"category":"alphabetic","press":true}"#),
+            None
+        );
     }
 
     /// `s1_tab` の戻りの行は伸びていた間（`t − shown_ms`〜`t`）を持つ。伸びた行は点（判断 2）。
