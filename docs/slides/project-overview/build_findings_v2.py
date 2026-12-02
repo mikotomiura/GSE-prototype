@@ -12,7 +12,7 @@ from PIL import Image
 
 from deckkit import Deck, SUB, ORANGE, TEAL, INDIGO, OLIVE, PLUM, IMG
 from textlay import overlay
-from poemkit import poem, call, KYOTO, POEM_2, POEM_LINES, SENTENCE
+from poemkit import poem, call, layers, vision, KYOTO, POEM_2, POEM_LINES, SENTENCE
 
 d = Deck()
 T = d.text
@@ -53,17 +53,8 @@ d.cover("Generative Struggle Engine", "GSE",
               "数と図を第 1 版（2026-11）のまま残し、冒頭の位置づけと、最後の「だから何をするか」の章を新しいコンセプト（"
               + CONCEPT + "design.md・判断 26〜31）に合わせて直した。設計の案と未公開の原稿の数を含むので内部用。")
 
-# ---------------------------------------------------------------- はじまり（研究者の言葉・詩の面と実の面の対）
+# ---------------------------------------------------------------- 冒頭のコンセプト: 一文 → 三層の表 → ビジョン（2026-12-02 研究者が決めた。「はじまり」の 1 枚は外した）
 K9 = ".steering/20261126-gse-concept-field-companion/redo/K9-researcher-draft-20261201-v2.md"
-poem(d, "はじまり",
-     ["AI が、思いつきを形にしてくれる時代になった。",
-      "それでも、何を問い、どこから始めるかは、人が選ぶ。"],
-     "fig_po_kanade.png",
-     "「素人のように考え、玄人として実行する」（金出武雄）。AI がその実行を助ける時代への読み直しは、私たちの解釈。",
-     "研究者の言葉（" + K9 + " §1.1）。AI エージェントは大まかな発想を具体的な成果へ落とす作業を助ける。その時代にも、何を問うか・何を確かめるか・どこから始めるかを、自分の経験と感覚から選ぶ仕事は人に残る。"
-     "金出武雄氏の言葉の出どころ: " + KYOTO + "。AI が玄人の実行を助けるという読みは研究者による現代への拡張。"
-     "「AI が人の直感を弱める」「現実の物や身体に触れると直感が鍛えられる」は仮説で、GSE の実験は確かめていない。",
-     color=ORANGE)
 poem(d, "一旦、身体のある場所へ",
      POEM_LINES,
      "fig_po_return.png",
@@ -75,6 +66,8 @@ poem(d, "一旦、身体のある場所へ",
      "「AIとの作業」は研究者の言葉で、AI は待つ間などの一例。記録は AI の作業かどうかを区別しない（判断 33 の 2）。"
      "しおりは戻るためより先に、未完のまま置いて離れるための道具（判断 32）。戻る時の感じは、しおりを使った日だけ日の終わりの問いで聞き、記述にとどめる（判断 33 の 3）。",
      color=TEAL)
+layers(d, [ORANGE, TEAL, INDIGO])
+vision(d)
 poem(d, "余白と、しおり",
      ["余白は、系が黙ると約束した場所。",
       "しおりは、途中のまま置いていける印。"],
