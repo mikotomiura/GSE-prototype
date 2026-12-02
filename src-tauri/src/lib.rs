@@ -76,6 +76,9 @@ pub mod s1_tab_window;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
 mod overlay_panel;
+// Windows: 段 1 の overlay 窓を、押しても前に出さない窓にする（macOS の overlay_panel の対）。
+#[cfg(windows)]
+mod overlay_window_windows;
 pub mod schema_dto;
 #[cfg(target_os = "macos")]
 pub mod sensors;
@@ -8180,7 +8183,7 @@ pub fn run() {
             // maximized を指定せず visible(false) のみで生成する。
             // start_session で show() し、サイズ制御 (全画面/box) は Overlay.tsx が明示 setSize で行う
             // (macOS で NSPanel 化後は maximize() が WKWebView をクラッシュさせるため。D8)。
-            match tauri::WebviewWindowBuilder::new(
+            let overlay_builder = tauri::WebviewWindowBuilder::new(
                 app,
                 "overlay",
                 tauri::WebviewUrl::App("index.html".into()),
@@ -8195,11 +8198,25 @@ pub fn run() {
             // NSPanel 化と併せ、Pluely の Tauri 2.x レシピに倣い acceptFirstMouse も有効化する
             // (decisions D7)。フォーカスは奪わない (非ブロック設計を維持)。
             .accept_first_mouse(true)
-            .visible(false)
-            .build()
-            {
+            .visible(false);
+            // Windows・段 1: 問いのカードが焦点を取らない窓にする（押しても・出しても前面を変えない）。
+            //   `focusable(false)` で tao が `WS_EX_NOACTIVATE` を自分の旗として持ち（クリックの透過を切り替えても
+            //   消えない）、`focused(false)` で初めて出すときを `SW_SHOWNOACTIVATE` にする。押下の起動の問いは
+            //   `overlay_window_windows` のサブクラスが断る。段 1 のカードは押すだけで、文字を打つ欄は無い。
+            //   ⚠️ 段 1 の外（Nudge・G1 など）の Windows の overlay は変えない（このタスクの外・測っていない）。
+            #[cfg(windows)]
+            let overlay_builder = if crate::s1::is_s1() {
+                overlay_builder.focusable(false).focused(false)
+            } else {
+                overlay_builder
+            };
+            match overlay_builder.build() {
                 Ok(w) => {
                     tracing::info!("Overlay window pre-created (hidden)");
+                    #[cfg(windows)]
+                    if crate::s1::is_s1() {
+                        crate::overlay_window_windows::make_overlay_no_activate(&w);
+                    }
                     // EH3: 画面共有・録画からの受動的除外（共有の状態は検出しない・ADR-026 PC-8 / R-I11）。
                     //   ⚠️ 削減であって遮断ではない（仮想カメラ・物理撮影は防げない）。
                     // 段 1 も同じ（6 択のカードが画面共有に映ると、研究に参加していることが相手に見える）。
