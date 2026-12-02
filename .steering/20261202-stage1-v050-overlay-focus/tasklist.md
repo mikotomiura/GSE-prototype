@@ -6,6 +6,6 @@
 - [x] 直す（`_setPreventsActivation:`）と検査
 - [x] 直した版で測り直す
 - [x] テスト・clippy・fmt・tsc・schema・golden
-- [ ] `/cross-review` と security-checker
+- [x] `/cross-review` と security-checker（判断 2）
 - [ ] 版 0.1.50・入れ替えの手順書
 - [ ] 研究者の確認（push・タグ）

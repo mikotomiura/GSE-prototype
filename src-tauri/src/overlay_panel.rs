@@ -17,6 +17,7 @@
 //! - 透明性・show/hide・setSize/setPosition・setIgnoreCursorEvents は標準 Tauri 窓 API の
 //!   ままで動作する (NSPanel は NSWindow のサブクラスで、同一オブジェクトを再クラス化するため)。
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Runtime, WebviewWindow};
 #[allow(deprecated)]
 use tauri_nspanel::cocoa::appkit::NSWindowCollectionBehavior;
@@ -76,21 +77,36 @@ pub fn convert_overlay_to_panel<R: Runtime>(window: &WebviewWindow<R>) -> tauri:
 }
 
 /// `_setPreventsActivation: YES` を送る（AppKit の private の setter・応じる場合だけ）。
-/// 応じない OS では警告を 1 行残す（カードは押せるが、押すとアプリが前に出うる）。
+/// ★ `convert_overlay_to_panel` の呼び手 3 つ（問いのカードの overlay・手跡の縁の帯・右の縁のタブ）すべてに効く。
+///   帯はクリックを通す窓なので振る舞いは変わらず、タブは自分でも同じ値を送る（同じ値を 2 度送るだけ）。
+/// 応じない OS では警告を 1 度だけ残す（カードは押せるが、押すとアプリが前に出うる）。送れたら 1 度だけ info を残す
+/// （「警告が無い＝効いている」と読ませない・security-checker LOW）。⚠️ セレクタが応じたまま何もしなくなる劣化は
+/// ここでは見えない → OS を上げたら前面の pid で実機を確かめる（`.steering/20261202-stage1-v050-overlay-focus/`）。
 fn prevent_activation<R: Runtime>(window: &WebviewWindow<R>) {
+    static WARNED: AtomicBool = AtomicBool::new(false);
+    static SENT: AtomicBool = AtomicBool::new(false);
+    // 約束（メインスレッド）を検査にする（code-reviewer LOW・タブの `anchor()` と同じ印）
+    debug_assert!(objc2::MainThreadMarker::new().is_some());
+    let label = window.label().to_string();
     let ptr = match window.ns_window() {
         Ok(p) if !p.is_null() => p,
         Ok(_) => {
-            tracing::warn!("overlay: ns_window is null; a press may activate the app");
+            warn_once(
+                &WARNED,
+                &format!("{label}: ns_window is null; a press may activate the app"),
+            );
             return;
         }
         Err(e) => {
-            tracing::warn!("overlay: ns_window failed ({e}); a press may activate the app");
+            warn_once(
+                &WARNED,
+                &format!("{label}: ns_window failed ({e}); a press may activate the app"),
+            );
             return;
         }
     };
-    // SAFETY: Tauri が返す overlay の NSWindow のポインタ（overlay はアプリの終了まで壊さない）。
-    //   呼び出しはメインスレッド（setup の中）。
+    // SAFETY: Tauri が返す NSWindow のポインタ（3 つの窓はどれもアプリの終了まで壊さない・隠すだけ）。
+    //   呼び出しはメインスレッド（3 つの呼び手とも setup の中）。参照は関数の外に出さない。
     let ns = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
     let sel = objc2::sel!(_setPreventsActivation:);
     // SAFETY: NSObject の respondsToSelector: と、応じる場合だけ BOOL 1 つを取る private の setter を送る。
@@ -98,10 +114,24 @@ fn prevent_activation<R: Runtime>(window: &WebviewWindow<R>) {
     if responds {
         // SAFETY: 上で応じることを確かめた。引数は BOOL 1 つ。
         let _: () = unsafe { objc2::msg_send![ns, _setPreventsActivation: true] };
+        if !SENT.swap(true, Ordering::Relaxed) {
+            tracing::info!(
+                "overlay panel: _setPreventsActivation: sent (a press does not activate the app)"
+            );
+        }
     } else {
-        tracing::warn!(
-            "overlay: _setPreventsActivation: is not available; a press may activate the app"
+        warn_once(
+            &WARNED,
+            &format!(
+                "{label}: _setPreventsActivation: is not available; a press may activate the app"
+            ),
         );
+    }
+}
+
+fn warn_once(flag: &AtomicBool, reason: &str) {
+    if !flag.swap(true, Ordering::Relaxed) {
+        tracing::warn!("overlay panel: {reason}");
     }
 }
 
@@ -155,9 +185,34 @@ mod tests {
             return false;
         };
         let helper = &src[at..at + hlen];
-        body.contains("prevent_activation(window);")
-            && helper.contains("respondsToSelector: sel")
-            && helper.contains("_setPreventsActivation: true")
+        // 送る経路: ポインタを取り → 応じるかを確かめ → 応じたら送る。途中で戻る・条件を潰す変更で赤にする
+        // （Codex P2: 文字列の有無だけだと、冒頭の `return;` や `if false` を見逃す）。
+        let send = "    if responds {\n        // SAFETY: 上で応じることを確かめた。引数は BOOL 1 つ。\n        let _: () = unsafe { objc2::msg_send![ns, _setPreventsActivation: true] };";
+        let Some(ask) = helper
+            .find("let responds: bool = unsafe { objc2::msg_send![ns, respondsToSelector: sel] };")
+        else {
+            return false;
+        };
+        let Some(sent) = helper.find(send) else {
+            return false;
+        };
+        let Some(ptr_ok) = helper.find("        Ok(p) if !p.is_null() => p,\n") else {
+            return false;
+        };
+        let Some(ptr_end) = helper.find("    };\n") else {
+            return false;
+        };
+        // ポインタの match の外（成功の経路）に `return` が無い
+        let straight = format!(
+            "{}{}",
+            &helper[..helper.find("    let ptr = match").unwrap_or(0)],
+            &helper[ptr_end..sent]
+        );
+        body.contains("\n    prevent_activation(window);\n")
+            && ptr_ok < ptr_end
+            && ptr_end < ask
+            && ask < sent
+            && !straight.contains("return")
     }
 
     /// ★ 問いのカードを押すと、本人の書いているアプリから焦点を奪っていた（2026-12-02 実測・
@@ -173,6 +228,16 @@ mod tests {
                 "_setPreventsActivation: false]",
             ),
             ("respondsToSelector: sel]", "class]"),
+            ("    if responds {\n", "    if false {\n"),
+            ("    if responds {\n", "    if !responds {\n"),
+            (
+                "    // SAFETY: Tauri が返す NSWindow のポインタ",
+                "    return;\n    // SAFETY: Tauri が返す NSWindow のポインタ",
+            ),
+            (
+                "        Ok(p) if !p.is_null() => p,\n",
+                "        Ok(p) if !p.is_null() => return,\n",
+            ),
         ] {
             assert!(src.contains(from), "仕込みの元が無い: {from}");
             assert!(
