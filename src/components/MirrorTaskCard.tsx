@@ -96,12 +96,16 @@ const MirrorTaskCard: React.FC<MirrorTaskCardProps> = ({ session, onResize, onDo
   const leftRef = useRef<HTMLCanvasElement | null>(null);
   const rightRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const panels = useRef<{ left: PanelState; right: PanelState; recvAt: number; spanMs: number }>({
+  const panels = useRef<{ left: PanelState; right: PanelState; recvAt: number; spanMs: number; changedAt: number }>({
     left: emptyPanel(),
     right: emptyPanel(),
     recvAt: 0,
     spanMs: 250,
+    changedAt: 0,
   });
+  // 止まった後でも、画面が最後の目標へ寄せ終わるまでは左右を押せない(届くのが遅れたときの備え)
+  const [settled, setSettled] = useState(false);
+  const settleTimer = useRef<number | null>(null);
   const frame = useRef<number | null>(null);
   const field = useRef(makeField());
 
@@ -134,10 +138,30 @@ const MirrorTaskCard: React.FC<MirrorTaskCardProps> = ({ session, onResize, onDo
       setView(v);
       if (v === null) return;
       const st = panels.current;
+      const prevL = st.left.to;
+      const prevR = st.right.to;
       st.left = receivePanel(st.left, v.left);
       st.right = receivePanel(st.right, v.right);
-      st.recvAt = performance.now();
+      const now = performance.now();
+      st.recvAt = now;
       st.spanMs = Number.isFinite(v.span_ms) && v.span_ms > 0 ? v.span_ms : 250;
+      const same = (a: Shown, b: Shown) =>
+        a.speed === b.speed && a.irreg === b.irreg && a.phase === b.phase && a.drift === b.drift;
+      if (!same(prevL, st.left.to) || !same(prevR, st.right.to)) st.changedAt = now;
+      if (settleTimer.current !== null) {
+        window.clearTimeout(settleTimer.current);
+        settleTimer.current = null;
+      }
+      if (v.phase === "choose") {
+        const wait = Math.max(0, st.changedAt + st.spanMs - now);
+        if (wait === 0) setSettled(true);
+        else {
+          setSettled(false);
+          settleTimer.current = window.setTimeout(() => setSettled(true), wait);
+        }
+      } else {
+        setSettled(false);
+      }
       kick();
     },
     [kick],
@@ -152,6 +176,7 @@ const MirrorTaskCard: React.FC<MirrorTaskCardProps> = ({ session, onResize, onDo
     return () => {
       unlisten.then((f) => f());
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
     };
   }, [receive]);
 
@@ -271,7 +296,7 @@ const MirrorTaskCard: React.FC<MirrorTaskCardProps> = ({ session, onResize, onDo
             <button
               type="button"
               onClick={() => call("mirror_task_choose", { side: "left" })}
-              disabled={busy}
+              disabled={busy || !settled}
               style={{ flex: 1, padding: "0.5rem", cursor: "pointer" }}
             >
               左
@@ -279,7 +304,7 @@ const MirrorTaskCard: React.FC<MirrorTaskCardProps> = ({ session, onResize, onDo
             <button
               type="button"
               onClick={() => call("mirror_task_choose", { side: "right" })}
-              disabled={busy}
+              disabled={busy || !settled}
               style={{ flex: 1, padding: "0.5rem", cursor: "pointer" }}
             >
               右

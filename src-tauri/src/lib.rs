@@ -4119,7 +4119,8 @@ static MIRROR_TASK: Mutex<Option<MirrorSlot>> = Mutex::new(None);
 static MIRROR_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 最後に課題を出そうとした現地の日（1 日 1 回・判断 9）。
 static MIRROR_LAST_DAY: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
-/// 区間指定削除の世代（課題の準備の間に削除が来たら、古い区間で課題を開かない・Codex 指摘）。
+/// 区間指定削除の世代。削除の始めと終わりで 1 つずつ進む（奇数の間は削除の最中）。課題の準備は偶数の世代で
+/// 始め、登録の時に同じ世代でなければ開かない（準備と削除が少しでも重なれば開かない・Codex 指摘）。
 static MIRROR_REDACT_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// 課題の通し番号。
 static MIRROR_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -4148,12 +4149,23 @@ fn mirror_day_file_write(today: i64) {
 
 /// 区間指定削除の前に、開いている課題を行を書かずに閉じる（メモリの再生の区間が消した区間を指しうる・
 /// 削除の後に書く行は削除の届かない新しいファイルに入る・security-checker／code-reviewer／Codex 指摘）。
-fn mirror_cancel_for_redaction() {
+#[must_use]
+fn mirror_cancel_for_redaction() -> MirrorRedactGuard {
     MIRROR_REDACT_GEN.fetch_add(1, Ordering::SeqCst);
     let mut g = mirror_lock();
     if g.take().is_some() {
         MIRROR_ACTIVE.store(false, Ordering::Relaxed);
         tracing::info!("mirror task: closed without rows before a deletion");
+    }
+    MirrorRedactGuard
+}
+
+/// 削除が終わった（どの戻り方でも）ことを世代に知らせる。
+struct MirrorRedactGuard;
+
+impl Drop for MirrorRedactGuard {
+    fn drop(&mut self) {
+        MIRROR_REDACT_GEN.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -4216,6 +4228,10 @@ fn mirror_task_offer(
     thread::spawn(move || {
         use crate::analysis::handmark::mirror::task::{build_plans, MirrorTask};
         let gen_before = MIRROR_REDACT_GEN.load(Ordering::SeqCst);
+        if gen_before % 2 == 1 {
+            tracing::info!("mirror task: a deletion is running; not offered");
+            return;
+        }
         let seed = rand::random::<u64>();
         let mut rng = crate::analysis::handmark::state::SplitMix64::new(
             crate::analysis::handmark::state::splitmix64(seed ^ 0x6D69_7272_6F72_5F73),
@@ -4312,6 +4328,9 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
         };
         let now = epoch_ms();
         if !still_ours {
+            if let Some(slot) = mirror_lock().as_mut().filter(|s| s.session == session) {
+                let _ = mirror_flush_pending(slot, log_tx);
+            }
             tracing::info!("mirror task: card was taken down (consent revoked or quitting); rows not written for the rest");
             break;
         }
@@ -4793,7 +4812,7 @@ fn delete_time_range(
     //   （ローテート後の削除・台帳の追記も同じ範囲になる）。
     let (from_ms, to_ms) = crate::redaction::widen_to_minimum_width(from_ms, to_ms)?;
     // 鏡の課題: 開いていれば行を書かずに閉じる（駆動のスレッドが次の刻みでカードを下ろす）
-    mirror_cancel_for_redaction();
+    let _mirror_redact = mirror_cancel_for_redaction();
 
     // ⚠️★★★ **O1 では先に現行ファイルを閉じる** (code-reviewer / security-checker が一致して指摘)。
     //
