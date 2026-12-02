@@ -4,23 +4,23 @@
    "N100": {
     "bound": 1.0,
     "chance": 0.01,
-    "quantity_success": 0.785532,
-    "success": 0.897357
+    "quantity_success": 0.788561,
+    "success": 0.897614
    },
    "N10000": {
     "bound": 1.0,
     "chance": 0.0001,
-    "quantity_success": 0.050343,
-    "success": 0.863609
+    "quantity_success": 0.049599,
+    "success": 0.869169
    },
    "N3": {
     "bound": 1.0,
     "chance": 0.3333333333333333,
-    "quantity_success": 0.987833,
-    "success": 0.9865
+    "quantity_success": 0.985833,
+    "success": 0.988
    }
   },
-  "segments": 24945,
+  "segments": 24939,
   "targets": 2000,
   "windows": 31
  },
@@ -52,47 +52,47 @@
    },
    "b1_w2000_N100": {
     "bound": 0.32,
-    "success": 0.01
+    "success": 0.122993
    },
    "b1_w2000_N10000": {
     "bound": 0.0032,
-    "success": 0.0001
+    "success": 0.001559
    },
    "b1_w2000_N3": {
     "bound": 1.0,
-    "success": 0.333333
+    "success": 0.726417
    },
    "b1_w500_N100": {
     "bound": 1.0,
-    "success": 0.890574
+    "success": 0.936031
    },
    "b1_w500_N10000": {
     "bound": 1.0,
-    "success": 0.546088
+    "success": 0.615392
    },
    "b1_w500_N3": {
     "bound": 1.0,
-    "success": 0.992917
+    "success": 0.998167
    },
    "b2_w2000_N100": {
     "bound": 1.0,
-    "success": 0.615799
+    "success": 0.783215
    },
    "b2_w2000_N10000": {
     "bound": 0.1024,
-    "success": 0.023792
+    "success": 0.080514
    },
    "b2_w2000_N3": {
     "bound": 1.0,
-    "success": 0.973667
+    "success": 0.989917
    },
    "b2_w500_N100": {
     "bound": 1.0,
-    "success": 1.0
+    "success": 0.99975
    },
    "b2_w500_N10000": {
     "bound": 1.0,
-    "success": 0.99692
+    "success": 0.997847
    },
    "b2_w500_N3": {
     "bound": 1.0,
@@ -100,15 +100,15 @@
    },
    "b3_w2000_N100": {
     "bound": 1.0,
-    "success": 0.967563
+    "success": 0.980642
    },
    "b3_w2000_N10000": {
     "bound": 1.0,
-    "success": 0.487244
+    "success": 0.615126
    },
    "b3_w2000_N3": {
     "bound": 1.0,
-    "success": 0.99925
+    "success": 0.9995
    },
    "b3_w500_N100": {
     "bound": 1.0,
@@ -116,7 +116,7 @@
    },
    "b3_w500_N10000": {
     "bound": 1.0,
-    "success": 0.999155
+    "success": 1.0
    },
    "b3_w500_N3": {
     "bound": 1.0,
@@ -128,7 +128,7 @@
    },
    "b4_w2000_N10000": {
     "bound": 1.0,
-    "success": 0.97021
+    "success": 0.956197
    },
    "b4_w2000_N3": {
     "bound": 1.0,
@@ -148,15 +148,15 @@
    },
    "quantity_N100": {
     "chance": 0.01,
-    "success": 0.502511
+    "success": 0.514308
    },
    "quantity_N10000": {
     "chance": 0.0001,
-    "success": 0.012914
+    "success": 0.014365
    },
    "quantity_N3": {
     "chance": 0.3333333333333333,
-    "success": 0.982
+    "success": 0.9835
    }
   },
   "segments": 24960,
