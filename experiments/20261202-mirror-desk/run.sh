@@ -75,6 +75,8 @@ PYEOF
   "$REPLAY" "$RUNW"/rec/*.ndjson --handmark-windows --utc-offset-secs "$UTC_OFFSET_SECS" \
     --handmark-table "$TABLE_JSON" --handmark-table-sha "$TABLE_SHA" --labels recorded \
     ${RED[@]+"${RED[@]}"} --clip-overlaps --mirror-points "$RUNW/points.ndjson" > "$RUNW/w.ndjson"
+  # 窓の表の要約（数だけ: 除いた窓・ラベルの一致・切った重なり）を残し、窓の表は消す
+  "$PY" -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readlines()[-1]); print(json.dumps({k: s.get(k) for k in ("windows","excluded","segments","seed_mismatch_days","overflow_days","label_check","clipped_overlaps","mirror_points")}, ensure_ascii=False, indent=1))' "$RUNW/w.ndjson" > "$OUT/replay_${RUN_ID}.json"
   rm -f "$RUNW/w.ndjson"
   "$PY" -I "$SC/records.py" "$RUNW/points.ndjson" "$OUT/m78_${RUN_ID}.json" "$SEED" "$MAX_DAY" "${JOBS:-8}"
   # repo に残すのは集計と入力の SHA-256 だけ（元のファイル名は日付と時刻なので残さない）
