@@ -19,6 +19,7 @@ import numpy as np
 TRIAL_MS = 10_000
 BLOCK_MS = 2_000
 STEP_MS = 1_000
+MIN_BLOCKS_WITH_PRESS = 3  # 判断 14（conditions.md M2 の版 2）
 OBS_MS = 62_000
 GRID_OBS = 2_000
 PAIRS_PER_WRITER = 20
@@ -31,14 +32,13 @@ def qualifying_10s(ts, intervals):
     for a, b in intervals:
         s = -(-a // STEP_MS) * STEP_MS
         while s + TRIAL_MS <= b:
-            ok = True
+            hit = 0
             for k in range(TRIAL_MS // BLOCK_MS):
                 f = s + k * BLOCK_MS
                 i = bisect.bisect_left(ts, f)
-                if not (i < len(ts) and ts[i] < f + BLOCK_MS):
-                    ok = False
-                    break
-            if ok:
+                if i < len(ts) and ts[i] < f + BLOCK_MS:
+                    hit += 1
+            if hit >= MIN_BLOCKS_WITH_PRESS:
                 out.append(s)
             s += STEP_MS
     return out

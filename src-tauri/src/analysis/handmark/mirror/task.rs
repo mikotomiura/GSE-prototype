@@ -14,7 +14,7 @@
 //!   よって面が変わる時刻は 2 枚で同じで、打鍵に依らない。b = 0 では 2 枚はビット単位で同じ。
 //! - 面は `t0 + TRIAL_MS` までの窓だけを確定し、最後の窓が確定したら止まる（判断 7）。止まってから選べる。
 //!   秒数は止まってから押すまで。
-//! - 再生の区間: `[s, s + TRIAL_MS)` の 2 秒の小区間 5 つが、どれも 1 打以上を含む（判断 6）。重ならない 6 つを引く。
+//! - 再生の区間: `[s, s + TRIAL_MS)` の 2 秒の小区間 5 つのうち 3 つ以上が打鍵を含む（判断 6・14）。重ならない区間を引く。
 //! - 面が伏せられた（無作為の問い・一時停止）ら、その試行はやり直す（行は書かず、`restarts` を数える）。
 //! - 「今日はやめる」で、残りの試行を `skipped` の行にする（判断 8）。
 //!
@@ -40,6 +40,8 @@ pub const LEAD_MS: u64 = 1_000;
 pub const BLOCK_MS: u64 = 2_000;
 /// 区間の始まりの候補の刻み。
 pub const SEGMENT_STEP_MS: u64 = 1_000;
+/// 打鍵のある区間とみなす、打鍵を含む 2 秒の小区間の数（5 つのうち・判断 14）。
+pub const MIN_BLOCKS_WITH_PRESS: u64 = 3;
 
 /// 面の側。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -132,7 +134,9 @@ pub fn group_by_day(presses: &[u64], utc_offset_secs: i32) -> BTreeMap<i64, Vec<
     out
 }
 
-/// 打鍵のある区間の始まりの候補（`SEGMENT_STEP_MS` の倍数）。`sorted` は昇順。
+/// 打鍵のある区間の始まりの候補（`SEGMENT_STEP_MS` の倍数）。2 秒の小区間 5 つのうち
+/// [`MIN_BLOCKS_WITH_PRESS`] 個以上に打鍵がある区間（判断 14: 5 つすべてを求めると、2 秒の窓・b = 1 で
+/// 再生の面がいつも「打った」になり、b = 0 の重複になる）。`sorted` は昇順。
 pub fn qualifying_starts(sorted: &[u64]) -> Vec<u64> {
     let (Some(&first), Some(&last)) = (sorted.first(), sorted.last()) else {
         return Vec::new();
@@ -144,11 +148,13 @@ pub fn qualifying_starts(sorted: &[u64]) -> Vec<u64> {
     let mut out = Vec::new();
     let mut s = first / SEGMENT_STEP_MS * SEGMENT_STEP_MS;
     while s <= last {
-        let all = (0..TRIAL_MS / BLOCK_MS).all(|k| {
-            let from = s + k * BLOCK_MS;
-            has_press(from, from + BLOCK_MS)
-        });
-        if all {
+        let with_press = (0..TRIAL_MS / BLOCK_MS)
+            .filter(|k| {
+                let from = s + k * BLOCK_MS;
+                has_press(from, from + BLOCK_MS)
+            })
+            .count() as u64;
+        if with_press >= MIN_BLOCKS_WITH_PRESS {
             out.push(s);
         }
         s += SEGMENT_STEP_MS;
@@ -672,16 +678,17 @@ mod tests {
 
     #[test]
     fn qualifying_requires_a_press_in_every_two_second_block() {
-        // 0〜9 秒に 1 秒ごと → 始まり 0 と 1 秒（9 秒の打鍵が最後の小区間 [9, 11) に入る）
-        let ps: Vec<u64> = (0..10).map(|k| T + k * 1_000).collect();
-        assert_eq!(qualifying_starts(&ps), vec![T, T + 1_000]);
-        // 4〜8 秒を空ける → どの始まりにも空の 2 秒の小区間がある
-        let gap: Vec<u64> = ps
-            .iter()
-            .copied()
-            .filter(|t| !(T + 4_000..T + 8_000).contains(t))
-            .collect();
-        assert!(qualifying_starts(&gap).is_empty());
+        // 0〜5 秒に 1 秒ごと（小区間 [0,2) [2,4) [4,6) の 3 つ）→ 始まり 0 は通る。2 秒の打鍵だけの区間は通らない
+        let ps: Vec<u64> = (0..6).map(|k| T + k * 1_000).collect();
+        assert!(qualifying_starts(&ps).contains(&T));
+        let two: Vec<u64> = vec![T, T + 2_500];
+        assert!(
+            qualifying_starts(&two).is_empty(),
+            "小区間 2 つでは足りない"
+        );
+        // 止まりを含む区間も通る（判断 14: 5 つのうち 3 つ）
+        let gappy: Vec<u64> = vec![T, T + 2_000, T + 8_000];
+        assert_eq!(qualifying_starts(&gappy), vec![T]);
         assert!(qualifying_starts(&[]).is_empty());
     }
 
