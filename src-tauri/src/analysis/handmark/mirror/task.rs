@@ -332,6 +332,8 @@ pub struct MirrorTask {
     restarts: u32,
     /// やり直しで使う予備の再生の区間（使えば減る）。
     spares: Vec<(u64, Vec<u64>)>,
+    /// 面の状態が最後に変わった時刻（止まるのは、ここから寄せの時間が経ってから）。
+    last_update: u64,
     left: StageState,
     right: StageState,
 }
@@ -355,6 +357,7 @@ impl MirrorTask {
             replay: None,
             restarts: 0,
             spares: Vec::new(),
+            last_update: 0,
             left: init,
             right: init,
         })
@@ -452,6 +455,7 @@ impl MirrorTask {
         self.replay = Some(replay);
         self.phase = Phase::Running { t0 };
         self.set_panels();
+        self.last_update = now;
         true
     }
 
@@ -480,10 +484,17 @@ impl MirrorTask {
         }
         if changed {
             self.set_panels();
+            self.last_update = now;
         }
         // ★ 最後の窓の状態は `end + LIVE_LAG_MS` に届き、画面はそこから `span_ms` かけて寄せる。
         //   寄せ終わって面が本当に止まってから選べるようにし、秒数もそこから数える（cross-review 指摘）。
-        if now >= self.freeze_at(t0) {
+        // ★ 刻みが遅れて最後の窓の状態と止まる時刻が同じ刻みに来ても、画面はそこから寄せ始めるので、
+        //   最後に面が変わってから寄せの時間が経つまでは止めない（Codex 指摘）
+        let span = self
+            .plans
+            .get(self.idx)
+            .map_or(0, |p| span_ms_for(p.params));
+        if now >= self.freeze_at(t0) && now >= self.last_update.saturating_add(span) {
             self.phase = Phase::Choose { t0, frozen_at: now };
             changed = true;
         }
@@ -725,6 +736,14 @@ mod tests {
         assert!(g.values().all(|v| v.len() == 1));
     }
 
+    /// 試行を最後の窓まで進め、寄せの時間の後に止める。
+    fn finish(task: &mut MirrorTask, t0: u64) {
+        let f = task.freeze_at(t0);
+        task.tick(f);
+        task.tick(f + task.view().span_ms);
+        assert_eq!(task.view().phase, PhaseView::Choose);
+    }
+
     /// 左右の面の状態のビット列。
     type Pair = ([u64; 5], [u64; 5]);
 
@@ -869,6 +888,22 @@ mod tests {
     }
 
     #[test]
+    fn a_late_tick_still_waits_for_the_last_blend() {
+        let mut task = MirrorTask::new(9, plans_with(9, vec![10, 600, 1_200])).unwrap();
+        task.begin(T);
+        let t0 = task.trial_t0().unwrap();
+        let late = task.freeze_at(t0) + 5_000;
+        // 刻みが大きく遅れ、最後の窓の状態と止まる時刻が同じ刻みに来た
+        assert!(task.tick(late));
+        assert_eq!(task.view().phase, PhaseView::Running, "まだ寄せている");
+        let span = task.view().span_ms;
+        task.tick(late + span - 1);
+        assert_eq!(task.view().phase, PhaseView::Running);
+        task.tick(late + span);
+        assert_eq!(task.view().phase, PhaseView::Choose);
+    }
+
+    #[test]
     fn hiding_restarts_the_trial_without_a_row() {
         let mut task = MirrorTask::new(4, plans_with(4, vec![10])).unwrap();
         assert!(task.begin(T));
@@ -878,7 +913,7 @@ mod tests {
         assert!(!task.on_hidden(), "already ready");
         assert!(task.begin(T + 60_000));
         let t0 = task.trial_t0().unwrap();
-        task.tick(task.freeze_at(t0));
+        finish(&mut task, t0);
         let row = task.choose(Side::Left, t0 + 20_000).unwrap();
         assert_eq!(row.restarts, 1);
         assert_eq!(row.trial_t0, Some(t0));
@@ -918,7 +953,7 @@ mod tests {
         let mut task = MirrorTask::new(6, plans_with(6, vec![10])).unwrap();
         task.begin(T);
         let t0 = task.trial_t0().unwrap();
-        task.tick(task.freeze_at(t0));
+        finish(&mut task, t0);
         task.choose(Side::Left, t0 + 20_000).unwrap();
         let rows = task.quit(T + 90_000);
         assert_eq!(rows.len(), TRIALS_PER_DAY - 1);

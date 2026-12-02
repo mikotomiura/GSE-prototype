@@ -52,6 +52,17 @@ fn levels_of(seg: &Segment, params: MirrorParams) -> Vec<u8> {
         .collect()
 }
 
+/// 区間の検証（長さは 1..=上限・打鍵は長さ未満）。
+fn validate(seg: &Segment) -> Result<(), String> {
+    if seg.len_ms == 0 || seg.len_ms > MAX_LEN_MS {
+        return Err(format!("len_ms must be 1..={MAX_LEN_MS}"));
+    }
+    if seg.offsets.iter().any(|o| *o >= seg.len_ms) {
+        return Err("an offset is not below len_ms".to_string());
+    }
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let stdin = io::stdin();
     let stdout = io::stdout();
@@ -69,12 +80,7 @@ fn run() -> Result<(), String> {
         }
         let seg: Segment =
             serde_json::from_str(&line).map_err(|e| format!("line {}: {e}", n + 1))?;
-        if seg.len_ms == 0 || seg.len_ms > MAX_LEN_MS {
-            return Err(format!("line {}: len_ms must be 1..={MAX_LEN_MS}", n + 1));
-        }
-        if seg.offsets.iter().any(|o| *o >= seg.len_ms) {
-            return Err(format!("line {}: an offset is not below len_ms", n + 1));
-        }
+        validate(&seg).map_err(|e| format!("line {}: {e}", n + 1))?;
         for &params in &conds {
             let rec = Out {
                 id: &seg.id,
@@ -131,7 +137,15 @@ mod tests {
     #[test]
     fn huge_or_empty_lengths_are_refused() {
         assert!(MAX_LEN_MS.checked_add(T0).is_some());
-        let ok = |len: u64| len != 0 && len <= MAX_LEN_MS;
-        assert!(!ok(0) && !ok(u64::MAX) && !ok(MAX_LEN_MS + 1) && ok(62_000));
+        let seg = |len_ms: u64, offsets: Vec<u64>| Segment {
+            id: "x".into(),
+            offsets,
+            len_ms,
+        };
+        assert!(validate(&seg(0, vec![])).is_err());
+        assert!(validate(&seg(u64::MAX, vec![1])).is_err());
+        assert!(validate(&seg(MAX_LEN_MS + 1, vec![])).is_err());
+        assert!(validate(&seg(10_000, vec![10_000])).is_err());
+        assert!(validate(&seg(62_000, vec![0, 61_999])).is_ok());
     }
 }

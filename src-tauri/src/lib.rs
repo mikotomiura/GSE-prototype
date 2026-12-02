@@ -4119,6 +4119,8 @@ static MIRROR_TASK: Mutex<Option<MirrorSlot>> = Mutex::new(None);
 static MIRROR_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 最後に課題を出そうとした現地の日（1 日 1 回・判断 9）。
 static MIRROR_LAST_DAY: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
+/// 区間指定削除の世代（課題の準備の間に削除が来たら、古い区間で課題を開かない・Codex 指摘）。
+static MIRROR_REDACT_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// 課題の通し番号。
 static MIRROR_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -4147,6 +4149,7 @@ fn mirror_day_file_write(today: i64) {
 /// 区間指定削除の前に、開いている課題を行を書かずに閉じる（メモリの再生の区間が消した区間を指しうる・
 /// 削除の後に書く行は削除の届かない新しいファイルに入る・security-checker／code-reviewer／Codex 指摘）。
 fn mirror_cancel_for_redaction() {
+    MIRROR_REDACT_GEN.fetch_add(1, Ordering::SeqCst);
     let mut g = mirror_lock();
     if g.take().is_some() {
         MIRROR_ACTIVE.store(false, Ordering::Relaxed);
@@ -4212,6 +4215,7 @@ fn mirror_task_offer(
     let app = app.clone();
     thread::spawn(move || {
         use crate::analysis::handmark::mirror::task::{build_plans, MirrorTask};
+        let gen_before = MIRROR_REDACT_GEN.load(Ordering::SeqCst);
         let seed = rand::random::<u64>();
         let mut rng = crate::analysis::handmark::state::SplitMix64::new(
             crate::analysis::handmark::state::splitmix64(seed ^ 0x6D69_7272_6F72_5F73),
@@ -4239,7 +4243,9 @@ fn mirror_task_offer(
         let session = MIRROR_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
         {
             let mut g = mirror_lock();
-            if g.is_some() {
+            // ★ 読んでいる間に区間指定削除が来たら、消した区間を指しうるので開かない（ロックの中で見る:
+            //   削除は世代を上げてからロックを取るので、ここを過ぎた登録は削除の側で閉じられる）
+            if g.is_some() || MIRROR_REDACT_GEN.load(Ordering::SeqCst) != gen_before {
                 return;
             }
             *g = Some(MirrorSlot {
@@ -4267,6 +4273,17 @@ fn mirror_task_offer(
         }
         mirror_run(&app, &log_tx, session);
     });
+}
+
+/// 送れていない「今日はやめる」の行を先頭から送る（送れなかった行から残す）。
+fn mirror_flush_pending(slot: &mut MirrorSlot, log_tx: &Sender<LogEntry>) -> Result<(), String> {
+    while let Some(row) = slot.pending.first().copied() {
+        log_tx
+            .try_send(LogEntry::MirrorTrial(row))
+            .map_err(log_send_error)?;
+        slot.pending.remove(0);
+    }
+    Ok(())
 }
 
 /// 課題の駆動（終わる・閉じられる・上限まで）。
@@ -4299,6 +4316,19 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
             break;
         }
         if now.saturating_sub(opened_at) > MIRROR_OPEN_CAP_MS {
+            let left = mirror_lock()
+                .as_mut()
+                .filter(|s| s.session == session)
+                .map_or(0, |slot| {
+                    let _ = mirror_flush_pending(slot, log_tx);
+                    slot.pending.len()
+                });
+            if left > 0 {
+                tracing::warn!(
+                    left,
+                    "mirror task: closed with rows that could not be written"
+                );
+            }
             tracing::info!("mirror task: left open too long; closed without rows for the rest");
             break;
         }
@@ -4308,6 +4338,10 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
                 break;
             };
             let mut changed = false;
+            // ★ 送れていない行があれば、刻みごとに送り直す（押し直しを待たない・Codex 指摘）
+            if !slot.pending.is_empty() {
+                let _ = mirror_flush_pending(slot, log_tx);
+            }
             if visible {
                 for t in rx.try_iter() {
                     slot.task.on_press(t);
@@ -4450,19 +4484,8 @@ fn mirror_task_quit(
                 slot.pending = rows;
             }
         }
-        // ★ 先頭から送り、送れなかった行からは残す（押し直せば続きから送る・行を失わない）
-        let mut res = Ok(());
-        while let Some(row) = slot.pending.first().copied() {
-            match log_tx.try_send(LogEntry::MirrorTrial(row)) {
-                Ok(()) => {
-                    slot.pending.remove(0);
-                }
-                Err(e) => {
-                    res = Err(log_send_error(e));
-                    break;
-                }
-            }
-        }
+        // ★ 先頭から送り、送れなかった行からは残す（駆動の刻みと押し直しで続きから送る・行を失わない）
+        let res = mirror_flush_pending(slot, &log_tx);
         (res, slot.task.view())
     };
     mirror_emit(&app, Some(view));
