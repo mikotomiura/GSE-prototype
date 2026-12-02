@@ -284,3 +284,43 @@ test("kickDelayMs: 16ms ごとに近さが届いても、1 秒の描画は 30 �
   assert.ok(draws <= Math.ceil(1000 / ACTIVE_FRAME_MS), `draws=${draws}`);
   assert.ok(draws >= 25, `draws=${draws}`);
 });
+
+// ---- 鏡（ADR-060 D6・proof.md の仮定 A2） ----
+
+test("receiveStrip（鏡）: 寄せの始まりは見た目の値ではなく前に受け取った目標", () => {
+  const z = { speed: 0, irreg: 0, phase: 0, drift: 0 };
+  const s1 = { speed: 0.3, irreg: 0, phase: 0.4, drift: 2 };
+  const s2 = { speed: 0.1, irreg: 0, phase: 0.8, drift: 4 };
+  const s3 = { speed: 0.5, irreg: 0, phase: 1.2, drift: 6 };
+  let st = receiveStrip(closedStrip(0), z, 0, false, 1750);
+  st = receiveStrip(st, s1, 2000, false, 1750);
+  // 寄せの途中（見た目の値は s1 の手前）で次が届いても、始まりは s1（前の目標）。
+  st = receiveStrip(st, s2, 2100, false, 1750);
+  assert.deepEqual(st.from, s1);
+  assert.equal(st.spanMs, 1750);
+  // 届く時刻が違っても、同じ目標の列なら同じ始まり（届いた時刻の揺れが見た目の起点に入らない）。
+  let other = receiveStrip(closedStrip(0), z, 0, false, 1750);
+  other = receiveStrip(other, s1, 2000, false, 1750);
+  other = receiveStrip(other, s2, 3900, false, 1750);
+  assert.deepEqual(other.from, st.from);
+  st = receiveStrip(st, s3, 4000, false, 1750);
+  assert.deepEqual(st.from, s2);
+  // 窓の長さで寄せ終わる。
+  assert.deepEqual(shownAt(st, 4000 + 1750), s3);
+  near(shownAt(st, 4000 + 875).phase, (s2.phase + s3.phase) / 2);
+});
+
+test("receiveStrip（連続の手跡）: span が無ければ今までどおり見た目の値から 250 ms", () => {
+  const a = { speed: 0, irreg: 0, phase: 0, drift: 0 };
+  const b = { speed: 0.4, irreg: 0, phase: 1, drift: 1 };
+  const c = { speed: 0.2, irreg: 0, phase: 2, drift: 2 };
+  let st = receiveStrip(closedStrip(0), a, 0, false);
+  st = receiveStrip(st, b, 100, false);
+  st = receiveStrip(st, c, 100 + STATE_TICK_MS / 2, false);
+  near(st.from.phase, 0.5);
+  assert.equal(st.spanMs, STATE_TICK_MS);
+  // 不正な span は連続の手跡として扱う。
+  for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(receiveStrip(st, c, 500, false, bad).spanMs, STATE_TICK_MS);
+  }
+});

@@ -28,11 +28,12 @@ D は次の 3 つの和集合とする。
 | 描画の状態は記号だけを受け、打鍵の時刻も量子化も触らない | `mirror_render_takes_no_press_times`（陽性対照 `the_mirror_render_check_is_red_on_a_planted_word`） |
 | 窓の中で打鍵の時刻を動かしても、記号が同じなら出力の列がビット単位で同じ | `moving_presses_within_windows_keeping_symbols_gives_bit_identical_output` |
 | 状態が出る時刻（何回出るか）は窓の境と時計だけで決まり、打鍵に依らない | `the_number_of_states_does_not_depend_on_presses`・`presses_after_a_window_is_confirmed_are_dropped_not_carried` |
-| 窓の画面は、届いた目標とその前の目標と時計の関数（窓の中で位相や位置を積まない） | 1b で縛る（`HandmarkStage.tsx` の寄せの始まりを前の目標にする・TS の純関数のテスト） |
-| しおりの止めの 1 枚は、最後に出した窓の状態 | 1b で縛る（`mirror_hold_uses_last_emitted_window_state`） |
-| カーソルとクリックの経路は、鏡の版では描画に届かない（判断 1） | 1b で縛る（`mirror_pointer_gate_is_never_open` など） |
+| 窓の画面は、届いた目標とその前の目標と時計の関数（窓の中で位相や位置を積まない） | 帯: `receiveStrip（鏡）: 寄せの始まりは見た目の値ではなく前に受け取った目標`（`scripts/handmark-edge-strip.test.mjs`）。背景（`HandmarkStage.tsx`）は同じ規則をコンポーネントの中に書いており、純関数のテストは無い（読んで確かめた） |
+| しおりの止めの 1 枚は、最後に出した窓の状態 | `mirror_hold_uses_last_emitted_window_state` |
+| カーソルとクリックの経路は、鏡の版では描画に届かない（判断 1） | `mirror_pointer_gate_is_never_open`（門・トレイの項目・`set_input`）。ポインタのスレッドは `LIVE_MODE.pointer_allowed()` が偽なら起こさない（`lib.rs`） |
+| ライブの駆動役の状態の列 = 記録からの再生、出る刻みは打鍵に依らない | `mirror_live_ticks_match_replay_mirror_live_with_late_presses_in_200_cases`・`mirror_state_emission_ticks_do_not_depend_on_presses` |
 
-1b の 3 行が入るまで、補題 1 は**縦切り 1a の純粋な部分についてだけ**成り立つ。今の駆動（連続の `Stage`）には当てはまらない。
+縦切り 1b（2026-12-02）で駆動を鏡（`handmark_driver::LIVE_MODE`）にしたので、補題 1 は本番の駆動に当てはまる。連続の `Stage` は `StageMode::Continuous` として残り、前の版の記録の描き直しとテストにだけ使う。
 
 ## 3. 定理（照合の上限）
 
@@ -105,7 +106,7 @@ e について平均を取ると定理が出る。□
 
 **仮定**
 - **A1**: 状態を出す時刻の揺れは打鍵に依らない。実装では、溜めた打鍵の数に比例する仕事（駆動の刻みの中の処理）が、出る時刻を μs の単位で動かしうる。画面を撮る攻撃者には測れない大きさだが、仮定として明記する。
-- **A2**: 窓の画面は、届いた目標とその前の目標と時計の関数で、窓は位相や位置を積まない（`HandmarkStage.tsx` の冒頭の契約）。寄せの始まりを「表示中の値」から「前の目標」に替えるのは 1b で行う。替えるまで、D は過去へ広がりうる。
+- **A2**: 窓の画面は、届いた目標とその前の目標と時計の関数で、窓は位相や位置を積まない（`HandmarkStage.tsx` の冒頭の契約）。寄せの始まりは 1b で「前の目標」に替えた（寄せの時間は窓の長さ − 250 ms。次の状態が届く前に寄せ終わる）。
 - **A3**: 500 ms を超えて遅れた打鍵は捨てる。これはライブと再生の一致にだけ響き、上限には響かない（記号の値域は変わらない）。
 
 ## 6. テストとの対応
@@ -125,3 +126,9 @@ e について平均を取ると定理が出る。□
 - render に記憶を持たせる（phase を速さの和にする）と、3 本が赤になった。
 - 確定した窓の遅い打鍵を次の窓へ持ち越すと、1 本が赤になった。
 - どちらも元に戻して緑。
+
+1b の変異（2026-12-02）:
+- 鏡でもしおりを挟んだ時刻まで進めると、`mirror_hold_uses_last_emitted_window_state` が赤になった。
+- ポインタの門を開けると、`mirror_pointer_gate_is_never_open` が赤になった。
+- 帯の寄せの始まりを見た目の値に戻すと、帯の鏡のテストが赤になった。
+- どれも元に戻して緑。

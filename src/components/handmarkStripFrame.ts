@@ -27,9 +27,12 @@ export interface Shown {
   drift: number;
 }
 
-/** from から to へ、経過した時間（届いた時刻からの ms）に応じて線形に寄せた値。経過は 0〜STATE_TICK_MS に丸める。 */
-export function blendShown(from: Shown, to: Shown, elapsedMs: number): Shown {
-  const raw = Number.isFinite(elapsedMs) ? elapsedMs / STATE_TICK_MS : 1;
+/**
+ * from から to へ、経過した時間（届いた時刻からの ms）に応じて線形に寄せた値。経過は 0〜spanMs に丸める。
+ * spanMs は寄せの時間（連続の手跡は STATE_TICK_MS・鏡は Rust が配る値）。
+ */
+export function blendShown(from: Shown, to: Shown, elapsedMs: number, spanMs: number = STATE_TICK_MS): Shown {
+  const raw = Number.isFinite(elapsedMs) ? elapsedMs / spanMs : 1;
   const k = Math.min(1, Math.max(0, raw));
   return {
     speed: from.speed + (to.speed - from.speed) * k,
@@ -139,18 +142,20 @@ export interface StripState {
   to: Shown;
   recvAt: number;
   shown: Shown;
+  /** 寄せの時間（ms）。 */
+  spanMs: number;
 }
 
 const ZERO: Shown = { speed: 0, irreg: 0, phase: 0, drift: 0 };
 
 /** 閉じている(まだ何も届いていない)状態。窓が閉じた(null)ときの戻しにも使う。 */
 export function closedStrip(now: number): StripState {
-  return { active: false, from: ZERO, to: ZERO, recvAt: now, shown: ZERO };
+  return { active: false, from: ZERO, to: ZERO, recvAt: now, shown: ZERO, spanMs: STATE_TICK_MS };
 }
 
 /** 時刻 now の見た目の値。届いた列と now だけで決まり、描いた回数・間隔に依らない。 */
 export function shownAt(st: StripState, now: number): Shown {
-  return blendShown(st.from, st.to, now - st.recvAt);
+  return blendShown(st.from, st.to, now - st.recvAt, st.spanMs);
 }
 
 /** 描いた(時刻 now)。描く値を `shown` に置く。 */
@@ -161,10 +166,21 @@ export function drawStrip(st: StripState, now: number): StripState {
 /**
  * 状態が届いた(時刻 now)。開いていない・種が替わった(日が変わった・取り直した)ときは寄せずに置き、
  * それ以外は「今の時刻での見た目の値」から寄せ直す。
+ * 鏡(spanMs が正の数・ADR-060 D6)では、見た目の値ではなく前に受け取った目標から spanMs かけて寄せる
+ * (画面が前の窓より前の記号に依らない・proof.md の仮定 A2)。
  */
-export function receiveStrip(st: StripState, next: Shown, now: number, seedChanged: boolean): StripState {
+export function receiveStrip(
+  st: StripState,
+  next: Shown,
+  now: number,
+  seedChanged: boolean,
+  spanMs: number | null = null
+): StripState {
+  const span = spanMs !== null && Number.isFinite(spanMs) && spanMs > 0 ? spanMs : null;
+  const lerp = span ?? STATE_TICK_MS;
   if (!st.active || seedChanged) {
-    return { active: true, from: next, to: next, recvAt: now, shown: next };
+    return { active: true, from: next, to: next, recvAt: now, shown: next, spanMs: lerp };
   }
-  return { ...st, from: shownAt(st, now), to: next, recvAt: now };
+  const from = span === null ? shownAt(st, now) : st.to;
+  return { ...st, from, to: next, recvAt: now, spanMs: lerp };
 }

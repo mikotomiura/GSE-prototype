@@ -58,6 +58,14 @@ interface StageStateMessage {
   phase: number;
   drift: number;
   layout_seed: number;
+  /** 鏡(ADR-060 D6): 前に受け取った目標からこの時間(ms)で寄せる。無い・null は連続の手跡(250 ms・表示中の値から)。 */
+  span_ms?: number | null;
+}
+
+/** 鏡の寄せの時間。正の有限の数でなければ null(連続の手跡として扱う)。 */
+function spanOf(msg: StageStateMessage): number | null {
+  const v = msg.span_ms;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
 }
 
 function finite(v: number, fallback: number): number {
@@ -116,6 +124,8 @@ export default function HandmarkStage() {
     let to: Shown = { speed: 0, irreg: 0, phase: 0, drift: 0 };
     let shown: Shown = { speed: 0, irreg: 0, phase: 0, drift: 0 };
     let recvAt = performance.now();
+    /** いまの寄せの時間(鏡では窓の長さから決まる値・連続の手跡は STATE_TICK_MS)。 */
+    let lerpMs = STATE_TICK_MS;
     // ---- しおり。止めている間・戻して 1 枚を見せている間は、届いた状態を描かずに最後の 1 つだけ覚える ----
     let phase: HoldPhase = "none";
     let latestWhileHeld: StageStateMessage | null = null;
@@ -181,6 +191,7 @@ export default function HandmarkStage() {
         return;
       }
       const next = shownOf(msg);
+      const span = spanOf(msg);
       // 戻した直後は、止めた 1 枚から寄せ続ける(起点を動かさず、行き先だけを今の状態にする)。
       if (performance.now() < blendUntil && msg.layout_seed === layoutSeed) {
         to = next;
@@ -199,9 +210,12 @@ export default function HandmarkStage() {
         active = true;
         kick();
       } else {
-        from = shown;
+        // 鏡では、表示中の値ではなく前に受け取った目標から寄せる(画面が前の窓より前の記号に依らない・
+        // proof.md の仮定 A2)。連続の手跡は今までどおり表示中の値から。
+        from = span === null ? shown : to;
       }
       to = next;
+      lerpMs = span ?? STATE_TICK_MS;
       recvAt = performance.now();
     };
 
@@ -272,7 +286,7 @@ export default function HandmarkStage() {
       const k =
         now < blendUntil
           ? Math.min(1, (now - (blendUntil - RETURN_BLEND_MS)) / RETURN_BLEND_MS)
-          : Math.min(1, (now - recvAt) / STATE_TICK_MS);
+          : Math.min(1, (now - recvAt) / lerpMs);
       shown = {
         speed: from.speed + (to.speed - from.speed) * k,
         irreg: from.irreg + (to.irreg - from.irreg) * k,

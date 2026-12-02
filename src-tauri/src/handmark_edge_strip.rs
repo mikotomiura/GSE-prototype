@@ -340,7 +340,11 @@ mod imp {
 
     /// 状態を帯の窓へ配る（背景の窓へ配るのと同じ値）。
     pub fn emit_state(app: &AppHandle<Wry>, state: &StageState) {
-        let _ = app.emit_to(LABEL, crate::handmark_stage::STATE_EVENT, Some(*state));
+        let _ = app.emit_to(
+            LABEL,
+            crate::handmark_stage::STATE_EVENT,
+            Some(crate::handmark_stage::StatePayload::live(state)),
+        );
     }
 
     /// しおり（ADR-059）を帯の窓へ配る（背景の窓へ配るのと同じ値）。

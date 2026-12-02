@@ -21,6 +21,26 @@ pub const TRACE_EVENT: &str = "handmark-trace";
 /// 波紋の種（押下が始まった正準の位置）を窓へ配るイベント名（手跡の窓だけ）。
 pub const RIPPLE_EVENT: &str = "handmark-ripple";
 
+/// 状態を窓へ配る payload（`StageState` の欄 ＋ 寄せの時間）。背景と帯の両方が使う。
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct StatePayload {
+    #[serde(flatten)]
+    pub state: StageState,
+    /// 鏡（ADR-060 D6）: 前に受け取った目標から、この時間（ms）で寄せる。`None`（連続の手跡）は今までどおり
+    /// 250 ms・表示中の値から寄せる。
+    pub span_ms: Option<u64>,
+}
+
+impl StatePayload {
+    /// 本番の描き方（`handmark_driver::LIVE_MODE`）の payload。
+    pub fn live(state: &StageState) -> Self {
+        Self {
+            state: *state,
+            span_ms: crate::handmark_driver::LIVE_MODE.span_ms(),
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
@@ -235,7 +255,11 @@ mod imp {
 
     /// 状態を窓へ配る。
     pub fn emit_state(app: &AppHandle<Wry>, state: &StageState) {
-        let _ = app.emit_to(LABEL, STATE_EVENT, Some(*state));
+        let _ = app.emit_to(
+            LABEL,
+            STATE_EVENT,
+            Some(crate::handmark_stage::StatePayload::live(state)),
+        );
     }
 
     /// しおり（ADR-059）: `Some` は挟んだ時点の 1 枚で止めて淡くする・`None` は戻す。

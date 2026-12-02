@@ -47,6 +47,8 @@ interface StageStateMessage {
   phase: number;
   drift: number;
   layout_seed: number;
+  /** 鏡(ADR-060 D6): 前に受け取った目標からこの時間(ms)で寄せる。無い・null は連続の手跡。 */
+  span_ms?: number | null;
 }
 
 interface Mote {
@@ -270,7 +272,7 @@ export default function HandmarkEdgeStrip() {
       if (seedChanged) {
         buildMotes(msg.layout_seed);
       }
-      strip = receiveStrip(strip, next, performance.now(), seedChanged);
+      strip = receiveStrip(strip, next, performance.now(), seedChanged, msg.span_ms ?? null);
       kick();
     };
 

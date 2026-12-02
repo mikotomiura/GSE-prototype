@@ -3464,7 +3464,14 @@ fn spawn_handmark_driver(
             let wall = epoch_ms();
             let today = today_of(&mut offset, wall);
             let mut g = handmark_lock();
-            let (d, fx) = crate::handmark_driver::HandmarkDriver::new(fs, true, wall, today);
+            // 鏡（ADR-060 D6・判断 5）: 窓ごとに b ビットの記号だけで描く。
+            let (d, fx) = crate::handmark_driver::HandmarkDriver::new_with_mode(
+                fs,
+                true,
+                wall,
+                today,
+                crate::handmark_driver::LIVE_MODE,
+            );
             run_handmark_effects(&app, &log_tx, fx);
             *g = Some(d);
         }
@@ -8133,7 +8140,10 @@ pub fn run() {
                     let (hm_tx, hm_rx) = crossbeam_channel::bounded::<u64>(4096);
                     let _ = HANDMARK_PRESS_TX.set(hm_tx);
                     spawn_handmark_driver(app.handle().clone(), log_tx_handmark, hm_rx);
-                    spawn_handmark_pointer(app.handle().clone());
+                    // 鏡ではカーソルとクリックを描かない（判断 1）: ポインタのスレッドを起こさない。
+                    if crate::handmark_driver::LIVE_MODE.pointer_allowed() {
+                        spawn_handmark_pointer(app.handle().clone());
+                    }
                 }
                 #[cfg(not(target_os = "macos"))]
                 let _ = log_tx_handmark;

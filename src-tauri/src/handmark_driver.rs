@@ -14,6 +14,8 @@
 use crate::analysis::handmark::assignment::Assigned;
 use crate::analysis::handmark::day::PointerInput;
 use crate::analysis::handmark::gate::{CloseReason, Decision, RECHECK_MS};
+use crate::analysis::handmark::mirror::replay::MirrorStage;
+use crate::analysis::handmark::mirror::symbol::MirrorParams;
 use crate::analysis::handmark::state::{Stage, StageState, LIVE_LAG_MS};
 use crate::handmark_store::{
     rewrite_or_remove, scrub_state_file, turn_input_off, turn_input_on, turn_off, turn_on,
@@ -30,6 +32,58 @@ pub const CLOCK_JUMP_MS: u64 = 86_400_000;
 pub const SLEEP_GAP_MS: u64 = 2_000;
 /// 溜める打鍵の上限（駆動スレッドが止まっていても膨らまないように）。
 const MAX_PENDING: usize = 8192;
+
+/// 手跡の描き方（ADR-060 D6）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StageMode {
+    /// 今までの連続の手跡（`state.rs`・250 ms ごとに出す・カーソルとクリックも描く）。前の版の記録の描き直しとテストに残す。
+    Continuous,
+    /// 鏡（`mirror/`）: 窓ごとに b ビットの記号だけで描き、状態は窓につき 1 回出す。カーソルとクリックの経路は閉じる（判断 1）。
+    Mirror(MirrorParams),
+}
+
+impl StageMode {
+    /// 窓（TS）が、届いた状態へ寄せる時間。鏡では「前に受け取った目標から」この時間で寄せる（proof.md の仮定 A2）。
+    /// 連続の手跡は `None`（今までどおり 250 ms・表示中の値から）。
+    /// 鏡は次の状態が届く前に寄せ終わるよう、窓の長さから駆動の刻み（250 ms）を引く。
+    pub fn span_ms(self) -> Option<u64> {
+        match self {
+            Self::Continuous => None,
+            Self::Mirror(p) => Some(p.window.ms().saturating_sub(250).max(250)),
+        }
+    }
+
+    /// カーソルとクリックを描いてよいか。
+    pub fn pointer_allowed(self) -> bool {
+        matches!(self, Self::Continuous)
+    }
+}
+
+/// 本番の手跡の描き方（判断 5: 鏡・b=2・窓 2 秒）。`lib.rs` が駆動役を作るときと、窓へ寄せの時間を配るときに使う。
+pub const LIVE_MODE: StageMode = StageMode::Mirror(MirrorParams::ALWAYS_ON);
+
+/// 駆動役が持つ段。
+#[derive(Debug, Clone)]
+enum LiveStage {
+    Continuous(Box<Stage>),
+    Mirror(MirrorStage),
+}
+
+impl LiveStage {
+    fn state(&self) -> StageState {
+        match self {
+            Self::Continuous(s) => s.state(),
+            Self::Mirror(s) => s.state(),
+        }
+    }
+
+    fn press(&mut self, t: u64) {
+        match self {
+            Self::Continuous(s) => s.press(t),
+            Self::Mirror(s) => s.press(t),
+        }
+    }
+}
 
 /// トレイの項目。手跡の語と状態の名前は被験者に見せない（文言は「やめる」／「描く」）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,7 +198,10 @@ pub fn tray_item(ev: &Evaluation) -> TrayItem {
 pub struct HandmarkDriver {
     ev: Evaluation,
     s1_mode: bool,
-    stage: Option<Stage>,
+    mode: StageMode,
+    stage: Option<LiveStage>,
+    /// 鏡: まだ窓へ送っていない、確定した窓の状態（最初の状態を含む・確定の順）。
+    unsent: Vec<StageState>,
     /// 今の `Stage` の起点（これより前の打鍵は入れない・再生と同じ）。
     stage_t0: u64,
     pending: Vec<u64>,
@@ -187,11 +244,24 @@ struct PauseMark {
 impl HandmarkDriver {
     /// 起動。門を評価し、行を出し、開いていれば窓を開く。
     pub fn new(fs: &dyn HandmarkFs, s1_mode: bool, now: u64, today: i64) -> (Self, Vec<Effect>) {
+        Self::new_with_mode(fs, s1_mode, now, today, StageMode::Continuous)
+    }
+
+    /// 描き方を選んで起動する（本番は [`LIVE_MODE`]）。
+    pub fn new_with_mode(
+        fs: &dyn HandmarkFs,
+        s1_mode: bool,
+        now: u64,
+        today: i64,
+        mode: StageMode,
+    ) -> (Self, Vec<Effect>) {
         let ev = Evaluation::run(fs, s1_mode, today, None);
         let mut d = Self {
             ev,
             s1_mode,
+            mode,
             stage: None,
+            unsent: Vec::new(),
             stage_t0: now,
             pending: Vec::new(),
             window_open: false,
@@ -269,7 +339,12 @@ impl HandmarkDriver {
     /// ポインタの入れ切りを出す。値が変わったとき（`force` なら変わらなくても）1 回。
     fn sync_gate(&mut self, force: bool, fx: &mut Vec<Effect>) {
         let (cursor, click) = self.ev.inputs_on();
-        let g = (self.window_open, cursor, click);
+        // 鏡ではポインタの門を開けない（判断 1・描画の全経路を記号に縛る）。
+        let g = if self.mode.pointer_allowed() {
+            (self.window_open, cursor, click)
+        } else {
+            (false, cursor, click)
+        };
         if force || g != self.last_gate {
             self.last_gate = g;
             fx.push(Effect::PointerGate {
@@ -282,6 +357,9 @@ impl HandmarkDriver {
 
     /// 窓を出している間だけ `Some((カーソルが入っているか, クリックが入っているか))`（トレイの項目用）。
     pub fn input_items(&self) -> Option<(bool, bool)> {
+        if !self.mode.pointer_allowed() {
+            return None;
+        }
         self.window_open.then(|| self.ev.inputs_on())
     }
 
@@ -295,7 +373,7 @@ impl HandmarkDriver {
         now: u64,
     ) -> Vec<Effect> {
         let mut fx = Vec::new();
-        if !self.window_open {
+        if !self.window_open || !self.mode.pointer_allowed() {
             return fx;
         }
         let applied = if on {
@@ -414,7 +492,14 @@ impl HandmarkDriver {
 
     fn new_stage(&mut self, now: u64) {
         let seed = self.ev.draw_seed().unwrap_or(0);
-        self.stage = Some(Stage::new(seed, now));
+        self.stage = Some(match self.mode {
+            StageMode::Continuous => LiveStage::Continuous(Box::new(Stage::new(seed, now))),
+            StageMode::Mirror(p) => LiveStage::Mirror(MirrorStage::new(seed, p, now)),
+        });
+        self.unsent.clear();
+        if let Some(LiveStage::Mirror(m)) = self.stage.as_ref() {
+            self.unsent.push(m.state());
+        }
         self.stage_t0 = now;
         self.pending.clear();
         // 記録の一時停止中は起点の時刻を記録に入れない（判断 2・判断 7）。再開のときに取り直す。
@@ -471,7 +556,10 @@ impl HandmarkDriver {
                     stage.press(p);
                 }
             }
-            stage.advance_to(target);
+            match stage {
+                LiveStage::Continuous(s) => s.advance_to(target),
+                LiveStage::Mirror(m) => m.advance_with(target, |st| self.unsent.push(st)),
+            }
         }
     }
 
@@ -494,7 +582,10 @@ impl HandmarkDriver {
         }
         match (self.bookmarked, pending) {
             (true, Some(t)) => {
-                self.advance_stage(t);
+                // 鏡では進めない: 止めの 1 枚は最後に確定した窓の状態（窓の途中の状態を出さない・proof.md §2）。
+                if !matches!(self.mode, StageMode::Mirror(_)) {
+                    self.advance_stage(t);
+                }
                 self.push_hold_if_bookmarked(fx);
                 self.hold_sent = true;
             }
@@ -513,6 +604,7 @@ impl HandmarkDriver {
         self.window_confirmed = false;
         self.strip_visible = false;
         self.stage = None;
+        self.unsent.clear();
         self.pending.clear();
         fx.push(Effect::CloseWindow);
     }
@@ -571,8 +663,13 @@ impl HandmarkDriver {
         self.flush_hold(&mut fx);
         if self.window_open {
             self.advance_stage(now);
-            if let Some(stage) = self.stage.as_ref() {
-                fx.push(Effect::State(stage.state()));
+            match self.stage.as_ref() {
+                Some(LiveStage::Continuous(stage)) => fx.push(Effect::State(stage.state())),
+                // 鏡: 確定した窓の状態だけを、確定の順に 1 回ずつ（出る時刻は窓の境と時計だけで決まる）。
+                Some(LiveStage::Mirror(_)) => {
+                    fx.extend(self.unsent.drain(..).map(Effect::State));
+                }
+                None => {}
             }
             // 窓が出たと分かってから、かつ 1 刻みの間が 2 秒以内のときだけ(スリープの間は足さない)
             let gap = now.saturating_sub(prev_tick);
@@ -1898,5 +1995,179 @@ mod tests {
         let (_, _, subs) = d.on_redact(&fs, T0 - 40_000, T0 - 20_000, &snaps, false, T0 + 1_000);
         assert_eq!(subs.get(&(ON_DAY - 1)).map(|s| s.shown_ms), Some(200));
         assert!(!subs.contains_key(&ON_DAY));
+    }
+
+    // ---- 鏡（ADR-060 D6・縦切り 1b） ----
+
+    use crate::analysis::handmark::mirror::replay::replay_mirror_live;
+    use crate::analysis::handmark::mirror::symbol::{Bits, WindowSpec};
+
+    fn mirror_params(case: u64) -> MirrorParams {
+        MirrorParams {
+            bits: Bits::try_from((case % 5) as u8).unwrap(),
+            window: if case.is_multiple_of(2) {
+                WindowSpec::Two
+            } else {
+                WindowSpec::Half
+            },
+        }
+    }
+
+    /// 打鍵（時刻・届く時刻）と刻みの列を作る（`live_ticks_match_the_replay_with_late_presses_in_200_cases` と同じ形）。
+    fn presses_and_ticks(r: &mut SplitMix64) -> (Vec<(u64, u64)>, Vec<u64>) {
+        let mut presses: Vec<(u64, u64)> = Vec::new();
+        let mut t = T0 + r.below(300);
+        for _ in 0..r.below(150) {
+            let span = if r.below(5) == 0 { 4_000 } else { 250 };
+            t += 1 + r.below(span);
+            presses.push((t, t + r.below(501)));
+        }
+        let end = presses.last().map_or(T0, |p| p.0) + 5_000;
+        let mut ticks = Vec::new();
+        let mut now = T0;
+        while now < end {
+            now += 250 + r.below(60);
+            ticks.push(now);
+        }
+        (presses, ticks)
+    }
+
+    /// 到着と刻みを時刻の順に流し、刻みごとに出た出来事を返す（同時刻は到着が先）。
+    fn run_mirror(
+        d: &mut HandmarkDriver,
+        fs: &dyn HandmarkFs,
+        presses: &[(u64, u64)],
+        ticks: &[u64],
+    ) -> Vec<Vec<Effect>> {
+        let mut events: Vec<(u64, u8, usize)> = presses
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.1, 0u8, i))
+            .chain(ticks.iter().enumerate().map(|(i, t)| (*t, 1u8, i)))
+            .collect();
+        events.sort();
+        let mut out = Vec::new();
+        for (_, kind, i) in events {
+            if kind == 0 {
+                d.on_press(presses[i].0);
+            } else {
+                out.push(d.tick(fs, ticks[i], ON_DAY));
+            }
+        }
+        out
+    }
+
+    fn states(fx: &[Effect]) -> Vec<StageState> {
+        fx.iter()
+            .filter_map(|e| match e {
+                Effect::State(s) => Some(*s),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// ★ 鏡のライブの状態の列は、記録の打鍵からの再生（`replay_mirror_live`）とビット単位で一致する。
+    #[test]
+    fn mirror_live_ticks_match_replay_mirror_live_with_late_presses_in_200_cases() {
+        for case in 0..200u64 {
+            let fs = with_table();
+            let params = mirror_params(case);
+            let (mut d, _) =
+                HandmarkDriver::new_with_mode(&fs, true, T0, ON_DAY, StageMode::Mirror(params));
+            let seed = d.evaluation().draw_seed().unwrap();
+            let mut r = SplitMix64::new(case + 1);
+            let (presses, ticks) = presses_and_ticks(&mut r);
+            let got: Vec<StageState> = run_mirror(&mut d, &fs, &presses, &ticks)
+                .iter()
+                .flat_map(|fx| states(fx))
+                .collect();
+            let times: Vec<u64> = presses.iter().map(|p| p.0).collect();
+            let want = replay_mirror_live(&times, seed, params, T0, *ticks.last().unwrap());
+            let bits = |v: &[StageState]| v.iter().map(StageState::bits).collect::<Vec<_>>();
+            assert_eq!(bits(&got), bits(&want), "case {case}");
+        }
+    }
+
+    /// 鏡で状態が出る刻み（何回出るか）は、打鍵に依らない（更新の時刻が情報を運ばない・proof.md §2）。
+    #[test]
+    fn mirror_state_emission_ticks_do_not_depend_on_presses() {
+        for case in 0..50u64 {
+            let params = mirror_params(case);
+            let mut r = SplitMix64::new(case + 500);
+            let (presses, ticks) = presses_and_ticks(&mut r);
+            let counts = |ps: &[(u64, u64)]| {
+                let fs = with_table();
+                let (mut d, _) =
+                    HandmarkDriver::new_with_mode(&fs, true, T0, ON_DAY, StageMode::Mirror(params));
+                run_mirror(&mut d, &fs, ps, &ticks)
+                    .iter()
+                    .map(|fx| states(fx).len())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(counts(&presses), counts(&[]), "case {case}");
+        }
+    }
+
+    /// 鏡のしおりの止めの 1 枚は、最後に出した窓の状態（窓の途中の状態を出さない）。
+    #[test]
+    fn mirror_hold_uses_last_emitted_window_state() {
+        for case in 0..40u64 {
+            let fs = with_table();
+            let params = mirror_params(case);
+            let (mut d, _) =
+                HandmarkDriver::new_with_mode(&fs, true, T0, ON_DAY, StageMode::Mirror(params));
+            let mut r = SplitMix64::new(case + 900);
+            let (presses, ticks) = presses_and_ticks(&mut r);
+            let fxs = run_mirror(&mut d, &fs, &presses, &ticks);
+            let last = fxs.iter().flat_map(|fx| states(fx)).last().unwrap();
+            let t = *ticks.last().unwrap();
+            // 最後の刻みから窓 1 つより先で挟み、その直後の刻みで止めを送る。挟んだ時刻まで進めると、
+            // まだ出していない窓が確定して、止めの 1 枚が最後に出した状態と違ってしまう（phase が進む）。
+            let tb = t + params.window.ms() + 600;
+            d.on_press(tb - 10);
+            d.set_bookmark(true, tb);
+            let fx = d.tick(&fs, tb + 1, ON_DAY);
+            assert_eq!(holds(&fx), vec![Some(last)], "case {case}");
+        }
+    }
+
+    /// 鏡では、ポインタの門はいつも閉じ、トレイの「カーソル」「クリック」も出ない（判断 1）。
+    #[test]
+    fn mirror_pointer_gate_is_never_open() {
+        let fs = with_table();
+        let (mut d, mut all) = HandmarkDriver::new_with_mode(&fs, true, T0, ON_DAY, LIVE_MODE);
+        assert!(d.is_window_open());
+        assert_eq!(d.input_items(), None);
+        for i in 1..20u64 {
+            all.extend(d.tick(&fs, T0 + i * 250, ON_DAY));
+        }
+        for input in [PointerInput::Cursor, PointerInput::Click] {
+            assert!(d.set_input(&fs, input, true, T0 + 6_000).is_empty());
+            assert!(d.set_input(&fs, input, false, T0 + 6_100).is_empty());
+        }
+        all.extend(d.tick(&fs, T0 + 7_000, OFF_DAY));
+        all.extend(d.tick(&fs, T0 + 7_250, ON_DAY));
+        let gates: Vec<bool> = all
+            .iter()
+            .filter_map(|e| match e {
+                Effect::PointerGate { open, .. } => Some(*open),
+                _ => None,
+            })
+            .collect();
+        assert!(!gates.is_empty());
+        assert!(gates.iter().all(|o| !o), "{gates:?}");
+        // 対照: 連続の手跡では開く。
+        let (c, fx) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        assert!(c.input_items().is_some());
+        assert!(fx
+            .iter()
+            .any(|e| matches!(e, Effect::PointerGate { open: true, .. })));
+    }
+
+    #[test]
+    fn live_mode_is_the_always_on_mirror() {
+        assert_eq!(LIVE_MODE, StageMode::Mirror(MirrorParams::ALWAYS_ON));
+        assert_eq!(LIVE_MODE.span_ms(), Some(1_750));
+        assert_eq!(StageMode::Continuous.span_ms(), None);
     }
 }
