@@ -72,7 +72,11 @@ pub const SWEPT_END_GAP_MS: u64 = 2_000;
 /// 回収は落ちた走行の記録を次の起動の時刻で閉じる（48 時間の削除の窓のため・`o1.rs` の注記）。読み手が
 /// その時刻を記録の終わりに使うと、次の記録との重なり・ローテートの続き・締めまで続いた、を誤る。
 /// `feat` は走っている間（一時停止の外）毎秒書かれるので、最後の `feat` を走行の最後の瞬間とみなす。
-/// 一時停止のまま閉じた記録（最後の一時停止の行が「止めた」）は、止めている間に `feat` が無いので除く。
+/// 一時停止のまま閉じた記録（ファイルの中で最後の一時停止の行が「止めた」）は、止めている間に `feat` が
+/// 無いので除く。`feat` は JSON の `type` で見分ける。読み手（s1_replay・desk.rs・
+/// `scripts/check_collection_continuity.py`）はこの規則にそろえる。
+/// ⚠️ `feat` はログの通り道が詰まると落ちる（`try_send`）。終了の直前に詰まると、正常に閉じた記録を
+/// 回収と誤る（2026-12-02 の 86 本では起きていない）。
 pub fn ended_by_sweep(session_end_ms: u64, last_feat_ms: u64, ends_paused: bool) -> bool {
     session_end_ms > last_feat_ms.saturating_add(SWEPT_END_GAP_MS) && !ends_paused
 }

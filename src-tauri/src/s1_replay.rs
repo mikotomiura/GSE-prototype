@@ -163,6 +163,9 @@ pub struct InputFile {
     /// `feat` は走っている間（一時停止の外）毎秒書かれるので、最後の `feat` が走行の最後の瞬間になる。
     /// 他の行は間が空きうるので使わない（打鍵の無い時間が長いだけの記録を回収と誤らない）。
     pub last_feat_ms: Option<u64>,
+    /// 終わりを次の記録の始まりで切った時刻（`order_inputs` が置く）。前の記録の行はどれも次の始まりより
+    /// 前で、`session_end` だけが後にある（一時停止のまま落ちた走行を回収が閉じた）ときだけ。
+    pub end_clip: Option<u64>,
 }
 
 impl InputFile {
@@ -203,6 +206,25 @@ impl InputFile {
 
     /// 最後の時刻（`meta` の終わり、無ければ最後の時刻つきの行）。回収で閉じた記録は最後のデータ行。
     pub fn last_ms(&self) -> Option<u64> {
+        let end = self.last_ms_unclipped();
+        match (end, self.end_clip) {
+            (Some(e), Some(c)) => Some(e.min(c)),
+            (e, _) => e,
+        }
+    }
+
+    /// 行の最大の時刻（`meta` の終わりを除く・`feat` を含む）。
+    fn last_row_ms(&self) -> Option<u64> {
+        self.last_feat_ms.max(
+            self.rows
+                .iter()
+                .filter(|r| !matches!(r, Row::MetaEnd { .. }))
+                .filter_map(row_time)
+                .max(),
+        )
+    }
+
+    fn last_ms_unclipped(&self) -> Option<u64> {
         if self.closed_by_sweep() {
             return self.last_feat_ms.max(
                 self.rows
@@ -511,9 +533,10 @@ pub fn parse_file(name: &str, text: &str) -> Result<InputFile> {
     let mut skipped_lines = 0;
     let mut last_feat_ms: Option<u64> = None;
     for (i, line) in text.lines().enumerate() {
-        if line.contains(r#""type":"feat""#) {
+        if line.contains(r#""feat""#) {
             if let Some(t) = serde_json::from_str::<Value>(line)
                 .ok()
+                .filter(|v| v.get("type").and_then(Value::as_str) == Some("feat"))
                 .and_then(|v| v.get("t").and_then(Value::as_u64))
             {
                 last_feat_ms = last_feat_ms.max(Some(t));
@@ -531,6 +554,7 @@ pub fn parse_file(name: &str, text: &str) -> Result<InputFile> {
         rows,
         skipped_lines,
         last_feat_ms,
+        end_clip: None,
     })
 }
 
@@ -569,23 +593,53 @@ pub fn order_inputs(mut files: Vec<InputFile>) -> Result<Vec<InputFile>> {
         }
     }
     files.sort_by_key(|f| f.session_start().unwrap_or(0));
+    for i in 1..files.len() {
+        let next = files[i].session_start().unwrap_or(0);
+        let a = &files[i - 1];
+        if next >= a.last_ms().unwrap_or(0) {
+            continue;
+        }
+        // ★ 行はどれも次の始まりより前で、`session_end` だけが後にある: 一時停止のまま落ちた走行を回収が
+        //   閉じた（判断 22・/cross-review 前の code-reviewer MEDIUM）。終わりを次の始まりで切る（desk.rs の
+        //   `clip_overlaps` と同じ）。行が次の始まり以降にもあれば、2 つの走行が混ざっているので止める。
+        if a.last_row_ms().unwrap_or(0) <= next && a.session_start().unwrap_or(0) <= next {
+            files[i - 1].end_clip = Some(next);
+        } else {
+            return Err(format!("{} と {} の時間が重なる", a.name, files[i].name));
+        }
+    }
+    // ★ 1 本の記録の中の時計の飛び（判断 23）: 調停器は 30 日を超えて溜まった候補を行にしないが、再生は
+    //   毎秒刻むので同じ飛びが起きない。そのような記録は再生の対象にしない（code-reviewer MEDIUM）。
+    for f in &files {
+        let span = f
+            .last_ms()
+            .unwrap_or(0)
+            .saturating_sub(f.session_start().unwrap_or(0));
+        if span > crate::analysis::probe_arbiter::CLOCK_JUMP_SKIP_MS {
+            return Err(format!(
+                "{}: 1 本の記録の幅が {} 日を超える（時計の飛びは再生と記録が一致しない）",
+                f.name,
+                crate::analysis::probe_arbiter::CLOCK_JUMP_SKIP_MS / 86_400_000
+            ));
+        }
+    }
     if let (Some(a), Some(b)) = (files.first(), files.last()) {
+        // ★ `meta` の終わりは各記録の `last_ms`（回収の時刻・切った分を数えない）で数える
         let end = files
             .iter()
-            .flat_map(|f| f.rows.iter().flat_map(all_times))
+            .flat_map(|f| {
+                f.rows
+                    .iter()
+                    .filter(|r| !matches!(r, Row::MetaEnd { .. }))
+                    .flat_map(all_times)
+                    .chain(f.last_ms())
+            })
             .max()
             .unwrap_or(0)
             .max(b.last_ms().unwrap_or(0));
         let span = end.saturating_sub(a.session_start().unwrap_or(0));
         if span > MAX_TOTAL_SPAN_MS {
             return Err(format!("入力の時間の幅が長すぎる（{span} ms）"));
-        }
-    }
-    for w in files.windows(2) {
-        let (a, b) = (&w[0], &w[1]);
-        let a_end = a.last_ms().unwrap_or(0);
-        if b.session_start().unwrap_or(0) < a_end {
-            return Err(format!("{} と {} の時間が重なる", a.name, b.name));
         }
     }
     Ok(files)
@@ -2617,6 +2671,7 @@ mod tests {
                 rows: all,
                 skipped_lines: 0,
                 last_feat_ms: None,
+                end_clip: None,
             }
         };
         // 1 本目で挟み、戻す行の無いまま終わる。2 本目は 10 分後（別の走行）・3 本目は続き（ローテート）
@@ -3560,6 +3615,60 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(files[0].last_ms(), Some(last));
+    }
+
+    /// 一時停止のまま落ちた走行を回収が閉じた: `session_end` は次の始まりより後だが、行はどれも前。
+    /// 終わりを次の始まりで切って読む（重なりで止めない）。行が次の始まり以降にもあれば止める。
+    #[test]
+    fn a_paused_record_closed_by_the_sweep_is_clipped_at_the_next_start() {
+        let pause = T0 + 30 * MIN;
+        let next_start = T0 + 9 * 60 * MIN;
+        let a = [
+            meta_line("session_start", T0),
+            feat_line(pause - 500),
+            format!(r#"{{"type":"recording_pause","t":{pause},"paused":true}}"#),
+            meta_line("session_end", next_start + 100),
+        ]
+        .join("\n");
+        let b = [
+            meta_line("session_start", next_start),
+            feat_line(next_start + 1_000),
+            meta_line("session_end", next_start + 1_500),
+        ]
+        .join("\n");
+        let files = order_inputs(vec![
+            parse_file("a", &a).unwrap(),
+            parse_file("b", &b).unwrap(),
+        ])
+        .expect("一時停止のまま回収された記録を重なりと読んだ");
+        assert_eq!(files[0].last_ms(), Some(next_start));
+        // 行が次の始まり以降にもあれば、2 つの走行が混ざっているので止める
+        let mixed = [
+            meta_line("session_start", T0),
+            feat_line(next_start + 10),
+            meta_line("session_end", next_start + 100),
+        ]
+        .join("\n");
+        let err = order_inputs(vec![
+            parse_file("m", &mixed).unwrap(),
+            parse_file("b", &b).unwrap(),
+        ])
+        .unwrap_err();
+        assert!(err.contains("重なる"), "{err}");
+    }
+
+    /// 1 本の記録が 30 日を超えると、再生は調停器の時計の飛びを再現しないので拒む（判断 23）。
+    #[test]
+    fn a_record_longer_than_the_clock_jump_bound_is_refused() {
+        let end = T0 + crate::analysis::probe_arbiter::CLOCK_JUMP_SKIP_MS + 1;
+        let a = [
+            meta_line("session_start", T0),
+            feat_line(end - 500),
+            meta_line("session_end", end),
+        ]
+        .join("\n");
+        let err = order_inputs(vec![parse_file("a", &a).unwrap()]).unwrap_err();
+        assert!(err.contains("日を超える"), "{err}");
     }
 
     /// 正常に閉じた記録（最後の `feat` の 1 秒未満後の `session_end`）とローテートは変わらない。

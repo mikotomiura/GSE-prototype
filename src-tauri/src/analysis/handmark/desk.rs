@@ -400,7 +400,8 @@ pub fn parse_file(name: &str, text: &str) -> Result<DeskFile> {
     }
     f.session_start = start.ok_or_else(|| format!("{name}: meta.session_start が無い"))?;
     // ★ 起動時の回収が閉じた記録は、検出の時刻ではなく最後の行で終わる（判断 22）
-    let ends_paused = pause_marks.iter().max_by_key(|m| m.0).is_some_and(|m| m.1);
+    // ★ ファイルの中で最後の一時停止の行（s1_replay・連続性の検査と同じ規則）
+    let ends_paused = pause_marks.last().is_some_and(|m| m.1);
     let swept = match (session_end, f.feats.iter().map(|x| x.t).max()) {
         (Some(end), Some(last)) => crate::ndjson_scan::ended_by_sweep(end, last, ends_paused),
         _ => false,
