@@ -1,0 +1,291 @@
+{
+ "records": [
+  {
+   "copy": "r000.ndjson",
+   "sha256": "d132b307e245115b427abc419077c68d23f35cd5acfad7e4f9b360fe0a89abc7",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r001.ndjson",
+   "sha256": "df08a7ec70e94a6e129d9e4577f8bdeac6cdc6f4742dde48b4859c64d3d0d2fa",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r002.ndjson",
+   "sha256": "c8378dcfc58f3442a0f9e611e14739218aa21bc24e4acd5b7579e00885366c67",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r003.ndjson",
+   "sha256": "5f4e406b81bdcbce74004811924bfba7a65270bab619789298bcabce5a179fe7",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r004.ndjson",
+   "sha256": "1de6c44bcb279cc91e3a1e028b39f28a5f949343a87efdb3d468384884333f1e",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r005.ndjson",
+   "sha256": "363b6173150c72bf7fb2505f00dcf52174f5be842b6e2e7dcf7b72da426c1b66",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r006.ndjson",
+   "sha256": "84532ac283be61c1d255d8dfc0b0da382f49f846b830b37f602583fea56b4739",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r007.ndjson",
+   "sha256": "065fb02947ad7286797074c68929910ae17bf8ece67e0d3a4d52615c5cf24d49",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r008.ndjson",
+   "sha256": "36d5ed943943807424acd855904ccacbffa820ec63e12c21d18d5b7d3a952afd",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r009.ndjson",
+   "sha256": "8b87c46e2ab7a7f8affde550eca34cbdc63d25425da3c0971392a323fe9c9ebc",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r010.ndjson",
+   "sha256": "7bd011911a330e0ece74b9d9ded748e31d0cc5b54569e0c70917539762836418",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r011.ndjson",
+   "sha256": "41b44a7383e1dca1f7f26e96d6131189f8a27e37a1d02a49cc6ea6f28da97026",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r012.ndjson",
+   "sha256": "80d900c3d87c90d12357b60bdc2ef0981ed00accacf6ec0386726ee4e18bacd5",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r013.ndjson",
+   "sha256": "ff667d69093266a80ab8095f29987541c05491fbee77e0a47b23cb924075b8ae",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r014.ndjson",
+   "sha256": "86417acb14ec3043cf50155d6137b39703fa763ea3e3f014da4333d2ecb3a264",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r015.ndjson",
+   "sha256": "aff6968ab4c5005a34e08b7899cb0b46f0e11f01b1750192089916232bd5f694",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r016.ndjson",
+   "sha256": "16af8194fc2e9214c2e889a26749342f601bc2413bab6eae5cf1ed0051d1ec6c",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r017.ndjson",
+   "sha256": "1a37adf0e9b47d1fd8c5a6f957c8630ac905967ca03efa005beccfddd44bd5ba",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r018.ndjson",
+   "sha256": "2ad2c7193dce3e34f39a8bd72e72845548b255b516bda1db8b5795c5549d21a3",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r019.ndjson",
+   "sha256": "f7f3892caaf42f70d516ba5da55fe5840cee2d50a6fb8e09d3c295d2133e46ef",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r020.ndjson",
+   "sha256": "2428754e6148385385ee90f57e5721839d8db5dc51da4a3ff2d5b750db1ac270",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r021.ndjson",
+   "sha256": "09a5c20d413cbb60ab5de530d84d343c727617dbf22c24a0fd1a6b87f541ec8c",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r022.ndjson",
+   "sha256": "7421f15cb85c4fa07f45abb4081aacdfbb58aefbf642d9b248c634443c13a0ef",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r023.ndjson",
+   "sha256": "cc120677128f829b75531c760698808a07c546f422da5c596c5180e047a3e8a2",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r024.ndjson",
+   "sha256": "f71e386ea9e93e57f6a26b42520152768d54936dd21666557bef86073409f1e5",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r025.ndjson",
+   "sha256": "85d223bd6a204e6e5e156fab4f2febd6a0d206271b32463afdf86c64357f3327",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r026.ndjson",
+   "sha256": "585f976eeaf29785b8da55fffb603d934f7e268ca01167e77f2c36460b8097dc",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r027.ndjson",
+   "sha256": "c011f541bd7220e5bd0004f5fa11fe8c9bbe56fa9d4b3d6407e84c23d41f154e",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r028.ndjson",
+   "sha256": "8db58cbcae7b14e8670b863ea47e34740c9880e86f7e377012957c6c25b9665e",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r029.ndjson",
+   "sha256": "6ec9fb6002ab0c737bb576affcfb487d30907633f76f2be2a31d82a9de800d08",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r030.ndjson",
+   "sha256": "68a9ed99bbb71e2b1954ed79071e68a12d03bb884321aa4c1fde482d0803d0bd",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r031.ndjson",
+   "sha256": "993b32b917f5ae286092b7a3aa087ac45334b4948f465d734ccefdaa1b1c8585",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r032.ndjson",
+   "sha256": "7ffb07fc4f6b2612a93b8de94a31e4f3a2cad695823727b8d12ef79a61c87884",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r033.ndjson",
+   "sha256": "26da21e2fee853b70a345512306620d502fa51cb85ab5494104c41fa710fc343",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r034.ndjson",
+   "sha256": "23da9687c972216bb4cf2d4b05f21a5870ac90bac88f2a439bed162cb0149f45",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r035.ndjson",
+   "sha256": "162810053035ea69479bbdbaed93b3116b2878fd2b7b20b24c2dfbb3c9f1ce68",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r036.ndjson",
+   "sha256": "fc0f4429d11f77ed985957af7c1a3ad7b0643c1a2a983c143b909bf341e9fce2",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r037.ndjson",
+   "sha256": "3ac24ec0cf374c7855284972a126c7e4926f80a5e89019eba122a94d9c381c0c",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r038.ndjson",
+   "sha256": "75a3b9ae733de6981b8d91f4bc37db10794af47ad1565a624780b8fb47edf7d8",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r039.ndjson",
+   "sha256": "915014c0cc131581e7656fb0310e8fa952b8a36309ba951b3a3acce404a9e33a",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r040.ndjson",
+   "sha256": "e87ebf2528d5e879c4b16f345dcbf9aa69af3ead68fd02ffa392036c841a0190",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r041.ndjson",
+   "sha256": "23ad45d0e8c1fefc3b43dbf2552c0af0ed2fbc192a4f5690fcac2c6ce6274b3a",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r042.ndjson",
+   "sha256": "5a5e8b1b7871b22789543cae55bf024f1957b5dba84e44cd893221e38f065091",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r043.ndjson",
+   "sha256": "d684f3d9bfb02ba9541f0f4c59db95e219ff0db22385acf0441bc64669a124d6",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r044.ndjson",
+   "sha256": "68830e61f444d0bb62d12712b2395456fbdbd9e8c5aa60f7c3d4fed3d77eb744",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r045.ndjson",
+   "sha256": "302a5a3d6adc33a4f08a9acd651c29dd09ef42129ae0605a9f01e15908e3a30a",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r046.ndjson",
+   "sha256": "2b1554cc6148284419a4984673fc7bff9d446c0fbb594a6f2eea87847c44845d",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r047.ndjson",
+   "sha256": "9bd745a46e9223cdb99bc7971d35db3ca0d9c7425a2ba33ce6b3cfdd8469cac3",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r048.ndjson",
+   "sha256": "34774208ba3d043574d2778df7102c63d75021dcb833a193a2b9a971555ed9d4",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r049.ndjson",
+   "sha256": "8c585ee99d3f153b5294d7e0c344eb3d2ce345f4362f5e98a969e53617b7fd91",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r050.ndjson",
+   "sha256": "1ad9568cea4741cba95a044ec2659fb111434572f5021d24e5ee931c98b31e1e",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r051.ndjson",
+   "sha256": "99b656238bed175cb5e461a7e5007bfea7cca19dc3bbb87470266a7b06fc4d94",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r052.ndjson",
+   "sha256": "81b6569b92ef54b84731ab8ad29b02e414cee001f1f3ed988dd5a15ccdd86388",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r053.ndjson",
+   "sha256": "5a7e8dba31fc9c0343bdfc178d3ed7f251fefd6ccfb406a5d86ae037fae0b80e",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r054.ndjson",
+   "sha256": "7931436f676e7a40b5ac592a164a79541172f84dae8a371296e596f816564599",
+   "last_line_cut": false
+  },
+  {
+   "copy": "r055.ndjson",
+   "sha256": "6f0292a205b2182df88ac7c1fa91bed1a7bf7fe485ecaa5ede8be3374b6a3c36",
+   "last_line_cut": false
+  }
+ ],
+ "redaction_ledger": {
+  "sha256": "b3b34b3c5830b7dac019ac0401cccae7d121d057d3982cc71dcca038c81e7f1f"
+ },
+ "excluded_out_of_range": [
+  "r000.ndjson",
+  "r001.ndjson"
+ ]
+}
