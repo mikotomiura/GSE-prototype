@@ -3,9 +3,12 @@
 //! 打鍵を受けるのはこのファイルの [`Quantizer`] だけ。記号 [`Symbol`] は中身が非公開で、ここでしか作れない。
 //! 値は必ず `2^b` 未満になる。描画（`render.rs`）は記号だけを受ける。
 //!
-//! 記号は窓の中の打鍵の**数**だけから、整数の計算で決める（時刻の並びも間隔も使わない）。
-//! 段の切り方（[`R_MAX_MILLI_PER_S`]）は凍結すべき研究の選択で、上限の証明は値域しか使わないので、
-//! 切り方を変えても上限は変わらない。
+//! 記号は窓の中の打鍵の**数**だけから、整数の比べで決める（時刻の並びも間隔も使わない）。
+//! 段の境（`levels.rs` の [`THRESHOLDS`]）は公開データから決めた凍結すべき研究の選択で
+//! （`.steering/20261202-stage1-mirror/` 判断 10・`experiments/20261202-mirror-desk/`）、
+//! 上限の証明は値域しか使わないので、境を変えても上限は変わらない。
+
+use super::levels::THRESHOLDS;
 
 /// 記号のビット数 b。0..=4 だけを通す（判断 2）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -51,6 +54,14 @@ impl WindowSpec {
             Self::Two => 2_000,
         }
     }
+
+    /// 段の境の表の添字。
+    fn table_index(self) -> usize {
+        match self {
+            Self::Half => 0,
+            Self::Two => 1,
+        }
+    }
 }
 
 /// 鏡の作りの値（b と窓の長さ）。
@@ -67,10 +78,6 @@ impl MirrorParams {
         window: WindowSpec::Two,
     };
 }
-
-/// 速さの段の上の端（1 秒あたりのミリ打鍵）。これ以上は最上段。今の手跡の `MAX_KEYS_PER_SEC`（14）に合わせた。
-/// ⚠️ 仮の値。凍結の前に公開データから切り方を決め直す（上限には響かない）。
-pub const R_MAX_MILLI_PER_S: u64 = 14_000;
 
 /// 1 窓の記号。値は `2^b` 未満。[`Quantizer`] の外では作れない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -104,30 +111,33 @@ impl Quantizer {
         self.params
     }
 
-    /// 打鍵の数 `count` の窓の記号。0 打鍵は 0。b=0 は常に 0。
+    /// 打鍵の数 `count` の窓の記号。0 打鍵は 0。b=0 は常に 0。それ以外は 1 + #{境 τ : count > τ}。
     pub fn encode(&self, count: u32) -> Symbol {
         let bits = self.params.bits;
         let levels = u64::from(bits.levels());
         let v = if levels == 1 || count == 0 {
             0
         } else {
-            let r = u64::from(count) * 1_000_000 / self.params.window.ms();
-            let step = r.saturating_mul(levels - 1) / R_MAX_MILLI_PER_S;
-            1 + step.min(levels - 2)
+            let taus = THRESHOLDS[self.params.window.table_index()][usize::from(bits.get())];
+            let above = taus.iter().filter(|&&t| count > t).count() as u64;
+            (1 + above).min(levels - 1)
         };
         assert!(v < levels, "symbol {v} out of range for b={}", bits.get());
         Symbol { v: v as u8, bits }
     }
 }
 
-/// 段 `v` の代表の速さ（1 秒あたりの打鍵）。段 0 は 0、ほかは段の幅の中ほど。
-pub fn level_rate_per_s(bits: Bits, v: u8) -> f64 {
+/// 描画の風が最大になる速さ（`src/components/handmarkStageDraw.ts` の `FULL_WIND_SPEED`）。
+pub const FULL_WIND_SPEED: f64 = 0.6;
+
+/// 段 `v` の描画の速さ。段の順位に比例し、最上段がちょうど風の最大（逸脱 2: 段の代表の打鍵の速さで描くと
+/// 上の段が風の最大を超えて画面で重なる）。段 0 は 0。
+pub fn level_speed(bits: Bits, v: u8) -> f64 {
     let levels = bits.levels();
     if v == 0 || levels == 1 {
         return 0.0;
     }
-    let width = R_MAX_MILLI_PER_S as f64 / 1000.0 / f64::from(levels - 1);
-    (f64::from(v) - 0.5) * width
+    FULL_WIND_SPEED * f64::from(v) / f64::from(levels - 1)
 }
 
 #[cfg(test)]
@@ -210,14 +220,30 @@ mod tests {
     }
 
     #[test]
-    fn levels_split_the_rate_evenly_up_to_r_max() {
-        // b=2・窓 2 秒: 0 打鍵 → 0。毎秒 14/3 打未満 → 1。14/3〜28/3 → 2。それ以上 → 3。
+    fn thresholds_have_two_pow_b_minus_two_increasing_entries() {
+        for w in WINDOWS {
+            for b in 0..=MAX_BITS {
+                let t = THRESHOLDS[w.table_index()][usize::from(b)];
+                let want = if b <= 1 { 0 } else { (1usize << b) - 2 };
+                assert_eq!(t.len(), want, "w={} b={b}", w.ms());
+                assert!(t.windows(2).all(|x| x[0] <= x[1]), "w={} b={b}", w.ms());
+                assert!(t.iter().all(|&x| x >= 1));
+            }
+        }
+    }
+
+    #[test]
+    fn encode_follows_the_table() {
+        // 2 秒・b=2 の境は [3, 7]: 1〜3 → 1、4〜7 → 2、8〜 → 3
         let q = Quantizer::new(params(2, WindowSpec::Two));
-        assert_eq!(q.encode(9).value(), 1); // 4.5/秒
-        assert_eq!(q.encode(10).value(), 2); // 5/秒
-        assert_eq!(q.encode(18).value(), 2); // 9/秒
-        assert_eq!(q.encode(19).value(), 3); // 9.5/秒
-        assert_eq!(level_rate_per_s(Bits(2), 0), 0.0);
-        assert!((level_rate_per_s(Bits(2), 2) - 7.0).abs() < 1e-12);
+        assert_eq!(THRESHOLDS[1][2], &[3, 7]);
+        let got: Vec<u8> = [0u32, 1, 3, 4, 7, 8, 100]
+            .iter()
+            .map(|&c| q.encode(c).value())
+            .collect();
+        assert_eq!(got, vec![0, 1, 1, 2, 2, 3, 3]);
+        assert_eq!(level_speed(Bits(2), 0), 0.0);
+        assert!((level_speed(Bits(2), 3) - FULL_WIND_SPEED).abs() < 1e-12);
+        assert!((level_speed(Bits(2), 1) - FULL_WIND_SPEED / 3.0).abs() < 1e-12);
     }
 }

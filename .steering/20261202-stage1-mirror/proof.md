@@ -90,6 +90,11 @@ e について平均を取ると定理が出る。□
 - 起点は 2 秒の倍数（端の窓が無い）、2 枚の面は試行ごとの新しい段で、最初の状態は種だけから決まる公開の定数。面は起点から 10 秒の窓だけを確定して止まる。よって 1 回の試行で |D| = 10 秒 / W（0.5 秒なら 20、2 秒なら 5）。
 - 2 枚の面は同じ時刻に変わり、その時刻は打鍵に依らない（`update_instants_do_not_depend_on_presses`）。各面は記録からの再生と一致する（`each_panel_equals_replay_mirror_of_its_presses`）。b = 0 では 2 枚がビット単位で同じ（`b_zero_panels_are_bit_identical_whatever_the_presses`）ので、本人の正答率は偶然の 50% が上限になる。
 
+### 段の境の表（縦切り 3）
+
+- 記号は `levels.rs` の境の表で決める（`1 + #{τ : c > τ}`・最大 2^b − 1）。値域は 2^b 未満のまま（`thresholds_have_two_pow_b_minus_two_increasing_entries`・`symbol_value_is_below_two_pow_b_for_all_counts`）なので、定理は変わらない。
+- 公開データでの実測（`experiments/20261202-mirror-desk/notes.md` M5）は、どの条件でも上限以下だった。常時の手跡を 60 秒（31 窓）見ると、候補 1 万の照合で 0.87 当たる（上限は空）。
+
 ## 5. 上限を当てないもの・打鍵の外の経路
 
 **目標が X でない場合**

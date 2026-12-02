@@ -1,0 +1,374 @@
+{
+ "levels": {
+  "2000": {
+   "b0": {
+    "entropy_bits_equal_width": 0,
+    "entropy_bits_nonempty": 0,
+    "entropy_bits_quantile_rule": 0,
+    "levels_used": 0,
+    "rate_per_s": [
+     0.0
+    ],
+    "share_nonempty": [
+     0.0
+    ],
+    "taus": [],
+    "taus_quantile_rule": []
+   },
+   "b1": {
+    "entropy_bits_equal_width": -0.0,
+    "entropy_bits_nonempty": -0.0,
+    "entropy_bits_quantile_rule": -0.0,
+    "levels_used": 2,
+    "rate_per_s": [
+     0.0,
+     3.080245
+    ],
+    "share_nonempty": [
+     0.0,
+     1.0
+    ],
+    "taus": [],
+    "taus_quantile_rule": []
+   },
+   "b2": {
+    "entropy_bits_equal_width": 0.82,
+    "entropy_bits_nonempty": 1.5823,
+    "entropy_bits_quantile_rule": 1.5823,
+    "levels_used": 4,
+    "rate_per_s": [
+     0.0,
+     0.911749,
+     2.699857,
+     5.92036
+    ],
+    "share_nonempty": [
+     0.0,
+     0.362368,
+     0.318321,
+     0.319311
+    ],
+    "taus": [
+     3,
+     7
+    ],
+    "taus_quantile_rule": [
+     3,
+     7
+    ]
+   },
+   "b3": {
+    "entropy_bits_equal_width": 2.0525,
+    "entropy_bits_nonempty": 2.7919,
+    "entropy_bits_quantile_rule": 2.7666,
+    "levels_used": 8,
+    "rate_per_s": [
+     0.0,
+     0.5,
+     1.0,
+     1.746264,
+     2.740112,
+     3.73238,
+     4.944448,
+     7.886808
+    ],
+    "share_nonempty": [
+     0.0,
+     0.155188,
+     0.11595,
+     0.179773,
+     0.160402,
+     0.129616,
+     0.133826,
+     0.125244
+    ],
+    "taus": [
+     1,
+     2,
+     4,
+     6,
+     8,
+     11
+    ],
+    "taus_quantile_rule": [
+     1,
+     3,
+     4,
+     6,
+     8,
+     11
+    ]
+   },
+   "b4": {
+    "entropy_bits_equal_width": 3.0537,
+    "entropy_bits_nonempty": 3.719,
+    "entropy_bits_quantile_rule": 3.4979,
+    "levels_used": 16,
+    "rate_per_s": [
+     0.0,
+     0.5,
+     1.0,
+     1.5,
+     2.0,
+     2.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     5.0,
+     5.5,
+     6.0,
+     6.5,
+     7.208963,
+     10.735328
+    ],
+    "share_nonempty": [
+     0.0,
+     0.155188,
+     0.11595,
+     0.09123,
+     0.088543,
+     0.083373,
+     0.077029,
+     0.069376,
+     0.060241,
+     0.051995,
+     0.044706,
+     0.037126,
+     0.030086,
+     0.023763,
+     0.032229,
+     0.039167
+    ],
+    "taus": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     15
+    ],
+    "taus_quantile_rule": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     4,
+     5,
+     5,
+     6,
+     7,
+     8,
+     10,
+     11,
+     14
+    ]
+   },
+   "count_quantiles": {
+    "q50": 5,
+    "q90": 12,
+    "q99": 21
+   },
+   "windows_writers": {
+    "cs1": 337,
+    "klicke": 4992
+   }
+  },
+  "500": {
+   "b0": {
+    "entropy_bits_equal_width": 0,
+    "entropy_bits_nonempty": 0,
+    "entropy_bits_quantile_rule": 0,
+    "levels_used": 0,
+    "rate_per_s": [
+     0.0
+    ],
+    "share_nonempty": [
+     0.0
+    ],
+    "taus": [],
+    "taus_quantile_rule": []
+   },
+   "b1": {
+    "entropy_bits_equal_width": -0.0,
+    "entropy_bits_nonempty": -0.0,
+    "entropy_bits_quantile_rule": -0.0,
+    "levels_used": 2,
+    "rate_per_s": [
+     0.0,
+     4.527047
+    ],
+    "share_nonempty": [
+     0.0,
+     1.0
+    ],
+    "taus": [],
+    "taus_quantile_rule": []
+   },
+   "b2": {
+    "entropy_bits_equal_width": 1.1545,
+    "entropy_bits_nonempty": 1.5716,
+    "entropy_bits_quantile_rule": 1.4551,
+    "levels_used": 4,
+    "rate_per_s": [
+     0.0,
+     2.0,
+     4.0,
+     7.708652
+    ],
+    "share_nonempty": [
+     0.0,
+     0.380115,
+     0.272785,
+     0.347101
+    ],
+    "taus": [
+     1,
+     2
+    ],
+    "taus_quantile_rule": [
+     1,
+     3
+    ]
+   },
+   "b3": {
+    "entropy_bits_equal_width": 2.1141,
+    "entropy_bits_nonempty": 2.1369,
+    "entropy_bits_quantile_rule": 2.0589,
+    "levels_used": 8,
+    "rate_per_s": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     22.650854
+    ],
+    "share_nonempty": [
+     0.0,
+     0.380115,
+     0.272785,
+     0.195819,
+     0.09454,
+     0.033839,
+     0.010582,
+     0.01232
+    ],
+    "taus": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "taus_quantile_rule": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     4
+    ]
+   },
+   "b4": {
+    "entropy_bits_equal_width": 2.1369,
+    "entropy_bits_nonempty": 2.1741,
+    "entropy_bits_quantile_rule": 2.0589,
+    "levels_used": 16,
+    "rate_per_s": [
+     0.0,
+     2.0,
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0,
+     14.0,
+     16.0,
+     18.0,
+     20.0,
+     22.989961,
+     26.957218,
+     30.0,
+     32.0,
+     37.929791
+    ],
+    "share_nonempty": [
+     0.0,
+     0.380115,
+     0.272785,
+     0.195819,
+     0.09454,
+     0.033839,
+     0.010582,
+     0.002818,
+     0.001264,
+     0.001039,
+     0.001024,
+     0.001204,
+     0.001132,
+     0.00231,
+     0.000892,
+     0.000637
+    ],
+    "taus": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     12,
+     14,
+     15,
+     16
+    ],
+    "taus_quantile_rule": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3,
+     4,
+     4
+    ]
+   },
+   "count_quantiles": {
+    "q50": 2,
+    "q90": 4,
+    "q99": 7
+   },
+   "windows_writers": {
+    "cs1": 338,
+    "klicke": 4992
+   }
+  }
+ },
+ "writers": {
+  "cs1": 338,
+  "klicke": 4992
+ }
+}

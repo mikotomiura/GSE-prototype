@@ -7,11 +7,9 @@
 //! このファイルは打鍵を受けない。記号を作る側（`symbol.rs` の量子化）を use しない（`handmark_guard` の本文の
 //! 検査で縛る）。
 
-use super::symbol::{level_rate_per_s, MirrorParams, Symbol};
+use super::symbol::{level_speed, MirrorParams, Symbol};
 use crate::analysis::handmark::state::{splitmix64, StageState};
 
-/// 1 打鍵あたりの速さ（今の手跡の `SPEED_PER_KEY` と同じ値。定常の速さ = 毎秒の打鍵 × この値）。
-const SPEED_PER_KEY: f64 = 0.05;
 /// 公開の時計で進める位相の速さ（1 秒あたり）。今の手跡でふつうに打つときの速さに近い値。
 const PHASE_RATE: f64 = 0.2;
 /// 漂いの種からのずれの幅（秒・`state.rs` と同じ）。
@@ -60,7 +58,7 @@ impl MirrorRender {
     fn at(&self, v: u8, m: u64) -> StageState {
         let t_s = m as f64 * self.params.window.ms() as f64 / 1000.0;
         StageState {
-            speed: level_rate_per_s(self.params.bits, v) * SPEED_PER_KEY,
+            speed: level_speed(self.params.bits, v),
             irreg: 0.0,
             phase: t_s * PHASE_RATE,
             drift: t_s + self.drift_offset,

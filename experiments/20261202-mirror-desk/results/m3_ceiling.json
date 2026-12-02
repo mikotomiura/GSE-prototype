@@ -1,0 +1,56 @@
+{
+ "by_condition": {
+  "b0_w2000": {
+   "ceiling": 0.5,
+   "p_identical": 1.0,
+   "windows": 5
+  },
+  "b0_w500": {
+   "ceiling": 0.5,
+   "p_identical": 1.0,
+   "windows": 20
+  },
+  "b1_w2000": {
+   "ceiling": 0.5,
+   "p_identical": 1.0,
+   "windows": 5
+  },
+  "b1_w500": {
+   "ceiling": 0.999832,
+   "p_identical": 0.000337,
+   "windows": 20
+  },
+  "b2_w2000": {
+   "ceiling": 0.99436,
+   "p_identical": 0.011279,
+   "windows": 5
+  },
+  "b2_w500": {
+   "ceiling": 1.0,
+   "p_identical": 0.0,
+   "windows": 20
+  },
+  "b3_w2000": {
+   "ceiling": 1.0,
+   "p_identical": 0.0,
+   "windows": 5
+  },
+  "b3_w500": {
+   "ceiling": 1.0,
+   "p_identical": 0.0,
+   "windows": 20
+  },
+  "b4_w2000": {
+   "ceiling": 1.0,
+   "p_identical": 0.0,
+   "windows": 5
+  },
+  "b4_w500": {
+   "ceiling": 1.0,
+   "p_identical": 0.0,
+   "windows": 20
+  }
+ },
+ "pairs": 5940,
+ "writers": 297
+}

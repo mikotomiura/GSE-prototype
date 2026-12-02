@@ -5,6 +5,7 @@
 //! 証明は `.steering/20261202-stage1-mirror/proof.md`。1a では駆動に配線しない。
 
 pub mod bound;
+pub mod levels;
 pub mod render;
 pub mod replay;
 pub mod symbol;
