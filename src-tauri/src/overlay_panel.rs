@@ -66,7 +66,43 @@ pub fn convert_overlay_to_panel<R: Runtime>(window: &WebviewWindow<R>) -> tauri:
     // ignoresMouseEvents=false で届く。
     panel.set_becomes_key_only_if_needed(true);
 
+    // ★ 押してもアプリを前に出さない（2026-12-02 実測）。後から NonactivatingPanel の印を足した
+    //   NSPanel は、押すたびにアプリが前面に出ていた（開発版でカードの余白を 1 回押すと、前面の pid が
+    //   テキストエディットから GSE に変わった）。段 1 の問いのカードを押すと本人の書いている
+    //   アプリから焦点を奪い、問いの代価の記録を汚す。右の縁のタブ（`s1_tab_window.rs`）と同じ直し。
+    prevent_activation(window);
+
     Ok(())
+}
+
+/// `_setPreventsActivation: YES` を送る（AppKit の private の setter・応じる場合だけ）。
+/// 応じない OS では警告を 1 行残す（カードは押せるが、押すとアプリが前に出うる）。
+fn prevent_activation<R: Runtime>(window: &WebviewWindow<R>) {
+    let ptr = match window.ns_window() {
+        Ok(p) if !p.is_null() => p,
+        Ok(_) => {
+            tracing::warn!("overlay: ns_window is null; a press may activate the app");
+            return;
+        }
+        Err(e) => {
+            tracing::warn!("overlay: ns_window failed ({e}); a press may activate the app");
+            return;
+        }
+    };
+    // SAFETY: Tauri が返す overlay の NSWindow のポインタ（overlay はアプリの終了まで壊さない）。
+    //   呼び出しはメインスレッド（setup の中）。
+    let ns = unsafe { &*(ptr as *const objc2_app_kit::NSWindow) };
+    let sel = objc2::sel!(_setPreventsActivation:);
+    // SAFETY: NSObject の respondsToSelector: と、応じる場合だけ BOOL 1 つを取る private の setter を送る。
+    let responds: bool = unsafe { objc2::msg_send![ns, respondsToSelector: sel] };
+    if responds {
+        // SAFETY: 上で応じることを確かめた。引数は BOOL 1 つ。
+        let _: () = unsafe { objc2::msg_send![ns, _setPreventsActivation: true] };
+    } else {
+        tracing::warn!(
+            "overlay: _setPreventsActivation: is not available; a press may activate the app"
+        );
+    }
 }
 
 /// overlay panel のクリック受理を切り替える (decisions D9)。
@@ -97,4 +133,52 @@ pub fn set_panel_interactive<R: Runtime>(
     panel.resign_key_window();
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    /// 変換の本文（`convert_overlay_to_panel` の中）に、押してもアプリを前に出さない設定がある。
+    fn activation_is_prevented(src: &str) -> bool {
+        let src = src.replace("\r\n", "\n");
+        let Some(from) = src.find("pub fn convert_overlay_to_panel<") else {
+            return false;
+        };
+        let Some(len) = src[from..].find("\n}\n") else {
+            return false;
+        };
+        let body = &src[from..from + len];
+        let Some(at) = src.find("fn prevent_activation<") else {
+            return false;
+        };
+        // 関数の本文だけを見る（下のテストの文字列で緑にしない）
+        let Some(hlen) = src[at..].find("\n}\n") else {
+            return false;
+        };
+        let helper = &src[at..at + hlen];
+        body.contains("prevent_activation(window);")
+            && helper.contains("respondsToSelector: sel")
+            && helper.contains("_setPreventsActivation: true")
+    }
+
+    /// ★ 問いのカードを押すと、本人の書いているアプリから焦点を奪っていた（2026-12-02 実測・
+    /// 前面の pid が GSE に変わった）。直しを外すと赤になることも確かめる。
+    #[test]
+    fn the_overlay_panel_never_activates_the_app_on_a_press() {
+        let src = include_str!("overlay_panel.rs");
+        assert!(activation_is_prevented(src));
+        for (from, to) in [
+            ("    prevent_activation(window);\n", "\n"),
+            (
+                "_setPreventsActivation: true]",
+                "_setPreventsActivation: false]",
+            ),
+            ("respondsToSelector: sel]", "class]"),
+        ] {
+            assert!(src.contains(from), "仕込みの元が無い: {from}");
+            assert!(
+                !activation_is_prevented(&src.replacen(from, to, 1)),
+                "仕込んでも緑: {from}"
+            );
+        }
+    }
 }
