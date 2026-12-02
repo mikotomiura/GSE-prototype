@@ -10,7 +10,9 @@ v0.1.49 の入れ替え（`.steering/20261130-s1-shiori/tasklist.md`・2026-11-3
    - `gse-next.app` の版が 0.1.50。
    - 実体に段 1 の文字列（`check-s1-release-readiness.sh` の [4]）。
    - 同意の版の印が `s1-self-trial-1` のまま（`submission.rs` は v0.1.49 から変わっていない・2026-12-02 に `git diff v0.1.49` で確かめた）。
-4. `bash scripts/check-s1-release-readiness.sh --audience self --os-only macos --dist <dmg を展開したフォルダ>` が 0。
+4. `bash scripts/check-s1-release-readiness.sh --audience self --os-only macos --dist <入れ替えた後のフォルダを模したもの>` で、未達が次の 2 件だけ（2026-12-02 に確かめた）。
+   - 模し方: 本人のフォルダの残す 9 つを写し、新しい `gse-next.app` を置き、`s1-release-tag.txt` を新しいタグにする（app だけを渡すと、印とファイルが無いと出る）。
+   - 既知の 2 件: [2] のリリースタグと、[4] の `s1-release-tag.txt` が v0.1.44 でない。スクリプトが main の祖先のタグしかリリースと数えないためで、枝の版では構造的に通らない（研究者の選択で記録だけにする）。
 
 ## 入れ替え（12-08 の後・研究者が立ち会う）
 
