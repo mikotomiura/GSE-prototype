@@ -1,0 +1,34 @@
+{
+ "windows": 11487,
+ "excluded": {
+  "away": 37034,
+  "few_feats": 3564,
+  "pause": 1
+ },
+ "segments": 83,
+ "seed_mismatch_days": 0,
+ "overflow_days": 0,
+ "label_check": {
+  "checked": 11487,
+  "rate": 0.9914686166971359,
+  "t1_agree": 11389,
+  "windows_by_hmm_version": {
+   "0.5.0": 11487
+  }
+ },
+ "clipped_overlaps": {
+  "files": 13,
+  "ms": 287203145
+ },
+ "mirror_points": {
+  "points": 43404,
+  "m7_points": 11487,
+  "m8_points": 43359,
+  "segments": 83,
+  "skipped_pause": 1,
+  "skipped_few_feats": 3564,
+  "skipped_unknown": 5117,
+  "seed_mismatch_days": 0,
+  "overflow_days": 0
+ }
+}
