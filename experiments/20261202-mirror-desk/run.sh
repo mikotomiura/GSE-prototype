@@ -50,6 +50,24 @@ if [ "${1:-}" = records ]; then
   [ "$LEDGER" = none ] || LEDGER_ARG=(--ledger "$LEDGER")
   "$PY" -I "$LEAK/prepare_records.py" --records-dir "$RECORDS_DIR" --out "$RUNW/rec" \
     --manifest "$RUNW/manifest.json" ${LEDGER_ARG[@]+"${LEDGER_ARG[@]}"} > "$RUNW/prep.json"
+  # 最初の meta の session_start が 2020〜2100 年の外の記録を除く（conditions.md 版 3 の追記）。読むのは meta だけ
+  "$PY" -I - "$RUNW/rec" > "$RUNW/out_of_range.json" <<'PYEOF'
+import json, os, sys
+d = sys.argv[1]
+lo, hi = 1_577_836_800_000, 4_102_444_800_000
+out = []
+for n in sorted(os.listdir(d)):
+    with open(os.path.join(d, n), encoding="utf-8") as fh:
+        for line in fh:
+            r = json.loads(line)
+            if r.get("type") == "meta" and "session_start" in r:
+                if not lo <= r["session_start"] <= hi:
+                    out.append(n)
+                break
+for n in out:
+    os.remove(os.path.join(d, n))
+print(json.dumps({"excluded_out_of_range": out}))
+PYEOF
   PYTHONUTF8=1 "$PY" -I "$REPO_ROOT/scripts/capabilities_gate.py" "$RUNW/rec" --require key --require feat \
     --json > "$OUT/capabilities_${RUN_ID}.json"
   RED=()
@@ -60,11 +78,13 @@ if [ "${1:-}" = records ]; then
   rm -f "$RUNW/w.ndjson"
   "$PY" -I "$SC/records.py" "$RUNW/points.ndjson" "$OUT/m78_${RUN_ID}.json" "$SEED" "$MAX_DAY" "${JOBS:-8}"
   # repo に残すのは集計と入力の SHA-256 だけ（元のファイル名は日付と時刻なので残さない）
-  "$PY" -I - "$RUNW/manifest.json" > "$OUT/inputs_${RUN_ID}.json" <<'PYEOF'
+  "$PY" -I - "$RUNW/manifest.json" "$RUNW/out_of_range.json" > "$OUT/inputs_${RUN_ID}.json" <<'PYEOF'
 import json, sys
 m = json.load(open(sys.argv[1], encoding="utf-8"))
+x = json.load(open(sys.argv[2], encoding="utf-8"))
 out = {"records": [{k: r[k] for k in ("copy", "sha256", "last_line_cut")} for r in m["records"]],
-       "redaction_ledger": m["redaction_ledger"] and {"sha256": m["redaction_ledger"]["sha256"]}}
+       "redaction_ledger": m["redaction_ledger"] and {"sha256": m["redaction_ledger"]["sha256"]},
+       "excluded_out_of_range": x["excluded_out_of_range"]}
 print(json.dumps(out, ensure_ascii=False, indent=1))
 PYEOF
   git -C "$REPO_ROOT" rev-parse HEAD > "$OUT/commit_${RUN_ID}.txt"
