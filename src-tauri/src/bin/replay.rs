@@ -1616,6 +1616,9 @@ struct Args {
     /// --handmark-redactions <ledger>: 区間指定削除の台帳（`redaction_ledger.jsonl`）。重なる日を感度分析から除く
     /// （conditions.md C7）。
     hm_redactions_path: Option<PathBuf>,
+    /// --mirror-points <path>: 鏡の机上の点の表（`experiments/20261202-mirror-desk/` 版 3・M7・M8）を書く先。
+    /// 新しく作るだけ（既にあれば止める）。
+    hm_mirror_points_path: Option<PathBuf>,
     /// --features: ADR-030 の Tier 別 1 Hz tick 単位特徴行を出力する (issue 001-007)。
     /// ⚠️ 手元の解析用中間成果物であり `gse-dataset` へ共有しない (`docs/glossary.md` 逐語)。
     features: bool,
@@ -1782,6 +1785,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
         "--inject-stuck",
         "--samples",
         "--handmark-redactions",
+        "--mirror-points",
     ]
     .iter()
     .any(|f| args.iter().any(|a| a == f));
@@ -1798,6 +1802,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
     };
     let hm_frames_path = take_value(&mut args, "--frames")?.map(PathBuf::from);
     let hm_redactions_path = take_value(&mut args, "--handmark-redactions")?.map(PathBuf::from);
+    let hm_mirror_points_path = take_value(&mut args, "--mirror-points")?.map(PathBuf::from);
     let hm_inject = match take_value(&mut args, "--inject-stuck")? {
         None => 0.0,
         Some(v) => match v.parse::<f64>() {
@@ -1821,7 +1826,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
     let hm_sub_flag = hm_sub_given;
     if hm_sub_flag && !handmark_windows {
         return Err(
-            "--handmark-table, --handmark-table-sha, --labels, --frames, --inject-stuck, --samples and --handmark-redactions require --handmark-windows"
+            "--handmark-table, --handmark-table-sha, --labels, --frames, --inject-stuck, --samples, --handmark-redactions and --mirror-points require --handmark-windows"
                 .to_string(),
         );
     }
@@ -2023,6 +2028,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
         hm_frames_path,
         hm_inject,
         hm_redactions_path,
+        hm_mirror_points_path,
         hm_samples,
         features,
         feature_config_path,
@@ -2447,6 +2453,17 @@ fn run_handmark_windows(args: &Args, paths: &[PathBuf]) -> Result<String, String
             "windows_by_hmm_version": per_version.iter().map(|(k, v)| (k.clone(), v.1)).collect::<std::collections::BTreeMap<_, _>>(),
         })
     };
+    // 鏡の机上の点の表（版 3・M7・M8）。窓の表と同じ記録・表・区間で作り、別のファイルへ書く。
+    let mirror_points = match &args.hm_mirror_points_path {
+        None => serde_json::Value::Null,
+        Some(mp) => match write_mirror_points(mp, &files, &cfg, &table_sha, offset) {
+            Ok(v) => v,
+            Err(e) => {
+                cleanup();
+                return Err(e);
+            }
+        },
+    };
     let mut text = String::new();
     let header = serde_json::json!({
         "kind": "header",
@@ -2486,10 +2503,76 @@ fn run_handmark_windows(args: &Args, paths: &[PathBuf]) -> Result<String, String
         "label_check": label_check,
         "sensitivity": out.sens,
         "redactions_given": args.hm_redactions_path.is_some(),
+        "mirror_points": mirror_points,
     });
     text.push_str(&summary.to_string());
     text.push('\n');
     Ok(text)
+}
+
+/// `--mirror-points`: 鏡の机上の点の表を新しいファイルへ書き（1 行目がヘッダ・最後の行が要約）、要約を返す。
+/// 誤りなら書きかけのファイルを消す。
+fn write_mirror_points(
+    path: &std::path::Path,
+    files: &[gse_next_lib::analysis::handmark::desk::DeskFile],
+    cfg: &gse_next_lib::analysis::handmark::desk::DeskConfig,
+    table_sha: &str,
+    offset: i32,
+) -> Result<serde_json::Value, String> {
+    use gse_next_lib::analysis::handmark::{desk, desk_mirror};
+    let out = desk_mirror::points(files, cfg)?;
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|_| {
+            "mirror points file could not be created (it must not exist yet)".to_string()
+        })?;
+    let mut w = std::io::BufWriter::new(file);
+    let summary = serde_json::json!({
+        "kind": "summary",
+        "points": out.points.len(),
+        "m7_points": out.points.iter().filter(|p| p.t1.is_some()).count(),
+        "m8_points": out.points.iter().filter(|p| p.elapsed_class.is_some()).count(),
+        "segments": out.segments,
+        "seed_mismatch_days": out.seed_mismatch_days,
+        "overflow_days": out.overflow_days,
+        "skipped_pause": out.skipped_pause,
+        "skipped_unknown": out.skipped_unknown,
+    });
+    let header = serde_json::json!({
+        "kind": "header",
+        "mode": "mirror_points",
+        "points_version": desk_mirror::POINTS_VERSION,
+        "desk_version": desk::DESK_VERSION,
+        "utc_offset_secs": offset,
+        "table_sha256": table_sha,
+        "a_names": desk::A_NAMES,
+        "conditions": desk_mirror::conditions()
+            .iter()
+            .map(|c| serde_json::json!({"bits": c.bits.get(), "window_ms": c.window.ms()}))
+            .collect::<Vec<_>>(),
+        "view_ms": desk_mirror::VIEW_MS,
+        "elapsed_edges_ms": desk_mirror::ELAPSED_EDGES_MS,
+        "redactions_as_gaps": cfg.redactions.len(),
+    });
+    let mut write_all = || -> std::io::Result<()> {
+        writeln!(w, "{header}")?;
+        for p in &out.points {
+            writeln!(
+                w,
+                "{}",
+                serde_json::to_string(p).map_err(std::io::Error::other)?
+            )?;
+        }
+        writeln!(w, "{summary}")?;
+        w.flush()
+    };
+    if write_all().is_err() {
+        let _ = std::fs::remove_file(path);
+        return Err("mirror points file could not be written".to_string());
+    }
+    Ok(summary)
 }
 
 /// `--probes` / `--day-questions`: 記録を読み、段 1 の再生を JSON で返す。
@@ -5309,9 +5392,12 @@ mod tests {
             "6",
             "--handmark-redactions",
             "r.jsonl",
+            "--mirror-points",
+            "m.ndjson",
         ]);
         let p = parse_args_from(v(&full)).expect("full");
         assert_eq!(p.hm_redactions_path, Some(PathBuf::from("r.jsonl")));
+        assert_eq!(p.hm_mirror_points_path, Some(PathBuf::from("m.ndjson")));
         assert!(p.hm_labels_recomputed);
         assert_eq!(p.hm_frames_path, Some(PathBuf::from("f.bin")));
         assert_eq!((p.hm_inject, p.hm_samples), (0.2, 6));
@@ -5337,6 +5423,7 @@ mod tests {
             &["a.ndjson", "--samples", "6"][..],
             &["a.ndjson", "--handmark-table", "t"][..],
             &["a.ndjson", "--handmark-redactions", "r"][..],
+            &["a.ndjson", "--mirror-points", "m"][..],
         ] {
             assert!(parse_args_from(v(sub)).is_err(), "{sub:?}");
         }

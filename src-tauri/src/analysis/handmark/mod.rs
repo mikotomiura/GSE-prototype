@@ -6,6 +6,7 @@
 pub mod assignment;
 pub mod day;
 pub mod desk;
+pub mod desk_mirror;
 pub mod gate;
 pub mod mirror;
 pub mod state;

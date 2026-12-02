@@ -405,6 +405,41 @@ pub struct Segment {
     pub seed: u64,
 }
 
+/// 記録に書かれた表が、渡した表と違えば止める（別の人の表で黙って描き直さない）。同じ日の古い行も含めて
+/// 全部の行を、畳む前に照らす。
+pub fn check_table(files: &[DeskFile], table_sha256_hex: &str) -> Result<()> {
+    if let Some(sh) = files
+        .iter()
+        .flat_map(|f| {
+            f.table_shas
+                .iter()
+                .chain(f.hm_days.values().filter_map(|r| r.table_sha256.as_ref()))
+        })
+        .find(|s| s.as_str() != table_sha256_hex)
+    {
+        return Err(format!(
+            "handmark_day の行の表の SHA-256 が渡した表と違う（{sh}）"
+        ));
+    }
+    Ok(())
+}
+
+/// 全部の記録の `handmark_day` の行を日ごとに畳む（同じ日は書いた時刻の遅い行を採る）。
+pub fn merged_hm_days(files: &[DeskFile]) -> BTreeMap<i64, HmDay> {
+    let mut hm_days: BTreeMap<i64, HmDay> = BTreeMap::new();
+    for f in files {
+        for (d, r) in &f.hm_days {
+            match hm_days.get(d) {
+                Some(prev) if prev.t > r.t => {}
+                _ => {
+                    hm_days.insert(*d, r.clone());
+                }
+            }
+        }
+    }
+    hm_days
+}
+
 /// 区間を切る。種が記録と食い違う日は使わず、`mismatched` に入れる。
 pub fn segments(
     files: &[DeskFile],
@@ -979,32 +1014,8 @@ pub fn build(
     if step <= PAIR_GAP_MS {
         return Err(format!("標本の間隔 {step} ms が {PAIR_GAP_MS} ms 以下"));
     }
-    let mut hm_days: BTreeMap<i64, HmDay> = BTreeMap::new();
-    for f in files {
-        for (d, r) in &f.hm_days {
-            match hm_days.get(d) {
-                Some(prev) if prev.t > r.t => {}
-                _ => {
-                    hm_days.insert(*d, r.clone());
-                }
-            }
-        }
-    }
-    // 記録に書かれた表が、渡した表と違えば止める（別の人の表で黙って描き直さない）。同じ日の古い行も含めて
-    // 全部の行を、畳む前に照らす。
-    if let Some(sh) = files
-        .iter()
-        .flat_map(|f| {
-            f.table_shas
-                .iter()
-                .chain(f.hm_days.values().filter_map(|r| r.table_sha256.as_ref()))
-        })
-        .find(|s| s.as_str() != cfg.table_sha256_hex)
-    {
-        return Err(format!(
-            "handmark_day の行の表の SHA-256 が渡した表と違う（{sh}）"
-        ));
-    }
+    let hm_days = merged_hm_days(files);
+    check_table(files, &cfg.table_sha256_hex)?;
     let mut out = DeskOut::default();
     let segs = segments(
         files,

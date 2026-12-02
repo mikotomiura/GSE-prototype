@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# 鏡の机上の道具（ADR-060 D6・conditions.md）。公開データだけ（本人の記録は使わない）。
+# 鏡の机上の道具（ADR-060 D6・conditions.md）。M1〜M6 は公開データだけ。records は本人の記録（版 3）。
 #
 #   bash run.sh            段の境 → 区間 → 刺激 → 集計（M1〜M6）
 #   CHECK_LEVELS=1 bash run.sh   段の境を生成し直し、src の levels.rs と差が無いことだけを確かめる
+#   RECORDS_DIR=... TABLE_JSON=... TABLE_SHA=... UTC_OFFSET_SECS=... MAX_DAY=... bash run.sh records
+#                          本人の記録での M7・M8（版 3）。集計だけを results/records/ に置く
 #
 # 中間は repo の外（WORK・既定 ~/gse-public-data/mirror-desk）。results/ には集計だけを置く。
 set -euo pipefail
@@ -18,7 +20,60 @@ LEVELS_RS="$REPO_ROOT/src-tauri/src/analysis/handmark/mirror/levels.rs"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/gse-target}"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
+if [ "${1:-}" = records ]; then
+  # 本人の記録での M7・M8（conditions.md 版 3・判断 16〜18）。Claude は results/records/ の集計だけを読む。
+  #   RECORDS_DIR=... TABLE_JSON=... TABLE_SHA=... UTC_OFFSET_SECS=32400 MAX_DAY=20788 bash run.sh records
+  grep -q '<!-- conditions: fixed -->' "$EXP_DIR/conditions.md" || { echo "conditions.md に固定の印が無い" >&2; exit 4; }
+  grep -q '^## 版 3' "$EXP_DIR/conditions.md" || { echo "conditions.md に版 3（M7・M8）が無い" >&2; exit 4; }
+  : "${RECORDS_DIR:?RECORDS_DIR（本人の段 1 の記録の場所）}"
+  : "${TABLE_JSON:?TABLE_JSON（割付の表）}"
+  : "${TABLE_SHA:?TABLE_SHA（表の .sha256）}"
+  : "${UTC_OFFSET_SECS:?UTC_OFFSET_SECS}"
+  : "${MAX_DAY:?MAX_DAY（使う最後の日・4:00 区切りの日の番号）}"
+  LEAK="$REPO_ROOT/experiments/20261115-handmark-leak-desk/scripts"
+  LEDGER="${REDACTION_LEDGER:-$RECORDS_DIR/redaction_ledger.jsonl}"
+  if [ "$LEDGER" != none ] && [ ! -f "$LEDGER" ]; then
+    echo "削除の台帳が無い: ${LEDGER}（使っていないなら REDACTION_LEDGER=none）" >&2; exit 2
+  fi
+  "$PY" -I -c 'import numpy, sys; sys.exit(0 if numpy.__version__ == "2.5.2" else 1)' \
+    || { echo "numpy 2.5.2 の venv が要る: PYTHON=$PY" >&2; exit 2; }
+  (cd "$REPO_ROOT/src-tauri" && cargo build -q --bin gse-replay)
+  REPLAY="$CARGO_TARGET_DIR/debug/gse-replay"
+  # 中間（記録の写し・点の表）は私用のディレクトリに置き、終わったら（失敗・中断でも）消す
+  RUNW="$(mktemp -d "${TMPDIR:-/tmp}/mirror-desk-records.XXXXXX")"
+  chmod 700 "$RUNW"
+  trap 'rm -rf "$RUNW"' EXIT
+  OUT="$EXP_DIR/results/records"
+  mkdir -p "$OUT"
+  RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)_$$"
+  LEDGER_ARG=()
+  [ "$LEDGER" = none ] || LEDGER_ARG=(--ledger "$LEDGER")
+  "$PY" -I "$LEAK/prepare_records.py" --records-dir "$RECORDS_DIR" --out "$RUNW/rec" \
+    --manifest "$RUNW/manifest.json" ${LEDGER_ARG[@]+"${LEDGER_ARG[@]}"} > "$RUNW/prep.json"
+  PYTHONUTF8=1 "$PY" -I "$REPO_ROOT/scripts/capabilities_gate.py" "$RUNW/rec" --require key --require feat \
+    --json > "$OUT/capabilities_${RUN_ID}.json"
+  RED=()
+  [ "$LEDGER" = none ] || RED=(--handmark-redactions "$RUNW/ledger.jsonl")
+  "$REPLAY" "$RUNW"/rec/*.ndjson --handmark-windows --utc-offset-secs "$UTC_OFFSET_SECS" \
+    --handmark-table "$TABLE_JSON" --handmark-table-sha "$TABLE_SHA" --labels recorded \
+    ${RED[@]+"${RED[@]}"} --mirror-points "$RUNW/points.ndjson" > "$RUNW/w.ndjson"
+  rm -f "$RUNW/w.ndjson"
+  "$PY" -I "$SC/records.py" "$RUNW/points.ndjson" "$OUT/m78_${RUN_ID}.json" "$SEED" "$MAX_DAY" "${JOBS:-8}"
+  # repo に残すのは集計と入力の SHA-256 だけ（元のファイル名は日付と時刻なので残さない）
+  "$PY" -I - "$RUNW/manifest.json" > "$OUT/inputs_${RUN_ID}.json" <<'PYEOF'
+import json, sys
+m = json.load(open(sys.argv[1], encoding="utf-8"))
+out = {"records": [{k: r[k] for k in ("copy", "sha256", "last_line_cut")} for r in m["records"]],
+       "redaction_ledger": m["redaction_ledger"] and {"sha256": m["redaction_ledger"]["sha256"]}}
+print(json.dumps(out, ensure_ascii=False, indent=1))
+PYEOF
+  git -C "$REPO_ROOT" rev-parse HEAD > "$OUT/commit_${RUN_ID}.txt"
+  echo "集計: results/records/m78_${RUN_ID}.json"
+  exit 0
+fi
+
 TMP_RS="$(mktemp "${TMPDIR:-/tmp}/levels.XXXXXX.rs")"
+
 trap 'rm -f "$TMP_RS"' EXIT
 "$PY" "$SC/levels.py" "$KLICKE" "$CS1" "$EXP_DIR/results" "$TMP_RS"
 rustfmt --edition 2021 "$TMP_RS"
