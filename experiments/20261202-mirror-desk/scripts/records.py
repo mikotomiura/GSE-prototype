@@ -150,7 +150,7 @@ def main(argv):
         "max_day": max_day,
         "dropped_after_max_day": dropped_today,
         "replay_summary": {k: summary[k] for k in ("points", "m7_points", "m8_points", "segments",
-                                                   "skipped_pause", "skipped_unknown")},
+                                                   "skipped_pause", "skipped_few_feats", "skipped_unknown")},
         "seed_mismatch_days": len(summary["seed_mismatch_days"]),
         "overflow_days": len(summary["overflow_days"]),
         "R": R,
@@ -184,8 +184,10 @@ def main(argv):
                 if sub:
                     yy = (c8[sub] == 4).astype(float)
                     score = preds[(tname, "face", ci)][4][sub]
+                    fx = faces[ci][idx[sub]]
                     row["all_zero_far"] = {"n": len(sub), "share_180": float(yy.mean()),
-                                           "auc_face": S.auc(score, yy)}
+                                           "auc_face": S.auc(score, yy),
+                                           "face_features_identical": bool((fx == fx[0]).all())}
             res["conditions"].append(row)
         out["targets"][tname] = res
     out["newton_nonconverged"] = nonconv

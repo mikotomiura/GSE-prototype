@@ -21,6 +21,18 @@ pub const POINTS_VERSION: &str = "mirror-points-1";
 pub const VIEW_MS: u64 = 60_000;
 /// 経過の類の境（10 秒未満・10〜30・30〜60・60〜180・180 秒以上・判断 17）。
 pub const ELAPSED_EDGES_MS: [u64; 4] = [10_000, 30_000, 60_000, 180_000];
+/// `feat`（1 秒ごと）がこれより長く空いた区間は、アプリかフックが止まっていて打鍵が記録に残っていないとみなす
+/// （止まりの長さが分からない・版 3 の追記・/cross-review の指摘）。
+pub const FEAT_GAP_MS: u64 = 5_000;
+
+/// 記録の `feat` の欠け目（`FEAT_GAP_MS` を超える空き）の区間。
+pub fn feat_gaps(f: &DeskFile) -> Vec<(u64, u64)> {
+    f.feats
+        .windows(2)
+        .filter(|w| w[1].t - w[0].t > FEAT_GAP_MS)
+        .map(|w| (w[0].t + 1, w[1].t))
+        .collect()
+}
 
 /// 10 通りの条件（b の順・その中で 0.5 秒・2 秒）。
 pub fn conditions() -> Vec<MirrorParams> {
@@ -152,6 +164,7 @@ pub fn points(files: &[DeskFile], cfg: &DeskConfig) -> Result<PointsOut> {
         let f = &files[seg.file];
         let mut gaps = f.pauses.clone();
         gaps.extend_from_slice(&cfg.redactions);
+        gaps.extend(feat_gaps(f));
         let faces: Vec<(Vec<u64>, Vec<u8>)> = conds
             .iter()
             .map(|&p| segment_symbols(seg.seed, p, seg.t0, seg.end, &f.presses))
@@ -439,6 +452,27 @@ mod tests {
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn a_feat_gap_since_the_last_press_makes_the_elapsed_unknown() {
+        let mut f = file();
+        let last = *f.presses.last().unwrap();
+        // 最後の打鍵の 20 秒後から 60 秒、feat が無い（アプリかフックが止まっていた）
+        f.feats
+            .retain(|x| x.t < last + 20_000 || x.t >= last + 80_000);
+        let gaps = feat_gaps(&f);
+        assert_eq!(gaps.len(), 1);
+        assert_eq!(elapsed_class(&f, last + 200_000, &gaps), None);
+        // 欠け目より前の時点は分かる
+        assert_eq!(elapsed_class(&f, last + 15_000, &gaps), Some(1));
+        // 5 秒ちょうどの空きは欠け目にしない
+        let mut g = file();
+        g.feats
+            .retain(|x| !(T + 101_000..=T + 104_000).contains(&x.t));
+        assert!(feat_gaps(&g).is_empty());
+        g.feats.retain(|x| x.t != T + 105_000);
+        assert_eq!(feat_gaps(&g).len(), 1);
     }
 
     #[test]

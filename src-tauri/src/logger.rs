@@ -1960,10 +1960,13 @@ fn o1_mode_fragment() -> String {
         s1,
         crate::eh3::mode().zip(crate::eh3::assignment().map(|a| a.trigger)),
     );
-    s.push_str(&handmark_stage_fragment(
-        s1,
-        crate::handmark_driver::LIVE_MODE,
-    ));
+    // 手跡の駆動役は macOS だけで起動する（`lib.rs` の `spawn_handmark_driver`）。描かない OS では印を書かない
+    if cfg!(target_os = "macos") {
+        s.push_str(&handmark_stage_fragment(
+            s1,
+            crate::handmark_driver::LIVE_MODE,
+        ));
+    }
     s
 }
 
