@@ -45,3 +45,9 @@
   - security LOW（`WS_EX_NOACTIVATE` を起動の 1 回しか読み返さない）: tao が旗から計算し直すので、クリックの透過の切り替えの後も残ることを実機で読んだ（判断 3 の `0x80c0138`・`0x8040118`）。
   - Claude LOW（カードのボタンをキーボードで操作できない）: 段 1 のカードは押すだけで、焦点を取らないことが目的。割り切りとしてここに書く。
 - **残すこと（研究者へ）**: security LOW（今回の差分より前から）: overlay の `set_content_protected(true)` は失敗しても警告だけで窓を出す（fail-open）。タブの窓は affinity を読み返し、違えば出さない（fail-closed）。別のタスクで揃えるかを研究者が決める。
+
+## 判断 6: 研究者の決定（push・版）
+
+- **判断日時**: 2026-12-02（研究者が AskUserQuestion で答えた）
+- **push**: 枝 `feature/s1-v050` を origin へ push する（PR は作らない）。
+- **版**: 0.1.51 に上げる（記録の meta 行の `app_version` で、直す前の Windows の版と直した版を見分けるため）。上げるのは Mac の側（引き継ぎ §3）。

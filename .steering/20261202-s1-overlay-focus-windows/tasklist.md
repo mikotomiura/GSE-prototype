@@ -15,5 +15,5 @@
 - [x] `/cross-review`（Codex）・security-checker（判断 5）
 
 ## 完了処理
-- [ ] 研究者の確認（版を 0.1.51 にするか）
-- [ ] push（PR は作らない）
+- [x] 研究者の確認（版は 0.1.51 に上げる・Mac の側・判断 6）
+- [x] push（PR は作らない）
