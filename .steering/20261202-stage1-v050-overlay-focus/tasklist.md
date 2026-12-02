@@ -7,5 +7,7 @@
 - [x] 直した版で測り直す
 - [x] テスト・clippy・fmt・tsc・schema・golden
 - [x] `/cross-review` と security-checker（判断 2）
-- [ ] 版 0.1.50・入れ替えの手順書
-- [ ] 研究者の確認（push・タグ）
+- [x] 版 0.1.50（837c7452・タグ v0.1.50）・入れ替えの手順書（swap-runbook.md）
+- [x] 研究者の確認（枝とタグ v0.1.50 を push・2026-12-02）
+- [ ] タグの CI（release）の緑と dmg の中身
+- [x] 引き継ぎ: Windows のカードの焦点（G-GEAR）・鏡（次のセッション）
