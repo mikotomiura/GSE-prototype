@@ -1619,6 +1619,8 @@ struct Args {
     /// --mirror-points <path>: 鏡の机上の点の表（`experiments/20261202-mirror-desk/` 版 3・M7・M8）を書く先。
     /// 新しく作るだけ（既にあれば止める）。
     hm_mirror_points_path: Option<PathBuf>,
+    /// --clip-overlaps: 時刻で重なる記録のうち、行の混ざらないものを前の記録の終わりで切る（`desk::clip_overlaps`）。
+    hm_clip_overlaps: bool,
     /// --features: ADR-030 の Tier 別 1 Hz tick 単位特徴行を出力する (issue 001-007)。
     /// ⚠️ 手元の解析用中間成果物であり `gse-dataset` へ共有しない (`docs/glossary.md` 逐語)。
     features: bool,
@@ -1786,6 +1788,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
         "--samples",
         "--handmark-redactions",
         "--mirror-points",
+        "--clip-overlaps",
     ]
     .iter()
     .any(|f| args.iter().any(|a| a == f));
@@ -1803,6 +1806,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
     let hm_frames_path = take_value(&mut args, "--frames")?.map(PathBuf::from);
     let hm_redactions_path = take_value(&mut args, "--handmark-redactions")?.map(PathBuf::from);
     let hm_mirror_points_path = take_value(&mut args, "--mirror-points")?.map(PathBuf::from);
+    let hm_clip_overlaps = take_flag(&mut args, "--clip-overlaps");
     let hm_inject = match take_value(&mut args, "--inject-stuck")? {
         None => 0.0,
         Some(v) => match v.parse::<f64>() {
@@ -1826,7 +1830,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
     let hm_sub_flag = hm_sub_given;
     if hm_sub_flag && !handmark_windows {
         return Err(
-            "--handmark-table, --handmark-table-sha, --labels, --frames, --inject-stuck, --samples, --handmark-redactions and --mirror-points require --handmark-windows"
+            "--handmark-table, --handmark-table-sha, --labels, --frames, --inject-stuck, --samples, --handmark-redactions, --mirror-points and --clip-overlaps require --handmark-windows"
                 .to_string(),
         );
     }
@@ -2029,6 +2033,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
         hm_inject,
         hm_redactions_path,
         hm_mirror_points_path,
+        hm_clip_overlaps,
         hm_samples,
         features,
         feature_config_path,
@@ -2334,6 +2339,12 @@ fn run_handmark_windows(args: &Args, paths: &[PathBuf]) -> Result<String, String
     let mut files: Vec<desk::DeskFile> = order.iter().map(|&i| files[i].clone()).collect();
     let mut recomputed: Vec<Vec<desk::Feat>> =
         order.iter().map(|&i| recomputed[i].clone()).collect();
+    // --clip-overlaps（鏡の机上の版 3 の追記）: 行の混ざらない重なりだけを、前の記録の終わりで切って解く
+    let clipped = if args.hm_clip_overlaps {
+        Some(desk::clip_overlaps(&mut files)?)
+    } else {
+        None
+    };
     for (i, w) in files.windows(2).enumerate() {
         if w[1].session_start < w[0].end {
             return Err(format!(
@@ -2504,6 +2515,7 @@ fn run_handmark_windows(args: &Args, paths: &[PathBuf]) -> Result<String, String
         "sensitivity": out.sens,
         "redactions_given": args.hm_redactions_path.is_some(),
         "mirror_points": mirror_points,
+        "clipped_overlaps": clipped.map(|(n, ms)| serde_json::json!({"files": n, "ms": ms})),
     });
     text.push_str(&summary.to_string());
     text.push('\n');
@@ -2538,6 +2550,7 @@ fn write_mirror_points(
         "seed_mismatch_days": out.seed_mismatch_days,
         "overflow_days": out.overflow_days,
         "skipped_pause": out.skipped_pause,
+        "skipped_few_feats": out.skipped_few_feats,
         "skipped_unknown": out.skipped_unknown,
     });
     let header = serde_json::json!({
@@ -5398,6 +5411,7 @@ mod tests {
         let p = parse_args_from(v(&full)).expect("full");
         assert_eq!(p.hm_redactions_path, Some(PathBuf::from("r.jsonl")));
         assert_eq!(p.hm_mirror_points_path, Some(PathBuf::from("m.ndjson")));
+        assert!(!p.hm_clip_overlaps);
         assert!(p.hm_labels_recomputed);
         assert_eq!(p.hm_frames_path, Some(PathBuf::from("f.bin")));
         assert_eq!((p.hm_inject, p.hm_samples), (0.2, 6));
@@ -5424,6 +5438,7 @@ mod tests {
             &["a.ndjson", "--handmark-table", "t"][..],
             &["a.ndjson", "--handmark-redactions", "r"][..],
             &["a.ndjson", "--mirror-points", "m"][..],
+            &["a.ndjson", "--clip-overlaps"][..],
         ] {
             assert!(parse_args_from(v(sub)).is_err(), "{sub:?}");
         }

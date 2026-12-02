@@ -42,7 +42,7 @@ pub struct MirrorPoint {
     pub day: i64,
     /// M7 の対象（手跡の漏れの机上で取れる窓だけ `Some`）。
     pub t1: Option<u8>,
-    /// M7 に入らない理由（`few_feats`・`away`・`no_feat`）。
+    /// M7 に入らない理由（`away`・`no_feat`）。
     pub m7_excluded: Option<&'static str>,
     /// M8 の対象（0〜4）。分からない点は `None`。
     pub elapsed_class: Option<u8>,
@@ -62,6 +62,8 @@ pub struct PointsOut {
     pub overflow_days: Vec<i64>,
     /// 一時停止に重なる窓（M7・M8 とも使わない）。
     pub skipped_pause: usize,
+    /// `feat` が少ない窓（アプリが動いていない・M7・M8 とも使わない）。
+    pub skipped_few_feats: usize,
     /// M7 に入らず、経過も分からない点。
     pub skipped_unknown: usize,
 }
@@ -161,8 +163,12 @@ pub fn points(files: &[DeskFile], cfg: &DeskConfig) -> Result<PointsOut> {
                 out.skipped_pause += 1;
                 continue;
             }
+            // feat が少ない窓はアプリが動いていない（スリープ・終了の間）ので面が出ていない（版 3 の追記）
+            if ex == Some(Exclude::FewFeats) {
+                out.skipped_few_feats += 1;
+                continue;
+            }
             let (t1, m7_excluded) = match ex {
-                Some(Exclude::FewFeats) => (None, Some("few_feats")),
                 Some(Exclude::Away) => (None, Some("away")),
                 _ => {
                     let a = f.feats.partition_point(|x| x.t < w);
@@ -236,6 +242,50 @@ mod tests {
                 .collect(),
             ..DeskFile::default()
         }
+    }
+
+    #[test]
+    fn overlaps_are_clipped_only_without_rows_past_the_next_start() {
+        let a = file();
+        let mut b = file();
+        b.session_start = T + 600_000 - 5;
+        b.end = T + 700_000;
+        // 前の記録の行は次の始まりより前で終わり、終わりだけが重なる
+        let mut xs = vec![a.clone(), b.clone()];
+        assert_eq!(desk::clip_overlaps(&mut xs).unwrap(), (1, 5));
+        assert_eq!(xs[0].end, b.session_start);
+        // session_end だけが遠い先にある
+        let mut far = a.clone();
+        far.end = T + 10_000_000;
+        let mut xs = vec![far, b.clone()];
+        assert_eq!(desk::clip_overlaps(&mut xs).unwrap().0, 1);
+        // 前の記録の打鍵が次の始まりより後にあれば止める
+        let mut mixed = a.clone();
+        mixed.presses.push(T + 599_999);
+        mixed.end = T + 600_000;
+        let mut c = b.clone();
+        c.session_start = T + 599_000;
+        assert!(desk::clip_overlaps(&mut [mixed, c]).is_err());
+        // 重ならなければ何もしない
+        let mut xs = vec![a.clone(), {
+            let mut d = b.clone();
+            d.session_start = a.end;
+            d
+        }];
+        assert_eq!(desk::clip_overlaps(&mut xs).unwrap(), (0, 0));
+    }
+
+    #[test]
+    fn few_feat_windows_are_not_points() {
+        let mut f = file();
+        // 300〜420 秒の feat を消す（アプリが動いていない）
+        f.feats.retain(|x| x.t < T + 300_000 || x.t >= T + 420_000);
+        let out = points(&[f], &cfg()).unwrap();
+        assert!(out.skipped_few_feats >= 3);
+        assert!(out
+            .points
+            .iter()
+            .all(|p| p.m7_excluded != Some("few_feats")));
     }
 
     #[test]

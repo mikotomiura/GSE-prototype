@@ -74,7 +74,7 @@ PYEOF
   [ "$LEDGER" = none ] || RED=(--handmark-redactions "$RUNW/ledger.jsonl")
   "$REPLAY" "$RUNW"/rec/*.ndjson --handmark-windows --utc-offset-secs "$UTC_OFFSET_SECS" \
     --handmark-table "$TABLE_JSON" --handmark-table-sha "$TABLE_SHA" --labels recorded \
-    ${RED[@]+"${RED[@]}"} --mirror-points "$RUNW/points.ndjson" > "$RUNW/w.ndjson"
+    ${RED[@]+"${RED[@]}"} --clip-overlaps --mirror-points "$RUNW/points.ndjson" > "$RUNW/w.ndjson"
   rm -f "$RUNW/w.ndjson"
   "$PY" -I "$SC/records.py" "$RUNW/points.ndjson" "$OUT/m78_${RUN_ID}.json" "$SEED" "$MAX_DAY" "${JOBS:-8}"
   # repo に残すのは集計と入力の SHA-256 だけ（元のファイル名は日付と時刻なので残さない）

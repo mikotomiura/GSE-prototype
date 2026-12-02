@@ -405,6 +405,40 @@ pub struct Segment {
     pub seed: u64,
 }
 
+/// 時刻の順に並べた記録の重なりを、前の記録の終わりを次の記録の始まりで切って解く（鏡の机上の版 3 の追記）。
+///
+/// 再起動の瞬間に前の走行の最後の行と次の走行の始まりが数 ms 重なる、`meta.session_end` だけが次の記録の
+/// 始まりより後にある、のどちらかなら切る。切った後に前の記録の打鍵・`feat`・`pointer_bin`・一時停止の始まりが
+/// 残るなら止める（2 つの走行の行が本当に混ざっている）。返り値は (切った数, 切った長さの合計 ms)。
+pub fn clip_overlaps(files: &mut [DeskFile]) -> Result<(usize, u64)> {
+    let (mut n, mut total) = (0usize, 0u64);
+    for i in 1..files.len() {
+        let next = files[i].session_start;
+        let cur = &mut files[i - 1];
+        if next >= cur.end {
+            continue;
+        }
+        let late = cur.presses.last().is_some_and(|&t| t >= next)
+            || cur.feats.last().is_some_and(|x| x.t >= next)
+            || cur.bins.last().is_some_and(|b| b.timestamp > next)
+            || cur.pauses.iter().any(|&(a, _)| a >= next);
+        if late || next < cur.session_start {
+            return Err(format!(
+                "inputs #{} and #{} (in time order) overlap with rows in both",
+                i,
+                i + 1
+            ));
+        }
+        for p in &mut cur.pauses {
+            p.1 = p.1.min(next);
+        }
+        total += cur.end - next;
+        cur.end = next;
+        n += 1;
+    }
+    Ok((n, total))
+}
+
 /// 記録に書かれた表が、渡した表と違えば止める（別の人の表で黙って描き直さない）。同じ日の古い行も含めて
 /// 全部の行を、畳む前に照らす。
 pub fn check_table(files: &[DeskFile], table_sha256_hex: &str) -> Result<()> {
