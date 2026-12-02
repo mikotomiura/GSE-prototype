@@ -19,7 +19,7 @@
 - **採らなかった案**:
   - `SetWindowLongPtrW` で `WS_EX_NOACTIVATE` を足す（タブの作法）: tao が書き直して消す（判断 1）。
   - JS の `win.show()` を Rust の `SW_SHOWNOACTIVATE` の口に替える: 段 1 では `show()` が何もしない（判断 1）。初めて出す `show_s1_overlay` の `show()` は `focused(false)` で tao が `SW_SHOWNOACTIVATE` にする。tao の旗と窓の実際を食い違わせないため、`ShowWindow` を直接は呼ばない。
-- **検査**: `overlay_window_windows::tests::the_stage1_overlay_never_takes_the_focus_on_windows`（`lib.rs` の窓の作りと呼び出し・サブクラスの答え・成功の経路を読む）。10 個の仕込み（`focusable` を消す・`true` にする・`focused` を消す・段 1 の条件を `false` に・呼び出しを消す・呼び出しの条件を `false` に・`MA_NOACTIVATE` を別の値に・`WM_MOUSEACTIVATE` の条件を外す・`SetWindowSubclass` を消す・成功で Err を返す）でそれぞれ赤になることを検査の中で確かめる。CRLF はそろえてから読む（タブの判断 9）。
+- **検査**: `overlay_window_windows::tests::the_stage1_overlay_is_wired_not_to_take_the_focus_on_windows`（`lib.rs` の窓の作りと呼び出し・サブクラスの答え・成功の経路を読む）。10 個の仕込み（`focusable` を消す・`true` にする・`focused` を消す・段 1 の条件を `false` に・呼び出しを消す・呼び出しの条件を `false` に・`MA_NOACTIVATE` を別の値に・`WM_MOUSEACTIVATE` の条件を外す・`SetWindowSubclass` を消す・成功で Err を返す）でそれぞれ赤になることを検査の中で確かめる。CRLF はそろえてから読む（タブの判断 9）。
 
 ## 判断 3: 直した後の実測
 
@@ -33,3 +33,15 @@
 ## 判断 4: 版
 
 - 版の番号は Mac が上げる（引き継ぎ §3）。Windows の直しを 0.1.51 にするかは研究者に聞く（未決）。
+
+## 判断 5: /cross-review（Codex・Claude）と security-checker の指摘
+
+- **判断日時**: 2026-12-02（Claude。指摘はコードと tao 0.34.5 のソースで裏を取ってから採った）
+- **Codex**: 1 回（範囲 `d963ce37~1..d963ce37`・`lib.rs` と `overlay_window_windows.rs`）。P2 が 2 件。Claude（code-reviewer）・security-checker は HIGH・MEDIUM なし。
+- **直したもの**:
+  1. Codex P2（検査は文字列を読むだけで、前面が変わらないことを見ていない・名前が保証より広い）: 名前を `the_stage1_overlay_is_wired_not_to_take_the_focus_on_windows` に変え、配線の検査であることと、振る舞いは実機で測った（判断 1・3）ことを注釈に書いた。前面を見る統合の検査は作らない: Windows の CI は自前ランナーがサービス（NetworkService）として動き、前面の窓を持たない。
+- **採らなかったもの（根拠）**:
+  - Codex P2・Claude LOW の一致（印を付けられなかった機械の記録を、後から見分けられない）: 失敗は applog（`gse-app.log`）に警告 1 行で残る。段 1 は本人の試行で、applog は手元にある。Mac の判断 2・タブと同じ扱い（カードを出さないほうが記録を失う）。記録の行（NDJSON）に診断を足すのは記録の形の変更で、このタスクの外。
+  - security LOW（`WS_EX_NOACTIVATE` を起動の 1 回しか読み返さない）: tao が旗から計算し直すので、クリックの透過の切り替えの後も残ることを実機で読んだ（判断 3 の `0x80c0138`・`0x8040118`）。
+  - Claude LOW（カードのボタンをキーボードで操作できない）: 段 1 のカードは押すだけで、焦点を取らないことが目的。割り切りとしてここに書く。
+- **残すこと（研究者へ）**: security LOW（今回の差分より前から）: overlay の `set_content_protected(true)` は失敗しても警告だけで窓を出す（fail-open）。タブの窓は affinity を読み返し、違えば出さない（fail-closed）。別のタスクで揃えるかを研究者が決める。

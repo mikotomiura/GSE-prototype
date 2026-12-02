@@ -176,9 +176,10 @@ mod tests {
     }
 
     /// ★ 段 1 の問いのカードを押すと、本人の書いているアプリ（メモ帳）から焦点を奪っていた（2026-12-02 G-GEAR で実測）。
-    /// 直しを外すと赤になることも確かめる。
+    /// 直しを外すと赤になることも確かめる。⚠️ これは配線の検査で、前面が変わらないことそのものは見ない
+    /// （CI の自前ランナーはサービスとして動き、前面の窓を持たない）。振る舞いは実機で測った（decisions 判断 1・3）。
     #[test]
-    fn the_stage1_overlay_never_takes_the_focus_on_windows() {
+    fn the_stage1_overlay_is_wired_not_to_take_the_focus_on_windows() {
         let lib = lf(include_str!("lib.rs"));
         let this = lf(include_str!("overlay_window_windows.rs"));
         assert!(no_activation_is_wired(&lib, &this));

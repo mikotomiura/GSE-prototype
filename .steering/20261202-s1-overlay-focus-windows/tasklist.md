@@ -12,7 +12,7 @@
 ## 検査
 - [x] 配線の検査（10 個の仕込みで赤）
 - [x] `cargo test --workspace`・clippy `-D warnings`・fmt
-- [ ] `/cross-review`（Codex）・security-checker
+- [x] `/cross-review`（Codex）・security-checker（判断 5）
 
 ## 完了処理
 - [ ] 研究者の確認（版を 0.1.51 にするか）
