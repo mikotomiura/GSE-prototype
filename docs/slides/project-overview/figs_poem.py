@@ -62,24 +62,28 @@ def fig_kanade():
     sk.save(OUT + "fig_po_kanade.png")
 
 
-# ---------------------------------------------------------------- からだのある場所へ帰り、問いを持って戻る
+# ---------------------------------------------------------------- 途中のまま置いて、身体のある場所へ離れ、作業に戻る
+# （2026-12-02: 「問いを持って戻る」を、研究者の一文「AIとの作業から一度離れ、身体のある場所へ戻る。…自分のタイミングで作業に戻れる余白としおりをつくる。」に合わせた）
+def bookmark(sk, x, y, h=70, w=26, col=ORANGE):
+    sk._poly([(x, y), (x + w, y), (x + w, y + h), (x + w / 2, y + h - 14), (x, y + h), (x, y)], col, 4)
+
+
 def fig_return():
     sk = SkT(W, 420, 902)
     laptop(sk, 60, 230, 220)
-    sparkle(sk, 250, 70, 18)
-    sk.text(170, 370, "画面", L, INK, "mm")
+    bookmark(sk, 236, 60)
+    sk.text(170, 370, "途中のまま置く", L, INK, "mm")
     sk.arrow(300, 150, 420, 90, GRAY, 4, 18, curved=-30)
     window(sk, 450, 40, 140, 150)
     plant(sk, 520, 250)
     stand(sk, 680, 120, 1.15)
     cup(sk, 770, 250)
-    sk.text(620, 370, "からだのある場所", L, TEAL, "mm")
+    sk.text(620, 370, "身体のある場所", L, TEAL, "mm")
     sk.arrow(800, 90, 900, 130, GRAY, 4, 18, curved=-30)
     person(sk, 930, 150, 1.0, INK, arms="type")
     laptop(sk, 1000, 260, 170)
-    cloud(sk, 990, 60, 80, 60)
-    sk.text(990, 60, "?", 44, ORANGE, "mm")
-    sk.text(1030, 370, "問いを持って戻る", L, ORANGE, "mm")
+    bookmark(sk, 1128, 140, 56, 22)
+    sk.text(1030, 370, "作業に戻る", L, ORANGE, "mm")
     sk.save(OUT + "fig_po_return.png")
 
 
