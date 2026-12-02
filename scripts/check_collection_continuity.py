@@ -46,6 +46,12 @@ FEAT_GAP_WARN_S = 30.0
 #   ★ 「静かに止まった」は `session_end` の欠落と穴で見る (⚠️ どちらもファイル内の資料)。
 # ⚠️ 行数がこれ未満のファイルは**判定しない** (★ 0 件マッチの空振り対策)。
 MIN_LINES_TO_JUDGE = 10
+# ★ `session_end` が最後の `feat` よりこれを超えて後で、一時停止のまま閉じていなければ、起動時の回収
+#   （`o1.rs` の `close_orphaned_sessions`）が落ちた走行の記録を次の起動の時刻で閉じたものとみなす。
+#   ⚠️ 回収は `session_end` を書き足すので、「`session_end` が無い」だけでは落ちた走行を見逃す
+#   （2026-12-02 の段 1 の鏡の判断 22）。⚠️ 値と規則は `src-tauri/src/ndjson_scan.rs` の
+#   `SWEPT_END_GAP_MS` / `ended_by_sweep` と同じにすること（言語が違うので写しを持つ）。
+SWEPT_END_GAP_MS = 2_000
 
 
 @dataclass
@@ -56,6 +62,9 @@ class Report:
     types: dict = field(default_factory=dict)
     has_session_start: bool = False
     has_session_end: bool = False
+    session_end: int | None = None
+    last_feat: int | None = None
+    ends_paused: bool = False
     app_version: str | None = None
     hmm_version: str | None = None
     max_gap_s: float = 0.0
@@ -95,6 +104,12 @@ def scan(path: Path) -> Report:
                 r.hmm_version = str(o.get("hmm_version"))
             if o.get("session_end") is not None:
                 r.has_session_end = True
+                if isinstance(o.get("session_end"), int):
+                    r.session_end = o["session_end"]
+        elif t == "feat" and isinstance(o.get("t"), int):
+            r.last_feat = o["t"] if r.last_feat is None else max(r.last_feat, o["t"])
+        elif t == "recording_pause":
+            r.ends_paused = o.get("paused") is True
         elif t == "hook_health":
             r.hook_dropped_total += int(o.get("dropped") or 0)
             if o.get("alive") is False:
@@ -127,6 +142,17 @@ def scan(path: Path) -> Report:
         r.problems.append(
             "⚠️★★★ **`session_end` が無い** ＝ ★ 正常終了していない"
             " (★ クラッシュ / 強制終了 / 収集中のいずれか)"
+        )
+    if (
+        r.session_end is not None
+        and r.last_feat is not None
+        and r.session_end > r.last_feat + SWEPT_END_GAP_MS
+        and not r.ends_paused
+    ):
+        r.problems.append(
+            "⚠️★★★ **起動時の回収が閉じた記録** ＝ ★ 正常終了していない"
+            f" (★ 最後の feat の {(r.session_end - r.last_feat) / 1000:.0f} 秒後の session_end"
+            " は次の起動の時刻。走行はその前に止まっている)"
         )
     if r.gaps_over_warn:
         r.problems.append(
@@ -240,6 +266,22 @@ def _selftest() -> int:
             f"→ {r.problems}",
         )
 
+        # ②b ⚠️ 陽性対照: 起動時の回収が閉じた記録（★ session_end はあるが、最後の feat の 12 時間後）
+        swept = good[:-1] + [{"type": "meta", "session_end": base + 59_000 + 12 * 3_600_000}]
+        r = scan(w(d, "swept.ndjson", swept))
+        check(
+            "②b 回収が閉じた記録を捕まえる",
+            any("回収が閉じた記録" in p for p in r.problems),
+            f"→ {r.problems}",
+        )
+        # ②c ★ 陰性対照: 一時停止のまま閉じた記録は回収と読まない
+        paused = good[:-1] + [
+            {"type": "recording_pause", "t": base + 59_500, "paused": True},
+            {"type": "meta", "session_end": base + 600_000},
+        ]
+        r = scan(w(d, "paused.ndjson", paused))
+        check("②c 一時停止のまま閉じた記録は問題ゼロ", r.judged and not r.problems, f"→ {r.problems}")
+
         # ③ ⚠️ 陽性対照: 30 秒超の穴
         holed = good[:30] + [{"type": "feat", "t": base + 300_000}] + good[-2:]
         r = scan(w(d, "hole.ndjson", holed))
@@ -273,11 +315,11 @@ def _selftest() -> int:
         check("⑧a 健全のみは rc=0", main([str(only_good)]) == 0)
         check("⑧b 問題があれば rc=3", main([str(d)]) == 3)
 
-    total = 9  # ★ check の呼び出し回数を数えて書く（⚠️ 網羅性を誤らせない）
+    total = 11  # ★ check の呼び出し回数を数えて書く（⚠️ 網羅性を誤らせない）
     if fails:
         print(f"[NG] check_collection_continuity --self-test: {fails}/{total} 件失敗")
         return 1
-    print(f"[OK] check_collection_continuity --self-test 緑（{total} 項目・★ 陽性対照 5 / 判定しない 2）")
+    print(f"[OK] check_collection_continuity --self-test 緑（{total} 項目・★ 陽性対照 6 / 判定しない 2）")
     print("     ⚠️ これは fixture の中の緑である。★ 実物の NDJSON に当てること。")
     return 0
 
