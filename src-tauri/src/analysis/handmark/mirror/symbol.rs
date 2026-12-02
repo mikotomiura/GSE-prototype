@@ -226,7 +226,11 @@ mod tests {
                 let t = THRESHOLDS[w.table_index()][usize::from(b)];
                 let want = if b <= 1 { 0 } else { (1usize << b) - 2 };
                 assert_eq!(t.len(), want, "w={} b={b}", w.ms());
-                assert!(t.windows(2).all(|x| x[0] <= x[1]), "w={} b={b}", w.ms());
+                assert!(
+                    t.windows(2).all(|x| x[0] < x[1]),
+                    "w={} b={b}: 境が重なる（届かない段）",
+                    w.ms()
+                );
                 assert!(t.iter().all(|&x| x >= 1));
             }
         }

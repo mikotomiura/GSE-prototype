@@ -4,20 +4,20 @@
    "N100": {
     "bound": 1.0,
     "chance": 0.01,
-    "quantity_success": 0.788279,
-    "success": 0.901834
+    "quantity_success": 0.785532,
+    "success": 0.897357
    },
    "N10000": {
     "bound": 1.0,
     "chance": 0.0001,
-    "quantity_success": 0.052138,
-    "success": 0.866423
+    "quantity_success": 0.050343,
+    "success": 0.863609
    },
    "N3": {
     "bound": 1.0,
     "chance": 0.3333333333333333,
-    "quantity_success": 0.986583,
-    "success": 0.988083
+    "quantity_success": 0.987833,
+    "success": 0.9865
    }
   },
   "segments": 24945,
@@ -64,35 +64,35 @@
    },
    "b1_w500_N100": {
     "bound": 1.0,
-    "success": 0.883828
+    "success": 0.890574
    },
    "b1_w500_N10000": {
     "bound": 1.0,
-    "success": 0.55896
+    "success": 0.546088
    },
    "b1_w500_N3": {
     "bound": 1.0,
-    "success": 0.9925
+    "success": 0.992917
    },
    "b2_w2000_N100": {
     "bound": 1.0,
-    "success": 0.630967
+    "success": 0.615799
    },
    "b2_w2000_N10000": {
     "bound": 0.1024,
-    "success": 0.024956
+    "success": 0.023792
    },
    "b2_w2000_N3": {
     "bound": 1.0,
-    "success": 0.97375
+    "success": 0.973667
    },
    "b2_w500_N100": {
     "bound": 1.0,
-    "success": 0.99975
+    "success": 1.0
    },
    "b2_w500_N10000": {
     "bound": 1.0,
-    "success": 0.997091
+    "success": 0.99692
    },
    "b2_w500_N3": {
     "bound": 1.0,
@@ -100,11 +100,11 @@
    },
    "b3_w2000_N100": {
     "bound": 1.0,
-    "success": 0.964283
+    "success": 0.967563
    },
    "b3_w2000_N10000": {
     "bound": 1.0,
-    "success": 0.501117
+    "success": 0.487244
    },
    "b3_w2000_N3": {
     "bound": 1.0,
@@ -116,7 +116,7 @@
    },
    "b3_w500_N10000": {
     "bound": 1.0,
-    "success": 0.999222
+    "success": 0.999155
    },
    "b3_w500_N3": {
     "bound": 1.0,
@@ -124,11 +124,11 @@
    },
    "b4_w2000_N100": {
     "bound": 1.0,
-    "success": 0.9995
+    "success": 0.99925
    },
    "b4_w2000_N10000": {
     "bound": 1.0,
-    "success": 0.974785
+    "success": 0.97021
    },
    "b4_w2000_N3": {
     "bound": 1.0,
@@ -148,15 +148,15 @@
    },
    "quantity_N100": {
     "chance": 0.01,
-    "success": 0.491006
+    "success": 0.502511
    },
    "quantity_N10000": {
     "chance": 0.0001,
-    "success": 0.014147
+    "success": 0.012914
    },
    "quantity_N3": {
     "chance": 0.3333333333333333,
-    "success": 0.97975
+    "success": 0.982
    }
   },
   "segments": 24960,

@@ -4,7 +4,6 @@
 出力: results/m3_ceiling.json・m4_model.json・m5_matching.json・m6_writer.json
 """
 import json
-import math
 import os
 import sys
 from collections import defaultdict
@@ -12,7 +11,7 @@ from collections import defaultdict
 import numpy as np
 
 FULL = 0.6
-LAG_MS = 500
+# 500 ms の遅れ: 2 枚の面と観測者の数える窓は同じ格子で、遅れは両方に同じなので相殺する（M4 の観測者は遅れを知っている）
 CONDS = [(b, w) for b in range(5) for w in (500, 2000)]
 SIGMA_T = (0, 150, 300)
 SIGMA_V = (0.0, 0.5, 1.0, 2.0)
@@ -93,29 +92,35 @@ def m4(pairs, seg, st, rng):
 
 
 def match_success(codes, writers, n_cand, targets, rng):
-    """的ごとに、候補（的 + 別の書き手から n_cand−1）で同じ符号の数を数え、1/一致の数の平均。"""
+    """的ごとに、候補（的 + 別の書き手の異なる区間 n_cand−1 個・非復元）で同じ符号の数を数え、
+    1/一致の数の平均。別の書き手の区間が足りなければ止める。"""
     m = len(codes)
+    per_writer = np.bincount(writers)
     succ = []
     for t in targets:
-        others = rng.integers(0, m, size=n_cand - 1)
-        bad = writers[others] == writers[t]
-        while bad.any():
-            others[bad] = rng.integers(0, m, size=int(bad.sum()))
-            bad = writers[others] == writers[t]
+        avail = m - int(per_writer[writers[t]])
+        if avail < n_cand - 1:
+            raise SystemExit(f"候補が足りない: 別の書き手の区間 {avail} < {n_cand - 1}")
+        extra = int(per_writer[writers[t]])
+        draw = rng.choice(m, size=min(m, n_cand - 1 + extra), replace=False)
+        others = draw[writers[draw] != writers[t]][: n_cand - 1]
         ties = int((codes[others] == codes[t]).sum())
         succ.append(1.0 / (1 + ties))
     return float(np.mean(succ))
 
 
 def encode(seqs):
-    _, inv = np.unique(np.array([hash(s) for s in seqs], dtype=np.int64), return_inverse=True)
-    return inv
+    """列そのものを辞書の鍵にして番号を振る（ハッシュの衝突を一致と取り違えない）。"""
+    table = {}
+    return np.array([table.setdefault(s, len(table)) for s in seqs], dtype=np.int64)
 
 
 def m5(index, seg, st, rng):
     out = {}
     ids10 = [sid for w in sorted(index["klicke10"], key=int) for sid in index["klicke10"][w]]
     wr10 = np.array([int(sid[1:].split("_")[0]) for sid in ids10])
+    if len(ids10) < MATCH_TARGETS:
+        raise SystemExit(f"10 秒の区間が足りない: {len(ids10)} < {MATCH_TARGETS}")
     targets = rng.choice(len(ids10), size=MATCH_TARGETS, replace=False)
     qty = encode([len(seg[s]["offsets"]) for s in ids10])
     res = {}
@@ -134,6 +139,8 @@ def m5(index, seg, st, rng):
                         "by": res}
     ids62 = [sid for w in sorted(index["klicke62"], key=int) for sid in index["klicke62"][w]]
     wr62 = np.array([int(sid[4:].split("_")[0]) for sid in ids62])
+    if len(ids62) < MATCH_TARGETS:
+        raise SystemExit(f"60 秒の観測が足りない: {len(ids62)} < {MATCH_TARGETS}")
     t62 = rng.choice(len(ids62), size=MATCH_TARGETS, replace=False)
     codes = encode([st[(s, 2, 2000)] for s in ids62])
     qty62 = encode([len(seg[s]["offsets"]) for s in ids62])
@@ -183,16 +190,26 @@ def m6(index, seg, st, rng):
         if len(us) >= 2:
             eligible[wr] = us
     writers = sorted(eligible, key=int)
+    if len(writers) < max(N_WRITER):
+        raise SystemExit(f"書き手が足りない: {len(writers)} < {max(N_WRITER)}")
     out = {"writers": len(writers), "by": {}}
-    # 量の特徴（標準化は全観測の平均と標準偏差・ラベルを使わない）
-    allq = {sid: qty_features(seg[sid]["offsets"], seg[sid]["len_ms"])
+    rawq = {sid: qty_features(seg[sid]["offsets"], seg[sid]["len_ms"])
             for wr in writers for u in eligible[wr] for sid in eligible[wr][u]}
-    Q = np.array(list(allq.values()))
-    mu, sd = Q.mean(axis=0), Q.std(axis=0)
-    sd[sd == 0] = 1.0
-    allq = {k: (v - mu) / sd for k, v in allq.items()}
+    # 量の特徴の標準化は、試す課題の観測を除いた残り（学習の観測）だけで決める（conditions.md M6）
+    Q = np.array([rawq[sid] for wr in writers for u in eligible[wr] for sid in eligible[wr][u]])
+    q_sum, q_sq, q_n = Q.sum(axis=0), (Q ** 2).sum(axis=0), len(Q)
 
-    def evaluate(feat):
+    def qty_transform(wr, u):
+        ids = eligible[wr][u]
+        U = np.array([rawq[s] for s in ids])
+        n = q_n - len(ids)
+        mu = (q_sum - U.sum(axis=0)) / n
+        var = (q_sq - (U ** 2).sum(axis=0)) / n - mu ** 2
+        sd = np.sqrt(np.maximum(var, 0.0))
+        sd[sd == 0] = 1.0
+        return lambda x: (x - mu) / sd
+
+    def evaluate(feat, transform):
         unit_sum = {wr: {u: np.sum([feat[s] for s in ids], axis=0) for u, ids in eligible[wr].items()}
                     for wr in writers}
         unit_n = {wr: {u: len(ids) for u, ids in eligible[wr].items()} for wr in writers}
@@ -202,29 +219,32 @@ def m6(index, seg, st, rng):
             acc = defaultdict(list)
             for wi, wr in enumerate(writers):
                 for u, ids in eligible[wr].items():
+                    f = transform(wr, u)
                     rest_n = sum(unit_n[wr].values()) - unit_n[wr][u]
                     own = (sum(unit_sum[wr].values()) - unit_sum[wr][u]) / rest_n
                     for sid in ids:
                         others = [writers[i] for i in rng.choice(
                             [i for i in range(len(writers)) if i != wi], size=n - 1, replace=False)]
-                        cents = [own] + [full[o] for o in others]
-                        top = nearest(feat[sid], cents)
+                        # 重心は生の特徴の平均。標準化は線形なので、重心を写せば標準化した観測の平均と同じ
+                        cents = [f(own)] + [f(full[o]) for o in others]
+                        top = nearest(f(feat[sid]), cents)
                         acc[wr].append((1.0 / len(top)) if 0 in top else 0.0)
             res[f"N{n}"] = round(writer_mean(acc), 6)
         return res
 
+    ident = lambda wr, u: (lambda x: x)
     for b, w in CONDS:
         L = 1 << b
         feat = {sid: sym_features(st[(sid, b, w)], L)
                 for wr in writers for u in eligible[wr] for sid in eligible[wr][u]}
         d = 62_000 // w  # 途中から 60 秒 = 前の窓を含む
-        r = evaluate(feat)
+        r = evaluate(feat, ident)
         out["by"][f"b{b}_w{w}"] = {f"accuracy_N{n}": r[f"N{n}"] for n in N_WRITER}
         out["by"][f"b{b}_w{w}"].update({f"bound_N{n}": min(1.0, 2.0 ** (b * d) / n) for n in N_WRITER})
-    rq = evaluate(allq)
+    rq = evaluate(rawq, qty_transform)
     out["quantity"] = {f"accuracy_N{n}": rq[f"N{n}"] for n in N_WRITER}
     out["chance"] = {f"N{n}": 1.0 / n for n in N_WRITER}
-    out["note"] = "60 秒の観測（途中から・31 窓）。1 つの課題を抜いて重心を作る。書き手を等しく平均。"
+    out["note"] = "60 秒の観測（途中から・31 窓）。1 つの課題を抜いて重心を作る。量の標準化は抜いた課題を除いて決める。書き手を等しく平均。"
     return out
 
 

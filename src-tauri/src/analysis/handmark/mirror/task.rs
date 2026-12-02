@@ -157,13 +157,46 @@ pub fn qualifying_starts(sorted: &[u64]) -> Vec<u64> {
 }
 
 /// 候補から、互いに重ならない区間を `n` 個引く（引いた順）。足りなければ `None`。
+/// 互いに重ならない区間を最大でいくつ取れるか（早い順の貪欲が最大を取る）。
+fn max_nonoverlap(sorted: &[u64]) -> usize {
+    let mut n = 0;
+    let mut next = 0u64;
+    for &s in sorted {
+        if n == 0 || s >= next {
+            n += 1;
+            next = s + TRIAL_MS;
+        }
+    }
+    n
+}
+
+/// 候補から、互いに重ならない区間を `n` 個引く（引いた順）。取れる最大が `n` 未満なら `None`。
+///
+/// 無作為の順に見て、選んでも残りの候補でまだ `n` 個に届くときだけ選ぶ（取れるのに取り逃さない・
+/// cross-review 指摘: 無作為の貪欲だけでは、足りるのに足りないと言いうる）。
 pub fn pick_segments(cands: &[u64], n: usize, rng: &mut SplitMix64) -> Option<Vec<u64>> {
-    let mut pool = cands.to_vec();
+    let mut sorted = cands.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    if max_nonoverlap(&sorted) < n {
+        return None;
+    }
+    let mut pool = sorted.clone();
     shuffle(&mut pool, rng);
     let mut out: Vec<u64> = Vec::with_capacity(n);
     for s in pool {
-        if out.iter().all(|&o| s.abs_diff(o) >= TRIAL_MS) {
-            out.push(s);
+        if !out.iter().all(|&o| s.abs_diff(o) >= TRIAL_MS) {
+            continue;
+        }
+        let mut trial = out.clone();
+        trial.push(s);
+        let free: Vec<u64> = sorted
+            .iter()
+            .copied()
+            .filter(|&c| trial.iter().all(|&o| c.abs_diff(o) >= TRIAL_MS))
+            .collect();
+        if trial.len() + max_nonoverlap(&free) >= n {
+            out = trial;
             if out.len() == n {
                 return Some(out);
             }
@@ -182,9 +215,15 @@ pub fn segment_offsets(sorted: &[u64], s: u64) -> Vec<u64> {
         .collect()
 }
 
-/// 1 日ぶんの押下（昇順）から、再生の区間を 6 つ引く。足りなければ `None`。
+/// やり直しのための予備の区間の数（伏せられた試行は別の再生でやり直す・cross-review 指摘）。
+pub const SPARE_SEGMENTS: usize = 6;
+
+/// 1 日ぶんの押下（昇順）から、再生の区間を引く。予備を含めて 12 取れればそれを、取れなければ 6 つ、
+/// それも取れなければ `None`。先頭の 6 つが試行、残りが予備。
 pub fn segments_from_day(sorted: &[u64], rng: &mut SplitMix64) -> Option<Vec<(u64, Vec<u64>)>> {
-    let starts = pick_segments(&qualifying_starts(sorted), TRIALS_PER_DAY, rng)?;
+    let cands = qualifying_starts(sorted);
+    let starts = pick_segments(&cands, TRIALS_PER_DAY + SPARE_SEGMENTS, rng)
+        .or_else(|| pick_segments(&cands, TRIALS_PER_DAY, rng))?;
     Some(
         starts
             .into_iter()
@@ -204,9 +243,10 @@ pub struct TrialPlan {
     pub offsets: Vec<u64>,
 }
 
-/// 課題の種と再生の区間から、6 回の計画を作る。区間が 6 つでなければ `None`。
+/// 課題の種と再生の区間から、6 回の計画を作る（7 つ目からの区間は使わない・予備は [`MirrorTask::new`] へ）。
+/// 区間が 6 つ未満なら `None`。
 pub fn build_plans(task_seed: u64, segments: Vec<(u64, Vec<u64>)>) -> Option<Vec<TrialPlan>> {
-    if segments.len() != TRIALS_PER_DAY {
+    if segments.len() < TRIALS_PER_DAY {
         return None;
     }
     Some(
@@ -290,6 +330,8 @@ pub struct MirrorTask {
     live: Option<MirrorStage>,
     replay: Option<MirrorStage>,
     restarts: u32,
+    /// やり直しで使う予備の再生の区間（使えば減る）。
+    spares: Vec<(u64, Vec<u64>)>,
     left: StageState,
     right: StageState,
 }
@@ -312,9 +354,19 @@ impl MirrorTask {
             live: None,
             replay: None,
             restarts: 0,
+            spares: Vec::new(),
             left: init,
             right: init,
         })
+    }
+
+    /// やり直しで使う予備の再生の区間を渡す。
+    pub fn with_spares(mut self, spares: Vec<(u64, Vec<u64>)>) -> Self {
+        self.spares = spares
+            .into_iter()
+            .map(|(s, o)| (s, o.into_iter().filter(|x| *x < TRIAL_MS).collect()))
+            .collect();
+        self
     }
 
     pub fn task_seed(&self) -> u64 {
@@ -429,11 +481,22 @@ impl MirrorTask {
         if changed {
             self.set_panels();
         }
-        if now >= end + LIVE_LAG_MS {
+        // ★ 最後の窓の状態は `end + LIVE_LAG_MS` に届き、画面はそこから `span_ms` かけて寄せる。
+        //   寄せ終わって面が本当に止まってから選べるようにし、秒数もそこから数える（cross-review 指摘）。
+        if now >= self.freeze_at(t0) {
             self.phase = Phase::Choose { t0, frozen_at: now };
             changed = true;
         }
         changed
+    }
+
+    /// 面が止まる時刻（最後の窓の状態が届き、寄せ終わる時刻）。
+    pub fn freeze_at(&self, t0: u64) -> u64 {
+        let span = self
+            .plans
+            .get(self.idx)
+            .map_or(0, |p| span_ms_for(p.params));
+        t0 + TRIAL_MS + LIVE_LAG_MS + span
     }
 
     /// 左右を選ぶ（止まっている間だけ）。行を返し、次の試行へ進む。
@@ -469,9 +532,25 @@ impl MirrorTask {
     }
 
     /// 面が伏せられた（無作為の問い・一時停止）。動いている・選んでいる試行はやり直す。変わったら `true`。
+    ///
+    /// ★ やり直しでは、同じ再生がもう一度出ると「前と同じ動きの方が再生」と分かる（1 回の観測を前提にした
+    /// 上限の外に出る）。予備があれば再生の区間を替え、今の面の側も引き直す。予備が尽きたら同じ区間で
+    /// やり直し、行の `restarts` で解析から外せるようにする（cross-review 指摘）。
     pub fn on_hidden(&mut self) -> bool {
         if matches!(self.phase, Phase::Running { .. } | Phase::Choose { .. }) {
             self.restarts = self.restarts.saturating_add(1);
+            let side_bit = splitmix64(
+                self.task_seed ^ (self.idx as u64).rotate_left(17) ^ u64::from(self.restarts),
+            ) & 1;
+            if let (Some((s, o)), Some(p)) = (self.spares.pop(), self.plans.get_mut(self.idx)) {
+                p.source_t0 = s;
+                p.offsets = o;
+                p.live_side = if side_bit == 0 {
+                    Side::Left
+                } else {
+                    Side::Right
+                };
+            }
             self.phase = Phase::Ready;
             self.reset_panels();
             true
@@ -618,6 +697,24 @@ mod tests {
     }
 
     #[test]
+    fn picking_never_misses_a_feasible_set() {
+        // 5 秒を先に選ぶと 5 つしか取れないが、取れる最大は 6（cross-review の反例）
+        let cands = [0u64, 5_000, 10_000, 20_000, 30_000, 40_000, 50_000];
+        for seed in 0..200 {
+            let mut rng = SplitMix64::new(seed);
+            let got = pick_segments(&cands, TRIALS_PER_DAY, &mut rng).expect("feasible");
+            assert_eq!(got.len(), TRIALS_PER_DAY);
+            for (i, a) in got.iter().enumerate() {
+                for b in &got[i + 1..] {
+                    assert!(a.abs_diff(*b) >= TRIAL_MS);
+                }
+            }
+        }
+        let mut rng = SplitMix64::new(0);
+        assert!(pick_segments(&cands[..6], TRIALS_PER_DAY, &mut rng).is_none());
+    }
+
+    #[test]
     fn group_by_day_splits_at_four_am_local() {
         let jst = 9 * 3600;
         // 2026-11-06 18:59 UTC = JST 03:59（前の日）と 19:00 UTC = JST 04:00（次の日）
@@ -752,8 +849,15 @@ mod tests {
         assert!(!task.begin(T + 10), "begin twice does nothing");
         assert!(task.choose(Side::Left, T + 100).is_none());
         let t0 = task.trial_t0().unwrap();
-        assert!(task.tick(t0 + TRIAL_MS + LIVE_LAG_MS));
-        let frozen = t0 + TRIAL_MS + LIVE_LAG_MS;
+        // 最後の窓が届いた刻みではまだ選べない（寄せの途中）
+        task.tick(t0 + TRIAL_MS + LIVE_LAG_MS);
+        assert_eq!(task.view().phase, PhaseView::Running);
+        assert!(task
+            .choose(Side::Left, t0 + TRIAL_MS + LIVE_LAG_MS)
+            .is_none());
+        let frozen = task.freeze_at(t0);
+        assert_eq!(frozen, t0 + TRIAL_MS + LIVE_LAG_MS + task.view().span_ms);
+        assert!(task.tick(frozen));
         let live = task.plans[0].live_side;
         let row = task.choose(live, frozen + 1_234).unwrap();
         assert_eq!(row.correct, Some(true));
@@ -774,10 +878,39 @@ mod tests {
         assert!(!task.on_hidden(), "already ready");
         assert!(task.begin(T + 60_000));
         let t0 = task.trial_t0().unwrap();
-        task.tick(t0 + TRIAL_MS + LIVE_LAG_MS);
+        task.tick(task.freeze_at(t0));
         let row = task.choose(Side::Left, t0 + 20_000).unwrap();
         assert_eq!(row.restarts, 1);
         assert_eq!(row.trial_t0, Some(t0));
+    }
+
+    #[test]
+    fn a_restart_uses_a_spare_replay_and_redraws_the_side() {
+        let spare = vec![
+            (T - 5_000_000, vec![1u64, 2, 3]),
+            (T - 6_000_000, vec![4u64]),
+        ];
+        let mut task = MirrorTask::new(8, plans_with(8, vec![10]))
+            .unwrap()
+            .with_spares(spare);
+        let before = task.plans[0].clone();
+        assert!(task.begin(T));
+        assert!(task.on_hidden());
+        let after = task.plans[0].clone();
+        assert_eq!(
+            after.source_t0,
+            T - 6_000_000,
+            "the last spare is used first"
+        );
+        assert_eq!(after.offsets, vec![4]);
+        assert_ne!(after.source_t0, before.source_t0);
+        assert_eq!(task.spares.len(), 1);
+        // 予備が尽きたら同じ区間でやり直す
+        let mut bare = MirrorTask::new(8, plans_with(8, vec![10])).unwrap();
+        let src = bare.plans[0].source_t0;
+        bare.begin(T);
+        bare.on_hidden();
+        assert_eq!(bare.plans[0].source_t0, src);
     }
 
     #[test]
@@ -785,7 +918,7 @@ mod tests {
         let mut task = MirrorTask::new(6, plans_with(6, vec![10])).unwrap();
         task.begin(T);
         let t0 = task.trial_t0().unwrap();
-        task.tick(t0 + TRIAL_MS + LIVE_LAG_MS);
+        task.tick(task.freeze_at(t0));
         task.choose(Side::Left, t0 + 20_000).unwrap();
         let rows = task.quit(T + 90_000);
         assert_eq!(rows.len(), TRIALS_PER_DAY - 1);

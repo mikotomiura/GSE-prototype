@@ -123,6 +123,8 @@ const ABSOLUTE_TIME_FIELDS: &[&str] = &[
     "analysis_window_start_ms",
     "analysis_window_end_ms",
     "recovered_at",
+    // 鏡の課題の試行の起点（`mirror_trial`・ADR-060 D6）。
+    "trial_t0",
 ];
 
 /// NDJSON 1 行を匿名化する。`session_start_ms` は当該セッションの絶対開始時刻。
@@ -138,6 +140,21 @@ pub fn anonymize_line(line: &str, session_start_ms: u64) -> Option<String> {
         let cat = KeyCategory::from_vk(vk as u32);
         obj.remove("vk");
         obj.insert("category".to_string(), Value::from(cat.as_str()));
+    }
+
+    // 鏡の課題の再生の元（`mirror_trial.source_t0`）は過去の日の時刻で、session_start より前なので相対化すると
+    // 0 に潰れる。提出物では「選んだ時刻から何 ms 前か」に置き換え、絶対時刻を落とす（security-checker・
+    // code-reviewer 指摘）。端末の生の行は区間指定削除に使うので絶対時刻のまま。
+    if obj.get("type").and_then(Value::as_str) == Some("mirror_trial") {
+        let back = obj
+            .get("t")
+            .and_then(Value::as_u64)
+            .zip(obj.get("source_t0").and_then(Value::as_u64))
+            .map(|(t, src)| t.saturating_sub(src));
+        obj.remove("source_t0");
+        if let Some(b) = back {
+            obj.insert("source_back_ms".to_string(), Value::from(b));
+        }
     }
 
     // 絶対 epoch 時刻 → session_start 相対 (saturating)。
@@ -187,6 +204,29 @@ pub fn anonymize_ndjson(raw: &str, session_start_ms: u64) -> (String, usize) {
 
 #[cfg(test)]
 mod tests {
+
+    /// 提出物の `mirror_trial` は絶対時刻を 1 つも持たない（試行の起点は相対・再生の元は「何 ms 前か」）。
+    #[test]
+    fn mirror_trial_has_no_absolute_time_after_anonymization() {
+        let start = 1_800_000_000_000u64;
+        let line = r#"{"type":"mirror_trial","t":1800000060000,"task_seed":1,"trial":0,"bits":2,"window_ms":2000,"live_side":"left","chose":"left","correct":true,"rt_ms":900,"skipped":false,"restarts":0,"trial_t0":1800000040000,"source_t0":1799700000000}"#;
+        let out: Value = serde_json::from_str(&anonymize_line(line, start).unwrap()).unwrap();
+        assert_eq!(out["t"], 60_000);
+        assert_eq!(out["trial_t0"], 40_000);
+        assert!(out.get("source_t0").is_none());
+        assert_eq!(out["source_back_ms"], 300_060_000);
+        // どの数も epoch の値域（2001 年以降の ms）に無い
+        for (k, v) in out.as_object().unwrap() {
+            if let Some(n) = v.as_u64() {
+                assert!(n < 1_000_000_000_000 || k == "task_seed", "{k} = {n}");
+            }
+        }
+        // 飛ばした行（起点なし）も同じ
+        let skipped = line.replace(r#""trial_t0":1800000040000"#, r#""trial_t0":null"#);
+        let out: Value = serde_json::from_str(&anonymize_line(&skipped, start).unwrap()).unwrap();
+        assert!(out["trial_t0"].is_null() && out.get("source_t0").is_none());
+    }
+
     use super::*;
 
     #[test]

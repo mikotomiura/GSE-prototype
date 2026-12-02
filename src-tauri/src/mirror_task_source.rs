@@ -25,16 +25,16 @@ pub fn candidate_files(dir: &Path, current: Option<&Path>) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
     };
-    let current = current.and_then(|c| fs::canonicalize(c).ok());
+    // ★ 正規化に失敗したら元のパスで比べる（比べられないことを理由に除外を外さない・security-checker LOW）
+    let canon = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let current = current.map(canon);
     let mut out: Vec<PathBuf> = entries
         .flatten()
+        // ★ シンボリックリンクを辿らない（ふつうのファイルだけ・security-checker LOW）
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .map(|e| e.path())
         .filter(|p| crate::redaction::is_redactable_session_file(p))
-        .filter(|p| {
-            current
-                .as_ref()
-                .is_none_or(|c| fs::canonicalize(p).ok().as_ref() != Some(c))
-        })
+        .filter(|p| current.as_ref().is_none_or(|c| canon(p) != *c))
         .collect();
     out.sort();
     out
@@ -88,7 +88,7 @@ pub fn load_segments(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analysis::handmark::mirror::task::{TRIALS_PER_DAY, TRIAL_MS};
+    use crate::analysis::handmark::mirror::task::{SPARE_SEGMENTS, TRIALS_PER_DAY, TRIAL_MS};
 
     const JST: i32 = 9 * 3600;
     /// JST 2027-01-15 12:00（4:00 区切りの日の真ん中）。
@@ -127,7 +127,7 @@ mod tests {
         for seed in 0..10 {
             let mut rng = SplitMix64::new(seed);
             let segs = load_segments(&dir, Some(&cur), today, JST, &mut rng).expect("segments");
-            assert_eq!(segs.len(), TRIALS_PER_DAY);
+            assert!(segs.len() == TRIALS_PER_DAY || segs.len() == TRIALS_PER_DAY + SPARE_SEGMENTS);
             for (s, offs) in &segs {
                 assert!((past..past + 600_000).contains(s), "from the past day");
                 assert!(offs.iter().all(|o| *o < TRIAL_MS));

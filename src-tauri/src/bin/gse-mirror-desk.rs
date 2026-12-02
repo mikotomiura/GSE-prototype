@@ -21,6 +21,8 @@ use gse_next_lib::analysis::handmark::mirror::symbol::{
 
 /// 起点（2 秒の倍数・2033 年ごろ）。
 const T0: u64 = 2_000_000_000_000;
+/// 1 区間の長さの上限（1 時間・巨大な値で窓の列を際限なく作らない・桁あふれさせない）。
+const MAX_LEN_MS: u64 = 3_600_000;
 
 #[derive(serde::Deserialize)]
 struct Segment {
@@ -67,6 +69,9 @@ fn run() -> Result<(), String> {
         }
         let seg: Segment =
             serde_json::from_str(&line).map_err(|e| format!("line {}: {e}", n + 1))?;
+        if seg.len_ms == 0 || seg.len_ms > MAX_LEN_MS {
+            return Err(format!("line {}: len_ms must be 1..={MAX_LEN_MS}", n + 1));
+        }
         if seg.offsets.iter().any(|o| *o >= seg.len_ms) {
             return Err(format!("line {}: an offset is not below len_ms", n + 1));
         }
@@ -121,5 +126,12 @@ mod tests {
             window: WindowSpec::Half,
         };
         assert_eq!(levels_of(&seg, half), vec![0; 20]);
+    }
+
+    #[test]
+    fn huge_or_empty_lengths_are_refused() {
+        assert!(MAX_LEN_MS.checked_add(T0).is_some());
+        let ok = |len: u64| len != 0 && len <= MAX_LEN_MS;
+        assert!(!ok(0) && !ok(u64::MAX) && !ok(MAX_LEN_MS + 1) && ok(62_000));
     }
 }

@@ -4109,6 +4109,8 @@ struct MirrorSlot {
     task: crate::analysis::handmark::mirror::task::MirrorTask,
     /// 研究者の画面の確かめ用（`GSE_DEBUG_MIRROR_TASK`）。★ 行を書かない。
     debug: bool,
+    /// 「今日はやめる」で作ったが、まだ記録へ送れていない行（送れるまで課題を閉じない・cross-review 指摘）。
+    pending: Vec<crate::analysis::handmark::mirror::task::TrialRow>,
 }
 
 /// 開いている課題（`None` = 無い）。
@@ -4119,6 +4121,38 @@ static MIRROR_ACTIVE: AtomicBool = AtomicBool::new(false);
 static MIRROR_LAST_DAY: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
 /// 課題の通し番号。
 static MIRROR_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// 1 日 1 回の印のファイル（中身は現地の日の番号だけ）。
+fn mirror_day_file() -> Option<std::path::PathBuf> {
+    crate::submission::home_dir().map(|h| h.join(".gse").join("s1_mirror_last_day"))
+}
+
+fn mirror_day_file_is(today: i64) -> bool {
+    mirror_day_file()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.trim().parse::<i64>().ok())
+        == Some(today)
+}
+
+fn mirror_day_file_write(today: i64) {
+    let Some(p) = mirror_day_file() else { return };
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Err(e) = std::fs::write(&p, format!("{today}\n")) {
+        tracing::warn!("mirror task: day mark not saved: {e}");
+    }
+}
+
+/// 区間指定削除の前に、開いている課題を行を書かずに閉じる（メモリの再生の区間が消した区間を指しうる・
+/// 削除の後に書く行は削除の届かない新しいファイルに入る・security-checker／code-reviewer／Codex 指摘）。
+fn mirror_cancel_for_redaction() {
+    let mut g = mirror_lock();
+    if g.take().is_some() {
+        MIRROR_ACTIVE.store(false, Ordering::Relaxed);
+        tracing::info!("mirror task: closed without rows before a deletion");
+    }
+}
 
 fn mirror_press_channel() -> &'static (
     crossbeam_channel::Sender<u64>,
@@ -4166,9 +4200,14 @@ fn mirror_task_offer(
     }
     let offset = UtcOffsetCache::new().get(wall);
     let today = crate::eh3::local_day(wall, offset);
-    // ★ 1 日 1 回（判断 9）。引けなかった日も数える（同じ日に何度も記録を読みに行かない）
-    if !debug && MIRROR_LAST_DAY.swap(today, Ordering::SeqCst) == today {
-        return;
+    // ★ 1 日 1 回（判断 9）。引けなかった日も数える（同じ日に何度も記録を読みに行かない）。
+    //   印は `~/.gse/s1_mirror_last_day` にも残す（再起動の後に、前日の拾い直しのカードと今日のカードで
+    //   同じ日に 2 回出さない・code-reviewer 指摘）
+    if !debug {
+        if MIRROR_LAST_DAY.swap(today, Ordering::SeqCst) == today || mirror_day_file_is(today) {
+            return;
+        }
+        mirror_day_file_write(today);
     }
     let app = app.clone();
     thread::spawn(move || {
@@ -4186,7 +4225,15 @@ fn mirror_task_offer(
             tracing::info!("mirror task: no past day with enough typing; not offered today");
             return;
         };
-        let Some(task) = build_plans(seed, segs).and_then(|p| MirrorTask::new(seed, p)) else {
+        // 7 つ目からの区間は、伏せられた試行のやり直しに使う予備
+        let spares = segs
+            .get(crate::analysis::handmark::mirror::task::TRIALS_PER_DAY..)
+            .map(<[_]>::to_vec)
+            .unwrap_or_default();
+        let Some(task) = build_plans(seed, segs)
+            .and_then(|p| MirrorTask::new(seed, p))
+            .map(|t| t.with_spares(spares))
+        else {
             return;
         };
         let session = MIRROR_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
@@ -4199,6 +4246,7 @@ fn mirror_task_offer(
                 session,
                 task,
                 debug,
+                pending: Vec::new(),
             });
         }
         let opened = with_s1_driver(&app, &log_tx, |d| {
@@ -4228,7 +4276,8 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
     while rx.try_recv().is_ok() {}
     MIRROR_ACTIVE.store(true, Ordering::Relaxed);
     let opened_at = epoch_ms();
-    mirror_emit(app, mirror_lock().as_ref().map(|s| s.task.view()));
+    let first = mirror_lock().as_ref().map(|s| s.task.view());
+    mirror_emit(app, first);
     loop {
         thread::sleep(Duration::from_millis(MIRROR_TICK_MS));
         if is_shutting_down() {
@@ -4245,7 +4294,12 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
             }
         };
         let now = epoch_ms();
-        if !still_ours || now.saturating_sub(opened_at) > MIRROR_OPEN_CAP_MS {
+        if !still_ours {
+            tracing::info!("mirror task: card was taken down (consent revoked or quitting); rows not written for the rest");
+            break;
+        }
+        if now.saturating_sub(opened_at) > MIRROR_OPEN_CAP_MS {
+            tracing::info!("mirror task: left open too long; closed without rows for the rest");
             break;
         }
         let (view, done) = {
@@ -4264,7 +4318,11 @@ fn mirror_run(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, session: u64) {
                 while rx.try_recv().is_ok() {}
                 changed |= slot.task.on_hidden();
             }
-            (changed.then(|| slot.task.view()), slot.task.is_done())
+            // ★ 送れていない行が残る間は閉じない（「今日はやめる」をもう一度押せば送り直す）
+            (
+                changed.then(|| slot.task.view()),
+                slot.task.is_done() && slot.pending.is_empty(),
+            )
         };
         if let Some(v) = view {
             mirror_emit(app, Some(v));
@@ -4379,25 +4437,36 @@ fn mirror_task_quit(
 ) -> Result<(), String> {
     s1_answer_gate()?;
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
-    let (rows, view) = {
+    let (res, view) = {
         let mut g = mirror_lock();
         let slot = g
             .as_mut()
             .filter(|s| s.session == session)
             .ok_or_else(|| "この課題はもう閉じています。".to_string())?;
-        let rows = slot.task.quit(epoch_ms());
-        // ★ 確かめ用の課題は行を書かない
-        let rows = if slot.debug { Vec::new() } else { rows };
-        (rows, slot.task.view())
-    };
-    let mut first_err = None;
-    for row in rows {
-        if let Err(e) = log_tx.try_send(LogEntry::MirrorTrial(row)) {
-            first_err.get_or_insert(log_send_error(e));
+        if !slot.task.is_done() {
+            let rows = slot.task.quit(epoch_ms());
+            // ★ 確かめ用の課題は行を書かない
+            if !slot.debug {
+                slot.pending = rows;
+            }
         }
-    }
+        // ★ 先頭から送り、送れなかった行からは残す（押し直せば続きから送る・行を失わない）
+        let mut res = Ok(());
+        while let Some(row) = slot.pending.first().copied() {
+            match log_tx.try_send(LogEntry::MirrorTrial(row)) {
+                Ok(()) => {
+                    slot.pending.remove(0);
+                }
+                Err(e) => {
+                    res = Err(log_send_error(e));
+                    break;
+                }
+            }
+        }
+        (res, slot.task.view())
+    };
     mirror_emit(&app, Some(view));
-    first_err.map_or(Ok(()), Err)
+    res
 }
 
 /// デバッグ用（`GSE_DEBUG=1` のときだけ）: 段 1 のプローブのカードを出す（画面の確かめ用）。
@@ -4700,6 +4769,8 @@ fn delete_time_range(
     // ⚠️ `from_ms > to_ms` の拒否もここ（従来どおり `Err`）。★ 以降は**広げたあとの値**で処理する
     //   （ローテート後の削除・台帳の追記も同じ範囲になる）。
     let (from_ms, to_ms) = crate::redaction::widen_to_minimum_width(from_ms, to_ms)?;
+    // 鏡の課題: 開いていれば行を書かずに閉じる（駆動のスレッドが次の刻みでカードを下ろす）
+    mirror_cancel_for_redaction();
 
     // ⚠️★★★ **O1 では先に現行ファイルを閉じる** (code-reviewer / security-checker が一致して指摘)。
     //
