@@ -163,8 +163,9 @@ pub struct InputFile {
     /// `feat` は走っている間（一時停止の外）毎秒書かれるので、最後の `feat` が走行の最後の瞬間になる。
     /// 他の行は間が空きうるので使わない（打鍵の無い時間が長いだけの記録を回収と誤らない）。
     pub last_feat_ms: Option<u64>,
-    /// 終わりを次の記録の始まりで切った時刻（`order_inputs` が置く）。前の記録の行はどれも次の始まりより
-    /// 前で、`session_end` だけが後にある（一時停止のまま落ちた走行を回収が閉じた）ときだけ。
+    /// 切った終わり（`order_inputs` が置く・最後の行の時刻）。一時停止のまま閉じ、行はどれも次の記録の
+    /// 始まりより前で、`session_end` だけが後にある（一時停止のまま落ちた走行を回収が閉じた）ときだけ。
+    /// ★ 次の始まりで切るとローテートに見える（/cross-review の Claude・Codex）ので、最後の行で切る。
     pub end_clip: Option<u64>,
 }
 
@@ -192,16 +193,19 @@ impl InputFile {
         let (Some(end), Some(last)) = (self.session_end(), self.last_feat_ms) else {
             return false;
         };
-        let ends_paused = self
-            .rows
+        crate::ndjson_scan::ended_by_sweep(end, last, self.ends_paused())
+    }
+
+    /// ファイルの中で最後の一時停止の行が「止めた」か（一時停止のまま閉じた記録）。
+    fn ends_paused(&self) -> bool {
+        self.rows
             .iter()
             .rev()
             .find_map(|r| match r {
                 Row::Pause { paused, .. } => Some(*paused),
                 _ => None,
             })
-            .unwrap_or(false);
-        crate::ndjson_scan::ended_by_sweep(end, last, ends_paused)
+            .unwrap_or(false)
     }
 
     /// 最後の時刻（`meta` の終わり、無ければ最後の時刻つきの行）。回収で閉じた記録は最後のデータ行。
@@ -226,13 +230,7 @@ impl InputFile {
 
     fn last_ms_unclipped(&self) -> Option<u64> {
         if self.closed_by_sweep() {
-            return self.last_feat_ms.max(
-                self.rows
-                    .iter()
-                    .filter(|r| !matches!(r, Row::MetaEnd { .. }))
-                    .filter_map(row_time)
-                    .max(),
-            );
+            return self.last_row_ms();
         }
         self.session_end()
             .or_else(|| self.rows.iter().rev().find_map(row_time))
@@ -602,14 +600,22 @@ pub fn order_inputs(mut files: Vec<InputFile>) -> Result<Vec<InputFile>> {
         // ★ 行はどれも次の始まりより前で、`session_end` だけが後にある: 一時停止のまま落ちた走行を回収が
         //   閉じた（判断 22・/cross-review 前の code-reviewer MEDIUM）。終わりを次の始まりで切る（desk.rs の
         //   `clip_overlaps` と同じ）。行が次の始まり以降にもあれば、2 つの走行が混ざっているので止める。
-        if a.last_row_ms().unwrap_or(0) <= next && a.session_start().unwrap_or(0) <= next {
-            files[i - 1].end_clip = Some(next);
+        //   ★ 切るのは一時停止のまま閉じた記録だけ（他は本物の重なり・/cross-review の Claude）。切る先は
+        //   最後の行（止めた時刻など）で、次の始まりではない（次の始まりで切るとローテートの続きに見える）。
+        let last_row = a
+            .last_row_ms()
+            .unwrap_or(0)
+            .max(a.session_start().unwrap_or(0));
+        if a.ends_paused() && last_row <= next {
+            files[i - 1].end_clip = Some(last_row);
         } else {
             return Err(format!("{} と {} の時間が重なる", a.name, files[i].name));
         }
     }
     // ★ 1 本の記録の中の時計の飛び（判断 23）: 調停器は 30 日を超えて溜まった候補を行にしないが、再生は
     //   毎秒刻むので同じ飛びが起きない。そのような記録は再生の対象にしない（code-reviewer MEDIUM）。
+    //   ⚠️ 保守側: 幅が 30 日を超えても飛びが起きたとは限らない（一時停止のまま 30 日を超えて回収された入力の
+    //   最後の記録も拒む）。判断 23 の限界。
     for f in &files {
         let span = f
             .last_ms()
@@ -3641,7 +3647,26 @@ mod tests {
             parse_file("b", &b).unwrap(),
         ])
         .expect("一時停止のまま回収された記録を重なりと読んだ");
-        assert_eq!(files[0].last_ms(), Some(next_start));
+        assert_eq!(
+            files[0].last_ms(),
+            Some(pause),
+            "最後の行（止めた時刻）で切る"
+        );
+        // 次の記録はローテートの続きではなく、走行の始まり（/cross-review の Claude・Codex 一致の指摘）
+        let tl = build_timeline(&files);
+        assert!(tl.run_starts.contains(&next_start), "{:?}", tl.run_starts);
+        // 一時停止で閉じていない記録の重なりは切らずに止める（本物の重なり・/cross-review の Claude）
+        let unpaused = [
+            meta_line("session_start", T0),
+            meta_line("session_end", next_start + 100),
+        ]
+        .join("\n");
+        assert!(order_inputs(vec![
+            parse_file("u", &unpaused).unwrap(),
+            parse_file("b", &b).unwrap(),
+        ])
+        .unwrap_err()
+        .contains("重なる"));
         // 行が次の始まり以降にもあれば、2 つの走行が混ざっているので止める
         let mixed = [
             meta_line("session_start", T0),

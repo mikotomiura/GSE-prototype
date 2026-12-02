@@ -104,9 +104,9 @@ def scan(path: Path) -> Report:
                 r.hmm_version = str(o.get("hmm_version"))
             if o.get("session_end") is not None:
                 r.has_session_end = True
-                if isinstance(o.get("session_end"), int):
+                if isinstance(o.get("session_end"), int) and not isinstance(o.get("session_end"), bool):
                     r.session_end = o["session_end"]
-        elif t == "feat" and isinstance(o.get("t"), int):
+        elif t == "feat" and isinstance(o.get("t"), int) and not isinstance(o.get("t"), bool):
             r.last_feat = o["t"] if r.last_feat is None else max(r.last_feat, o["t"])
         elif t == "recording_pause":
             r.ends_paused = o.get("paused") is True
