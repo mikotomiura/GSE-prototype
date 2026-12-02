@@ -37,6 +37,7 @@ import { fitCanvas } from "./handmarkCanvasFit";
 import type { RippleView, Shown, View, World } from "./handmarkStageDraw";
 import { HOLD_EVENT, RETURN_BLEND_MS, RETURN_SHOW_MS, acceptsLive, applyOpacity } from "./handmarkHold";
 import type { HoldPhase } from "./handmarkHold";
+import { STATE_TICK_MS, receiveStage } from "./handmarkStageReceive";
 
 /** 状態を知らせるイベント名(src-tauri/src/handmark_stage.rs の STATE_EVENT)。閉じたときは null。 */
 const STATE_EVENT = "handmark-state";
@@ -46,8 +47,6 @@ const RIPPLE_EVENT = "handmark-ripple";
 /** 寿命を過ぎた波紋・古い場を、描画が止まっていても消すための時計の知らせの間隔。 */
 const CLOCK_TICK_MS = 250;
 
-/** 状態が届く間隔(analysis/handmark/state.rs の TICK_MS)。受け取った状態へこの時間をかけて寄せる。 */
-const STATE_TICK_MS = 250;
 /** 入力が無い間の描く間隔。 */
 const IDLE_FRAME_MS = 100;
 
@@ -60,12 +59,6 @@ interface StageStateMessage {
   layout_seed: number;
   /** 鏡(ADR-060 D6): 前に受け取った目標からこの時間(ms)で寄せる。無い・null は連続の手跡(250 ms・表示中の値から)。 */
   span_ms?: number | null;
-}
-
-/** 鏡の寄せの時間。正の有限の数でなければ null(連続の手跡として扱う)。 */
-function spanOf(msg: StageStateMessage): number | null {
-  const v = msg.span_ms;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
 }
 
 function finite(v: number, fallback: number): number {
@@ -191,7 +184,6 @@ export default function HandmarkStage() {
         return;
       }
       const next = shownOf(msg);
-      const span = spanOf(msg);
       // 戻した直後は、止めた 1 枚から寄せ続ける(起点を動かさず、行き先だけを今の状態にする)。
       if (performance.now() < blendUntil && msg.layout_seed === layoutSeed) {
         to = next;
@@ -203,19 +195,13 @@ export default function HandmarkStage() {
       if (seedChanged) {
         rebuild(msg.layout_seed);
       }
-      if (!active || seedChanged) {
-        // 開いたとき・種が替わったときは、現在値をそのまま置く。
-        from = next;
-        shown = next;
-        active = true;
+      // 寄せ方は handmarkStageReceive.ts の純関数(開いた・種が替わった・鏡・連続の手跡)。
+      const wasActive = active;
+      const b = receiveStage({ active, from, to, shown, lerpMs }, next, seedChanged, msg.span_ms);
+      ({ active, from, to, shown, lerpMs } = b);
+      if (!wasActive || seedChanged) {
         kick();
-      } else {
-        // 鏡では、表示中の値ではなく前に受け取った目標から寄せる(画面が前の窓より前の記号に依らない・
-        // proof.md の仮定 A2)。連続の手跡は今までどおり表示中の値から。
-        from = span === null ? shown : to;
       }
-      to = next;
-      lerpMs = span ?? STATE_TICK_MS;
       recvAt = performance.now();
     };
 
