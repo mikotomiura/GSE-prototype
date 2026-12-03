@@ -2,10 +2,18 @@
 
 書いた日: 2026-12-02（Mac）。腕・タブ・問いのカードの焦点の直しは、枝 `feature/s1-v050`（タグ v0.1.50）に載った。12-08 の後の本人の版の入れ替えは v0.1.50 で行う（`.steering/20261202-stage1-v050-overlay-focus/swap-runbook.md`）。鏡は、できしだい v0.1.51 で足す（研究者の選択・2026-12-02）。
 
+## 0. 2026-12-02 の追記（再起動の後のセッション）
+
+- v0.1.50 の macOS の dmg は CI のやり直しで緑。中身も確かめた（記録 534f1501・`.steering/20261202-stage1-v050-overlay-focus/tasklist.md`）。12-08 の後の入れ替えは v0.1.50 のまま。
+- G-GEAR が Windows の問いのカードの焦点の直しを `feature/s1-v050` に積んだ（c48ec816〜e2f4b026）。判断 6 は「版は 0.1.51・上げるのは Mac」。
+- **版の決定（研究者・2026-12-02）**: Windows の直しだけの版は切らない。鏡ができたら、鏡と Windows の直しを一緒に 0.1.51 のタグで出す。
+- 始める前に `git -C /Users/johnd/GSE-prototype-s1-arms pull --ff-only` で G-GEAR の追加を取り込む。
+- Drive の slides の 4 つの pptx（detail・findings・tech・handmark_design の v2）は、研究者が Drive for desktop の同期の状態を見ている途中。届いたかは `search_files`（`parentId = '1_deInB34UVqTE1KN0Xq_KwChtLfoCrWR'`）の fileSize を `/Users/johnd/GSE-prototype-prereg-values/docs/slides/project-overview/` の `wc -c` と照合する。
+
 ## 入口の文
 
 ```
-.steering/_handoff/next-session-gse-stage1-mirror.md を読んで、§2 の順で進めて。
+/Users/johnd/GSE-prototype-s1-arms/.steering/_handoff/next-session-gse-stage1-mirror.md を読んで、§0 を見てから §2 の順で進めて。
 ```
 
 ## まず読むもの（一次）
