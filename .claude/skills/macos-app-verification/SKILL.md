@@ -7,7 +7,7 @@ description: >
   - 開発版を本人の gse-next と並べて起動するとき
   - 合成のクリックやキー（CGEvent・System Events の keystroke）で操作しようとするとき
   - 画面を撮って見た目を確かめようとするとき
-  - 「AX で読めばよい」「研究者に見てもらう」と考えたとき（その前に、ここの手順で自分で見る）
+  - AX で窓や中身を読もうとするとき・「研究者に見てもらう」と考えたとき（その前に、ここの手順で自分で見る）
 ---
 
 # macOS でアプリの画面と操作を確かめる
@@ -37,9 +37,12 @@ description: >
 6. 開発版の pid は実行ファイルのパスで取る: `P=$(pgrep -f "$X/gse-dev.app/Contents/MacOS/gse-dev")`（`pgrep -x gse-next` は本人の版を拾う）。
 7. 起動の後に確かめる: `launchctl print gui/$(id -u)/com.johnd.gse-next.o1 | grep "program ="` が本人の版のままか（開発版は自動起動の plist を一時の HOME にだけ書く）。アプリのログは `$X/home/Documents/GSE-sessions/gse-app.log`。
 
-## 2. 窓を見る（AX に頼らない）
+## 2. 窓を見る（AX は pid で読むだけ）
 
-- overlay の窓（NSPanel に作り替えた窓）は、AX では中身が読めない。窓の要素がアプリそのもの（`AXApplication`）を返し、役割・値・焦点のどれも取れない（2026-12-03・Swift でも JXA でも同じ）。System Events の `windows()` も 0 を返す。
+- overlay の窓（NSPanel に作り替えた窓）も、AX で pid を指定すれば読める（2026-12-03 に開発版と本人のリリース版で確かめた）。窓は `AXWindow/AXSystemDialog`（題名「GSE」がタブ、「GSE Overlay」が問いのカード）、その下の `AXWebArea` にカードのボタンや文が出る。
+  - 最初に読んだ直後は、WebView の下の子が -25212（値なし）で空のことがある。もう一度読むと出る。
+  - System Events や JXA で名前で引かない。同じ名前の本人の版と取り違える（2026-12-02 に「読めない」と誤って結論した一因と見られる）。`AXUIElementCreateApplication(pid)` を使う。
+  - AX は読むためだけに使う。押すのは §4 の CGEvent（AX の押下は使わない）。
 - 窓の有無と位置は CGWindowList を pid で読む（scratchpad に小さな Swift の道具を作る）:
   ```swift
   let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as! [[String: Any]]
