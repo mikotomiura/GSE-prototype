@@ -4,6 +4,8 @@
 //!   キーの種類（`category`）は読まない（`analysis::handmark::mirror::task::press_time_of_line`）。
 //! ★ 新しい保存はしない。読んだ時刻は課題の間だけメモリに持ち、外へ出さない（記録に残るのは区間の始まりの時刻だけ）。
 //! ★ 区間指定削除で消した区間・一時停止の区間は記録に無いので、再生にも出ない。
+//! ★ 段 1 の記録（先頭の `meta` 行に `s1_mode` がある）だけを使う。O1 などほかの研究の記録は使わない
+//!   （3 名の同意文書の改訂案の注 H・§5-2・`.steering/20261203-s1-mirror-source-s1-only/`）。
 //!
 //! 過去の日を無作為に引き（ファイルを種で並べ替えて先頭から）、その日に打鍵の続いた 10 秒の区間が 6 つ取れれば使う。
 //! 取れなければ次のファイル。[`MAX_FILES_TRIED`] 本で見つからなければ `None`（その日は課題を出さない）。
@@ -20,7 +22,28 @@ use crate::analysis::handmark::state::SplitMix64;
 /// 読みに行くファイルの数の上限（大きな記録を何本も読んで課題の窓を待たせない）。
 pub const MAX_FILES_TRIED: usize = 8;
 
-/// 記録のディレクトリの、再生の元の候補のファイル（いま書いているファイルを除く・名前の順）。
+/// ファイルの先頭の行が段 1 の `meta`（session_start）行か。★ 先頭の 1 行だけを見る（読めない・壊れている・
+/// `s1_mode` が無いなら `false`＝候補にしない・fail-closed）。ファイルを回したときも、新しいファイルの先頭に
+/// `write_meta_start` が書く（`logger.rs`）。
+fn head_is_s1_meta(path: &Path) -> bool {
+    let Ok(f) = fs::File::open(path) else {
+        return false;
+    };
+    let mut first = String::new();
+    if BufReader::new(f).read_line(&mut first).is_err() {
+        return false;
+    }
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(first.trim_end()) else {
+        return false;
+    };
+    v.get("type").and_then(serde_json::Value::as_str) == Some("meta")
+        && v.get("session_start").is_some()
+        && v.get("s1_mode")
+            .and_then(serde_json::Value::as_str)
+            .is_some()
+}
+
+/// 記録のディレクトリの、再生の元の候補のファイル（いま書いているファイルを除く・段 1 の記録だけ・名前の順）。
 pub fn candidate_files(dir: &Path, current: Option<&Path>) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
@@ -35,6 +58,7 @@ pub fn candidate_files(dir: &Path, current: Option<&Path>) -> Vec<PathBuf> {
         .map(|e| e.path())
         .filter(|p| crate::redaction::is_redactable_session_file(p))
         .filter(|p| current.as_ref().is_none_or(|c| canon(p) != *c))
+        .filter(|p| head_is_s1_meta(p))
         .collect();
     out.sort();
     out
@@ -101,6 +125,11 @@ mod tests {
         d
     }
 
+    /// 段 1 の記録の先頭の meta 行（O1 の上に立つ段 1）。
+    const S1_META: &str = "{\"type\":\"meta\",\"session_start\":1,\"hmm_version\":\"v\",\"o1_mode\":\"marker\",\"o1_install_id\":\"0123456789abcdef\",\"s1_mode\":\"marker\",\"app_version\":\"0.1.52\",\"capabilities\":{}}\n";
+    /// O1 だけの記録の先頭の meta 行（`s1_mode` が無い）。
+    const O1_META: &str = "{\"type\":\"meta\",\"session_start\":1,\"hmm_version\":\"v\",\"o1_mode\":\"marker\",\"o1_install_id\":\"0123456789abcdef\",\"app_version\":\"0.1.38\",\"capabilities\":{}}\n";
+
     fn key_lines(from: u64, n: u64, every: u64) -> String {
         (0..n)
             .map(|k| {
@@ -119,9 +148,13 @@ mod tests {
         let today = crate::eh3::local_day(NOON, JST);
         // 過去の日: 10 分間 300 ms ごと（区間は十分）。今日のファイル（いま書いている）も同じ形
         let past = NOON - 3 * 86_400_000;
-        fs::write(dir.join("gse_o1_a.ndjson"), key_lines(past, 2_000, 300)).unwrap();
+        fs::write(
+            dir.join("gse_o1_a.ndjson"),
+            format!("{S1_META}{}", key_lines(past, 2_000, 300)),
+        )
+        .unwrap();
         let cur = dir.join("gse_o1_b.ndjson");
-        fs::write(&cur, key_lines(NOON, 2_000, 300)).unwrap();
+        fs::write(&cur, format!("{S1_META}{}", key_lines(NOON, 2_000, 300))).unwrap();
         fs::write(dir.join("other.txt"), "x").unwrap();
         assert_eq!(candidate_files(&dir, Some(&cur)).len(), 1);
         for seed in 0..10 {
@@ -142,15 +175,57 @@ mod tests {
         let dir = temp_dir("none");
         let today = crate::eh3::local_day(NOON, JST);
         // 今日の打鍵だけ（今日は使わない）・過去の日は 30 秒しか打っていない
-        fs::write(dir.join("gse_a.ndjson"), key_lines(NOON, 2_000, 300)).unwrap();
+        fs::write(
+            dir.join("gse_a.ndjson"),
+            format!("{S1_META}{}", key_lines(NOON, 2_000, 300)),
+        )
+        .unwrap();
         fs::write(
             dir.join("gse_b.ndjson"),
-            key_lines(NOON - 86_400_000, 100, 300),
+            format!("{S1_META}{}", key_lines(NOON - 86_400_000, 100, 300)),
         )
         .unwrap();
         let mut rng = SplitMix64::new(1);
         assert!(load_segments(&dir, None, today, JST, &mut rng).is_none());
         assert!(load_segments(&dir.join("missing"), None, today, JST, &mut rng).is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// ★ 段 1 の同意文書（改訂案の注 H・§5-2）: ほかの研究（O1 など）の記録は再生に使わない。
+    /// 先頭の meta 行に `s1_mode` が無いファイルは、打鍵が十分でも候補にしない。
+    #[test]
+    fn files_without_s1_mode_in_the_head_meta_are_never_sources() {
+        let dir = temp_dir("o1only");
+        let today = crate::eh3::local_day(NOON, JST);
+        let past = NOON - 3 * 86_400_000;
+        let typing = key_lines(past, 2_000, 300);
+        // O1 だけの記録
+        fs::write(dir.join("gse_o1_a.ndjson"), format!("{O1_META}{typing}")).unwrap();
+        // meta 行が無い
+        fs::write(dir.join("gse_b.ndjson"), typing.clone()).unwrap();
+        // 先頭が壊れている
+        fs::write(
+            dir.join("gse_c.ndjson"),
+            format!("{{not json\n{S1_META}{typing}"),
+        )
+        .unwrap();
+        // 先頭は O1 の meta で、後ろの行に s1_mode の文字がある（先頭の meta だけを見る）
+        fs::write(
+            dir.join("gse_d.ndjson"),
+            format!("{O1_META}{typing}{S1_META}"),
+        )
+        .unwrap();
+        // 空のファイル
+        fs::write(dir.join("gse_e.ndjson"), "").unwrap();
+        assert!(candidate_files(&dir, None).is_empty());
+        for seed in 0..10 {
+            let mut rng = SplitMix64::new(seed);
+            assert!(load_segments(&dir, None, today, JST, &mut rng).is_none());
+        }
+        // 段 1 の記録を 1 本足すと、それだけが候補になる
+        let s1 = dir.join("gse_o1_z.ndjson");
+        fs::write(&s1, format!("{S1_META}{typing}")).unwrap();
+        assert_eq!(candidate_files(&dir, None), vec![s1]);
         let _ = fs::remove_dir_all(&dir);
     }
 }
