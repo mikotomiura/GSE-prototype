@@ -74,3 +74,10 @@
   - 節 4.6 と 4.7 の見出しを中身の言い方にした。要旨の "mimic" を "approach" にした。用語の表の shrinkage の範囲を 4.2・4.6・考察に広げた。限界の Status に、節 4.6 の地位と、基の平滑の総量が構造で違い個人側と共有側で別々に調整していないこと（Codex 3）を足した。考察の "What was established" に、縮みの大きさは開いた問いを決めない（W の比 36 / 61）の 1 文を足した。
 - 入れなかったもの: 204 行の長い 1 文の S8 への移し・226 行の第 3 文（窓の歩みの凍結の置き場）・考察の S14 の段の移し（S14 の凍結）・貢献 (2) の "strongly dependent" の言い方（監査役 2-ii）・Codex の新しい計算（独立に調整した平滑・放出だけの再推定）。round 4 の結果を見て決める。
 - 本文 8,053 語（+293）・25 頁。
+
+## 判断 10: attack-me revision-integrated round 4（minor）への対応と、attack-me を閉じる（2026-12-03・研究者の選択・推奨案 2 つ）
+- 記録: `attack-me/revision-integrated/round-4/verdict.md`。R1〜R3 minor（R3 は major との境目）・E「査読に回す」・Codex major（別枠）。推移 major → major → major → minor。4 人一致: 私が節 4.7 と考察に足した "shrinkage" が τ と歩みの意味とぶつかる・第 1 段落の答えの文が数に埋もれ定義の前に語を使う。Codex: 見出しは「大きな比は安定な差の不在を示さない」までに限る・目標量と実現量で語の帯が変わりうる。
+- 研究者の選択: 直す一覧を全部入れる。直して attack-me を閉じる（round 5 は回さない）。
+- 入れた直し（凍結の外だけ）: 節 4.7 第 1 段落を問い → 答え → 数の順に組み直した（傾けと対照を先に定義・語は "the ratio of the gain to the remainder"・区間の限定・語の帯は中央値だけ・目標量での規格化と実現量で割り直すと P k=5 だけ帯が変わること・凍結の選言の後半は当てはまらないこと・0 次の比べの文は外した〔S16 の次数の軸に残る〕・S12 の再掲は 1 文に）。節 4.7 の見出しを "a large ratio of the gain to the remainder also arose with stable differences between synthetic writers" に。考察に根拠の順の 1 文（own chain への負けが主で、比だけではない）。推奨 (3) に AR3 の約 1% の句。要旨と結論に、この大きさの比は安定な差を植えた合成でも出た、の句。S16 の τ の列は HMM3 の選びと明記し、実現量で割り直した U を「review の後に決めた・事前に定めていない」として足した（summary.json の U と realized_median から。種ごとの実現量は残っていないのでセルの中央値で割った近似）。round 4 の context-B の持ち帰り 5 に、この 1 つの読みを足した。
+- 入れなかったもの: 凍結の英文（考察の第 1 文・要旨の "Two further checks..."・凍結の選言の文）・204 行の S8 への移し・貢献 (2) の "strongly dependent"（監査役 2-ii）・Codex の識別の性能の評価（独立の種での比の分布）と新しい計算。
+- 本文 8,177 語（+124）・25 頁。補足 22 頁。

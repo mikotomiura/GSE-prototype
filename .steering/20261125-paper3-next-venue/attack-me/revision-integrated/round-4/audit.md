@@ -1,0 +1,8 @@
+# 意図の監査役（revision-integrated round 4・対象 310b1153）
+0 依頼文 13 行が carryover-audit.md を「round 2 のあなたの指摘」と書く（中身は round 3）。中身に従った。
+A 引き継ぎ: 1-c 解消・3-a 一部（C-3 の新しい混乱）・3-e 解消していない（凍結）・3-f/3-v 解消していない（outline）・1-i 解消・1-ii 一部（「貢献 (1) の根拠でも反証でもない」は S16 659 行だけ。新しい第 1 段落が読みを引き出すので重みが増した）・1-iii 解消・1-iv 解消していない（凍結）・2-i 解消・2-ii 解消していない（53 行 "when consecutive symbols are strongly dependent"）・2-iii 解消（読みにくさは残る）・2-iv 解消していない（凍結）・3-i 解消・3-ii/3-iii 解消していない（凍結）。
+B 判断 9 の入れた直しは全項目が本文と一致（W 36.4/60.8・実データ 0.188/5.5e-4≈342・0.165/4.1e-4≈402・ar3・GF>0・φ・0 次・種・最大の縮み）。食い違いは 1 点: 問い「何に反応するか」（359 行）への答えの文が無く、見出しは「縮みの大きさが差の有無を見分けるか」という別の問いに答える。
+1 意図にあって無い: 1-a 「貢献 (1) の根拠でも反証でもない」が本文に無い。1-b 問いへの答えの文が無い。
+2 漂流: 2-a 持ち帰り 5 は大きさの並べだが、第 1 段落と見出しと 370 行が合成から読みを引き出す（判断 9-2 とは一致、context-B と食い違う）。"(about 340 and 400 in the real panel, which is not compared directly)" は比べないと書きながら比べを誘う。凍結 361 行 "synthetic gains are read relative to the planted size, not against the real gain" と緊張。2-b 0 次の差に "more than the \hmmthree{} gain" と比べの語を付けた（S16 は "no words attached"）。しかも違う共有モデルに対する差どうしの比べで、52 行の戒めと同じ型。2-c 傾けの数は区間で弱めたが、"the bootstrap interval" に S16 の限定（共有の当てはめと τ の選びの揺れを含まない）が無い。
+3 矛盾: 3-a 持ち帰り 5 と判断 9-2 の節 4.7 の地位。3-b（最も重い）考察の第 1 文（368 行・凍結）は 30 倍の縮みを「証拠でない」の理由にし、足した 370 行は差のある合成でも 36/61 と書く。W は本人が共有に勝つ（S16 715 行 −0.940 対 −1.068）。推論の型が差のある合成でも同じ結論を出す。3-c 合成では同じ構造の得が差の有無に応じ（N≈0・W 大）、強い比べの得はほとんど応じない。この向きは 52 行と 398 行 "says little" の読みに逆らう材料で、扱う文が無い。3-d "shrinkage" の多義（358・359・370 行は得と残りの比、359 行 "largest shrinkage" は τ、表 174 行は歩み）。3-e "two-stage remainder"・"reading words" が未定義。3-f 第 1 段落が tilt・control・stable を定義の前に使う。3-g "Of the reading words below" に傾けの語も入る（種は合成だけ）。
+読んでいない: main.tex 61–145・232–325、S1〜S15、references.bib、figdata、kit README。注入の疑い: なし
