@@ -18,4 +18,4 @@
 - [x] HP Z2 の本計算（研究者・7e9c38f0）
 - [x] 本計算の取り込みと照合・readings を Mac で組む（判断 9）
 - [x] notes・/cross-review（判断 9）
-- [ ] 論文 3 に要約・attack-me round 3・venue-fit の当て直し
+- [x] 論文 3 に要約（f1ef5084）・attack-me round 3（major）と round 4（minor）で閉じた（02e81ca2）・venue-fit の当て直し（推奨は TMLR のまま）。記録は論文 3 の枝の判断 9・10
