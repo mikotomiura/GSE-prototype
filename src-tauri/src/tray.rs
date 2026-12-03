@@ -11,6 +11,10 @@
 //!
 //! → ★ **窓と独立に生き続けるトレイ**に置けば両方解ける。
 //!
+//! 2026-12-03: O1（段 1 を含む）では本体の × で終えず窓を隠す（`lib.rs` の `close_request_action`）。
+//! 終えるのは「GSE を終了」、隠した窓を出すのは「記録の画面を開く」。トレイが作れなかったときは
+//! O1 でも × で終える（表示も出し直す道も無いまま記録を続けない）。
+//!
 //! # ⚠️ 盲検（`preregistration.md §2.12`）
 //!
 //! ★ **認知状態 (Flow / Incubation / Stuck) はここに出さない。** 出すのは
@@ -480,6 +484,8 @@ pub fn set_handmark_item(t: crate::handmark_driver::TrayItem) {
 
 /// メニュー項目の ID。
 const MENU_QUIT: &str = "gse-tray-quit";
+/// 本体の窓を出す項目（O1 では本体の × で隠すので、出し直す道・2026-12-03）。
+const MENU_OPEN_MAIN: &str = "gse-tray-open-main";
 const MENU_STATUS: &str = "gse-tray-status";
 /// EH3: 招待の説明と設定の窓を開く（招待を止めた後でも、ここから戻せる・ADR-035 D1 / D2）。
 const MENU_INVITATION: &str = "gse-tray-invitation";
@@ -522,6 +528,9 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "GSE を終了", true, None::<&str>)?;
+    // ★ 終了の直前の静的な項目。招待は区切りの直後（index 2）、手跡・しおりは最後の項目の前に
+    //   差し込むので、どちらの位置の決め方とも食い違わない。
+    let open_main = MenuItem::with_id(app, MENU_OPEN_MAIN, "記録の画面を開く", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     // 通常のモード用: 招待が許されている間だけ後から差し込む項目（EH3 は下の静的な項目を使う）。
     let dynamic_invitation = if crate::eh3::is_eh3() {
@@ -547,10 +556,17 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
         )?;
         Menu::with_items(
             app,
-            &[&status, &separator, &invitation, &portrait_stop, &quit],
+            &[
+                &status,
+                &separator,
+                &invitation,
+                &portrait_stop,
+                &open_main,
+                &quit,
+            ],
         )?
     } else {
-        Menu::with_items(app, &[&status, &separator, &quit])?
+        Menu::with_items(app, &[&status, &separator, &open_main, &quit])?
     };
 
     let mut builder = TrayIconBuilder::with_id("gse-tray")
@@ -564,6 +580,9 @@ pub fn setup(app: &AppHandle, session_active: Arc<AtomicBool>) -> tauri::Result<
                 tracing::info!("tray: quit requested");
                 // 段 1 では日の終わりの問いを挟みうる（段 1 でなければ今のまま `shutdown_and_exit`）。
                 crate::request_quit(app);
+            } else if event.id.as_ref() == MENU_OPEN_MAIN {
+                // ⚠️ 開いたことは記録しない（applog にも出さない・他の項目と同じ）。
+                crate::show_main_window(app);
             } else if event.id.as_ref() == MENU_PORTRAIT_STOP {
                 // ⚠️ 選んだことは記録しない（applog にも出さない・R-P9）。
                 crate::stop_portrait_by_person();

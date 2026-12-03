@@ -1250,14 +1250,52 @@ const INVITATION_SETTINGS_LABEL: &str = "invitation-settings";
 /// 本体の窓のラベル（`tauri.conf.json` に label が無いので Tauri の既定の "main"）。
 const MAIN_WINDOW_LABEL: &str = "main";
 
-/// 窓の close の要求でアプリを終えるか。本体の窓のときだけ終える。
+/// 窓の close の要求（× と Cmd+W）をどう扱うか。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CloseAction {
+    /// アプリを終える。
+    ShutDown,
+    /// 閉じずに隠す（プロセスと記録は続く）。
+    Hide,
+    /// builder 側では何もしない（窓ごとの handler に任せる）。
+    Ignore,
+}
+
+/// 窓の close の要求をどう扱うか。本体の窓のときだけ動き、O1 なら隠す・それ以外なら終える。
 ///
 /// 2026-11-06: 以前は「overlay を除く全部」で終えていたため、招待の説明と設定の窓を × で
 /// 閉じるとアプリ全体が終わり、記録が止まった（窓ごとの handler の `prevent_close` は
 /// builder 側の handler を止めない）。除外の列挙は窓を足すたびに足し忘れうるので、
 /// 本体の窓だけを許す形にした（`.steering/20261106-settings-window-close-quits/`）。
-fn close_request_shuts_down(label: &str) -> bool {
-    label == MAIN_WINDOW_LABEL
+///
+/// 2026-12-03: O1（段 1 を含む）では本体の × でも終えず隠す。本人の版が本体の × で
+/// 約 15 時間止まっていた。O1 は何日も続ける記録で、トレイに「計測中」がいつも出ているので、
+/// 2026-08-08 の「閉じても気づかずにプロセスが残る」は起きない。終えるのはトレイの「GSE を終了」。
+/// 隠した窓はトレイの「記録の画面を開く」と Dock からの開き直しで出す
+/// （`.steering/20261203-s1-main-window-close-hides/`）。
+///
+/// トレイが作れなかったとき（`tray_ready == false`）は O1 でも終える。隠すと「計測中」の表示も
+/// 本体の窓も無いまま記録が続き、出し直す道も無い（2026-12-03 の security-checker の指摘）。
+fn close_request_action(label: &str, o1: bool, tray_ready: bool) -> CloseAction {
+    if label != MAIN_WINDOW_LABEL {
+        CloseAction::Ignore
+    } else if o1 && tray_ready {
+        CloseAction::Hide
+    } else {
+        CloseAction::ShutDown
+    }
+}
+
+/// トレイが作れたか（`tray::setup` が成功したら立てる）。立っていなければ O1 でも本体の × で終える。
+static TRAY_READY: AtomicBool = AtomicBool::new(false);
+
+/// 本体の窓を出して前に持ってくる（トレイの「記録の画面を開く」・macOS の Dock からの開き直し）。
+pub(crate) fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(win) = app.get_webview_window(MAIN_WINDOW_LABEL) {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
 }
 
 /// 招待の状態機械の作り方。
@@ -7405,10 +7443,8 @@ pub fn run() {
             "second instance launch detected and blocked (G1: two instances would split keystrokes \
              across two NDJSON files; see protocol.md 2-3)"
         );
-        if let Some(win) = app.get_webview_window("main") {
-            let _ = win.show();
-            let _ = win.set_focus();
-        }
+        // O1 で × で隠した本体の窓も、ここで出す（最小化も戻す）。
+        show_main_window(app);
         let _ = app.emit("second-instance-blocked", ());
     }));
 
@@ -7808,7 +7844,8 @@ pub fn run() {
             // ⚠️★★★ **収束器を回す *前* に、開いたまま残ったファイルを閉じる** (2026-09-03)。
             //
             // ★ `session_end` を書くのは `shutdown()` だけで、そこへ入るのは
-            //   **トレイの終了 / main 窓の × / `quit_app`** の 3 経路しか無い。
+            //   **トレイの終了 / main 窓の × / `quit_app`** の 3 経路しか無い
+            //   （O1 では本体の × は隠すだけで終えない・`close_request_action`・2026-12-03）。
             //   ⚠️ `ExitRequested` / `SIGTERM` / `WM_ENDSESSION` のハンドラは repo に無い。
             //   → ★ **トレイから終了せずに PC を再起動するだけ**で、その日のファイルは
             //     永久に提出候補から外れていた (`o1::close_orphaned_sessions` の doc 参照)。
@@ -8770,8 +8807,9 @@ pub fn run() {
             // ★★ 常駐トレイ。⚠️ **窓を閉じると UI ごと消えるのに計測は生きている**という穴を塞ぐ
             //   (`tray.rs` のモジュールコメント参照)。★ 失敗しても起動は止めない
             //   — トレイが出ないことより、アプリが起動しないことのほうが重い。
-            if let Err(e) = crate::tray::setup(app.handle(), session_active_for_tray) {
-                tracing::error!("Failed to build the tray icon: {}", e);
+            match crate::tray::setup(app.handle(), session_active_for_tray) {
+                Ok(()) => TRAY_READY.store(true, Ordering::Release),
+                Err(e) => tracing::error!("Failed to build the tray icon: {}", e),
             }
             Ok(())
         })
@@ -8779,18 +8817,38 @@ pub fn run() {
         //   `lib.rs` は実行時に `overlay` 窓を作るので、main を閉じても
         //   「全部の窓が閉じた」に到達せず、★ Tauri は終了しない。
         //   2026-08-08 に **3 時間動き続けていた実例**（CPU 157 分・記録継続中）を見つけた。
-        //   ★ 本体（`main`）以外の × は無視する（`close_request_shuts_down`）。overlay は枠が無く、
+        //   ★ 本体（`main`）以外の × は無視する（`close_request_action`）。overlay は枠が無く、
         //   招待の説明と設定の窓は自分の handler で隠す。2026-11-06 までは overlay だけを除いていたので、
         //   設定の窓の × でアプリ全体が終わっていた。
+        //   ★ O1（段 1 を含む）では本体の × でも終えず隠す（2026-12-03・記録が黙って止まった）。
         .on_window_event(|window, event| {
-            if !matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+            let tauri::WindowEvent::CloseRequested { api, .. } = event else {
                 return;
+            };
+            match close_request_action(
+                window.label(),
+                crate::o1::is_o1(),
+                TRAY_READY.load(Ordering::Acquire),
+            ) {
+                CloseAction::Ignore => {}
+                CloseAction::Hide => {
+                    api.prevent_close();
+                    match window.hide() {
+                        Ok(()) => tracing::info!(
+                            "main window close requested -> hidden (O1: recording continues; \
+                             reopen from the tray or the Dock, quit from the tray)"
+                        ),
+                        Err(e) => tracing::warn!(
+                            "main window close requested -> could not hide (O1: recording continues): {}",
+                            e
+                        ),
+                    }
+                }
+                CloseAction::ShutDown => {
+                    tracing::info!("main window close requested -> shutting down");
+                    crate::shutdown_and_exit(window.app_handle());
+                }
             }
-            if !close_request_shuts_down(window.label()) {
-                return;
-            }
-            tracing::info!("main window close requested -> shutting down");
-            crate::shutdown_and_exit(window.app_handle());
         })
         .manage(engine)
         .manage(log_state)
@@ -8868,25 +8926,85 @@ pub fn run() {
             record_self_marker,
             record_vignette_response,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // macOS: Dock のアイコンを押した・Finder から開き直したときに本体の窓を出す
+            // （O1 では × で隠すので、出し直す道が要る・2026-12-03）。
+            // Windows はスタートから開き直すと single-instance の callback が本体の窓を出す。
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main_window(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 #[cfg(test)]
 mod close_request_tests {
     use super::*;
 
+    /// 通常のモードと G1: 本体の × だけがアプリを終える（2026-08-08 の対処を変えない）。
     #[test]
-    fn only_main_window_close_shuts_down() {
-        assert!(close_request_shuts_down(MAIN_WINDOW_LABEL));
-        assert!(!close_request_shuts_down("overlay"));
-        assert!(
-            !close_request_shuts_down(INVITATION_SETTINGS_LABEL),
+    fn outside_o1_only_main_window_close_shuts_down() {
+        assert_eq!(
+            close_request_action(MAIN_WINDOW_LABEL, false, true),
+            CloseAction::ShutDown
+        );
+        assert_eq!(
+            close_request_action("overlay", false, true),
+            CloseAction::Ignore
+        );
+        assert_eq!(
+            close_request_action(INVITATION_SETTINGS_LABEL, false, true),
+            CloseAction::Ignore,
             "招待の説明と設定の窓の × でアプリを終えてはいけない（記録が止まる）"
         );
-        assert!(
-            !close_request_shuts_down("some-future-window"),
+        assert_eq!(
+            close_request_action("some-future-window", false, true),
+            CloseAction::Ignore,
             "今後足す窓の × でも道連れにしない"
+        );
+    }
+
+    /// O1（段 1 を含む）: 本体の × と Cmd+W は窓を隠すだけ。終わるのはトレイの「GSE を終了」だけ。
+    /// 2026-12-03 に本人の版が本体の × で約 15 時間止まっていた（`.steering/20261203-s1-main-window-close-hides/`）。
+    #[test]
+    fn in_o1_main_window_close_hides_instead_of_quitting() {
+        assert_eq!(
+            close_request_action(MAIN_WINDOW_LABEL, true, true),
+            CloseAction::Hide,
+            "O1 で本体の × を押しても記録を止めない"
+        );
+        assert_eq!(
+            close_request_action("overlay", true, true),
+            CloseAction::Ignore
+        );
+        assert_eq!(
+            close_request_action(INVITATION_SETTINGS_LABEL, true, true),
+            CloseAction::Ignore
+        );
+        assert_eq!(
+            close_request_action("some-future-window", true, true),
+            CloseAction::Ignore
+        );
+    }
+
+    /// O1 でもトレイが作れなかったときは終える（隠すと表示も出し直す道も無いまま記録が続く）。
+    #[test]
+    fn in_o1_without_tray_main_window_close_still_shuts_down() {
+        assert_eq!(
+            close_request_action(MAIN_WINDOW_LABEL, true, false),
+            CloseAction::ShutDown
+        );
+        assert_eq!(
+            close_request_action(MAIN_WINDOW_LABEL, false, false),
+            CloseAction::ShutDown
+        );
+        assert_eq!(
+            close_request_action(INVITATION_SETTINGS_LABEL, true, false),
+            CloseAction::Ignore
         );
     }
 
