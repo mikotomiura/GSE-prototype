@@ -15,7 +15,7 @@
 - [x] Mac の門 15 本と変異 n1〜n12・時間を測る（判断 7・8）
 - [x] /cross-review（Codex を加える・コードと条件の diff だけ・判断 8）
 - [x] HP Z2 の引き継ぎ（handoff-hpz2-run.md）
-- [ ] HP Z2 の本計算（研究者）
-- [ ] 本計算（Mac）
-- [ ] notes・/cross-review
+- [x] HP Z2 の本計算（研究者・7e9c38f0）
+- [x] 本計算の取り込みと照合・readings を Mac で組む（判断 9）
+- [x] notes・/cross-review（判断 9）
 - [ ] 論文 3 に要約・attack-me round 3・venue-fit の当て直し
