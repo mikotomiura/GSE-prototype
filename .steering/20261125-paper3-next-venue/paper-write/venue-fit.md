@@ -61,3 +61,4 @@
 - 分量: 8,177 語は前回見た TMLR の最近の 6 本（約 6.4k〜9.1k 語）の範囲。"a paper's length should be justified by its content" に対し、attack-me の E は round 3 で「unusually long に当たるほどではない」、round 4 で「手前ですが短くはない」と読んだ。補足へ移せる候補（204 行の後半・302 行の入れ替えの段）は投稿の前の任意の縮め。
 - 想定読者の食い違い（監査役 3-v）: outline v2 は "learning analytics, writing research, HCI"、序論 43 行の書き出しと keywords "user modelling" はユーザーモデルの誌の枠のまま。門 3 の言い換えと同じ作業で直す。
 - 結論: 推奨は TMLR のまま。投稿の前に要ること: (1) 門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords）、(2) TMLR の LaTeX への移しと匿名化、(3) S14〜S16 のコードと集計の公開（Code availability の文のとおり）、(4) 公開の査読（OpenReview）と「公開物に投稿先と状態を書かない」方針の扱いを研究者が決める。
+- 研究者の選択（2026-12-03）: 門 3 の言い換えは TMLR の様式に移す作業と一緒に行う。OpenReview の公開は誌の制度として受け入れ、方針は私たちの repo・Zenodo・README に当て続ける。

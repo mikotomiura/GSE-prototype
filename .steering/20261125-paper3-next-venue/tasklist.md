@@ -4,15 +4,14 @@
 - [x] 要旨・序論・考察・結論を組み直し、但し書きを限界の節と補足へ移す（数値は変えない・本文 6,984 → 6,215 語・paper-write/length-log.md）
 - [x] 組み直しの後に pdftotext で数値が変わっていないことを照合（新しい数 0・paper-write/length-log.md）
 - [x] 候補の誌を挙げる（無料・AI 方針の門・範囲の門 3 つ・最近の近い論文 5〜10 本）→ paper-write/venue-fit.md（11 誌）
-- [ ] TMLR の LaTeX へ移し匿名化する（再開を待つ間）
+- [ ] TMLR の LaTeX へ移し匿名化する（再開を待つ間）。同じ作業で門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords に machine learning・personalization）も入れる（2026-12-03 研究者の選択）
 - [x] attack-me（Codex を加える・E は TMLR で接地）round 1 → major（判断 6）。書き方の直しを入れた
 - [x] 窓の重なりの用量反応（仕組みの計算・条件を先にコミット）→ 本文に仕組みの節と図・S12/S13 の結論を本文へ（判断 7・73d6d051）
 - [x] attack-me round 2〜4（revision-integrated・carryover）: major → major → minor で閉じた（判断 8〜10・02e81ca2）
 - [x] 深さの計算 2 つ（判断 8 の 2）: gain-source で計算し節 4.7・S16 に入れた（f1ef5084）
 - [ ] S14〜S16 のコードと集計の値を公開 repo へ（書き手ごとの値は出さない・Code availability の文のとおり投稿前）
 - [x] 統合した版で venue-fit の範囲の門を当て直す（2026-12-03・推奨は TMLR のまま）
-- [ ] 門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords に machine learning・personalization）
-- [ ] OpenReview の公開の査読と「公開物に投稿先と状態を書かない」方針の扱いを研究者が決める
+- [x] OpenReview の公開の査読は誌の制度として受け入れる。方針は私たちの repo・Zenodo・README に当て続け、そこに TMLR と状態を書かない（2026-12-03 研究者の選択）
 - [x] 推奨 1 誌を添えて研究者に聞く（TMLR・再開を待つ・判断 4）
 - [x] 重みを見る目との統合の基準を結果より前にコミット（判断 3）
 - [x] 目の結果が出たら基準を当てる（統合なら目の節を足す）→ 補足 S14 と本文の 1 文（判断 5）
