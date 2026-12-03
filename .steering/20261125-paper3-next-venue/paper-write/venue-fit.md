@@ -52,3 +52,12 @@
 - 種類の貢献: 評価の作法を問い直す知見（新しい手法なし）。TMLR の優先 "technical correctness over subjective significance"・"novelty ... is not a necessary criterion" に入る。読者は機械学習の研究者（個人化の評価をする人）で、系列モデルの推定の細部は前提にしない。
 - 分量: TMLR は上限なし（内容で正当化）。本文 6,215 語で足りる。
 - 一言の分類が優先に入るか: TMLR は入る（優先の文が控えめな貢献を明言）。BRM・Machine Learning は明言なしで、同じ種類の研究の本数は未判定。推奨は TMLR。決めるのは研究者（公開の査読の扱いを含む）。
+
+## 当て直し（2026-12-03・gain-source を入れ attack-me を閉じた版 02e81ca2）
+
+- 変わったこと: 本文 6,215 → 8,177 語（25 頁）。事後の 2 節（4.6 窓の歩み・4.7 頻度の傾けと合成の書き手）と補足 S15・S16 が加わった。重みを見る目（S14）は 1 状態の遷移表の順位の探索として補足と考察の 1 段に入っただけで、判断 4 の TMLR の根拠（「本人ごとの差はパラメータのどこにあるか」が加わって範囲の一句に入る）は今の版では成り立たない（round 1 の監査 3-2）。
+- 今の版の根拠: TMLR の範囲の一句のうち "accounts of applications of existing techniques that shed light on the strengths and weaknesses of the methods"（Editorial Policies・2026-12-03 に curl で取り直して照合済み・round 3 の context-A）に当たる。既存の比べ方（同じ構造の共有モデルとの比べ）の弱さを、強い比べ・本人の連鎖・合成の書き手で示す論文である。attack-me の編集者の役（E）は round 3・4 でこの一句と "technical correctness over subjective significance"・"even if the contribution or significance of the work is modest" を挙げて「査読に回す」と判定した（査読の結果は証拠ではなく、範囲の読みが一致したことの記録）。
+- 門 1: 通る（上の一句）。門 2: 通らない（参考文献に TMLR の論文 0 本・変わらず。送り状で 1 文）。門 3: 言い換えが要る —— 未了。要旨に "machine learning"・"personalization" は 0 回、序論に "personaliz" が 1 回だけ（2026-12-03 に grep）。要旨の第 1 文（凍結の外）と序論の第 1 段で、問いを曲げずに入れる。
+- 分量: 8,177 語は前回見た TMLR の最近の 6 本（約 6.4k〜9.1k 語）の範囲。"a paper's length should be justified by its content" に対し、attack-me の E は round 3 で「unusually long に当たるほどではない」、round 4 で「手前ですが短くはない」と読んだ。補足へ移せる候補（204 行の後半・302 行の入れ替えの段）は投稿の前の任意の縮め。
+- 想定読者の食い違い（監査役 3-v）: outline v2 は "learning analytics, writing research, HCI"、序論 43 行の書き出しと keywords "user modelling" はユーザーモデルの誌の枠のまま。門 3 の言い換えと同じ作業で直す。
+- 結論: 推奨は TMLR のまま。投稿の前に要ること: (1) 門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords）、(2) TMLR の LaTeX への移しと匿名化、(3) S14〜S16 のコードと集計の公開（Code availability の文のとおり）、(4) 公開の査読（OpenReview）と「公開物に投稿先と状態を書かない」方針の扱いを研究者が決める。
