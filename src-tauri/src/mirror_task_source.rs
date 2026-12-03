@@ -11,7 +11,7 @@
 //! 取れなければ次のファイル。[`MAX_FILES_TRIED`] 本で見つからなければ `None`（その日は課題を出さない）。
 
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 use crate::analysis::handmark::mirror::task::{
@@ -22,25 +22,37 @@ use crate::analysis::handmark::state::SplitMix64;
 /// 読みに行くファイルの数の上限（大きな記録を何本も読んで課題の窓を待たせない）。
 pub const MAX_FILES_TRIED: usize = 8;
 
-/// ファイルの先頭の行が段 1 の `meta`（session_start）行か。★ 先頭の 1 行だけを見る（読めない・壊れている・
-/// `s1_mode` が無いなら `false`＝候補にしない・fail-closed）。ファイルを回したときも、新しいファイルの先頭に
-/// `write_meta_start` が書く（`logger.rs`）。
+/// 先頭の行を読む上限（バイト）。★ 改行の無い巨大なファイルを丸ごとメモリに載せない（/cross-review の指摘）。
+/// 本物の meta 行は数百バイト（`capabilities` を含めても数 KB）。
+const HEAD_LINE_MAX_BYTES: u64 = 64 * 1024;
+
+/// 1 行が段 1 の `meta`（session_start）行か。★ `type == "meta"`・`session_start` が数・`s1_mode` が
+/// `logger.rs` の書く値（`S1Source` の `marker` か `env`）のときだけ `true`。
+pub(crate) fn is_s1_meta_line(line: &str) -> bool {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(line.trim_end()) else {
+        return false;
+    };
+    v.get("type").and_then(serde_json::Value::as_str) == Some("meta")
+        && v.get("session_start")
+            .is_some_and(serde_json::Value::is_u64)
+        && matches!(
+            v.get("s1_mode").and_then(serde_json::Value::as_str),
+            Some("marker" | "env")
+        )
+}
+
+/// ファイルの先頭の行が段 1 の `meta` 行か。★ 先頭の 1 行だけを、[`HEAD_LINE_MAX_BYTES`] まで読む（読めない・
+/// 壊れている・上限までに改行が無い・`s1_mode` が無いなら `false`＝候補にしない・fail-closed）。
+/// ファイルを回したときも、新しいファイルの先頭に `write_meta_start` が書く（`logger.rs`）。
 fn head_is_s1_meta(path: &Path) -> bool {
     let Ok(f) = fs::File::open(path) else {
         return false;
     };
     let mut first = String::new();
-    if BufReader::new(f).read_line(&mut first).is_err() {
-        return false;
+    match BufReader::new(f.take(HEAD_LINE_MAX_BYTES)).read_line(&mut first) {
+        Ok(_) if first.ends_with('\n') => is_s1_meta_line(&first),
+        _ => false,
     }
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(first.trim_end()) else {
-        return false;
-    };
-    v.get("type").and_then(serde_json::Value::as_str) == Some("meta")
-        && v.get("session_start").is_some()
-        && v.get("s1_mode")
-            .and_then(serde_json::Value::as_str)
-            .is_some()
 }
 
 /// 記録のディレクトリの、再生の元の候補のファイル（いま書いているファイルを除く・段 1 の記録だけ・名前の順）。
@@ -226,6 +238,34 @@ mod tests {
         let s1 = dir.join("gse_o1_z.ndjson");
         fs::write(&s1, format!("{S1_META}{typing}")).unwrap();
         assert_eq!(candidate_files(&dir, None), vec![s1]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 改行の無い巨大な先頭行は上限で読みを止め、候補にしない。値の外の `s1_mode`・数でない `session_start` も通さない。
+    #[test]
+    fn oversized_or_out_of_range_head_lines_are_not_sources() {
+        let dir = temp_dir("oversized");
+        let huge = dir.join("gse_huge.ndjson");
+        fs::write(&huge, "x".repeat(2 * 1024 * 1024)).unwrap();
+        assert!(!head_is_s1_meta(&huge));
+        // 段 1 の meta でも、改行が無ければ（書きかけ）通さない
+        let partial = dir.join("gse_partial.ndjson");
+        fs::write(&partial, S1_META.trim_end()).unwrap();
+        assert!(!head_is_s1_meta(&partial));
+        assert!(is_s1_meta_line(S1_META));
+        assert!(!is_s1_meta_line(O1_META));
+        for bad in [
+            r#"{"type":"meta","session_start":1,"s1_mode":""}"#,
+            r#"{"type":"meta","session_start":1,"s1_mode":"other"}"#,
+            r#"{"type":"meta","session_start":null,"s1_mode":"marker"}"#,
+            r#"{"type":"meta","session_end":1,"s1_mode":"marker"}"#,
+            r#"{"type":"key","session_start":1,"s1_mode":"marker"}"#,
+        ] {
+            assert!(!is_s1_meta_line(bad), "{bad}");
+        }
+        assert!(is_s1_meta_line(
+            r#"{"type":"meta","session_start":1,"s1_mode":"env"}"#
+        ));
         let _ = fs::remove_dir_all(&dir);
     }
 }

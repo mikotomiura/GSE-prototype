@@ -4067,6 +4067,35 @@ mod tests {
         assert_eq!(v["s1_mode"], "env");
     }
 
+    /// 鏡の課題の再生の元の判定（`mirror_task_source::is_s1_meta_line`）が、この書き手の実際の meta 行を
+    /// 段 1 だけ通す（判定の側のリテラルが書き手と drift しないための対のテスト・/cross-review の指摘）。
+    #[test]
+    fn mirror_source_head_check_accepts_only_s1_meta_from_this_writer() {
+        use crate::o1::O1Source;
+        use crate::s1::S1Source;
+        let line = |frag: String| {
+            format!(
+                r#"{{"type":"meta","session_start":1800000000000,"hmm_version":"{}"{frag},"app_version":"x","capabilities":{{}}}}"#,
+                crate::analysis::engine::HMM_VERSION
+            )
+        };
+        for s1 in [S1Source::Marker, S1Source::Env] {
+            let frag = mode_meta_fragments(
+                Some(O1Source::Marker),
+                Some("0123456789abcdef"),
+                Some(s1),
+                None,
+            );
+            assert!(crate::mirror_task_source::is_s1_meta_line(&line(frag)));
+        }
+        let o1_only =
+            mode_meta_fragments(Some(O1Source::Marker), Some("0123456789abcdef"), None, None);
+        assert!(!crate::mirror_task_source::is_s1_meta_line(&line(o1_only)));
+        assert!(!crate::mirror_task_source::is_s1_meta_line(&line(
+            String::new()
+        )));
+    }
+
     /// 手跡の描き方の断片は段 1 のときだけ出て、`meta` 行が JSON として読める（判断 19）。
     #[test]
     fn handmark_stage_fragment_only_in_s1() {
