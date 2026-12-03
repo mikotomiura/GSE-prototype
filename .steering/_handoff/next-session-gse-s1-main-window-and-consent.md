@@ -8,6 +8,10 @@
 /Users/johnd/GSE-prototype-s1-arms/.steering/_handoff/next-session-gse-s1-main-window-and-consent.md を読んで、§0 から進めて。
 ```
 
+## 状態（2026-12-03 追記）
+
+- A は済んだ（81ffcf36・v0.1.52 をタグとリリース・記録は `.steering/20261203-s1-main-window-close-hides/`。12-08 の入れ替えは v0.1.52 で、手順書は `.steering/20261202-stage1-v050-overlay-focus/swap-runbook.md`）。次のセッションは B から始める（入口の文: このファイルを読んで B から進めて）。
+
 ## 0. 進め方
 
 - A（メインの窓）と B（同意文書）は互いに依存しない。始める前に、A から・B から・並行（B の洗い出しを subagent に渡す）のどれにするかを AskUserQuestion で研究者に聞く。推奨は A から（記録が黙って止まる危険が今も本人の版にあり、直すなら 12-08 の入れ替えの版に間に合わせたい）。
