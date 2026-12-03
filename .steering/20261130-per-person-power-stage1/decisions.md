@@ -125,3 +125,16 @@
 - **HP Z2 で回し直す段**: 1 つの土台の R を 1 つの機械で閉じるため、袋（rbag・中身の SHA-256 が b063b74a… と一致することを照らす）・calibrate-r・rnull から HP Z2 で回す。書き手ごとの値を含む Mac の較正は機械の間で写さない。Mac の λ と門の値は、機械の違いを見る並べとしてだけ notes に残す。
 - **HP Z2 でも超えたとき**: もう一度研究者に聞く（条件の追記で別の版にするかを決める）。
 - **見ていないもの**: 複製の値（1 本目の E1 の p・予測の量）。
+
+## 判断 22: HP Z2 で土台 R を袋から回し直し、plan-r の見積もりは 190.7 時間で削らずに回す（HP Z2）
+
+- **判断日時**: 2026-12-03 14:20 頃（plan-r の 1 本目が終わった）
+- **入力**: HP Z2 に生データが無かったので、研究者の選択で公開元から落とし直した（coauthor.zip は CoAuthor のサイトの Google Drive、メタデータ 2 本は同サイトの Google Sheets の CSV 書き出し）。3 本とも SHA-256 が run.sh の値と一致した。取り置き（holdout.json）は G: ドライブの写しを置いた（中身は開けていない）。
+- **回した段**（HEAD 05e40c2f・code_hash af95c3c5…・Python 3.11.9・numpy 2.4.4・JOBS 32・Windows）:
+  - rbag: 袋の中身の SHA-256 は b063b74a… で、Mac と一致した（`results/bag_info.json` は変わらない）。
+  - anchor: 判断 21 のとおり回し直さず、Mac の `results/anchor.json` を使う。
+  - calibrate-r: 主の形の 4 水準とも届き ±10% に入った（λ = 0.125・0.212・0.438・1.471、Mac と同じ）。約 2.8 時間（本体は repo の外・provenance だけ `results/provenance_cal_r.json`）。
+  - rnull: k = 5・15・50・110 のすべてで通った。値は Mac と同じ（KS の p の末尾の桁だけ浮動小数の差）。537 秒（`results/rnull_gate.json`）。
+- **plan-r**: 2026-12-03 13:25 に Windows のタスク `GSE-stage1-plan-r` で起動した（包みは repo の外の `C:\Users\SDS02\run-plan-r.sh`・ログは `~/gse-public-data/landscape/stage1/r/run.log`）。1 本目（主の陰性対照の種 0）は 3,268 秒。見積もりは 210 本で 190.7 時間・削り 0 段（予算 240 時間の中・届かない水準は 12 行で Mac と同じ）。終わりの目安は 2026-12-11 前後。止まっていたら `schtasks /run /tn GSE-stage1-plan-r` で再開する（plan.json を引き継ぐ・D7）。
+- **Mac との差**: 1 本目は Mac（JOBS 10）の 6,846 秒に対し HP Z2（JOBS 32）で 3,268 秒。規則（予算と削りの順）は変えていない。
+- **見ていないもの**: 複製の値（1 本目の E1 の p・予測の量）。
