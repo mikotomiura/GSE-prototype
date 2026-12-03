@@ -53,7 +53,7 @@ def fit_no(row):
 
 
 def lam_of(g, cal):
-    return float(cal["3"][str(g)]["lam"])
+    return float(cal["cal"]["3"][str(g)]["lam"])
 
 
 def load_cal():
