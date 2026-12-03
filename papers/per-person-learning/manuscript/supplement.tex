@@ -302,7 +302,7 @@ For every analysis and check, the conditions (rows, grids, readings, and how eac
 \item the extended grid of $\tau$ and the joint choice;
 \item the prior mode and the smoothing effect.
 \end{enumerate}
-The fourteen later checks, counted as listed:
+The fifteen later checks, counted as listed:
 \begin{enumerate}
 \item unsmoothed and non-overlapping symbolizations with pseudo-residuals (S13);
 \item structure compensation (S12);
@@ -318,8 +318,9 @@ The fourteen later checks, counted as listed:
 \item the score without first symbols (S4);
 \item identification in one-state transition tables (exploratory; its reading committed before the data were read; S14).
 \item the comparison of steps in unsmoothed symbols (its conditions, readings and main-text sentences committed before the code and the data, after the ends were known; S15).
+\item Sizes of the same-structure gain: a frequency tilt and synthetic writers, two checks counted as one later check (S16).
 \end{enumerate}
-Six changes were made after seeing results: (a) the extension of the $\tau$ grid, after the second analysis chose the top of its grid; (b) the change of structure families in the third analysis; both bear on the main result. (c) The symmetric refit was added, and read as the comparison bearing on a designer's decision, after the shared-only refit had made the remainder vanish; (d) its controls, with the report of the chosen $\tau$, were added after seeing the symmetric refit; (e) the second null was added after reviewing how the first null behaved; (f) the score without first symbols was added last. Changes (c) to (f) are marked post hoc in the paper; the controls and the score without first symbols report $k=5$ and 15, the points fixed in their conditions. Readings were committed before computation also for these additions.
+Seven changes were made after seeing results: (a) the extension of the $\tau$ grid, after the second analysis chose the top of its grid; (b) the change of structure families in the third analysis; both bear on the main result. (c) The symmetric refit was added, and read as the comparison bearing on a designer's decision, after the shared-only refit had made the remainder vanish; (d) its controls, with the report of the chosen $\tau$, were added after seeing the symmetric refit; (e) the second null was added after reviewing how the first null behaved; (f) the score without first symbols was added last. (g) The checks of S16 were added after a review of the revised manuscript. Changes (c) to (g) are marked post hoc in the paper; the controls and the score without first symbols report $k=5$ and 15, the points fixed in their conditions. Readings were committed before computation also for these additions.
 
 % ---------------------------------------------------------------------------
 \Ssec{9}{Checks of the choice and of the smoothing}
@@ -652,6 +653,95 @@ The contiguous stretch at the 30-second step lasts 21\,s in the median, shorter 
 \paragraph{Recommendation (1) by step} (column A, sign of the median of per-person \hmmthree{} minus own chain in the two cells; steps 1, 5, 10, 15, 30\,s): neither cell positive, neither cell positive, mixed, both positive, both positive. Own chain minus shared \hmmthree{} at the same steps: both positive, both positive, both positive, mixed, neither cell positive. Share of writers favouring the per-person \hmmthree{} at 15\,s: 0.94 and 0.65.
 
 \paragraph{Records.} One deviation after the result was read: in an eighth version of the conditions, the placement of the prespecified sentences in the main text was changed without changing their words, rules or type (the reservations appear once, in Section~4.6 of the main text; the data-weight sentence moved to this section; the step-boundary sentences moved from after recommendation~(1) to the end of Section~4.6, with the sentence on the own chain against the shared model placed before the parenthesis on 10\,s so that it refers to the boundary step). \paragraph{Records.} Two deviations before any result of the comparison was read. (a) In 139 of 875 CoAuthor units, 147 consecutive feature rows were 2\,s apart instead of 1\,s (one missing row; 0.025\% of rows); the prespecified check stopped the run, and the researcher allowed a 2-second difference. The coarser grids and phases are defined by time and are unaffected; a contiguous stretch with a missing row covers one second more. (b) The first run, on another machine, failed the prespecified reproduction of the two ends against S13 at a relative tolerance of $10^{-9}$ (116 and 144 of about 6,800 values; on that machine the code of S13 itself differed from S13 at the same values, and this check's code matched it exactly); as prespecified, everything was rerun on the machine of S13, where both ends reproduced with no difference.
+
+\Ssec{16}{Sizes of the same-structure gain: a frequency tilt and synthetic writers (post hoc)}
+
+\paragraph{Status.} Both checks were added after a review of the revised manuscript, that is, after seeing all other results (change (g) of S8). Their conditions (sixth version), reading rules and main-text sentences were committed before their code and computation; they report sizes and do not test the reading of Section~4.2 of the main text, and they are neither evidence for nor against contribution (1). Gains are evaluation log-likelihoods per symbol (nats) on the 15-session CoAuthor panel, $k=5$ / 15, the same 17 writers and evaluation units as the main analysis. All medians computed for these checks are lower medians (\texttt{numpy.quantile}, \texttt{method="inverted\_cdf"}); inside the choice of $\tau$ the median is that of the main analysis. Tables report this generator and procedure only.
+
+\paragraph{Frequency tilt: construction.} The shared \hmmthree{} without the writer (refitted as in the main analysis) has initial distribution $\pi$, transitions $A$ and emissions $B_k$. Its symbol marginal is $\bar m(s)=\sum_k q_k B_k(s)$ with $q=\sum_{\mathrm{seq}}\sum_{t<\mathrm{len}}\pi A^t/\sum_{\mathrm{seq}}\mathrm{len}$ over the writer's training sequences. The target is $p_w^\tau(s)=(n_w(s)+0.5+\tau\bar m(s))/(N_w+13+\tau)$ with $n_w$ the writer's training counts. The tilt keeps $\pi$ and $A$ and sets $B'_k(s)\propto B_k(s)v(s)$ with one weight $v$ per symbol, common to all states, solved by iteration until the marginal matches $p_w^\tau$ within $10^{-10}$ (at most 10,000 iterations). This is one tilt, not a fitted adaptation; the per-person fit at $\tau=0$ starts from the shared model (and from one random start, keeping the better fit). $\tau$ is chosen on other writers from the grid of the main analysis ($0$ to $10^6$ and $\infty$, where $\infty$ is the shared model itself). GF is the tilted minus the shared \hmmthree{}, G3 the per-person minus the shared \hmmthree{} (both with $\tau$ chosen on other writers), and $\varphi$ the ratio of their medians.
+
+\paragraph{Frequency tilt: checks and results.} The refitted shared models reproduced the stored values of all 17 writers (largest relative difference 0.0; tolerance $10^{-9}$), the recounted median G3 matched the main analysis (difference 0.0; tolerance $10^{-12}$), and the tilt was solved for every writer and $\tau$.
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+$k$ & GF & G3 & $\varphi$ & G3$-$GF & G3$>$GF & GF$>0$ & GF$\ge$G3/2 \\
+\midrule
+5 & 0.050 & 0.188 & 0.26 & 0.189 & 16 of 17 & 0.65 & 7 of 17 \\
+15 & 0.104 & 0.165 & 0.63 & 0.097 & 17 of 17 & 0.59 & 9 of 17 \\
+\bottomrule
+\end{tabular}
+\end{center}
+GF interquartile range: [$-$0.042, 0.129] and [$-$0.028, 0.183]. Bootstrap intervals (2,000 resamples of writers with the fitted values fixed, so they omit the variation of the shared fit and of the choice of $\tau$): GF [$-$0.042, 0.129] and [$-$0.028, 0.183]; $\varphi$ [$-$0.32, 0.59] and [$-$0.23, 0.81]. Chosen $\tau$: 1,000 for all 17 writers at $k=5$; 0 for 8 and 100 for 9 writers at $k=15$. Median GF with $\tau$ fixed at 0: 0.045 and 0.105. Largest absolute difference between the tilted marginal and the marginal weighted by evaluation lengths (median over writers): $3.0\times10^{-4}$ and $3.6\times10^{-4}$. Order axis (no words attached): zero-order per-person minus shared zero-order (one-state HMM, base 0.5, $\tau$ chosen on other writers) 0.217 and 0.223; per-person \hmmthree{} gain 0.188 and 0.165; two-stage remainder (\arthree{}) $5.5\times10^{-4}$ and $4.1\times10^{-4}$. Word: a gain between a tenth and half as large as the per-person gain at $k=5$ and a gain at least half as large as the per-person gain at $k=15$.
+
+\paragraph{Synthetic writers: construction.} All writers come from the generator of the second null (S10; $m_0$ with $\alpha=0.03$, $K=3$; 17 panel writers with 20 units and 26 shared-only writers with 5 units, 600 to 700 symbols per unit) and are fitted as in S10 (four structures for the shared models, nine values of $\tau$ chosen on other writers, no folds). Each unit draws its generating model as $m_0$ moved towards a difference $D$ with the calibrated $\lambda$ (0.38665 for a planted size $g^*=10^{-2}$, 0.79546 for $3\times10^{-2}$). Four kinds: none (N, the 15 negative controls of the second null); stable for a writer (W, the dose series of the second null, seeds 0 to 9); persisting (P), where each unit keeps the previous unit's $D$ with probability $\rho=0.9$ and otherwise uses a fresh draw (expected run of ten units); and non-persisting (I, $\rho=0$), the control, whose differences change with every unit and so cannot be read from earlier units. P and I are new (seeds 0 to 9 at both sizes); with $\rho=1$ the new driver reproduced the stored W replicate in all 2,006 compared values (largest difference 0.0; tolerance $10^{-12}$). Within a seed and size, W, P and I share unit lengths, sequence random numbers and fitting random numbers, and differ only in which $D$ each unit uses. The share of training symbols that have the evaluation unit's $D$ is, analytically, 0.604 and 0.390 in expectation for P (1 for W, 0 for I). Per replicate, $m_r$ is the median over the 17 writers of per-person minus shared \hmmthree{}; $U_c$ is the median over seeds of $(m_{c,s}-m_{I,s})/g^*$, the paired difference to the control in units of the planted size. Because I also changes the generating model in every unit, $U$ includes losses the control causes and changes in the choice of $\tau$ and in the shared model; it does not isolate an amplification by a misspecified structure.
+
+\paragraph{Synthetic writers: results.} Seeds in band: number of the ten seeds whose $U_{c,s}$ falls in the same reading band as $U_c$; fewer than eight is reported as ``not stable across seeds''. The ar3 column is the same paired difference for per-person minus shared \arthree{} (the generator's structure); ``per writer'' is the median over seeds of the median over writers of the paired difference; $A_c=(M_c-M_N)/g^*$.
+\begin{center}\small
+\begin{tabular}{llrrrrrrl}
+\toprule
+\multicolumn{9}{l}{$k=5$} \\
+$g^*$ & Differences & $U$ & mean & ar3 & per writer & $(M_c-M_I)/g^*$ & $A_c$ & Seeds in band \\
+\midrule
+$3\times10^{-2}$ & stable & 2.47 & 2.91 & 0.009 & 2.46 & 2.47 & 2.47 & 7 of 10 \\
+$3\times10^{-2}$ & persisting & 1.08 & 1.11 & 0.007 & 1.18 & 1.09 & 1.09 & 6 of 10 \\
+$10^{-2}$ & stable & 0.82 & 1.56 & 0.003 & 0.81 & 0.82 & 0.82 & 4 of 10 \\
+$10^{-2}$ & persisting & 0.33 & 0.44 & $-$0.004 & 0.36 & 0.29 & 0.29 & 10 of 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}\small
+\begin{tabular}{llrrrrrrl}
+\toprule
+\multicolumn{9}{l}{$k=15$} \\
+$g^*$ & Differences & $U$ & mean & ar3 & per writer & $(M_c-M_I)/g^*$ & $A_c$ & Seeds in band \\
+\midrule
+$3\times10^{-2}$ & stable & 4.04 & 4.54 & 0.011 & 4.18 & 4.04 & 4.05 & 8 of 10 \\
+$3\times10^{-2}$ & persisting & 0.73 & 1.16 & 0.012 & 0.75 & 0.74 & 0.75 & 3 of 10 \\
+$10^{-2}$ & stable & 2.48 & 3.70 & 0.018 & 2.46 & 2.48 & 2.48 & 4 of 10 \\
+$10^{-2}$ & persisting & 0.48 & 0.49 & $4.4\times10^{-4}$ & 0.54 & 0.43 & 0.43 & 8 of 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Words at $g^*=3\times10^{-2}$: stable differences, one to three times the planted size at $k=5$ (not stable across seeds, 7 of 10 in this band) and at least three times the planted size at $k=15$; persisting differences, one to three times the planted size at $k=5$ (not stable across seeds, 6 of 10 in this band) and less than the planted size at $k=15$ (not stable across seeds, 3 of 10 in this band). In no cell did most writers choose the largest shrinkage. Control loss $(M_I-M_N)/g^*$: $2.1\times10^{-4}$ and 0.004 at $3\times10^{-2}$, $5.9\times10^{-4}$ and $-$0.004 at $10^{-2}$. Median over seeds of $(m_P-m_W)/g^*$: $-$1.64 and $-$3.52 at $3\times10^{-2}$, $-$0.77 and $-$4.00 at $10^{-2}$.
+
+Per cell ($M$ median of $m_r$; per-person and shared: medians of their evaluation values; $\tau$: writers choosing 0, an inner value, $10^6$ or $\infty$; shared fraction: analytic expectation / realized value, the median over seeds of the median over writers, which is not the same quantity as the expectation; realized: the planted size realized in the evaluation units; $\nu=M/$real gain):
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrrr}
+\toprule
+\multicolumn{9}{l}{$k=5$} \\
+Cell & $M$ & range of $m_r$ & per-person & shared & $\tau$: 0 / inner / $10^6$ / $\infty$ & shared fraction & realized & $\nu$ \\
+\midrule
+N & $5.8\times10^{-5}$ & [0.000, $5.5\times10^{-4}$] & $-$1.226 & $-$1.226 & 0 / 42 / 196 / 17 & -- & 0.000 & $3.1\times10^{-4}$ \\
+W, $3\times10^{-2}$ & 0.074 & [0.035, 0.145] & $-$0.940 & $-$1.068 & 58 / 112 / 0 / 0 & 1.00 / 1.00 & 0.036 & 0.395 \\
+P, $3\times10^{-2}$ & 0.033 & [0.010, 0.067] & $-$0.968 & $-$1.005 & 17 / 153 / 0 / 0 & 0.60 / 0.79 & 0.036 & 0.173 \\
+I, $3\times10^{-2}$ & $6.4\times10^{-5}$ & [0.000, 0.002] & $-$0.988 & $-$0.995 & 0 / 51 / 102 / 17 & 0.00 / 0.00 & 0.037 & $3.4\times10^{-4}$ \\
+W, $10^{-2}$ & 0.008 & [$-$0.013, 0.038] & $-$1.123 & $-$1.160 & 35 / 135 / 0 / 0 & 1.00 / 1.00 & 0.011 & 0.044 \\
+P, $10^{-2}$ & 0.003 & [$6.7\times10^{-4}$, 0.010] & $-$1.154 & $-$1.146 & 0 / 170 / 0 / 0 & 0.60 / 0.79 & 0.011 & 0.016 \\
+I, $10^{-2}$ & $6.4\times10^{-5}$ & [$-3.4\times10^{-4}$, $5.7\times10^{-4}$] & $-$1.156 & $-$1.156 & 0 / 50 / 112 / 8 & 0.00 / 0.00 & 0.013 & $3.4\times10^{-4}$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrrr}
+\toprule
+\multicolumn{9}{l}{$k=15$} \\
+Cell & $M$ & range of $m_r$ & per-person & shared & $\tau$: 0 / inner / $10^6$ / $\infty$ & shared fraction & realized & $\nu$ \\
+\midrule
+N & $5.2\times10^{-5}$ & [$-8.3\times10^{-4}$, $4.6\times10^{-4}$] & $-$1.226 & $-$1.226 & 0 / 93 / 128 / 34 & -- & 0.000 & $3.2\times10^{-4}$ \\
+W, $3\times10^{-2}$ & 0.121 & [0.067, 0.200] & $-$0.875 & $-$1.068 & 120 / 50 / 0 / 0 & 1.00 / 1.00 & 0.036 & 0.736 \\
+P, $3\times10^{-2}$ & 0.022 & [$-$0.010, 0.097] & $-$0.965 & $-$1.005 & 18 / 152 / 0 / 0 & 0.39 / 0.31 & 0.036 & 0.136 \\
+I, $3\times10^{-2}$ & $1.6\times10^{-4}$ & [$-6.5\times10^{-6}$, 0.004] & $-$0.993 & $-$0.995 & 0 / 93 / 43 / 34 & 0.00 / 0.00 & 0.037 & $9.7\times10^{-4}$ \\
+W, $10^{-2}$ & 0.025 & [0.010, 0.084] & $-$1.104 & $-$1.160 & 77 / 93 / 0 / 0 & 1.00 / 1.00 & 0.011 & 0.151 \\
+P, $10^{-2}$ & 0.004 & [$-2.4\times10^{-4}$, 0.011] & $-$1.170 & $-$1.146 & 8 / 162 / 0 / 0 & 0.39 / 0.31 & 0.011 & 0.026 \\
+I, $10^{-2}$ & $1.2\times10^{-5}$ & [$-$0.001, 0.001] & $-$1.159 & $-$1.156 & 0 / 85 / 77 / 8 & 0.00 / 0.00 & 0.013 & $7.1\times10^{-5}$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+Share of writers with a positive gain, at $k=5$ / 15: N 0.66 / 0.54; W 0.79 / 0.90 ($3\times10^{-2}$) and 0.68 / 0.75 ($10^{-2}$); P 0.70 / 0.66 and 0.64 / 0.61; I 0.54 / 0.40 and 0.56 / 0.52. Ratio of the median \hmmthree{} gain to the median two-stage remainder: W 36.4 / 60.8 and 6.1 / 16.8; P 19.7 / 14.3 and 1.9 / 3.3; I and N below 0.12 (real panel about 340 and 400). $M(k=15)/M(k=5)$: W 1.64 and 3.01, P 0.69 and 1.47 (real panel 0.877). Median training symbols: 3,252 and 9,744 (real panel 3,234 and 9,673).
+
+\paragraph{Predictions and deviations.} Predictions were written before computation; we apply them to the main size $3\times10^{-2}$ by direction only (this application was decided after seeing results) and list the $10^{-2}$ size in the same form. N: gain near zero or small and positive; result $5.8\times10^{-5}$ / $5.2\times10^{-5}$. W above the planted size against the control: 2.47 / 4.04; at $10^{-2}$, 0.82 at $k=5$ (missed, below the planted size). P below W: yes at both sizes. P smaller at $k=15$ than at $k=5$: 0.73 below 1.08; at $10^{-2}$, 0.48 above 0.33 (missed, larger at $k=15$). No prediction was set for the tilt. Deviations: the first run on the computing machine stopped inside the reproduction check of the new driver, before any value of either check existed, because one line read the stored calibration file at the wrong level; the line was corrected, all synthetic gates and code mutations were rerun with the corrected code, and the full run followed. The main-text sentences were assembled from the stored summary on a second machine with the same word counter. Words, rules and sentences were not changed after seeing results.
+
+\paragraph{Findings not specified in advance.} (i) The realized shared fraction for P (0.79 / 0.31) differs from the expectation (0.60 / 0.39) mainly because it is a median of a skewed per-writer share; the mean over the 170 synthetic writers is 0.65 / 0.42. (ii) No writer chose $10^6$ or $\infty$ with stable or persisting differences, whereas with none and with non-persisting differences 45\% to 84\% of writers did. (iii) With the tilt, the chosen $\tau$ was 1,000 for every writer at $k=5$ and 0 or 100 at $k=15$, where GF with $\tau$ fixed at 0 is almost the same (0.105 against 0.104). (iv) Because the medians are lower medians, the bootstrap interval of the median GF coincides with its interquartile range for 17 writers.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
