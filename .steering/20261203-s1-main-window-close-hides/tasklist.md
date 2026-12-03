@@ -11,7 +11,7 @@
 - [x] 開発版で確かめる（× で隠れてプロセスが残る・トレイで開く・Dock で開く。トレイで終わるのは未確認・下の記録）
 - [x] code-reviewer＋security-checker（HIGH なし・下の記録）
 - [x] /finish-task（/cross-review・コミット。push は研究者に確かめてから・PR は作らない）
-- [ ] v0.1.52 の版上げとリリースは研究者に確かめてから
+- [x] v0.1.52 の版上げとリリース（研究者の承認・2026-12-03・下の記録）
 
 ## 記録
 
@@ -44,3 +44,10 @@
 - トレイが作れなかったときに × で終わることの実機の確かめ（判定はテスト済み）。
 - 前からの抜け: macOS の Cmd+Q が `ExitRequested` を経て `shutdown()` を通らない。今回 run の closure ができたので捌く場所はある（`code: None` だけを `prevent_exit`→`shutdown_and_exit`、`app.exit(0)` からの `Some(0)` は通す）。
 - Windows 11 はトレイのアイコンを既定で隠す（配布の手順で常に表示にするか）／トレイに「すぐ止める」を置くか／本体の窓の content protection。
+
+## v0.1.52（2026-12-03）
+
+- 研究者の承認で push（81ffcf36・d0655b2f）。枝の CI（run 47075005608・d0655b2f）は緑: check（gse-mac-selfhosted・gse-win-selfhosted）・frontend-check。81ffcf36 の run は次の push に置き換わって cancelled（中身は d0655b2f に含まれる）。
+- タグ `v0.1.52`（注釈つき・d0655b2f）を push。release の run 47077858171 は緑（build-macos・build-windows・release）。資産: `gse-next_0.1.52_aarch64.dmg`（11048233 バイト・SHA-256 `e701d20569053824824475ef0d1d648fa06cfc198f9a066b720d3e5582797a0c`）・`gse-next.exe`・`gse-submit.exe`・`gse-unpack(.exe)`。
+- dmg の中身: 版 0.1.52・identifier `com.johnd.gse-next`・実体に `s1-self-trial-1` が 1・`s1-n3-1` が 0・「記録の画面を開く」が 1・`main window close requested -> hidden` が 1・`STAGE 1 MODE ENABLED` が 1。同意の版は v0.1.51 から変わっていない（`git diff 789cd819 81ffcf36 -- src-tauri/src/submission.rs` に CONSENT_VERSION の行なし）。
+- 入れ替えの手順書（`.steering/20261202-stage1-v050-overlay-focus/swap-runbook.md`）を v0.1.52 に読み替え、入れ替えの日に × で隠れることを見る項目を足した。
