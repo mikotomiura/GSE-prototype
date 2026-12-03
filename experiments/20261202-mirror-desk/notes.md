@@ -4,7 +4,7 @@
 
 - 問いと条件: `conditions.md`（計算の前にコミット `d697993e`）。研究者の決定は `.steering/20261202-stage1-mirror/decisions.md` 判断 10〜13。
 - 検証する仮説: 該当なし（凍結の前の机上の見込み・検定なし）。ADR-060 D6 の「主張の最も狭い一文」の対（本人の曲線の見込みと、時刻を持たない攻撃者の漏れの上限と実測）を、公開データで先に回したもの。
-- 出典: KLiCKe [V264]・CS1 2019 年版 [V243]。照合の上限の min-entropy の形は [P646]、随伴性の検出は [P645]。
+- 出典: KLiCKe [V264]・CS1 2019 年版 [V243]。照合の上限の min-entropy の形は Smith (2009, FoSSaCS, doi:10.1007/978-3-642-00596-1_21)、随伴性の検出は Wen & Haggard (2018, J. Cogn. Neurosci., doi:10.1162/jocn_a_01226)。この 2 つは枝 `docs/adr-060-stage1-redo` の references.md で P646・P645 として登録している（この枝の references.md は P554 までなので番号では引かない。main へ移すときに番号の引用へ戻す）。
 - 数: `results/levels.json`（M1）・`m3_ceiling.json`・`m4_model.json`・`m5_matching.json`・`m6_writer.json`。再現は `run.sh`（SEED 20261202・`results/commit.txt`）。
 - 公開データは英語の作文・プログラミングの打鍵で、本人の日本語の入力（IME）と分布が違う。
 
