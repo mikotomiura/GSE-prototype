@@ -100,6 +100,10 @@ def part_a() -> None:
     y3 = A.Outcomes(rec3, c).of(t)
     # 押下 2,3,100 が残る → 間隔 2,1,97,20 → 97+20 = 117s
     check(y3["stall_ms"] == 117 * SEC, f"カードの中の押下を除く {y3['stall_ms']}")
+    # しおりのメモの欄の区間も同じく除く（shiori_memo の open_ts〜t・条件 16）
+    recmemo = A.Records(feat_ts=rec.feat_ts, presses=rec.presses, memo=[(t + 19 * SEC, t + 22 * SEC)])
+    ymemo = A.Outcomes(recmemo, c).of(t)
+    check(ymemo["stall_ms"] == 117 * SEC, f"メモの欄の中の押下を除く {ymemo['stall_ms']}")
     # 余白で前後に広げる
     y4 = A.Outcomes(rec3, cfg(intervention_margin_ms=[17 * SEC, 0])).of(t)
     check(y4["first_press_ms"] == 100 * SEC, "余白の前")
@@ -216,6 +220,14 @@ def part_a() -> None:
                              {"type": "meta", "session_end": T0 + 300 * SEC + 40}])
         r2 = w("r2.ndjson", [{"type": "meta", "session_start": T0 + 300 * SEC, "o1_install_id": "aaaa"}])
         check(A.analyze([r1, r2], c, None, 1)["install_id_checked"] is True, "ローテートの数 ms の重なりは受ける")
+        # shiori_memo の行を読んで区間にする
+        rm = w("rm.ndjson", [{"type": "meta", "session_start": T0, "o1_install_id": "aaaa"},
+                             {"type": "shiori_memo", "t": T0 + 40 * SEC, "open_ts": T0 + 10 * SEC,
+                              "closed_by": "enter"}])
+        recr = A.read_records([rm])
+        check(recr.memo == [(T0 + 10 * SEC, T0 + 40 * SEC)]
+              and (T0 + 10 * SEC, T0 + 40 * SEC) in A.intervention_spans(recr, [0, 0]),
+              "shiori_memo の行を介入の区間に読む")
         for files, what in (([a1, no_start], "session_start の無い記録"),
                             ([a1, a1], "同じ記録の二重"),
                             ([a1, later_noid], "ID のある記録と無い記録の混ざり")):

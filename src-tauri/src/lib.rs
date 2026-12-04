@@ -71,9 +71,11 @@ pub mod s1_tab;
 // 段 1 の鏡の本人の課題の再生の元を、端末の記録の `key` 行の時刻から読む（IO・ADR-060 D6）。
 pub mod mirror_task_source;
 /// しおり（段 1 の後期・ADR-059）の純粋な部分。
+pub mod s1_memo;
 pub mod shiori;
 // 段 1 の右の縁のしおりのタブの窓（macOS と Windows・ADR-060 D4）。
 #[cfg(any(target_os = "macos", windows))]
+pub mod s1_memo_window;
 pub mod s1_tab_window;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
@@ -3165,9 +3167,147 @@ fn shiori_press(
         }
     }
     drop(hg);
+    // メモの欄（条件 16）: 挟んだら欄を開き、戻したら欄を閉じて、残っていれば一度だけ見せる
+    let memo: Vec<(u64, bool)> = fx
+        .iter()
+        .filter_map(|e| match *e {
+            crate::shiori::Effect::Row { t, on, .. } => Some((t, on)),
+            _ => None,
+        })
+        .collect();
     run_shiori_effects(&log_tx, fx);
+    for (t, on) in memo {
+        if on {
+            s1_memo_open(app, t);
+        } else {
+            s1_memo_close(app, &log_tx, crate::s1_memo::ClosedBy::Return);
+            s1_memo_emit(app, S1MemoMode::Show);
+        }
+    }
     // タブの形（挟んだ・戻した）を合わせる
     s1_tab_sync(app);
+}
+
+// ===========================================================================
+// しおりのメモの欄（ADR-060 D5・配る前の条件 16・`.steering/20261204-s1-consent-n3-2-conditions/` 判断 6〜9）。
+//   純粋な部分は `s1_memo`、窓は `s1_memo_window`、画面は `src/components/S1Memo.tsx`。
+//   ★ メモの文字は backend に来ない（窓の webview の中だけ）。backend が持つのは欄を開いた時刻だけ。
+//   ★ `S1_MEMO` は葉のロック（持ったまま他のロックを取らない・窓へ配るのは放してから）。
+// ===========================================================================
+
+static S1_MEMO: Mutex<crate::s1_memo::Memo> = Mutex::new(crate::s1_memo::Memo::new());
+
+fn s1_memo_lock() -> std::sync::MutexGuard<'static, crate::s1_memo::Memo> {
+    S1_MEMO.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// 窓へ送る様子（`S1Memo.tsx` の `MemoMode` と一致させる）。★ 文字を運ぶ欄を持たない。
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+enum S1MemoMode {
+    /// 欄を出して打たせる（前のメモは消す）。
+    Write,
+    /// アプリの側で欄を閉じた（打ちかけの文字は保つ）。
+    Close,
+    /// しおりを戻した（メモが残っていれば `s1_memo_reveal` を呼ぶ）。
+    Show,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+struct S1MemoModeDto {
+    mode: S1MemoMode,
+}
+
+fn s1_memo_emit(app: &tauri::AppHandle, mode: S1MemoMode) {
+    if let Err(e) = app.emit_to(
+        crate::s1_memo::WINDOW_LABEL,
+        crate::s1_memo::MODE_EVENT,
+        S1MemoModeDto { mode },
+    ) {
+        tracing::warn!("s1 memo: mode not sent: {e}");
+    }
+}
+
+/// メモの窓のある OS か（macOS と Windows・判断 8）。
+const S1_MEMO_WINDOW: bool = cfg!(any(target_os = "macos", windows));
+
+/// 挟んだ直後に欄を開く（区間の始まり）。窓を出せなかったら、すぐ `unavailable` で閉じる。
+fn s1_memo_open(app: &tauri::AppHandle, t: u64) {
+    if !S1_MEMO_WINDOW || !s1_memo_lock().open(t) {
+        return;
+    }
+    s1_memo_emit(app, S1MemoMode::Write);
+    #[cfg(any(target_os = "macos", windows))]
+    crate::s1_memo_window::show(app, crate::s1_memo_window::Mode::Write, s1_memo_show_failed);
+}
+
+/// 欄の窓を出せなかった（区間を閉じる）。
+#[cfg(any(target_os = "macos", windows))]
+fn s1_memo_show_failed(app: &tauri::AppHandle) {
+    let log_tx = handmark_log_tx(app);
+    s1_memo_close(app, &log_tx, crate::s1_memo::ClosedBy::Unavailable);
+}
+
+/// 欄を閉じる（開いていれば `shiori_memo` の行を書き、窓を隠す）。閉じたら true。
+fn s1_memo_close(
+    app: &tauri::AppHandle,
+    log_tx: &Sender<LogEntry>,
+    by: crate::s1_memo::ClosedBy,
+) -> bool {
+    let row = s1_memo_lock().close(epoch_ms(), by);
+    let Some(row) = row else { return false };
+    if let Err(err) = log_tx.try_send(LogEntry::ShioriMemo(row)) {
+        tracing::warn!("s1 memo: row not sent: {}", log_send_error(err));
+    }
+    if !matches!(by, crate::s1_memo::ClosedBy::Window(_)) {
+        s1_memo_emit(app, S1MemoMode::Close);
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    crate::s1_memo_window::hide(app);
+    true
+}
+
+/// 使えなくなった（同意の取り消し）ら、開いている欄を閉じる（段 1 の駆動スレッドが毎秒呼ぶ）。
+fn s1_memo_set_context(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, available: bool) {
+    if !available && s1_memo_lock().is_open() {
+        s1_memo_close(app, log_tx, crate::s1_memo::ClosedBy::Unavailable);
+    }
+}
+
+/// メモの窓が欄を閉じた（Enter・Esc・外を押した・時間が来た）。★ 引数は閉じ方だけ（文字を受けない）。
+#[tauri::command]
+fn s1_memo_closed(app: tauri::AppHandle, by: crate::s1_memo::WindowClose) {
+    let log_tx = handmark_log_tx(&app);
+    if !s1_memo_close(&app, &log_tx, crate::s1_memo::ClosedBy::Window(by)) {
+        // 区間の外（アプリの側で閉じた後に届いた）でも窓は隠す
+        #[cfg(any(target_os = "macos", windows))]
+        crate::s1_memo_window::hide(&app);
+    }
+}
+
+/// しおりを戻した後、窓の中にメモが残っていたので一度だけ見せる（焦点を取らない）。★ 引数なし。
+/// 書く欄が開いている間・挟んでいる間は見せない（戻した直後だけ）。
+#[tauri::command]
+fn s1_memo_reveal(app: tauri::AppHandle) {
+    if !crate::s1::is_s1() || SHIORI_ON.load(Ordering::Acquire) || s1_memo_lock().is_open() {
+        return;
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    crate::s1_memo_window::show(&app, crate::s1_memo_window::Mode::Read, |_| {});
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let _ = app;
+}
+
+/// 見せたメモを閉じた（窓を隠す）。★ 書く欄が開いている間は隠さない。
+#[tauri::command]
+fn s1_memo_hide(app: tauri::AppHandle) {
+    if s1_memo_lock().is_open() {
+        return;
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    crate::s1_memo_window::hide(&app);
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let _ = app;
 }
 
 /// しおりに、使える日かと一時停止を知らせる（段 1 の駆動スレッドが毎秒呼ぶ・`S1_DRIVER` を放した後）。
@@ -3656,6 +3796,11 @@ fn spawn_s1_driver(
             }
             // ★ しおりは段 1 の問いの同意がある間の全日で使える（ADR-060 D5・駆動役のロックの外で）
             shiori_set_context(&log_tx, crate::submission::s1_probe_consent_acknowledged());
+            s1_memo_set_context(
+                &app,
+                &log_tx,
+                crate::submission::s1_probe_consent_acknowledged(),
+            );
             // タブの形（一時停止・同意の変化を拾う）
             s1_tab_sync(&app);
             // ★ 駆動役のロックの外で、答えのキーの期限を見る
@@ -3674,6 +3819,8 @@ fn s1_on_pause_requested(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>) {
     if !crate::s1::is_s1() {
         return;
     }
+    // メモの欄: 止める前に閉じる（止めた後は行を書けない・欄で打った打鍵の区間を残す）
+    s1_memo_close(app, log_tx, crate::s1_memo::ClosedBy::Pause);
     let wall = epoch_ms();
     let off = s1_utc_offset_secs();
     let mut g = s1_driver_lock();
@@ -6614,6 +6761,8 @@ fn shutdown(app: &tauri::AppHandle, log: &Arc<Mutex<LogState>>) {
         s1_finish_before_end(app, &log_tx);
         // タブ: 伸びていれば戻りの行を `End` の前に書く（ADR-060 D4・判断 2）。
         s1_tab_finish_before_end();
+        // メモの欄: 開いていれば区間の行を `End` の前に書く（しおりの戻しの行より前に）。
+        s1_memo_close(app, &log_tx, crate::s1_memo::ClosedBy::Quit);
         // しおり: 挟んだままなら戻す行を `End` の前に書く（手跡の最後の行より前に）。
         shiori_finish_before_end(&log_tx);
         // 手跡: 最後の行も `End` の前に書く。
@@ -8810,11 +8959,14 @@ pub fn run() {
                 crate::handmark_edge_strip::setup(app);
                 // 右の縁のしおりのタブ（ADR-060 D4）。出すかは形（同意・一時停止）で決まる。
                 crate::s1_tab_window::setup(app);
+                // しおりのメモの欄（条件 16）。隠したまま作り、挟んだときだけ出す。
+                crate::s1_memo_window::setup(app);
             }
             // 右の縁のしおりのタブ（Windows・ADR-060 D4）。手跡の窓は macOS だけだが、タブは両 OS に出す。
             #[cfg(windows)]
             if crate::s1::is_s1() {
                 crate::s1_tab_window::setup(app);
+                crate::s1_memo_window::setup(app);
             }
 
             // ★★ 常駐トレイ。⚠️ **窓を閉じると UI ごと消えるのに計測は生きている**という穴を塞ぐ
@@ -8925,6 +9077,9 @@ pub fn run() {
             revoke_s1_probe_consent,
             get_s1_tab_state,
             s1_tab_press,
+            s1_memo_closed,
+            s1_memo_reveal,
+            s1_memo_hide,
             record_probe_response,
             record_probe_progress,
             record_probe_skip,

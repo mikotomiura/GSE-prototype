@@ -116,6 +116,8 @@ pub const KNOWN_LINE_TYPES: &[&str] = &[
     "handmark_day",
     // 段 1 の後期（ADR-059）: しおりを挟んだ・戻した時刻。段 1 のときだけ `config_gated`。
     "shiori",
+    // 段 1（ADR-060 D5・条件 16）: しおりのメモの欄を開いていた区間。段 1 のときだけ `config_gated`。
+    "shiori_memo",
     // 段 1（ADR-060 D2）: 機会の腕のくじと、誘い（腕 b）の開閉。段 1 のときだけ `config_gated`。
     "probe_arm",
     "probe_invite",
@@ -327,6 +329,7 @@ fn s1_line_types(s1: bool) -> Vec<&'static str> {
             "probe_suppressed",
             "progress_label",
             "shiori",
+            "shiori_memo",
         ]
     } else {
         Vec::new()
@@ -587,6 +590,7 @@ mod tests {
             "probe_suppressed",
             "progress_label",
             "shiori",
+            "shiori_memo",
             "s1_tab",
             "mirror_trial",
         ];
@@ -618,7 +622,8 @@ mod tests {
                 "probe_invite",
                 "probe_suppressed",
                 "progress_label",
-                "shiori"
+                "shiori",
+                "shiori_memo"
             ]
         );
         // 送出元が lib.rs に実在する
@@ -629,6 +634,7 @@ mod tests {
             "LogEntry::DayQuestion(",
             "LogEntry::HandmarkDay(",
             "LogEntry::Shiori {",
+            "LogEntry::ShioriMemo(",
             "LogEntry::ProbeArm(",
             "LogEntry::ProbeInvite {",
             "LogEntry::activity_label_answered(",

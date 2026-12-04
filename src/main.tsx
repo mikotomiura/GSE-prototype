@@ -6,6 +6,7 @@ import InvitationSettings from "./components/InvitationSettings";
 import HandmarkStage from "./components/HandmarkStage";
 import HandmarkEdgeStrip from "./components/HandmarkEdgeStrip";
 import S1Tab from "./components/S1Tab";
+import S1Memo from "./components/S1Memo";
 
 // Layer 2: React マウント前にウィンドウ別の背景制御。
 // overlay ウィンドウでは index.html のインライン背景 (#0f172a) を透過に切り替える。
@@ -18,7 +19,9 @@ const isHandmarkStage = windowLabel === "handmark-stage";
 const isHandmarkEdgeStrip = windowLabel === "handmark-edge-strip";
 // 段 1 の右の縁のしおりのタブの窓(ADR-060 D4)も透明にする。
 const isS1Tab = windowLabel === "s1-tab";
-if (windowLabel === "overlay" || isHandmarkStage || isHandmarkEdgeStrip || isS1Tab) {
+// 段 1 のしおりのメモの欄の窓(条件 16)も透明にする(角の丸いカードだけを描く)。
+const isS1Memo = windowLabel === "s1-memo";
+if (windowLabel === "overlay" || isHandmarkStage || isHandmarkEdgeStrip || isS1Tab || isS1Memo) {
   document.body.style.backgroundColor = "transparent";
 }
 // EH3 の招待の説明と設定の窓は App（メイン窓の処理）を通さずに描く。
@@ -73,6 +76,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
         <HandmarkEdgeStrip />
       ) : isS1Tab ? (
         <S1Tab />
+      ) : isS1Memo ? (
+        <S1Memo />
       ) : isInvitationSettings ? (
         <InvitationSettings />
       ) : (

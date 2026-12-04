@@ -1435,6 +1435,9 @@ pub enum LogEntry {
         on: bool,
         by: crate::shiori::ShioriBy,
     },
+    /// 段 1: しおりのメモの欄を開いていた区間（ADR-060 D5・同意 s1-n3-2 の注 G・配る前の条件 16）。
+    /// ★ 開いた時刻・閉じた時刻・閉じ方だけ。メモの文字・書いたかどうか・長さは持たない（文字は backend に来ない）。
+    ShioriMemo(crate::s1_memo::MemoRow),
     /// 段 1: 右の縁のタブが誘いで実際に伸びた（`on`）・戻った（ADR-060 D4・ADR-026 PC-12）。
     /// ★ 時刻・向き・見えていたか・伸びていた長さ・見えていた長さだけ。推定の入力にもラベルにも使わない。
     S1Tab(crate::s1_tab::TabRow),
@@ -1522,6 +1525,7 @@ impl LogEntry {
             LogEntry::DayQuestion(_) => "day_question",
             LogEntry::HandmarkDay(_) => "handmark_day",
             LogEntry::Shiori { .. } => "shiori",
+            LogEntry::ShioriMemo(_) => "shiori_memo",
             LogEntry::ProbeArm(_) => "probe_arm",
             LogEntry::ProbeInvite { .. } => "probe_invite",
             LogEntry::S1Tab(_) => "s1_tab",
@@ -2193,6 +2197,16 @@ fn format_probe_invite_line(
 }
 
 /// `shiori` 行の本文（改行なし・ADR-059）。
+/// `shiori_memo` 行の本文（改行なし）。数と固定の文字列だけ（メモの文字の欄は無い）。
+fn format_shiori_memo_line(r: &crate::s1_memo::MemoRow) -> String {
+    format!(
+        r#"{{"type":"shiori_memo","t":{},"open_ts":{},"closed_by":"{}"}}"#,
+        r.t,
+        r.open_ts,
+        r.closed_by.as_str()
+    )
+}
+
 fn format_shiori_line(timestamp: u64, on: bool, by: crate::shiori::ShioriBy) -> String {
     format!(
         r#"{{"type":"shiori","t":{},"on":{},"by":"{}"}}"#,
@@ -3244,6 +3258,10 @@ impl SessionLogger {
                             LogEntry::Shiori { timestamp, on, by } => {
                                 let _ =
                                     writeln!(writer, "{}", format_shiori_line(timestamp, on, by));
+                                dirty = true;
+                            }
+                            LogEntry::ShioriMemo(r) => {
+                                let _ = writeln!(writer, "{}", format_shiori_memo_line(&r));
                                 dirty = true;
                             }
                             LogEntry::S1Tab(r) => {
@@ -4947,6 +4965,27 @@ mod tests {
         }
     }
 
+    /// `shiori_memo` の書き出しを byte-equal で固定する（★ 区間と閉じ方だけ・メモの文字の欄は無い・条件 16）。
+    #[test]
+    fn shiori_memo_line_is_fixed_and_has_no_text_field() {
+        use crate::s1_memo::{ClosedBy, MemoRow, WindowClose};
+        let l = format_shiori_memo_line(&MemoRow {
+            t: 1_800_000_030_000,
+            open_ts: 1_800_000_000_000,
+            closed_by: ClosedBy::Window(WindowClose::Enter),
+        });
+        assert_eq!(
+            l,
+            r#"{"type":"shiori_memo","t":1800000030000,"open_ts":1800000000000,"closed_by":"enter"}"#
+        );
+        let v: serde_json::Value = serde_json::from_str(&l).expect("JSON");
+        let keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(keys.len(), 4, "欄が増えた: {keys:?}");
+        for k in ["type", "t", "open_ts", "closed_by"] {
+            assert!(keys.contains(&k));
+        }
+    }
+
     /// `shiori` の書き出しを byte-equal で固定する（★ 時刻と向きと `by` だけ・ADR-059）。
     #[test]
     fn shiori_line_is_fixed_and_valid_json() {
@@ -5375,6 +5414,11 @@ mod tests {
                 on: true,
                 by: crate::shiori::ShioriBy::Person,
             },
+            LogEntry::ShioriMemo(crate::s1_memo::MemoRow {
+                t: 2,
+                open_ts: 1,
+                closed_by: crate::s1_memo::ClosedBy::Return,
+            }),
             LogEntry::ProbeArm(sample_probe_arm_row()),
             LogEntry::ProbeInvite {
                 timestamp: 1,

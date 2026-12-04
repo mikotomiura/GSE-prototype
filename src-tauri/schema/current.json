@@ -1849,6 +1849,37 @@
       }
     },
     {
+      "description": "段 1 のしおりのメモの欄を開いていた区間（ADR-060 D5・配る前の条件 16）。しおりを挟んだ直後に一行の欄が出て、 閉じた時刻（`t`）に 1 行。`open_ts` は欄を出した時刻、`closed_by` は閉じ方。`meta.s1_mode` があるときだけ出る。 ★ メモの文字・書いたかどうか・長さは持たない（文字は記録の側に来ない）。欄で打ったキーは `key` 行に ほかの打鍵と同じく残るので、解析はこの区間を介入の区間として除く。 区間指定削除では `open_ts` 〜 `t` の区間で消える。",
+      "type": "object",
+      "required": [
+        "closed_by",
+        "open_ts",
+        "t",
+        "type"
+      ],
+      "properties": {
+        "closed_by": {
+          "$ref": "#/definitions/ShioriMemoClosedByDto"
+        },
+        "open_ts": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "t": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "shiori_memo"
+          ]
+        }
+      }
+    },
+    {
       "description": "段 1 の右の縁のしおりのタブ（ADR-060 D4・ADR-026 PC-12）。誘い（腕 b）でタブの窓が実際に伸びた （`on: true`・伸びた後の最初の見張りの刻み）・戻った（`on: false`）時刻。`meta.s1_mode` があり、 タブの窓のある OS（今は macOS）のときだけ出る。`seen` はその時にタブが見えていたか（窓が覆われていない・ 画面がロックされていない・主画面が眠っていない）。`shown_ms` は伸びていた長さ、`seen_ms` はその間に 見えていた長さ（どちらも `on: true` では 0）。推定の入力にもラベルにも使わない。 区間指定削除では `t − shown_ms` 〜 `t` の区間で消える。",
       "type": "object",
       "required": [
@@ -2405,6 +2436,20 @@
       "enum": [
         "person",
         "tab",
+        "quit"
+      ]
+    },
+    "ShioriMemoClosedByDto": {
+      "description": "しおりのメモの欄の閉じ方（`s1_memo::CLOSED_BY_VALUES` と一致させる）。 `enter`・`esc`・`blur`・`timeout` は欄の側、`return`（しおりを戻した）・`pause`・`unavailable`（同意の取り消しなど）・ `quit` はアプリの側で閉じた。",
+      "type": "string",
+      "enum": [
+        "enter",
+        "esc",
+        "blur",
+        "timeout",
+        "return",
+        "pause",
+        "unavailable",
         "quit"
       ]
     },

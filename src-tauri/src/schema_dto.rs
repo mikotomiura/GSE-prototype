@@ -750,6 +750,16 @@ pub enum LogEntryDto {
     /// 起動したときは挟んでいない（落ちて戻す行が無いときも、次の走行は挟んでいない状態から始まる）。
     /// 区間指定削除では `t` で行ごと消える。
     Shiori { t: u64, on: bool, by: ShioriByDto },
+    /// 段 1 のしおりのメモの欄を開いていた区間（ADR-060 D5・配る前の条件 16）。しおりを挟んだ直後に一行の欄が出て、
+    /// 閉じた時刻（`t`）に 1 行。`open_ts` は欄を出した時刻、`closed_by` は閉じ方。`meta.s1_mode` があるときだけ出る。
+    /// ★ メモの文字・書いたかどうか・長さは持たない（文字は記録の側に来ない）。欄で打ったキーは `key` 行に
+    /// ほかの打鍵と同じく残るので、解析はこの区間を介入の区間として除く。
+    /// 区間指定削除では `open_ts` 〜 `t` の区間で消える。
+    ShioriMemo {
+        t: u64,
+        open_ts: u64,
+        closed_by: ShioriMemoClosedByDto,
+    },
     /// 段 1 の右の縁のしおりのタブ（ADR-060 D4・ADR-026 PC-12）。誘い（腕 b）でタブの窓が実際に伸びた
     /// （`on: true`・伸びた後の最初の見張りの刻み）・戻った（`on: false`）時刻。`meta.s1_mode` があり、
     /// タブの窓のある OS（今は macOS）のときだけ出る。`seen` はその時にタブが見えていたか（窓が覆われていない・
@@ -824,6 +834,22 @@ pub enum ProbeInviteByDto {
     Replaced,
     /// 開こうとした時に既にしおりを挟んでいた（開いた時刻にすぐ閉じる・長さ 0）。
     AlreadyBookmarked,
+}
+
+/// しおりのメモの欄の閉じ方（`s1_memo::CLOSED_BY_VALUES` と一致させる）。
+/// `enter`・`esc`・`blur`・`timeout` は欄の側、`return`（しおりを戻した）・`pause`・`unavailable`（同意の取り消しなど）・
+/// `quit` はアプリの側で閉じた。
+#[derive(Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ShioriMemoClosedByDto {
+    Enter,
+    Esc,
+    Blur,
+    Timeout,
+    Return,
+    Pause,
+    Unavailable,
+    Quit,
 }
 
 /// しおりの入口（`person` はトレイ・`tab` は右の縁のタブ・`quit` は挟んだまま終了した戻し）。

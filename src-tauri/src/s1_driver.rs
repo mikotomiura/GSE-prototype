@@ -804,6 +804,8 @@ impl S1Driver {
     }
 
     /// 日の問いのカードを閉じたときの行を作る（★ 状態は変えない。行を書けたら [`Self::commit_day_close`]）。
+    // 答えの 2 つ（動機づけ・戻る時の感じ）と時間の 2 つを、呼び手（コマンド・再生・テスト）の形のまま受ける。
+    #[allow(clippy::too_many_arguments)]
     pub fn day_row_for_close(
         &self,
         card_id: u64,

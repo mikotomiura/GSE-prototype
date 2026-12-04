@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "s1-memo",
+  "description": "Stage 1 bookmark memo window (ADR-060 D5, condition 16, macOS and Windows). Least privilege: listening to its mode event and unlistening. It calls the app commands s1_memo_closed, s1_memo_reveal and s1_memo_hide, which take no memo text (app commands are not restricted per window, no AppManifest, same as the other secondary windows). The memo text stays in this webview's memory only.",
+  "windows": ["s1-memo"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

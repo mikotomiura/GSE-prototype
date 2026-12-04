@@ -1188,6 +1188,9 @@ enum ReplayEvent {
     /// `--probes` は `s1_replay` が別に読む。
     #[serde(rename = "shiori")]
     Shiori(#[allow(dead_code)] serde_json::Value),
+    /// 読み飛ばし専用。しおりのメモの欄を開いていた区間（記録のみ・推論へ流さない・ADR-060 D5）。
+    #[serde(rename = "shiori_memo")]
+    ShioriMemo(#[allow(dead_code)] serde_json::Value),
     /// 読み飛ばし専用。段 1 の機会の腕のくじ（ADR-060 D2）。`--probes` は `s1_replay` が別に読む。
     #[serde(rename = "probe_arm")]
     ProbeArm(#[allow(dead_code)] serde_json::Value),
@@ -1320,6 +1323,7 @@ impl ReplayEvent {
             ReplayEvent::DayQuestion(_) => None,
             ReplayEvent::HandmarkDay(_) => None,
             ReplayEvent::Shiori(_) => None,
+            ReplayEvent::ShioriMemo(_) => None,
             ReplayEvent::ProbeArm(_) => None,
             ReplayEvent::ProbeInvite(_) => None,
             ReplayEvent::S1Tab(_) => None,
@@ -5028,6 +5032,7 @@ fn run_replay(session_path: &PathBuf) -> Result<Vec<FeatSnapshot>, String> {
             | ReplayEvent::DayQuestion(_)
             | ReplayEvent::HandmarkDay(_)
             | ReplayEvent::Shiori(_)
+            | ReplayEvent::ShioriMemo(_)
             | ReplayEvent::ProbeArm(_)
             | ReplayEvent::ProbeInvite(_)
             | ReplayEvent::S1Tab(_)
@@ -8343,6 +8348,10 @@ not json\n";
             (
                 "shiori",
                 r#"{"type":"shiori","t":2,"on":true,"by":"person"}"#,
+            ),
+            (
+                "shiori_memo",
+                r#"{"type":"shiori_memo","t":3,"open_ts":2,"closed_by":"enter"}"#,
             ),
             (
                 "probe_arm",

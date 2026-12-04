@@ -137,6 +137,8 @@ class Records:
     #: day_question の (出した時刻, 閉じた時刻)
     day_cards: list = field(default_factory=list)
     mirror: list = field(default_factory=list)
+    #: しおりのメモの欄を開いていた区間（open_ts, t）。shiori_memo の行（配る前の条件 16）
+    memo: list = field(default_factory=list)
     #: 現地の日 → handmark_day の assigned（日ごとに最後の行）
     handmark_day: dict = field(default_factory=dict)
     skipped_lines: int = 0
@@ -194,6 +196,8 @@ def read_records(paths: list[str | Path]) -> Records:
                     rec.day_cards.append((int(v["shown_ts"]), int(v["t"])))
                 elif ty == "mirror_trial":
                     rec.mirror.append(v)
+                elif ty == "shiori_memo":
+                    rec.memo.append((int(v["open_ts"]), int(v["t"])))
                 elif ty == "handmark_day":
                     t = int(v["t"])
                     d = int(v["day"])
@@ -249,7 +253,7 @@ def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]
     - 腕の行の無いプローブのカード（腕の無い版・確かめ用）: `probe_assignment.scheduled_ts` から閉じた時刻まで。
     - 日の終わりの問い: 出した時刻から閉じた時刻まで。
     - 鏡の課題: 試行ごとに `trial_t0` から `t` まで（飛ばした試行は `trial_t0` が無いので数えない）。
-    - しおりのメモの欄: 行種が未実装（同意文書の改訂案の配る前の条件 16）。
+    - しおりのメモの欄: `shiori_memo` の `open_ts` から `t` まで（欄で打った打鍵を作業の打鍵に数えない・条件 16）。
     """
     before, after = margin
     far = 2**62
@@ -280,6 +284,7 @@ def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]
         if pid not in armed_ids:
             spans.append((sched, close_of(pid, sched, fi)))
     spans.extend(rec.day_cards)
+    spans.extend(rec.memo)
     for m in rec.mirror:
         if m.get("trial_t0") is not None:
             spans.append((int(m["trial_t0"]), int(m["t"])))

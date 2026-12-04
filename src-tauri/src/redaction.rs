@@ -216,6 +216,7 @@ pub fn time_key(line_type: &str) -> &'static str {
 /// | `probe_invite` | `scheduled_ts` 〜 `t`（機会の時刻から開閉まで） |
 /// | `probe_arm` | `scheduled_ts − max(since_press_ms, since_focus_ms)` 〜 `t`（経過が指す過去の押下・遷移まで） |
 /// | `s1_tab` | `t − shown_ms` 〜 `t`（タブが伸びていた間・`shown_ms` は頭打ち） |
+/// | `shiori_memo` | `open_ts` 〜 `t`（しおりのメモの欄を開いていた間・1 時間で頭打ち） |
 /// | `mirror_trial` | `trial_t0` 〜 `t`（試行の起点から選ぶまで・頭打ち）。★ 加えて、再生の元の区間 `source_t0` 〜 `source_t0 + 10 秒`（[`line_second_interval`]） |
 /// | それ以外 | 点（[`line_timestamp`]） |
 /// | `meta` / `session_meta` / `invitation_condition` / `probe_frame` | **`None`（常に残す）** |
@@ -261,6 +262,14 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
         Some("s1_tab") => num("shown_ms").filter(|&v| v > 0).map(|back| {
             (
                 point.saturating_sub(back.min(crate::s1_tab::SHOWN_CAP_MS)),
+                point,
+            )
+        }),
+        // ★ しおりのメモの欄（条件 16）: 欄を開いていた間。欄で打った打鍵の時刻はこの区間にある。
+        //   ⚠️ 壊れた値で epoch まで広げない（書き手の頭打ちと同じ上限）。
+        Some("shiori_memo") => num("open_ts").filter(|&v| v > 0).map(|o| {
+            (
+                o.max(point.saturating_sub(crate::s1_memo::OPEN_CAP_MS)),
                 point,
             )
         }),
@@ -1255,6 +1264,28 @@ mod tests {
         // 伸びていた間にかかる削除で戻りの行も消える
         let (kept, removed) = retain_outside_range([on, off], 50_000, 60_000);
         assert_eq!((kept, removed), (vec![on], 1));
+    }
+
+    /// `shiori_memo` は欄を開いていた間（`open_ts`〜`t`）を持つ。欄の途中にかかる削除で行ごと消える（条件 16）。
+    #[test]
+    fn shiori_memo_covers_the_open_interval() {
+        let memo = r#"{"type":"shiori_memo","t":40000,"open_ts":10000,"closed_by":"enter"}"#;
+        assert_eq!(line_interval(memo), Some((10000, 40000)));
+        let (kept, removed) = retain_outside_range([memo], 20_000, 25_000);
+        assert_eq!((kept, removed), (Vec::<&str>::new(), 1));
+        let (kept, removed) = retain_outside_range([memo], 41_000, 50_000);
+        assert_eq!((kept, removed), (vec![memo], 0));
+        // ⚠️ 壊れた値でも頭打ちより前へ広げない・0 は点に倒す
+        let huge = r#"{"type":"shiori_memo","t":1800000000000,"open_ts":1,"closed_by":"quit"}"#;
+        assert_eq!(
+            line_interval(huge),
+            Some((
+                1_800_000_000_000 - crate::s1_memo::OPEN_CAP_MS,
+                1_800_000_000_000
+            ))
+        );
+        let zero = r#"{"type":"shiori_memo","t":40000,"open_ts":0,"closed_by":"quit"}"#;
+        assert_eq!(line_interval(zero), Some((40000, 40000)));
     }
 
     /// `probe_frame` は区間の削除で消さない（系の設定だけ・計画の判断 8）。対照の候補の行は消える。

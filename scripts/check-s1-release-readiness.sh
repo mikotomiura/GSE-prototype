@@ -441,6 +441,20 @@ else
       else
         ng "段 1 の同意文書に承認の印（行頭の <!-- s1-esm-consent: approved -->・フェンスの外）が無い"
       fi
+      # 同意の版（条件 18・.steering/20261204-s1-consent-n3-2-conditions/ 判断 4）: 文書の状態の表の
+      # 「| 同意の版 | `…` |」と、配る版の S1_PROBE_CONSENT_VERSION（submission.rs）が一致しなければ赤。
+      # 本人用の版（s1-self-trial-1）のまま参加者に配る取り違えを止める。
+      doc_ver=$(tr -d '\r' < "${cpath}" | sed -n 's/^[>[:space:]]*|[[:space:]]*同意の版[[:space:]]*|[[:space:]]*`\([^`]*\)`.*/\1/p' | head -1)
+      src_ver=$(sed -n 's/^pub const S1_PROBE_CONSENT_VERSION: &str = "\([^"]*\)";.*/\1/p' src-tauri/src/submission.rs 2>/dev/null | head -1)
+      if [ -z "${doc_ver}" ]; then
+        ng "段 1 の同意文書に同意の版（| 同意の版 | \`…\` |）が無い"
+      elif [ -z "${src_ver}" ]; then
+        ng "src-tauri/src/submission.rs に S1_PROBE_CONSENT_VERSION が見つからない"
+      elif [ "${doc_ver}" != "${src_ver}" ]; then
+        ng "同意文書の版 ${doc_ver} と配る版の S1_PROBE_CONSENT_VERSION ${src_ver} が違う（3 名の版を作るときに上げる・条件 18）"
+      else
+        ok "同意文書の版と配る版の S1_PROBE_CONSENT_VERSION が一致する（${src_ver}）"
+      fi
       if grep -q "（実施前に記入）" "${cpath}"; then
         ng "段 1 の同意文書に未記入の欄が残っている（『（実施前に記入）』）"
       else
@@ -590,6 +604,7 @@ with zipfile.ZipFile('win.zip', 'w') as z:
     cp "$repo/${BUILD}" "$repo/${BUILD_G1}" "$repo/${LAUNCHER}" "$repo/${SETUP_MAC}" "$fix/w/${EXP}/"
     printf 'pub const MARKER_FILE_NAME: &str = "s1.mode";\n' > "$fix/w/src-tauri/src/s1.rs"
     printf '// driver\n' > "$fix/w/src-tauri/src/s1_driver.rs"
+    printf 'pub const S1_PROBE_CONSENT_VERSION: &str = "s1-n3-9";\n' > "$fix/w/src-tauri/src/submission.rs"
     git -C "$fix/w" init -q -b main 2>/dev/null || { git -C "$fix/w" init -q; git -C "$fix/w" checkout -q -b main; }
     commit_ "selftest"
     git -C "$fix/w" tag v9.9.9 > /dev/null 2>&1
@@ -706,14 +721,23 @@ PY
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
   expect_red "承認の印（行頭の" "印が説明文の中にあるだけ（行頭でない）"
   build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
-  printf '# 同意\n%s\n連絡先: （実施前に記入）\n' "${approved}" > "$cons"
+  printf '# 同意\n%s\n| 同意の版 | `s1-n3-9` |\n連絡先: （実施前に記入）\n' "${approved}" > "$cons"
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
   expect_green "研究者に承認されている" "行頭の承認の印"
   expect_red "未記入の欄" "未記入の欄が残る"
   build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf '# 同意\n%s\n| 同意の版 | `s1-n3-9` |\n' "${approved}" > "$cons"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_green "版と配る版の S1_PROBE_CONSENT_VERSION が一致" "同意の版が一致"
+  expect_rc 0 "承認済みの同意と参加者向けの配布物は全部緑"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf '# 同意\n%s\n| 同意の版 | `s1-self-trial-1` |\n' "${approved}" > "$cons"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "S1_PROBE_CONSENT_VERSION s1-n3-9 が違う" "同意文書の版と配る版の定数が違う（条件 18）"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
   printf '# 同意\n%s\n' "${approved}" > "$cons"
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
-  expect_rc 0 "承認済みの同意と参加者向けの配布物は全部緑"
+  expect_red "同意の版（| 同意の版" "同意文書に版の行が無い"
 
   echo
   echo "=== selftest 4: 配布物 ==="
