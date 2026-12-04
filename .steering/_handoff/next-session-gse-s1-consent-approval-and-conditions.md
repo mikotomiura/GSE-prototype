@@ -23,6 +23,8 @@
 1. /start-task。
 2. 改訂案を読み、研究者に承認を求める（承認は研究者・AskUserQuestion で 1 件 1 問）。
 3. 承認の後、条件 16〜27 をコードで実装する（Rust・TS。implementation-workflow に従う）。
+   - フォームの作業も入る: 正本のフォーム `Form_O1/GSE_O1_Form_Builder.gs` の段 1 の同意フォームを 19 項目で作り直す（条件 24）。項目は改訂案の「同意の項目」と 1 対 1（条件 2・`node Form_O1/o1_form_builder_test.cjs`）。同意の版の印 `s1-n3-2` をフォームにも入れる（条件 18）。配備は Apps Script 上で行い、Chrome で実物を確かめる（browser-verification Skill・memory: form-automation-fixed-id-and-shorturls・gas-live-state-vs-code）。
+   - gse-dataset の schema に新しい行種を合わせる（条件 24）。
 4. メモの欄の行種ができたら、道具 2 の `intervention_spans` と自己検査を更新する。
 5. /cross-review（Codex を加える）。
 
