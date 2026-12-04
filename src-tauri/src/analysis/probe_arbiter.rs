@@ -726,6 +726,11 @@ pub struct DayRecord {
     pub asked_pickup: bool,
     /// 答えたか。
     pub answered: bool,
+    /// その日にしおりを挟んだか（挟んだ時刻の現地の日・ADR-060 D8・配る前の条件 17）。
+    /// ★ 立っていれば、その日の問い（当日も拾い直しも）に「戻る時の感じ」を足す。
+    /// ★ `serde(default)`: この欄の無い前の版の状態ファイルも読める（本人の `~/.gse/s1_day_state.json`）。
+    #[serde(default)]
+    pub bookmarked: bool,
 }
 
 /// 再起動をまたぐ日の問いの状態（`~/.gse/s1_day_state.json` の中身・読み書きは `s1_day_state.rs`）。
@@ -799,6 +804,21 @@ impl DayQuestion {
 
     fn record(&mut self, day: i64) -> Option<&mut DayRecord> {
         Some(self.state.as_mut()?.days.entry(day).or_default())
+    }
+
+    /// しおりを挟んだ（`day` は挟んだ時刻の現地の日）。状態ファイルが壊れた走行では何もしない。
+    pub fn mark_bookmarked(&mut self, day: i64) {
+        if let Some(r) = self.record(day) {
+            r.bookmarked = true;
+        }
+    }
+
+    /// その日にしおりを挟んだか（日の問いに「戻る時の感じ」を足すか）。
+    pub fn bookmarked_on(&self, day: i64) -> bool {
+        self.state
+            .as_ref()
+            .and_then(|s| s.days.get(&day))
+            .is_some_and(|r| r.bookmarked)
     }
 
     fn tick(

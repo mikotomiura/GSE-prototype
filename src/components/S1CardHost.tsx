@@ -60,6 +60,7 @@ const S1CardHost: React.FC<S1CardHostProps> = ({ onActiveChange, onResize }) => 
         cardId={card.card_id}
         delayed={card.delayed}
         quitFlow={card.quit_flow}
+        askReturn={card.ask_return}
         onResize={onResize}
         onDone={refresh}
       />

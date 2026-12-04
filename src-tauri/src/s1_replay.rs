@@ -2813,6 +2813,7 @@ mod tests {
                         card.card_id,
                         t,
                         Some(4),
+                        None,
                         DayClosedBy::Answer,
                         Some(1_000),
                         Some(500),

@@ -7,6 +7,8 @@ interface DayQuestionCardProps {
   delayed: boolean;
   /** トレイの終了の補助（「答えて終了／答えずに終了」）。 */
   quitFlow: boolean;
+  /** 対象の日にしおりを挟んだ: 2 つ目の問い（戻る時の感じ・ADR-060 D8・同意 s1-n3-2 の注 E）を出す。 */
+  askReturn: boolean;
   onResize: (size: { w: number; h: number } | null) => void;
   onDone: () => void;
 }
@@ -20,12 +22,63 @@ const SCALE: ReadonlyArray<{ value: number; label: string }> = [
   { value: 5, label: "とても" },
 ];
 
+/** 2 つ目の問い（戻る時の感じ）の目盛りの両端の文（同意 s1-n3-2 の注 E）。 */
+const RETURN_SCALE: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 1, label: "戻りにくかった" },
+  { value: 2, label: "" },
+  { value: 3, label: "" },
+  { value: 4, label: "" },
+  { value: 5, label: "戻りやすかった" },
+];
+
+/** 1..5 の目盛り 1 行。 */
+const Scale: React.FC<{
+  question: string;
+  scale: ReadonlyArray<{ value: number; label: string }>;
+  value: number | null;
+  disabled: boolean;
+  onPick: (v: number) => void;
+}> = ({ question, scale, value, disabled, onPick }) => (
+  <>
+    <div style={{ fontWeight: 600, marginBottom: "0.6rem" }}>{question}</div>
+    <div role="radiogroup" aria-label={question} style={{ display: "flex", gap: "0.3rem" }}>
+      {scale.map((s) => (
+        <button
+          key={s.value}
+          type="button"
+          role="radio"
+          aria-checked={value === s.value}
+          onClick={() => onPick(s.value)}
+          disabled={disabled}
+          style={{
+            flex: 1,
+            padding: "0.4rem 0",
+            cursor: "pointer",
+            border: value === s.value ? "2px solid #8ab4ff" : "1px solid rgba(255,255,255,0.3)",
+            borderRadius: "6px",
+            background: value === s.value ? "rgba(138,180,255,0.25)" : "transparent",
+            color: "#f2f2f4",
+          }}
+        >
+          {s.value}
+        </button>
+      ))}
+    </div>
+    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", opacity: 0.7, marginTop: "0.2rem" }}>
+      <span>{scale[0].label}</span>
+      <span>{scale[scale.length - 1].label}</span>
+    </div>
+  </>
+);
+
 /**
- * 段 1 の日の終わりの問い（ADR-048 D3）。★ 仮の文（`dq-draft-1`・UWES-3 由来・妥当性は無いものとして扱う）。
- * ⚠️ 自由記述を置かない。答えは 1..5 の 1 項目か、答えない。
+ * 段 1 の日の終わりの問い（ADR-048 D3）。★ 仮の文（`dq-draft-2`・1 つ目は UWES-3 由来・妥当性は無いものとして扱う）。
+ * その日にしおりを挟んでいれば、2 つ目に「戻る時の感じ」を尋ねる（2 つ目だけ答えなくてよい）。
+ * ⚠️ 自由記述を置かない。答えは 1..5 の項目か、答えない。
  */
-const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quitFlow, onResize, onDone }) => {
+const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quitFlow, askReturn, onResize, onDone }) => {
   const [value, setValue] = useState<number | null>(null);
+  const [returnFeel, setReturnFeel] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
@@ -64,6 +117,8 @@ const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quit
       await invoke("record_day_question", {
         cardId,
         motivation,
+        // ★ 2 つ目は出したときだけ、1 つ目に答えたときだけ送る（閉じたときは送らない）
+        returnFeel: askReturn && motivation !== null ? returnFeel : null,
         latencyMs: first - shownAt.current,
         durationMs: now - first,
       });
@@ -79,6 +134,9 @@ const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quit
   const question = delayed
     ? "昨日の作業にどのくらい熱意を持てましたか"
     : "今日の作業にどのくらい熱意を持てましたか";
+  const returnQuestion = delayed
+    ? "昨日、しおりを挟んで離れたあと、作業に戻るのはどうでしたか"
+    : "今日、しおりを挟んで離れたあと、作業に戻るのはどうでしたか";
   const answerLabel = quitFlow ? "答えて終了" : "答える";
   const skipLabel = quitFlow ? "答えずに終了" : delayed ? "答えない" : "今日は答えない";
 
@@ -100,37 +158,31 @@ const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quit
         zIndex: 9999,
       }}
     >
-      <div style={{ fontWeight: 600, marginBottom: "0.6rem" }}>{question}</div>
-      <div role="radiogroup" aria-label={question} style={{ display: "flex", gap: "0.3rem" }}>
-        {SCALE.map((s) => (
-          <button
-            key={s.value}
-            type="button"
-            role="radio"
-            aria-checked={value === s.value}
-            onClick={() => {
-              markAction();
-              setValue(s.value);
-            }}
+      <Scale
+        question={question}
+        scale={SCALE}
+        value={value}
+        disabled={submitting}
+        onPick={(v) => {
+          markAction();
+          setValue(v);
+        }}
+      />
+      {askReturn && (
+        <div style={{ marginTop: "0.9rem" }}>
+          <Scale
+            question={returnQuestion}
+            scale={RETURN_SCALE}
+            value={returnFeel}
             disabled={submitting}
-            style={{
-              flex: 1,
-              padding: "0.4rem 0",
-              cursor: "pointer",
-              border: value === s.value ? "2px solid #8ab4ff" : "1px solid rgba(255,255,255,0.3)",
-              borderRadius: "6px",
-              background: value === s.value ? "rgba(138,180,255,0.25)" : "transparent",
-              color: "#f2f2f4",
+            onPick={(v) => {
+              markAction();
+              setReturnFeel(v);
             }}
-          >
-            {s.value}
-          </button>
-        ))}
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", opacity: 0.7, marginTop: "0.2rem" }}>
-        <span>{SCALE[0].label}</span>
-        <span>{SCALE[SCALE.length - 1].label}</span>
-      </div>
+          />
+          <div style={{ fontSize: "0.72rem", opacity: 0.7, marginTop: "0.3rem" }}>こちらは答えなくてもかまいません。</div>
+        </div>
+      )}
       <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.8rem" }}>
         <button
           type="button"

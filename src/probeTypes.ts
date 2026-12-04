@@ -43,6 +43,8 @@ export type S1CardState =
       delayed: boolean;
       /** トレイの終了の補助（ボタンが「答えて終了／答えずに終了」）。 */
       quit_flow: boolean;
+      /** 対象の日にしおりを挟んだので、2 つ目の問い（戻る時の感じ）を出す。 */
+      ask_return: boolean;
     }
   | {
       /** 鏡の本人の課題（ADR-060 D6）。条件・正誤は送られない。 */

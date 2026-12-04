@@ -1600,7 +1600,7 @@
       }
     },
     {
-      "description": "段 1 の日の終わりの問い（ADR-048 D3）。`meta.s1_mode` があるときだけ出る。カードが閉じた時刻に 1 行。\n\n`target_day` は現地の日の番号（4:00 区切り・1970-01-01 からの日数）。時差は書かない （現地の分も書かない。UTC の時刻と並べると時差が分の精度で出るため）。 `motivation` は 1..5 の 1 項目（答えていなければ `null`）。自由記述・理由を持たない。 区間指定削除では `shown_ts` 〜 `t` の区間で消える。",
+      "description": "段 1 の日の終わりの問い（ADR-048 D3）。`meta.s1_mode` があるときだけ出る。カードが閉じた時刻に 1 行。\n\n`target_day` は現地の日の番号（4:00 区切り・1970-01-01 からの日数）。時差は書かない （現地の分も書かない。UTC の時刻と並べると時差が分の精度で出るため）。 `motivation` は 1..5 の 1 項目（答えていなければ `null`）。自由記述・理由を持たない。 `items_version` が `dq-draft-2` 以降の行は `return_asked`（対象の日にしおりを挟んでいて 2 つ目の問い 「戻る時の感じ」を出したか）と `return_feel`（1..5・出して答えたときだけ）を持つ。`dq-draft-1` の行には無い。 区間指定削除では `shown_ts` 〜 `t` の区間で消える。",
       "type": "object",
       "required": [
         "answered",
@@ -1655,6 +1655,22 @@
           "minimum": 0.0
         },
         "motivation": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 0.0
+        },
+        "return_asked": {
+          "description": "2 つ目の問い（戻る時の感じ）を出したか（`dq-draft-2` 以降・ADR-060 D8）。",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "return_feel": {
+          "description": "戻る時の感じ（1..5）。出して答えたときだけ数・それ以外は `null`（`dq-draft-2` 以降）。",
           "type": [
             "integer",
             "null"

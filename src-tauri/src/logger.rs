@@ -968,6 +968,10 @@ pub struct DayQuestionRow {
     pub items_version: &'static str,
     /// 動機づけの 1 項目（1..5）。答えていなければ `None`。
     pub motivation: Option<u8>,
+    /// 2 つ目の問い（戻る時の感じ）を出したか（対象の日にしおりを挟んでいた・ADR-060 D8・`dq-draft-2`）。
+    pub return_asked: bool,
+    /// 戻る時の感じ（1..5）。出して、答えたときだけ。★ 2 つ目だけ答えないときは `answered` かつ `None`。
+    pub return_feel: Option<u8>,
     /// 表示から最初の操作まで。
     pub latency_ms: Option<u64>,
     /// 最初の操作から送信まで。
@@ -1012,7 +1016,9 @@ pub const HANDMARK_ASSIGNED_VALUES: [&str; 6] =
     ["before", "late_first", "on", "off", "after", "unknown"];
 
 /// 日の終わりの問いの項目の文の仮の版（S-DQ の候補の表からの仮の文・妥当性は無いものとして扱う・S1-F7）。
-pub const DAY_QUESTION_ITEMS_VERSION: &str = "dq-draft-1";
+/// `dq-draft-2`（2026-12-04）: しおりを挟んだ日に「戻る時の感じ」（1..5）を足した（ADR-060 D8・同意 s1-n3-2 の注 E）。
+/// 動機づけの 1 項目の文は `dq-draft-1` と同じ。
+pub const DAY_QUESTION_ITEMS_VERSION: &str = "dq-draft-2";
 
 /// ログエントリの種別
 #[derive(Debug)]
@@ -2243,6 +2249,11 @@ fn format_day_question_line(r: &DayQuestionRow) -> String {
         .motivation
         .filter(|m| r.answered && (1..=5).contains(m))
         .map_or_else(|| "null".to_string(), |m| m.to_string());
+    // ★ 2 つ目は、出して、1 つ目に答えた行だけに数を書く
+    let return_feel = r
+        .return_feel
+        .filter(|v| r.answered && r.return_asked && (1..=5).contains(v))
+        .map_or_else(|| "null".to_string(), |v| v.to_string());
     // ★ 版は固定の文字列だけを想定するが、念のため英数と `-` 以外を含むなら書かない
     let items_version = if r
         .items_version
@@ -2257,7 +2268,7 @@ fn format_day_question_line(r: &DayQuestionRow) -> String {
         concat!(
             r#"{{"type":"day_question","t":{},"shown_ts":{},"in_eod_window":{},"target_day":{},"#,
             r#""trigger":"{}","delayed":{},"answered":{},"closed_by":"{}","items_version":"{}","#,
-            r#""motivation":{},"latency_ms":{},"duration_ms":{}}}"#
+            r#""motivation":{},"return_asked":{},"return_feel":{},"latency_ms":{},"duration_ms":{}}}"#
         ),
         r.timestamp,
         r.shown_ts,
@@ -2269,6 +2280,8 @@ fn format_day_question_line(r: &DayQuestionRow) -> String {
         r.closed_by.as_str(),
         items_version,
         motivation,
+        r.return_asked,
+        return_feel,
         opt(r.latency_ms),
         opt(r.duration_ms),
     )
@@ -4847,6 +4860,8 @@ mod tests {
             closed_by: DayClosedBy::Answer,
             items_version: DAY_QUESTION_ITEMS_VERSION,
             motivation: Some(4),
+            return_asked: true,
+            return_feel: Some(2),
             latency_ms: Some(2_500),
             duration_ms: Some(1_200),
             debug: false,
@@ -5201,8 +5216,8 @@ mod tests {
             concat!(
                 r#"{"type":"day_question","t":1800000060000,"shown_ts":1800000000000,"#,
                 r#""in_eod_window":true,"target_day":20833,"trigger":"evening_idle","#,
-                r#""delayed":false,"answered":true,"closed_by":"answer","items_version":"dq-draft-1","#,
-                r#""motivation":4,"latency_ms":2500,"duration_ms":1200}"#
+                r#""delayed":false,"answered":true,"closed_by":"answer","items_version":"dq-draft-2","#,
+                r#""motivation":4,"return_asked":true,"return_feel":2,"latency_ms":2500,"duration_ms":1200}"#
             )
         );
         assert_eq!(
@@ -5220,6 +5235,41 @@ mod tests {
                 r#""arms_enabled":true,"arm_p_ask":0.3333333333333333,"arm_p_invite":0.3333333333333333,"#,
                 r#""arm_p_none":0.3333333333333333,"invite_window_ms":180000}"#
             )
+        );
+    }
+
+    /// 戻る時の感じ（条件 17）: 出して 1 つ目に答えた行だけに数を書く。範囲外・出していない・答えていないは null。
+    #[test]
+    fn day_question_return_feel_is_written_only_when_asked_and_answered() {
+        let feel = |f: &dyn Fn(&mut DayQuestionRow)| {
+            let mut r = sample_day_question_row();
+            f(&mut r);
+            let v: serde_json::Value =
+                serde_json::from_str(&format_day_question_line(&r)).expect("valid json");
+            (v["return_asked"].clone(), v["return_feel"].clone())
+        };
+        let null = serde_json::Value::Null;
+        assert_eq!(
+            feel(&|_| {}),
+            (serde_json::json!(true), serde_json::json!(2))
+        );
+        assert_eq!(
+            feel(&|r| r.return_feel = Some(6)),
+            (serde_json::json!(true), null.clone())
+        );
+        assert_eq!(
+            feel(&|r| r.return_feel = None),
+            (serde_json::json!(true), null.clone())
+        );
+        assert_eq!(
+            feel(&|r| r.return_asked = false),
+            (serde_json::json!(false), null.clone()),
+            "出していない行に数を書かない"
+        );
+        assert_eq!(
+            feel(&|r| r.answered = false),
+            (serde_json::json!(true), null),
+            "答えていない行に数を書かない"
         );
     }
 

@@ -680,6 +680,8 @@ pub enum LogEntryDto {
     /// `target_day` は現地の日の番号（4:00 区切り・1970-01-01 からの日数）。時差は書かない
     /// （現地の分も書かない。UTC の時刻と並べると時差が分の精度で出るため）。
     /// `motivation` は 1..5 の 1 項目（答えていなければ `null`）。自由記述・理由を持たない。
+    /// `items_version` が `dq-draft-2` 以降の行は `return_asked`（対象の日にしおりを挟んでいて 2 つ目の問い
+    /// 「戻る時の感じ」を出したか）と `return_feel`（1..5・出して答えたときだけ）を持つ。`dq-draft-1` の行には無い。
     /// 区間指定削除では `shown_ts` 〜 `t` の区間で消える。
     DayQuestion {
         t: u64,
@@ -693,6 +695,10 @@ pub enum LogEntryDto {
         closed_by: DayQuestionClosedByDto,
         items_version: String,
         motivation: Option<u8>,
+        /// 2 つ目の問い（戻る時の感じ）を出したか（`dq-draft-2` 以降・ADR-060 D8）。
+        return_asked: Option<bool>,
+        /// 戻る時の感じ（1..5）。出して答えたときだけ数・それ以外は `null`（`dq-draft-2` 以降）。
+        return_feel: Option<u8>,
         latency_ms: Option<u64>,
         duration_ms: Option<u64>,
         /// 段 1 の研究者の画面の確かめ用のカード（M5 の 3 本目の判断 3）。本物の行には無く、確かめの行だけ `true`。

@@ -75,6 +75,8 @@ pub struct DayCard {
     pub quit_flow: bool,
     /// 研究者の画面の確かめ用に出したカード（調停器の覚えの外）。★ 閉じても日の問いの状態を変えない。
     pub debug: bool,
+    /// 対象の日にしおりを挟んでいて、「戻る時の感じ」を 2 つ目に尋ねるか（ADR-060 D8・配る前の条件 17）。
+    pub ask_return: bool,
 }
 
 /// 誘い（腕 b）を開いた・閉じた契機（`probe_invite.by`）。
@@ -168,6 +170,8 @@ pub enum S1CardView {
         /// 翌日の拾い直し（文を「昨日の作業に」にする）。
         delayed: bool,
         quit_flow: bool,
+        /// 2 つ目の問い（戻る時の感じ）を出すか。
+        ask_return: bool,
     },
     /// 鏡の本人の課題（ADR-060 D6）。★ 条件・正誤・今の面の側は送らない（`mirror-task-state` も同じ）。
     Mirror {
@@ -196,6 +200,10 @@ pub struct DayRowData {
     pub answered: bool,
     pub closed_by: DayClosedBy,
     pub motivation: Option<u8>,
+    /// 2 つ目の問い（戻る時の感じ）を出したか。
+    pub return_asked: bool,
+    /// 戻る時の感じ（1..5）。出して答えたときだけ。★ 2 つ目だけ答えないときは `answered` かつ `None`。
+    pub return_feel: Option<u8>,
     pub latency_ms: Option<u64>,
     pub duration_ms: Option<u64>,
     /// 研究者の画面の確かめ用のカードの行（★ 行に `"debug":true` を付ける・3 本目の判断 3）。
@@ -476,6 +484,7 @@ impl S1Driver {
                 card_id: d.card_id,
                 delayed: d.delayed,
                 quit_flow: d.quit_flow,
+                ask_return: d.ask_return,
             },
             (None, None) => match self.mirror {
                 Some(session) => S1CardView::Mirror { session },
@@ -540,6 +549,15 @@ impl S1Driver {
         split_due_pairs(&mut self.bookmark, now, &mut toggles);
         let bookmarked_before = self.bookmarked;
         self.bookmarked = bookmarked_at(bookmarked_before, &toggles, now);
+        // その日にしおりを挟んだ印（挟んだ時刻の現地の日・日の問いの 2 つ目・配る前の条件 17）
+        if let Some(arb) = self.arbiter.as_mut() {
+            for &(t, on) in &toggles {
+                if on {
+                    let (day, _) = local_clock(t, env.utc_offset_secs);
+                    arb.day_question_mut().mark_bookmarked(day);
+                }
+            }
+        }
         if self.arbiter.is_none() {
             out.extend(self.invite_tick(&toggles, now));
             self.presses.clear();
@@ -710,6 +728,10 @@ impl S1Driver {
                     delayed,
                     in_window,
                 } => {
+                    let ask_return = self
+                        .arbiter
+                        .as_ref()
+                        .is_some_and(|a| a.day_question().bookmarked_on(target_day));
                     self.day = Some(DayCard {
                         card_id,
                         target_day,
@@ -719,6 +741,7 @@ impl S1Driver {
                         shown_ts: wall,
                         quit_flow: false,
                         debug: false,
+                        ask_return,
                     });
                     out.push(Effect::CardChanged);
                 }
@@ -746,6 +769,8 @@ impl S1Driver {
                             answered: false,
                             closed_by,
                             motivation: None,
+                            return_asked: d.ask_return,
+                            return_feel: None,
                             latency_ms: None,
                             duration_ms: None,
                             debug: d.debug,
@@ -784,6 +809,7 @@ impl S1Driver {
         card_id: u64,
         wall: u64,
         motivation: Option<u8>,
+        return_feel: Option<u8>,
         closed_by: DayClosedBy,
         latency_ms: Option<u64>,
         duration_ms: Option<u64>,
@@ -791,6 +817,8 @@ impl S1Driver {
         let d = self.day.filter(|d| d.card_id == card_id)?;
         let motivation = motivation.filter(|m| (1..=5).contains(m));
         let answered = closed_by == DayClosedBy::Answer && motivation.is_some();
+        // ★ 2 つ目は出したときだけ・1 つ目に答えたときだけ数を残す（2 つ目だけの答えは作らない）
+        let return_feel = return_feel.filter(|v| d.ask_return && answered && (1..=5).contains(v));
         Some(DayRowData {
             t: wall.max(d.shown_ts),
             shown_ts: d.shown_ts,
@@ -801,6 +829,8 @@ impl S1Driver {
             answered,
             closed_by,
             motivation: if answered { motivation } else { None },
+            return_asked: d.ask_return,
+            return_feel,
             latency_ms,
             duration_ms,
             debug: d.debug,
@@ -866,6 +896,7 @@ impl S1Driver {
                 delayed,
                 in_window,
             }) => {
+                let ask_return = a.day_question().bookmarked_on(target_day);
                 self.day = Some(DayCard {
                     card_id,
                     target_day,
@@ -875,6 +906,7 @@ impl S1Driver {
                     shown_ts: wall,
                     quit_flow: true,
                     debug: false,
+                    ask_return,
                 });
                 let mut out = vec![Effect::CardChanged];
                 out.extend(self.save_if_changed());
@@ -891,7 +923,7 @@ impl S1Driver {
         self.mirror = None;
         if let Some(d) = self.day {
             if let Some(row) =
-                self.day_row_for_close(d.card_id, wall, None, DayClosedBy::Quit, None, None)
+                self.day_row_for_close(d.card_id, wall, None, None, DayClosedBy::Quit, None, None)
             {
                 out.push(Effect::DayRow(row));
             }
@@ -967,9 +999,15 @@ impl S1Driver {
             return Vec::new();
         }
         let (day, _) = local_clock(wall, utc_offset_secs);
+        let target_day = if delayed { day - 1 } else { day };
+        // ★ 確かめ用でも、対象の日に挟んでいれば 2 つ目を出す（画面の確かめで 2 問の形を見られるように）
+        let ask_return = self
+            .arbiter
+            .as_ref()
+            .is_some_and(|a| a.day_question().bookmarked_on(target_day));
         self.day = Some(DayCard {
             card_id: DEBUG_CARD_ID_BASE + wall % 1_000_000,
-            target_day: if delayed { day - 1 } else { day },
+            target_day,
             trigger: if delayed {
                 DayTrigger::Pickup
             } else {
@@ -980,6 +1018,7 @@ impl S1Driver {
             shown_ts: wall,
             quit_flow: false,
             debug: true,
+            ask_return,
         });
         vec![Effect::CardChanged]
     }
@@ -1453,6 +1492,123 @@ mod tests {
 
     // ---- しおり（ADR-059） ----
 
+    /// 戻る時の感じ（条件 17）: 挟んだ時刻の現地の日（4:00 区切り）に印が立つ。戻しだけでは立たない。
+    #[test]
+    fn bookmark_marks_the_local_day_of_the_insertion() {
+        let anchor = T_1859Z - 120_000;
+        let mut d = driver_with_frame(anchor);
+        // JST 03:59（前の日に数える）に挟み、04:00 を過ぎてから戻す
+        d.push_bookmark(T_1859Z, true);
+        d.push_bookmark(T_1859Z + 90_000, false);
+        let mut wall = anchor;
+        while wall < T_1859Z + 200_000 {
+            wall += 1_000;
+            d.tick(&env(wall), &mut ids());
+        }
+        let q = d.day_question().expect("day question");
+        assert!(q.bookmarked_on(DAY_2026_11_06), "挟んだ時刻の日");
+        assert!(!q.bookmarked_on(DAY_2026_11_06 + 1), "戻した日には立てない");
+        // 状態ファイルにも残す（再起動・翌日の拾い直しで使う）
+        assert!(q
+            .state()
+            .and_then(|s| s.days.get(&DAY_2026_11_06))
+            .is_some_and(|r| r.bookmarked));
+    }
+
+    /// 戻る時の感じ（条件 17）: 対象の日に挟んでいれば 2 つ目を出し、答えを行に残す。挟んでいなければ出さない。
+    #[test]
+    fn day_card_asks_return_only_for_a_bookmarked_target_day() {
+        let mut d = driver_with_frame(1_000_000);
+        d.day_question_mut().expect("q").mark_bookmarked(5);
+        show_day(&mut d, 2_000_000, 1);
+        assert!(d.day_card().is_some_and(|c| c.ask_return));
+        assert!(matches!(
+            d.visible_card(false),
+            S1CardView::Day {
+                ask_return: true,
+                ..
+            }
+        ));
+        let r = d
+            .day_row_for_close(
+                1,
+                2_050_000,
+                Some(4),
+                Some(2),
+                DayClosedBy::Answer,
+                None,
+                None,
+            )
+            .unwrap();
+        assert!(r.return_asked && r.return_feel == Some(2));
+        // 2 つ目だけ答えない
+        let r = d
+            .day_row_for_close(1, 2_050_000, Some(4), None, DayClosedBy::Answer, None, None)
+            .unwrap();
+        assert!(r.answered && r.return_asked && r.return_feel.is_none());
+        // 範囲外・閉じたときは残さない
+        let r = d
+            .day_row_for_close(
+                1,
+                2_050_000,
+                Some(4),
+                Some(6),
+                DayClosedBy::Answer,
+                None,
+                None,
+            )
+            .unwrap();
+        assert!(r.return_feel.is_none());
+        let r = d
+            .day_row_for_close(
+                1,
+                2_050_000,
+                None,
+                Some(3),
+                DayClosedBy::Dismiss,
+                None,
+                None,
+            )
+            .unwrap();
+        assert!(r.return_asked && r.return_feel.is_none());
+        d.commit_day_close(1, true);
+
+        // 挟んでいない日: 出さない・送られても残さない
+        show_day_for(&mut d, 3_000_000, 2, 6);
+        assert!(d.day_card().is_some_and(|c| !c.ask_return));
+        let r = d
+            .day_row_for_close(
+                2,
+                3_050_000,
+                Some(4),
+                Some(3),
+                DayClosedBy::Answer,
+                None,
+                None,
+            )
+            .unwrap();
+        assert!(!r.return_asked && r.return_feel.is_none());
+    }
+
+    /// 拾い直し（前の日について翌日に尋ねる）でも、対象の日に挟んでいれば出す（判断 2）。
+    #[test]
+    fn pickup_card_asks_return_for_the_previous_bookmarked_day() {
+        let mut d = driver_with_frame(1_000_000);
+        d.day_question_mut().expect("q").mark_bookmarked(4);
+        d.apply(
+            &[Action::ShowDayQuestion {
+                card_id: 7,
+                target_day: 4,
+                trigger: DayTrigger::Pickup,
+                delayed: true,
+                in_window: false,
+            }],
+            2_000_000,
+            &mut ids(),
+        );
+        assert!(d.day_card().is_some_and(|c| c.ask_return && c.delayed));
+    }
+
     /// しおりの間の無作為の候補は `bookmark` で記録され、枠を作り直しても挟んだ状態が続く。
     #[test]
     fn bookmark_suppresses_and_survives_a_new_frame() {
@@ -1516,10 +1672,14 @@ mod tests {
     // ---- 伏せと出し直し（引き継ぎ §2 の 8） ----
 
     fn show_day(d: &mut S1Driver, wall: u64, card_id: u64) {
+        show_day_for(d, wall, card_id, 5);
+    }
+
+    fn show_day_for(d: &mut S1Driver, wall: u64, card_id: u64, target_day: i64) {
         d.apply(
             &[Action::ShowDayQuestion {
                 card_id,
-                target_day: 5,
+                target_day,
                 trigger: DayTrigger::EveningIdle,
                 delayed: false,
                 in_window: true,
@@ -1613,6 +1773,7 @@ mod tests {
             shown_ts: 1,
             quit_flow: false,
             debug: false,
+            ask_return: false,
         };
         assert!(mirror_due_after_day_close(&card, DayClosedBy::Answer));
         assert!(mirror_due_after_day_close(&card, DayClosedBy::Dismiss));
@@ -1639,6 +1800,7 @@ mod tests {
                 1,
                 2_050_000,
                 Some(4),
+                None,
                 DayClosedBy::Answer,
                 Some(900),
                 Some(1500),
@@ -1662,18 +1824,26 @@ mod tests {
         let mut d = driver_with_frame(1_000_000);
         show_day(&mut d, 2_000_000, 1);
         let r = d
-            .day_row_for_close(1, 2_050_000, Some(9), DayClosedBy::Answer, None, None)
+            .day_row_for_close(1, 2_050_000, Some(9), None, DayClosedBy::Answer, None, None)
             .unwrap();
         assert!(!r.answered && r.motivation.is_none());
         let r = d
-            .day_row_for_close(1, 2_050_000, Some(3), DayClosedBy::Dismiss, None, None)
+            .day_row_for_close(
+                1,
+                2_050_000,
+                Some(3),
+                None,
+                DayClosedBy::Dismiss,
+                None,
+                None,
+            )
             .unwrap();
         assert!(
             !r.answered && r.motivation.is_none(),
             "閉じたなら回答は書かない"
         );
         assert!(d
-            .day_row_for_close(2, 2_050_000, Some(3), DayClosedBy::Answer, None, None)
+            .day_row_for_close(2, 2_050_000, Some(3), None, DayClosedBy::Answer, None, None)
             .is_none());
     }
 
@@ -1984,6 +2154,7 @@ mod tests {
                 id,
                 T_1859Z + 5_000,
                 Some(4),
+                None,
                 DayClosedBy::Answer,
                 None,
                 None,
@@ -2022,7 +2193,15 @@ mod tests {
         d.debug_show_day(T_1859Z, JST, false);
         let id = d.day_card().unwrap().card_id;
         let row = d
-            .day_row_for_close(id, T_1859Z + 5_000, None, DayClosedBy::Dismiss, None, None)
+            .day_row_for_close(
+                id,
+                T_1859Z + 5_000,
+                None,
+                None,
+                DayClosedBy::Dismiss,
+                None,
+                None,
+            )
             .unwrap();
         assert!(row.debug);
 

@@ -90,6 +90,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    /// `bookmarked` の欄の無い前の版の状態ファイル（本人の版）も読め、欄は false になる（条件 17）。
+    #[test]
+    fn old_file_without_bookmarked_loads_as_false() {
+        let d = temp_dir("old");
+        let path = d.join(STATE_FILE_NAME);
+        std::fs::write(
+            &path,
+            r#"{"days":{"20400":{"seen_keys":true,"asked_same_day":true,"asked_pickup":false,"answered":true}}}"#,
+        )
+        .unwrap();
+        match load(&path) {
+            DayStateLoad::Loaded(s) => {
+                let r = s.days.get(&20_400).copied().expect("day");
+                assert!(r.seen_keys && r.answered && !r.bookmarked);
+            }
+            other => panic!("前の版の状態ファイルを読めない: {other:?}"),
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn round_trip_keeps_every_field() {
         let d = temp_dir("roundtrip");
@@ -102,6 +122,7 @@ mod tests {
                 asked_same_day: true,
                 asked_pickup: false,
                 answered: true,
+                bookmarked: true,
             },
         );
         state.days.insert(
@@ -111,6 +132,7 @@ mod tests {
                 asked_same_day: false,
                 asked_pickup: true,
                 answered: false,
+                bookmarked: false,
             },
         );
         save(&path, &state).unwrap();

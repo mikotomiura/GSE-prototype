@@ -2119,6 +2119,8 @@ fn s1_day_question_entry(r: crate::s1_driver::DayRowData) -> LogEntry {
         closed_by: r.closed_by,
         items_version: crate::logger::DAY_QUESTION_ITEMS_VERSION,
         motivation: r.motivation,
+        return_asked: r.return_asked,
+        return_feel: r.return_feel,
         latency_ms: r.latency_ms,
         duration_ms: r.duration_ms,
         debug: r.debug,
@@ -4051,12 +4053,14 @@ fn s1_record_skip(
 
 /// 段 1 の日の終わりの問い（答える・閉じる）。`motivation` が 1..5 なら答えた、`None` なら閉じた
 /// （終了の補助のカードなら `quit`）。★ 終了の補助のカードなら、書いた後に終了する。
+/// `return_feel` は 2 つ目の問い（戻る時の感じ・1..5）。出していないカード・答えていないときは `None`。
 #[tauri::command]
 fn record_day_question(
     app: tauri::AppHandle,
     log: State<'_, Arc<Mutex<LogState>>>,
     card_id: u64,
     motivation: Option<u8>,
+    return_feel: Option<u8>,
     latency_ms: Option<u64>,
     duration_ms: Option<u64>,
 ) -> Result<(), String> {
@@ -4064,6 +4068,9 @@ fn record_day_question(
     s1_answer_gate()?;
     if motivation.is_some_and(|m| !(1..=5).contains(&m)) {
         return Err(format!("invalid motivation: {:?}", motivation));
+    }
+    if return_feel.is_some_and(|v| !(1..=5).contains(&v)) {
+        return Err(format!("invalid return_feel: {:?}", return_feel));
     }
     let log_tx = log.lock().unwrap_or_else(|p| p.into_inner()).clone_log_tx();
     let now = epoch_ms();
@@ -4083,9 +4090,15 @@ fn record_day_question(
             (None, true) => DayClosedBy::Quit,
             (None, false) => DayClosedBy::Dismiss,
         };
-        let Some(row) =
-            d.day_row_for_close(card_id, now, motivation, closed_by, latency_ms, duration_ms)
-        else {
+        let Some(row) = d.day_row_for_close(
+            card_id,
+            now,
+            motivation,
+            return_feel,
+            closed_by,
+            latency_ms,
+            duration_ms,
+        ) else {
             return (
                 (
                     Err("このカードはもう閉じています。".to_string()),
@@ -10187,6 +10200,7 @@ mod s1_answer_key_tests {
             card_id: 1,
             delayed: false,
             quit_flow: false,
+            ask_return: false,
         };
         assert!(s1_answer_digits_at(&day, &mut card, 500_001).is_empty());
         assert_eq!(card, None);
