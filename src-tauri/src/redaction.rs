@@ -266,7 +266,7 @@ pub fn line_interval(line: &str) -> Option<(u64, u64)> {
             )
         }),
         // ★ しおりのメモの欄（条件 16）: 欄を開いていた間。欄で打った打鍵の時刻はこの区間にある。
-        //   ⚠️ 壊れた値で epoch まで広げない（書き手の頭打ちと同じ上限）。
+        //   ⚠️ 壊れた値で epoch まで広げない（書き手は `MAX_OPEN_MS`（5 分）で閉じるので、1 時間の上限はその外側の保険）。
         Some("shiori_memo") => num("open_ts").filter(|&v| v > 0).map(|o| {
             (
                 o.max(point.saturating_sub(crate::s1_memo::OPEN_CAP_MS)),
@@ -337,6 +337,38 @@ pub fn retain_outside_range<'a>(
         kept.push(line);
     }
     (kept, removed)
+}
+
+/// 削除した区間のしおりが、後の日の問いの「戻る時の感じ」に残る範囲（ms）。対象日の挟みは当日か翌日の
+/// 拾い直しのカードで尋ねるので、挟みから 2 日と少しで足りる。余裕を見て 72 時間。
+pub const DAY_QUESTION_RETURN_REACH_MS: u64 = 72 * 3_600_000;
+
+/// `day_question` の行から「戻る時の感じ」（`return_asked`・`return_feel`）を落とす（配る前の条件 17・security-checker MEDIUM）。
+///
+/// 2 欄は「その日にしおりを挟んだ」ことと、その挟みについての答えを運ぶ。削除した区間の中の挟みは、
+/// 区間の外（後）に出た日の問いにも残るので、出した時刻（`shown_ts`、無ければ `t`）が
+/// `[from_ms, to_ms + DAY_QUESTION_RETURN_REACH_MS]` に入る行から 2 欄を落とす。区間に挟みが無かった・
+/// 同じ日に区間の外の挟みもあった場合も落とす（どのファイルの行かを問わず、消す側に倒す）。
+/// 落とすものが無い・`day_question` でない・区間が逆のときは `None`。
+pub fn scrub_day_question_return(line: &str, from_ms: u64, to_ms: u64) -> Option<String> {
+    if from_ms > to_ms {
+        return None;
+    }
+    let mut v: serde_json::Value = serde_json::from_str(line).ok()?;
+    let obj = v.as_object_mut()?;
+    if obj.get("type").and_then(serde_json::Value::as_str) != Some("day_question") {
+        return None;
+    }
+    let shown = obj
+        .get("shown_ts")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|&s| s > 0)
+        .or_else(|| obj.get("t").and_then(serde_json::Value::as_u64))?;
+    if shown < from_ms || shown > to_ms.saturating_add(DAY_QUESTION_RETURN_REACH_MS) {
+        return None;
+    }
+    let had = obj.remove("return_asked").is_some() | obj.remove("return_feel").is_some();
+    had.then(|| v.to_string())
 }
 
 /// `handmark_day` の行から、区間 `[from_ms, to_ms]`（両端を含む）に入る `toggles`・`input_toggles`・`stage_starts` の要素を消す。
@@ -626,6 +658,11 @@ pub fn redact_file(path: &Path, from_ms: u64, to_ms: u64, subs: &HandmarkSubs) -
             };
             // 区間より後の行の累計から、区間の中の量を引く（判断 13）
             let line = match subtract_handmark_day(&line, to_ms, subs) {
+                Some(new) => std::borrow::Cow::Owned(new),
+                None => line,
+            };
+            // 区間の中のしおりが、後の日の問いの「戻る時の感じ」に残らないようにする（条件 17）
+            let line = match scrub_day_question_return(&line, from_ms, to_ms) {
                 Some(new) => std::borrow::Cow::Owned(new),
                 None => line,
             };
@@ -2407,6 +2444,63 @@ mod tests {
         let snaps = vec![snap(D, 1_000, 100, 100), before];
         assert!(
             !handmark_subtractions(&snaps, Some(snap(D, 9_000, 125, 125)), 1_500, 3_000).is_empty()
+        );
+    }
+
+    /// ★ 区間の中で挟んだしおりが、区間の外の日の問いの「戻る時の感じ」に残らない（security-checker MEDIUM）。
+    #[test]
+    fn redaction_drops_return_feel_from_later_day_questions() {
+        let dq = |shown: u64, t: u64| {
+            format!(
+                r#"{{"type":"day_question","t":{t},"shown_ts":{shown},"answered":true,"return_asked":true,"return_feel":2}}"#
+            )
+        };
+        let h = 3_600_000u64;
+        // 区間 [10h, 11h]。同じ日の 18h の問い・翌日の拾い直し（40h）は落とす
+        for shown in [18 * h, 40 * h, 11 * h + 72 * h] {
+            let out = scrub_day_question_return(&dq(shown, shown + 5_000), 10 * h, 11 * h)
+                .expect("落とす");
+            assert!(
+                !out.contains("return_asked") && !out.contains("return_feel"),
+                "{out}"
+            );
+            assert!(out.contains(r#""answered":true"#));
+        }
+        // 区間より前・届く範囲より後の問いは触らない
+        assert!(scrub_day_question_return(&dq(9 * h, 9 * h + 5), 10 * h, 11 * h).is_none());
+        assert!(
+            scrub_day_question_return(&dq(11 * h + 72 * h + 1, 84 * h), 10 * h, 11 * h).is_none()
+        );
+        // 2 欄が無い行（古い版）と他の行種は触らない
+        let old = format!(
+            r#"{{"type":"day_question","t":{},"shown_ts":{}}}"#,
+            19 * h,
+            18 * h
+        );
+        assert!(scrub_day_question_return(&old, 10 * h, 11 * h).is_none());
+        assert!(scrub_day_question_return(r#"{"type":"shiori","t":1,"on":true}"#, 0, 2).is_none());
+        // ファイルの削除の流れでも落ちる（行は残す）
+        let dir = tmp_dir("dq_return");
+        let p = dir.join("gse_x.ndjson");
+        std::fs::write(
+            &p,
+            format!(
+                "{}\n{}\n",
+                r#"{"type":"shiori","t":36000500,"on":true,"by":"tab"}"#,
+                dq(18 * h, 18 * h + 5_000)
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            redact_file(&p, 10 * h, 11 * h, &HandmarkSubs::new()).unwrap(),
+            2
+        );
+        let after = std::fs::read_to_string(&p).unwrap();
+        assert!(
+            !after.contains("shiori")
+                && !after.contains("return_feel")
+                && after.contains("day_question"),
+            "{after}"
         );
     }
 }

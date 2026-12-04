@@ -450,6 +450,8 @@ else
         ng "段 1 の同意文書に同意の版（| 同意の版 | \`…\` |）が無い"
       elif [ -z "${src_ver}" ]; then
         ng "src-tauri/src/submission.rs に S1_PROBE_CONSENT_VERSION が見つからない"
+      elif [ "${src_ver#s1-self-trial}" != "${src_ver}" ]; then
+        ng "配る版の S1_PROBE_CONSENT_VERSION が本人の版（${src_ver}）のまま（参加者に配る版では上げる・条件 18）"
       elif [ "${doc_ver}" != "${src_ver}" ]; then
         ng "同意文書の版 ${doc_ver} と配る版の S1_PROBE_CONSENT_VERSION ${src_ver} が違う（3 名の版を作るときに上げる・条件 18）"
       else
@@ -738,6 +740,11 @@ PY
   printf '# 同意\n%s\n' "${approved}" > "$cons"
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
   expect_red "同意の版（| 同意の版" "同意文書に版の行が無い"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf 'pub const S1_PROBE_CONSENT_VERSION: &str = "s1-self-trial-1";\n' > "$fix/w/src-tauri/src/submission.rs"
+  printf '# 同意\n%s\n| 同意の版 | `s1-self-trial-1` |\n' "${approved}" > "$cons"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "本人の版（s1-self-trial-1）のまま" "文書もソースも本人の版（参加者向け）"
 
   echo
   echo "=== selftest 4: 配布物 ==="

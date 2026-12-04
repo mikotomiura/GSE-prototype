@@ -70,12 +70,14 @@ pub mod s1_replay;
 pub mod s1_tab;
 // 段 1 の鏡の本人の課題の再生の元を、端末の記録の `key` 行の時刻から読む（IO・ADR-060 D6）。
 pub mod mirror_task_source;
-/// しおり（段 1 の後期・ADR-059）の純粋な部分。
+/// しおりのメモの欄（ADR-060 D5・配る前の条件 16）の純粋な部分（区間の行・閉じ方）。
 pub mod s1_memo;
+/// しおり（段 1 の後期・ADR-059）の純粋な部分。
 pub mod shiori;
-// 段 1 の右の縁のしおりのタブの窓（macOS と Windows・ADR-060 D4）。
+// しおりのメモの欄の窓（macOS と Windows・条件 16）。
 #[cfg(any(target_os = "macos", windows))]
 pub mod s1_memo_window;
+// 段 1 の右の縁のしおりのタブの窓（macOS と Windows・ADR-060 D4）。
 pub mod s1_tab_window;
 // macOS: overlay 窓を非アクティブ NSPanel 化する FFI グルー (decisions D7)。
 #[cfg(target_os = "macos")]
@@ -3236,6 +3238,7 @@ fn s1_memo_open(app: &tauri::AppHandle, t: u64) {
     if !S1_MEMO_WINDOW || !s1_memo_lock().open(t) {
         return;
     }
+    S1_MEMO_SHOWN.store(false, Ordering::Release);
     s1_memo_emit(app, S1MemoMode::Write);
     #[cfg(any(target_os = "macos", windows))]
     crate::s1_memo_window::show(app, crate::s1_memo_window::Mode::Write, s1_memo_show_failed);
@@ -3267,11 +3270,48 @@ fn s1_memo_close(
     true
 }
 
-/// 使えなくなった（同意の取り消し）ら、開いている欄を閉じる（段 1 の駆動スレッドが毎秒呼ぶ）。
-fn s1_memo_set_context(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, available: bool) {
-    if !available && s1_memo_lock().is_open() {
-        s1_memo_close(app, log_tx, crate::s1_memo::ClosedBy::Unavailable);
+/// 欄を閉じ、見せている表示も隠す（一時停止・同意の取り消し・/cross-review の Codex A-3）。
+fn s1_memo_dismiss(
+    app: &tauri::AppHandle,
+    log_tx: &Sender<LogEntry>,
+    by: crate::s1_memo::ClosedBy,
+) {
+    if !s1_memo_close(app, log_tx, by) {
+        // 欄は開いていない: 戻した後に見せている表示があれば消す（窓の側が文字も消す）
+        s1_memo_emit(app, S1MemoMode::Close);
+        #[cfg(any(target_os = "macos", windows))]
+        crate::s1_memo_window::hide(app);
     }
+}
+
+/// 段 1 の駆動スレッドが毎秒呼ぶ。使えなくなった（同意の取り消し）ら欄と表示を閉じる。
+/// 窓から閉じの知らせが [`crate::s1_memo::MAX_OPEN_MS`] 来なければ `timeout` で閉じる（最初の知らせの取りこぼしの保険）。
+fn s1_memo_set_context(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>, available: bool) {
+    let (open, overdue) = {
+        let m = s1_memo_lock();
+        (m.is_open(), m.overdue(epoch_ms()))
+    };
+    if !available {
+        if open || S1_MEMO_SHOWN.swap(false, Ordering::AcqRel) {
+            s1_memo_dismiss(app, log_tx, crate::s1_memo::ClosedBy::Unavailable);
+        }
+    } else if overdue {
+        s1_memo_close(
+            app,
+            log_tx,
+            crate::s1_memo::ClosedBy::Window(crate::s1_memo::WindowClose::Timeout),
+        );
+    }
+}
+
+/// 戻した後にメモを見せているか（取り消しで隠すため。毎秒の窓の操作を避ける印）。
+static S1_MEMO_SHOWN: AtomicBool = AtomicBool::new(false);
+
+/// 窓の webview が聞き始めた後に、欄が開いているかを読む（最初の `write` の取りこぼしを拾う・/cross-review の両者一致）。
+/// ★ 返すのは真偽だけ。
+#[tauri::command]
+fn get_s1_memo_open() -> bool {
+    s1_memo_lock().is_open()
 }
 
 /// メモの窓が欄を閉じた（Enter・Esc・外を押した・時間が来た）。★ 引数は閉じ方だけ（文字を受けない）。
@@ -3289,9 +3329,14 @@ fn s1_memo_closed(app: tauri::AppHandle, by: crate::s1_memo::WindowClose) {
 /// 書く欄が開いている間・挟んでいる間は見せない（戻した直後だけ）。
 #[tauri::command]
 fn s1_memo_reveal(app: tauri::AppHandle) {
-    if !crate::s1::is_s1() || SHIORI_ON.load(Ordering::Acquire) || s1_memo_lock().is_open() {
+    if !crate::s1::is_s1()
+        || !crate::submission::s1_probe_consent_acknowledged()
+        || SHIORI_ON.load(Ordering::Acquire)
+        || s1_memo_lock().is_open()
+    {
         return;
     }
+    S1_MEMO_SHOWN.store(true, Ordering::Release);
     #[cfg(any(target_os = "macos", windows))]
     crate::s1_memo_window::show(&app, crate::s1_memo_window::Mode::Read, |_| {});
     #[cfg(not(any(target_os = "macos", windows)))]
@@ -3304,6 +3349,7 @@ fn s1_memo_hide(app: tauri::AppHandle) {
     if s1_memo_lock().is_open() {
         return;
     }
+    S1_MEMO_SHOWN.store(false, Ordering::Release);
     #[cfg(any(target_os = "macos", windows))]
     crate::s1_memo_window::hide(&app);
     #[cfg(not(any(target_os = "macos", windows)))]
@@ -3820,7 +3866,7 @@ fn s1_on_pause_requested(app: &tauri::AppHandle, log_tx: &Sender<LogEntry>) {
         return;
     }
     // メモの欄: 止める前に閉じる（止めた後は行を書けない・欄で打った打鍵の区間を残す）
-    s1_memo_close(app, log_tx, crate::s1_memo::ClosedBy::Pause);
+    s1_memo_dismiss(app, log_tx, crate::s1_memo::ClosedBy::Pause);
     let wall = epoch_ms();
     let off = s1_utc_offset_secs();
     let mut g = s1_driver_lock();
@@ -9080,6 +9126,7 @@ pub fn run() {
             s1_memo_closed,
             s1_memo_reveal,
             s1_memo_hide,
+            get_s1_memo_open,
             record_probe_response,
             record_probe_progress,
             record_probe_skip,

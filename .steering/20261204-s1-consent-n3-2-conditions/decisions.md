@@ -64,3 +64,17 @@
 
 - **判断日時**: 2026-12-04（研究者・AskUserQuestion）
 - 欄は挟んだ直後に出て焦点を取り、Enter・Esc・外を押す・30 秒ほど触れないで閉じる。行種 `shiori_memo`。戻すときの表示は行を書かない。手跡の 1 枚は今の保つ表示。戻る時の感じは日の状態の印と `day_question` の `return_asked`・`return_feel`・`dq-draft-2`。
+
+## 判断 10: 実装で設計から変えた点（私の判断・2026-12-04）
+
+- `shiori.rs` に出来事（`MemoOpen`・`MemoShow`）を足さず、`lib.rs` の `shiori_press` が `Effect::Row` の `on` を見てメモの欄を開閉する。しおりの純粋な部分を変えずに済み、挟む・戻すの行と同じ時刻で開く。
+- 漏れの静的検査は `scripts/` の grep でなく、`s1_memo.rs` の cargo test（`memo_text_leaks`）にした。CI の cargo test で毎回走り、変異 5 種（invoke の引数・localStorage・console・emit）を拾うことも同じテストで確かめる。注釈の語にも反応する厳しめの検査なので、画面のソースの注釈に保存の口の名を書かない。
+- 閉じ方の値は設計の 7 つに `unavailable`（窓を出せなかった・同意の取り消し）を足して 8 つ。
+- 点検の script の条件 18 は、同意文書の状態の表の `| 同意の版 | \`…\` |` と作業ツリーの `submission.rs` の定数を比べる（[2] がタグの後にコードが動いていないことを見ているので、作業ツリーの定数はタグの定数と同じ）。この枝では意図どおり赤になる。
+- 開発版での画面の確かめは、本人の gse-next（v0.1.49）が動いている間に同じ名前の開発版を並べると AX の取り違え（memory: jxa-same-name-process-ax-crosstalk）と同意の印の取り違えの恐れがあるので、このセッションでは行わず次へ渡す。
+
+## 判断 11: レビューの指摘の扱い（私の判断・2026-12-04）
+
+security-checker と /cross-review（Claude と Codex・gpt-6-astra・diff をコードだけ 2 つに分けて送った）の結果。
+- 直した: (1) 区間の削除の後も `day_question` に `return_asked`・`return_feel` が残る（security MEDIUM）→ 削除の区間の始まりから終わりの 72 時間後までに出た日の問いの行から 2 欄を落とす（`redaction::scrub_day_question_return`・消す側に倒す）。(2) 最初の `write` の取りこぼしで空の窓が焦点を持ったまま残る（両者一致 MEDIUM）→ 窓が聞き始めた後に `get_s1_memo_open`（真偽だけ）で拾い、加えて駆動スレッドが 5 分（`MAX_OPEN_MS`）で `timeout` として閉じる。(3) 調停器が退いている間の挟みの印の取りこぼし → `day_question_mut()` に替え、テスト（変異で赤を確かめた）。(4) 見せる表示が一時停止・取り消しで残る → `s1_memo_dismiss` と `S1_MEMO_SHOWN`、`s1_memo_reveal` で同意を確かめる。(5) cfg と doc の付き先。(6) 頭打ちの注釈を実際に合わせた。(7) 戻る時の感じを同じ数字の再押しで未回答に戻せる。(8) 点検の script が参加者向けで本人の版（`s1-self-trial-*`）を拒む。(9) 漏れの検査に import の許可の 4 行と出口の語を足した（付け替え・sendBeacon・document.title の変異を拾う）。
+- 見送った（記録だけ）: 古い `s1_memo_closed` が次の欄を閉じる・blur が戻しより先に着いて `closed_by=blur` になる（Codex A-1。害は閉じ方の分類だけ・区間は正しい）。再生の門が `return_asked` を照合しない（Claude 5）。窓ごとのコマンドの許可（AppManifest・既存の副窓と同じ作法・security LOW 2）。取り込みの除外が実際に効くかの撮影の確かめと、入力方式の学習・WebView2 の autofill（security LOW 3・4）は実機の確かめへ。

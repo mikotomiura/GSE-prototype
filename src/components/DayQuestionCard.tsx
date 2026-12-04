@@ -177,10 +177,11 @@ const DayQuestionCard: React.FC<DayQuestionCardProps> = ({ cardId, delayed, quit
             disabled={submitting}
             onPick={(v) => {
               markAction();
-              setReturnFeel(v);
+              // 同じ値をもう一度押すと、答えない（未回答）に戻す
+              setReturnFeel((cur) => (cur === v ? null : v));
             }}
           />
-          <div style={{ fontSize: "0.72rem", opacity: 0.7, marginTop: "0.3rem" }}>こちらは答えなくてもかまいません。</div>
+          <div style={{ fontSize: "0.72rem", opacity: 0.7, marginTop: "0.3rem" }}>こちらは答えなくてもかまいません（選んだ数字をもう一度押すと取り消せます）。</div>
         </div>
       )}
       <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.8rem" }}>

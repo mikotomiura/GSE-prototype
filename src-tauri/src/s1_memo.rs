@@ -22,6 +22,10 @@ pub const MODE_EVENT: &str = "s1-memo-mode";
 /// 欄は触れずに 30 秒で閉じるので、ふつうは数十秒。
 pub const OPEN_CAP_MS: u64 = 3_600_000;
 
+/// backend が欄を開いたままにする上限（ms）。窓の 30 秒の閉じが届かない（最初の知らせの取りこぼし・窓の詰まり）
+/// ときに、駆動スレッドが `timeout` で閉じる。区間の削除の頭打ち（[`OPEN_CAP_MS`]）はこれより長い。
+pub const MAX_OPEN_MS: u64 = 5 * 60_000;
+
 /// 窓の側で閉じた閉じ方（`s1_memo_closed` の引数）。★ 文字を運ぶ変種を作らない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -104,6 +108,12 @@ impl Memo {
         self.open_ts.is_some()
     }
 
+    /// 開いてから [`MAX_OPEN_MS`] を過ぎたか（窓から閉じの知らせが来ないときの保険・/cross-review の両者一致）。
+    pub fn overdue(&self, now: u64) -> bool {
+        self.open_ts
+            .is_some_and(|o| now.saturating_sub(o) > MAX_OPEN_MS)
+    }
+
     /// 欄を開く。開けたら true（すでに開いていれば区間を作り直さず false）。
     pub fn open(&mut self, t: u64) -> bool {
         if self.open_ts.is_some() {
@@ -131,8 +141,29 @@ impl Memo {
 /// ★ 文字の変数の名はこのファイルの約束（`draft`・`saved`）。名を変えたらここも変える（テストが赤で知らせる）。
 #[cfg(test)]
 pub(crate) fn memo_text_leaks(src: &str) -> Vec<String> {
-    const TEXT_NAMES: [&str; 3] = ["draft", "saved", "target.value"];
-    const SINKS: [&str; 9] = [
+    const TEXT_NAMES: [&str; 4] = ["draft", "saved", "target.value", "currentTarget.value"];
+    // ★ import はこの 4 行だけ（`as` の名の付け替えで invoke・emit を隠させない・security-checker LOW）
+    const IMPORTS: [&str; 4] = [
+        r#"import { useCallback, useEffect, useRef, useState } from "react";"#,
+        r#"import type { CSSProperties } from "react";"#,
+        r#"import { invoke } from "@tauri-apps/api/core";"#,
+        r#"import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";"#,
+    ];
+    const SINKS: &[&str] = &[
+        "sendBeacon",
+        "XMLHttpRequest",
+        "WebSocket",
+        "window.open",
+        "document.title",
+        "setTitle",
+        "location.",
+        "history.",
+        "window.name",
+        "caches",
+        "console[",
+        " = console.",
+        "require(",
+        "import(",
         "localStorage",
         "sessionStorage",
         "indexedDB",
@@ -144,6 +175,14 @@ pub(crate) fn memo_text_leaks(src: &str) -> Vec<String> {
         "postMessage(",
     ];
     let mut out = Vec::new();
+    for line in src
+        .lines()
+        .filter(|l| l.trim_start().starts_with("import "))
+    {
+        if !IMPORTS.contains(&line.trim()) {
+            out.push(format!("import not allowed: {}", line.trim()));
+        }
+    }
     for sink in SINKS {
         if src.contains(sink) {
             out.push(format!("uses {sink}"));
@@ -220,6 +259,15 @@ mod tests {
             let m = src.replacen(needle, bad, 1);
             assert!(!memo_text_leaks(&m).is_empty(), "見逃した: {bad}");
         }
+        let renamed = src.replacen(
+            r#"import { invoke } from "@tauri-apps/api/core";"#,
+            r#"import { invoke as call } from "@tauri-apps/api/core";"#,
+            1,
+        );
+        assert!(
+            !memo_text_leaks(&renamed).is_empty(),
+            "import の付け替えを見逃した"
+        );
         for (from, to) in [
             (
                 "setSavedBoth(\"\");",

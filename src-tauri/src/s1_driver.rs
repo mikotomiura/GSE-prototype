@@ -550,11 +550,12 @@ impl S1Driver {
         let bookmarked_before = self.bookmarked;
         self.bookmarked = bookmarked_at(bookmarked_before, &toggles, now);
         // その日にしおりを挟んだ印（挟んだ時刻の現地の日・日の問いの 2 つ目・配る前の条件 17）
-        if let Some(arb) = self.arbiter.as_mut() {
+        //   調停器が退いている間（取り消しの後の parked_day）も印を落とさない（/cross-review）
+        if let Some(q) = self.day_question_mut() {
             for &(t, on) in &toggles {
                 if on {
                     let (day, _) = local_clock(t, env.utc_offset_secs);
-                    arb.day_question_mut().mark_bookmarked(day);
+                    q.mark_bookmarked(day);
                 }
             }
         }
@@ -1515,6 +1516,24 @@ mod tests {
             .state()
             .and_then(|s| s.days.get(&DAY_2026_11_06))
             .is_some_and(|r| r.bookmarked));
+    }
+
+    /// 調停器が退いている間（取り消しの後）に挟んでも、その日の印を落とさない（/cross-review の Claude）。
+    #[test]
+    fn bookmark_is_marked_while_the_arbiter_is_parked() {
+        let anchor = T_1859Z - 120_000;
+        let mut d = driver_with_frame(anchor);
+        d.revoke();
+        d.push_bookmark(T_1859Z, true);
+        let mut wall = anchor;
+        while wall < T_1859Z + 5_000 {
+            wall += 1_000;
+            d.tick(&env(wall), &mut ids());
+        }
+        assert!(d
+            .day_question()
+            .expect("parked")
+            .bookmarked_on(DAY_2026_11_06));
     }
 
     /// 戻る時の感じ（条件 17）: 対象の日に挟んでいれば 2 つ目を出し、答えを行に残す。挟んでいなければ出さない。

@@ -2196,7 +2196,6 @@ fn format_probe_invite_line(
     )
 }
 
-/// `shiori` 行の本文（改行なし・ADR-059）。
 /// `shiori_memo` 行の本文（改行なし）。数と固定の文字列だけ（メモの文字の欄は無い）。
 fn format_shiori_memo_line(r: &crate::s1_memo::MemoRow) -> String {
     format!(
@@ -2207,6 +2206,7 @@ fn format_shiori_memo_line(r: &crate::s1_memo::MemoRow) -> String {
     )
 }
 
+/// `shiori` 行の本文（改行なし・ADR-059）。
 fn format_shiori_line(timestamp: u64, on: bool, by: crate::shiori::ShioriBy) -> String {
     format!(
         r#"{{"type":"shiori","t":{},"on":{},"by":"{}"}}"#,

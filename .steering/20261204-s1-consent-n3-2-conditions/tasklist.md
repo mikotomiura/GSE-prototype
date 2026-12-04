@@ -15,20 +15,22 @@
 - [x] `DayQuestionCard.tsx`・`probeTypes.ts`
 
 ## 条件 16 メモの欄
-- [ ] `shiori.rs` の出来事・`s1_memo.rs`（純粋な部分と行）
-- [ ] 行種 `shiori_memo`（logger・schema_dto・current.json・capabilities・redaction・s1_replay・bin/replay）
-- [ ] 窓 `s1-memo`（macOS NSPanel を出す間だけ key・Windows は焦点を取る窓・取り込みの除外の読み返し）・capability
-- [ ] `lib.rs` の配線・`s1_memo_closed`・戻した・一時停止・終了での閉じ
-- [ ] `S1Memo.tsx`・`main.tsx`
-- [ ] 文字が漏れないことの静的検査の script（変異で偽陰性を確かめる）
+- [x] `s1_memo.rs`（純粋な部分と行）。`shiori.rs` に出来事は足さず、`shiori_press` が `Effect::Row` の on/off を見て開閉する形にした
+- [x] 行種 `shiori_memo`（logger・schema_dto・current.json・capabilities・redaction・s1_replay・bin/replay）
+- [x] 窓 `s1-memo`（macOS NSPanel を出す間だけ key・Windows は焦点を取る窓・取り込みの除外の読み返し）・capability
+- [x] `lib.rs` の配線・`s1_memo_closed`・戻した・一時停止・終了での閉じ
+- [x] `S1Memo.tsx`・`main.tsx`
+- [x] 文字が漏れないことの静的検査（script でなく `s1_memo.rs` の cargo test `memo_text_leaks`。変異 5 種で拾うことをテストで確かめる）
 
 ## 道具 2・条件 18
-- [ ] `analysis.py` の `intervention_spans` と `selftest.py`・`notes.md`
-- [ ] 点検の script で同意の版の一致を縛る（条件 18）
+- [x] `analysis.py` の `intervention_spans` と `selftest.py`・`notes.md`
+- [x] 点検の script で同意の版の一致を縛る（条件 18）
 
 ## 検証とレビュー
-- [ ] cargo test・clippy・tsc・emit_schema・gse-replay --snapshot
+- [x] cargo test・clippy・tsc・emit_schema・gse-replay --snapshot
 - [ ] 開発版で画面を見る（本人の版に触れない・新しい版の同意を押さない）
-- [ ] 改訂案の配る前の条件 16・17・19 の行を更新
-- [ ] code-reviewer + security-checker・/cross-review（Codex を加える）
-- [ ] コミット（push は研究者に確かめてから）
+- [x] 改訂案の配る前の条件 16・17・19 の行を更新
+- [x] code-reviewer + security-checker・/cross-review（Codex を加える）
+- [x] コミット 7bd01b99（条件 17）・05a89c88（条件 16・18・道具 2）
+- [x] レビューの指摘の直し
+- [ ] push（研究者に確かめてから）

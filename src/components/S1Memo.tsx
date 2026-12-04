@@ -80,6 +80,15 @@ export default function S1Memo() {
     timerRef.current = window.setTimeout(() => closeWrite("timeout", true), WRITE_IDLE_MS);
   }, [closeWrite]);
 
+  /** 新しく挟んだ: 前のメモは消して、空の欄から。 */
+  const startWrite = useCallback(() => {
+    clearTimer();
+    setSavedBoth("");
+    setDraftBoth("");
+    setViewBoth("write");
+    armIdle();
+  }, [armIdle]);
+
   /** 見せたメモを閉じて消す。 */
   const closeRead = useCallback(() => {
     if (viewRef.current !== "read") {
@@ -102,12 +111,7 @@ export default function S1Memo() {
         }
         switch (ev.payload.mode) {
           case "write":
-            // 新しく挟んだ: 前のメモは消して、空の欄から
-            clearTimer();
-            setSavedBoth("");
-            setDraftBoth("");
-            setViewBoth("write");
-            armIdle();
+            startWrite();
             break;
           case "close":
             // アプリの側で閉じた（戻した・一時停止・終了など）: 打った分は保つ（行は Rust が書いた）
@@ -115,6 +119,11 @@ export default function S1Memo() {
               clearTimer();
               setSavedBoth(draftRef.current.trim());
               setDraftBoth("");
+              setViewBoth("hidden");
+            } else if (viewRef.current === "read") {
+              // 見せている表示（一時停止・同意の取り消し）: 消す
+              clearTimer();
+              setSavedBoth("");
               setViewBoth("hidden");
             }
             break;
@@ -132,9 +141,17 @@ export default function S1Memo() {
       .then((u) => {
         if (disposed) {
           u();
-        } else {
-          unlisten = u;
+          return;
         }
+        unlisten = u;
+        // ★ 聞き始める前に届いた "write" を拾う（起動直後・窓の作り直しの後。空の窓が焦点を持ったまま残らない）
+        invoke<boolean>("get_s1_memo_open")
+          .then((open) => {
+            if (!disposed && open === true && viewRef.current === "hidden") {
+              startWrite();
+            }
+          })
+          .catch((e) => console.error("get_s1_memo_open failed:", e));
       })
       .catch((e) => console.error("s1 memo listen failed:", e));
     // 外を押した・焦点が外れた: 書く欄なら閉じる（打った分は保つ）
@@ -146,7 +163,7 @@ export default function S1Memo() {
       window.removeEventListener("blur", onBlur);
       clearTimer();
     };
-  }, [armIdle, closeRead, closeWrite]);
+  }, [closeRead, closeWrite, startWrite]);
 
   // 書く欄が出たら焦点を入れる（窓が key になってから）
   useEffect(() => {
