@@ -16,7 +16,7 @@
 ## 4. Windows（G-GEAR）
 - [x] 引き継ぎを書く
 - [x] 開発版で下見した（2026-12-05・`verification-windows.md`）: 不具合 3 件（欄が 1 起動に 1 回しか出ない・閉じた後に焦点が元のアプリへ戻らない・Tab で隠れた窓が前面に残る）
-- [ ] Mac 側で直す（次のセッション・`.steering/_handoff/next-session-gse-s1-memo-window-fixes.md`）
+- [x] Mac 側で直す（2026-12-05・`.steering/20261205-s1-memo-window-fixes/`）
 - [ ] 配る版で確かめ直す（G-GEAR）
 
 ## 仕上げ

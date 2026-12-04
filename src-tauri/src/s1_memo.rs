@@ -223,9 +223,166 @@ pub(crate) fn memo_text_leaks(src: &str) -> Vec<String> {
     out
 }
 
+/// メモの窓の画面のソースが、閉じ方の約束（G-GEAR の下見 2026-12-05 の直し）を守っているか（違反の一覧・空なら守る）。
+///
+/// (1) Tab を食べる（Tab で閉じない・焦点を外へ出さない）、(2) blur ですぐ閉じず `BLUR_GRACE_MS` 待つ、
+/// (3) 待つ間にアプリの側の閉じ（"close"・戻しなら行は return）が来たら待っている blur を捨てる、
+/// (4) Enter・Esc などで閉じたら待っている blur を捨てる。
+#[cfg(test)]
+pub(crate) fn memo_close_order_violations(src: &str) -> Vec<&'static str> {
+    let src = src.replace("\r\n", "\n");
+    let mut out = Vec::new();
+    let tab = src.find(r#"if (e.key === "Tab" && e.keyCode !== 229) {"#);
+    let composing = src.find("if (e.nativeEvent.isComposing");
+    let enter = src.find(r#"closeWrite("enter", true)"#);
+    let tab_ok = match (tab, composing, enter) {
+        // 変換中の判定より前（IME が通した Tab も食べる）
+        (Some(t), Some(c), Some(e)) if t < c && c < e => {
+            let arm = &src[t..c];
+            arm.contains("e.preventDefault();") && !arm.contains("closeWrite(")
+        }
+        _ => false,
+    };
+    if !tab_ok {
+        out.push("Tab を食べていない");
+    }
+    match src.find("const onBlur = () =>") {
+        Some(b) => {
+            let end = src[b..].find("\n    };").map_or(src.len(), |k| b + k);
+            let body = &src[b..end];
+            let t = body.find("blurTimerRef.current = window.setTimeout(");
+            let c = body.find(r#"closeWrite("blur", true)"#);
+            if !matches!((t, c), (Some(t), Some(c)) if t < c) || !body.contains("BLUR_GRACE_MS") {
+                out.push("blur ですぐ閉じる");
+            }
+            if !matches!((body.find("clearTimer();"), t), (Some(a), Some(b)) if a < b) {
+                out.push("待つ間に時間切れを止めない");
+            }
+        }
+        None => out.push("blur の受け手が無い"),
+    }
+    let grace_ok = src
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("const BLUR_GRACE_MS = "))
+        .and_then(|v| v.trim_end_matches(';').replace('_', "").parse::<u32>().ok())
+        .is_some_and(|ms| (200..=2_000).contains(&ms));
+    if !grace_ok {
+        out.push("BLUR_GRACE_MS が 200〜2000 ms でない");
+    }
+    match src.find("const onFocus = () => {") {
+        Some(k) => {
+            let end = src[k..].find("\n    };").map_or(src.len(), |e| k + e);
+            if !src[k..end].contains("clearBlur();")
+                || !src.contains(r#"window.addEventListener("focus", onFocus);"#)
+            {
+                out.push("焦点が戻っても blur を捨てない");
+            }
+            if !src[k..end].contains("armIdle();") {
+                out.push("焦点が戻っても時間切れを数え直さない");
+            }
+        }
+        None => out.push("focus の受け手が無い"),
+    }
+    match src.find(r#"case "close":"#) {
+        Some(k) => {
+            let arm = &src[k..src[k..]
+                .find(r#"case "show":"#)
+                .map_or(src.len(), |e| k + e)];
+            let cb = arm.find("clearBlur();");
+            let w = arm.find(r#"if (viewRef.current === "write")"#);
+            if !matches!((cb, w), (Some(a), Some(b)) if a < b) {
+                out.push("戻しで待っている blur を捨てない");
+            }
+        }
+        None => out.push("close の受け手が無い"),
+    }
+    match src.find("const closeWrite = useCallback(") {
+        Some(k) => {
+            let end = src[k..].find("}, []);").map_or(src.len(), |e| k + e);
+            if !src[k..end].contains("clearBlur();") {
+                out.push("閉じたときに待っている blur を捨てない");
+            }
+        }
+        None => out.push("closeWrite が無い"),
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ★ G-GEAR の下見の直し: Tab を食べる・blur を待つ・戻しで blur を捨てる。正常で緑・崩すと赤。
+    #[test]
+    fn memo_window_closes_in_the_agreed_order() {
+        let src = include_str!("../../src/components/S1Memo.tsx").replace("\r\n", "\n");
+        assert_eq!(memo_close_order_violations(&src), Vec::<&str>::new());
+        for (from, to, why) in [
+            (
+                r#"if (e.key === "Tab" && e.keyCode !== 229) {"#,
+                r#"if (e.key === "TabX" && e.keyCode !== 229) {"#,
+                "Tab を食べない",
+            ),
+            (
+                "      if (viewRef.current === \"write\") {\n        armIdle();\n      }\n",
+                "",
+                "焦点が戻っても時間切れを数え直さない",
+            ),
+            (
+                "            // ★ 先に着いて待っている blur は捨てる（戻しの行を blur にしない）\n            clearBlur();\n",
+                "",
+                "戻しで blur を捨てない",
+            ),
+            (
+                "    const onBlur = () => {",
+                "    const onBlur = () => { closeWrite(\"blur\", true); return;",
+                "blur ですぐ閉じる",
+            ),
+            (
+                "    clearTimer();\n    clearBlur();\n    setSavedBoth(keep",
+                "    clearTimer();\n    setSavedBoth(keep",
+                "閉じても blur を捨てない",
+            ),
+            (
+                "      blurTimerRef.current = window.setTimeout(",
+                "      window.setTimeout(",
+                "待っている blur を覚えない（捨てられない）",
+            ),
+            (
+                "const BLUR_GRACE_MS = 600;",
+                "const BLUR_GRACE_MS = 0;",
+                "待つ長さが 0",
+            ),
+            (
+                r#"    window.addEventListener("focus", onFocus);"#,
+                "",
+                "焦点が戻っても blur を捨てない",
+            ),
+            (
+                "      clearTimer();\n      clearBlur();\n      blurTimerRef.current",
+                "      clearBlur();\n      blurTimerRef.current",
+                "待つ間に時間切れを止めない",
+            ),
+        ] {
+            assert_eq!(src.matches(from).count(), 1, "変異の場所が 1 つでない: {why}");
+            let m = src.replacen(from, to, 1);
+            assert!(!memo_close_order_violations(&m).is_empty(), "見逃した: {why}");
+        }
+        // Tab の判定を変換中の判定の後ろへ動かす（変換中は Tab を食べない形）
+        let t = src
+            .find(r#"            if (e.key === "Tab" && e.keyCode !== 229) {"#)
+            .unwrap();
+        let c = src
+            .find("            // ★ 日本語の変換を確定する Enter では閉じない")
+            .unwrap();
+        let e = src.find(r#"            if (e.key === "Enter") {"#).unwrap();
+        assert!(t < c && c < e);
+        let swapped = format!("{}{}{}{}", &src[..t], &src[c..e], &src[t..c], &src[e..]);
+        assert!(
+            !memo_close_order_violations(&swapped).is_empty(),
+            "見逃した: Tab の判定が変換中の判定の後ろ"
+        );
+    }
 
     /// ★ 判断 7: メモの文字は窓の中だけ。画面のソースに外へ出す口が無い。
     #[test]

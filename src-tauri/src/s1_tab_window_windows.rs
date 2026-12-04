@@ -414,6 +414,12 @@ fn show_at(app: &AppHandle<Wry>, w: f64, hgt: f64) -> Result<(), String> {
     Ok(())
 }
 
+/// タブの窓の HWND の値（0 は無し）。メモの窓が「前面がまだ自分の側か」を見分けるのに使う
+/// （`s1_memo_window` の焦点の戻し）。窓の取っ手にすぎず、記録には出さない。
+pub fn hwnd_raw() -> isize {
+    HWND_RAW.load(Ordering::Acquire)
+}
+
 /// 新しい形を窓に当てる（`lib.rs` の `s1_tab_sync` が `S1_TAB` を持ったまま、形の変わったときだけ呼ぶ）。
 pub fn apply(app: &AppHandle<Wry>, view: TabView) {
     if BUILD_FAILED.load(Ordering::Acquire) {

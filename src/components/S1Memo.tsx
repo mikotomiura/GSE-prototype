@@ -1,5 +1,8 @@
 // 段 1 のしおりのメモの欄（ADR-060 D5・同意文書 s1-n3-2 の注 G・配る前の条件 16）。窓 `s1-memo` の中身。
 // - しおりを挟むと Rust が "write" を送る。一行の欄を出し、Enter で置く・Esc で捨てる・外を押す・30 秒触れないで閉じる。
+// - Tab では閉じない（一行の欄なので Tab を食べる・Tab で焦点が外へ出て、隠れた窓が前面に残った: G-GEAR の下見 2026-12-05）。
+// - 焦点が外れても、すぐには閉じない（BLUR_GRACE_MS 待つ）。開いたままタブで戻すと、戻し（Rust が "close" を送る・
+//   行は return）より先に blur が着くので、待つ間に "close" が来たら blur を捨てる。待つ間に焦点が戻っても捨てる。
 // - しおりを戻すと Rust が "show" を送る。メモが残っていれば s1_memo_reveal を呼んで一度だけ見せ、閉じたら消す。
 // - ★ メモの文字はこの部品の状態（webview のメモリ）だけに置く。invoke・イベント・console・webview の保存領域に
 //   載せない（判断 7）。Rust へ送るのは閉じ方の語だけ。src-tauri/src/s1_memo.rs のテストがこのファイルを読んで縛る。
@@ -15,6 +18,9 @@ const MODE_EVENT = "s1-memo-mode";
 const WRITE_IDLE_MS = 30_000;
 /** 見せる長さの上限（ms）。過ぎたら閉じて消す。 */
 const READ_MS = 60_000;
+/** 焦点が外れてから blur で閉じるまで待つ長さ（ms）。タブを押す（押して離す）間に blur が先に着くので、
+ *  その後の戻し（"close"）を先に通す。本当に外を押したときは、行の閉じた時刻がこの分だけ遅れる。 */
+const BLUR_GRACE_MS = 600;
 
 /** Rust の S1MemoMode（src-tauri/src/lib.rs）。 */
 type MemoMode = "write" | "close" | "show";
@@ -42,6 +48,7 @@ export default function S1Memo() {
   const savedRef = useRef("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
 
   const setViewBoth = (v: View) => {
     viewRef.current = v;
@@ -62,6 +69,13 @@ export default function S1Memo() {
       timerRef.current = null;
     }
   };
+  /** 待っている blur を捨てる。 */
+  const clearBlur = () => {
+    if (blurTimerRef.current !== null) {
+      window.clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  };
 
   /** 書く欄を閉じる。`keep` なら打った分をメモとして置く。Rust へは閉じ方だけ送る。 */
   const closeWrite = useCallback((by: CloseBy, keep: boolean) => {
@@ -69,6 +83,7 @@ export default function S1Memo() {
       return;
     }
     clearTimer();
+    clearBlur();
     setSavedBoth(keep ? draftRef.current.trim() : "");
     setDraftBoth("");
     setViewBoth("hidden");
@@ -83,6 +98,7 @@ export default function S1Memo() {
   /** 新しく挟んだ: 前のメモは消して、空の欄から。 */
   const startWrite = useCallback(() => {
     clearTimer();
+    clearBlur();
     setSavedBoth("");
     setDraftBoth("");
     setViewBoth("write");
@@ -115,6 +131,8 @@ export default function S1Memo() {
             break;
           case "close":
             // アプリの側で閉じた（戻した・一時停止・終了など）: 打った分は保つ（行は Rust が書いた）
+            // ★ 先に着いて待っている blur は捨てる（戻しの行を blur にしない）
+            clearBlur();
             if (viewRef.current === "write") {
               clearTimer();
               setSavedBoth(draftRef.current.trim());
@@ -154,16 +172,37 @@ export default function S1Memo() {
           .catch((e) => console.error("get_s1_memo_open failed:", e));
       })
       .catch((e) => console.error("s1 memo listen failed:", e));
-    // 外を押した・焦点が外れた: 書く欄なら閉じる（打った分は保つ）
-    const onBlur = () => closeWrite("blur", true);
+    // 外を押した・焦点が外れた: 書く欄なら、少し待ってから閉じる（打った分は保つ）。待つ間の戻しを先に通す
+    const onBlur = () => {
+      if (viewRef.current !== "write") {
+        return;
+      }
+      // 待つ間は 30 秒の時間切れも止める（待つ間に時間切れが先に閉じて、戻しの行を timeout にしない）
+      clearTimer();
+      clearBlur();
+      blurTimerRef.current = window.setTimeout(() => {
+        blurTimerRef.current = null;
+        closeWrite("blur", true);
+      }, BLUR_GRACE_MS);
+    };
+    // 待つ間に焦点が戻った（欄を押し直した）: 閉じない（止めた時間切れを数え直す）
+    const onFocus = () => {
+      clearBlur();
+      if (viewRef.current === "write") {
+        armIdle();
+      }
+    };
     window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
     return () => {
       disposed = true;
       unlisten?.();
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
       clearTimer();
+      clearBlur();
     };
-  }, [closeRead, closeWrite, startWrite]);
+  }, [armIdle, closeRead, closeWrite, startWrite]);
 
   // 書く欄が出たら焦点を入れる（窓が key になってから）
   useEffect(() => {
@@ -211,6 +250,13 @@ export default function S1Memo() {
             armIdle();
           }}
           onKeyDown={(e) => {
+            // 一行の欄なので Tab で焦点を外へ出さない（閉じない）。変換の判定より前に置き、IME が通した Tab も食べる。
+            // IME が使った Tab（keyCode 229）は食べない（WebKit は 229 のまま key に本来のキーを入れることがある）
+            if (e.key === "Tab" && e.keyCode !== 229) {
+              e.preventDefault();
+              armIdle();
+              return;
+            }
             // ★ 日本語の変換を確定する Enter では閉じない
             if (e.nativeEvent.isComposing || e.keyCode === 229) {
               return;

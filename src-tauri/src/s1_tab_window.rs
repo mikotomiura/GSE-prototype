@@ -460,5 +460,8 @@ pub use imp::{apply, resign_key, setup};
 #[path = "s1_tab_window_windows.rs"]
 mod imp_windows;
 
+/// タブの窓の HWND の値（メモの窓の焦点の戻しが、前面がまだ自分の側かを見分けるのに使う）。
+#[cfg(windows)]
+pub use imp_windows::hwnd_raw;
 #[cfg(windows)]
 pub use imp_windows::{apply, setup};

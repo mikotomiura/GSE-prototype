@@ -7,9 +7,14 @@
 //!     key にする。非アクティブの NSPanel は、アプリを前に出さずに key になれ、隠すと key は前のアプリの窓へ戻る。
 //!     ⚠️ overlay は IME の件で key にしない（`overlay_panel.rs`）。この窓は打たせるのが目的なので key にするが、
 //!     Floating より上へ上げない（tauri-nspanel #104 の IME の件）。
-//!   - Windows: 焦点を取る窓として出す（`set_focus`）。隠すと Windows が前の窓へ焦点を返す。
+//!   - Windows: 焦点を取る窓として出す（`set_focus`）。⚠️ `SW_HIDE` だけでは Windows は z 順の次の窓（タブ）を
+//!     前面にし、閉じた直後の打鍵が行き場を失った（G-GEAR の下見・2026-12-05）。そこで出す前の前面の窓を覚え、
+//!     隠す**前に**その窓を前面へ戻す（[`focus_to_remember`]・[`should_restore_focus`]）。HWND は取っ手にすぎず、
+//!     記録・applog に出さない。他の窓の中身・名前・持ち主のプロセスは読まない。
 //! - 見せる（`Mode::Read`）: しおりを戻したとき、窓の中にメモが残っていれば一度だけ見せる。焦点を取らない。
-//! - ★ 両 OS とも画面の共有・収録に写さない。出すたびに読み返し、外れていなければ出さない（fail-closed・タブと同じ）。
+//! - ★ 両 OS とも画面の共有・収録に写さない。**出すたびにかけ直してから**読み返し、外れていれば出さない
+//!   （fail-closed・タブと同じ）。⚠️ Windows では隠した後に affinity が `0x0` に外れていた（G-GEAR の下見・
+//!   2026-12-05。どの段で外れるかは切り分けていない）ので、かけるのを `setup()` の 1 回にしない。
 //! - ★ メモの文字はこの層にも来ない（窓の webview の中だけ・`s1_memo` の約束）。
 //! - 窓は壊さない（NSPanel を壊すとプロセスが落ちる・webview の中のメモが消える）。閉じる要求は隠すだけにする。
 
@@ -38,6 +43,33 @@ pub fn origin(right: f64, mid_y: f64, scale: f64) -> (f64, f64) {
         right - (WIDTH + RIGHT_MARGIN) * scale,
         mid_y - HEIGHT * scale / 2.0,
     )
+}
+
+/// 書く欄を出す前の前面の窓（`fg`）のうち、閉じたときに焦点を戻す先として覚えるもの（0 は覚えない）。
+/// 前面が無い・自分の窓（メモ・タブ）なら覚えない。値は HWND の数（取っ手）で、記録には出さない。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn focus_to_remember(fg: isize, memo: isize, tab: isize) -> isize {
+    if fg == 0 || fg == memo || fg == tab {
+        0
+    } else {
+        fg
+    }
+}
+
+/// 書く欄を隠すときに、覚えた窓（`prev`）へ焦点を戻すか。
+///
+/// 戻すのは、前面がまだ自分の側（メモの窓・タブ・前面なし）にあるときだけ。ユーザーが自分で別の窓へ移った
+/// （欄の外を押した）なら奪い返さない。覚えた窓が無い・もう無い（`prev_alive` が偽）なら戻さない。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn should_restore_focus(
+    fg: isize,
+    memo: isize,
+    tab: isize,
+    prev: isize,
+    prev_alive: bool,
+) -> bool {
+    let ours = fg == 0 || fg == memo || (tab != 0 && fg == tab);
+    prev != 0 && prev != memo && prev != tab && prev_alive && ours
 }
 
 #[cfg(target_os = "macos")]
@@ -172,7 +204,11 @@ mod imp {
             .get_webview_panel(LABEL)
             .map_err(|_| "panel is not available".to_string())?;
         let ns = ns_window(&window)?;
-        // 出すたびに共有から外れているかを読み返す（fail-closed）。
+        // 出すたびに共有から外し直してから読み返す（fail-closed）。Windows では隠すと外れていたので、
+        // macOS でも `setup()` の 1 回に頼らない（macOS で外れるかは確かめていない）。
+        window
+            .set_content_protected(true)
+            .map_err(|e| format!("set_content_protected failed: {e}"))?;
         if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {
             return Err("sharingType read back is not None (fail-closed)".to_string());
         }
@@ -190,6 +226,13 @@ mod imp {
             // ★ 非アクティブのパネルを key にする（アプリは前に出ない・前のアプリは active のまま）
             Mode::Write => panel.make_key_window(),
             Mode::Read => panel.resign_key_window(),
+        }
+        // 出した後にも読み返す（外れる段を切り分けていないので、出す段で外れても見逃さない）。
+        // 外れていれば Err（呼び出し側が隠して `on_fail` を呼ぶ）。
+        if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {
+            return Err(
+                "sharingType read back after showing is not None (fail-closed)".to_string(),
+            );
         }
         Ok(())
     }
@@ -228,14 +271,18 @@ mod imp_windows {
     use tauri::{AppHandle, Manager, Wry};
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowDisplayAffinity, SetWindowDisplayAffinity, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE,
-        WDA_EXCLUDEFROMCAPTURE,
+        GetForegroundWindow, GetWindowDisplayAffinity, IsWindow, SetForegroundWindow,
+        SetWindowDisplayAffinity, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WDA_EXCLUDEFROMCAPTURE,
     };
 
     static BUILD_FAILED: AtomicBool = AtomicBool::new(false);
     static WARNED: AtomicBool = AtomicBool::new(false);
     /// `setup()` で覚えた HWND（0 は無し）。
     static HWND_RAW: AtomicIsize = AtomicIsize::new(0);
+    /// 書く欄を出す前の前面の窓（0 は無し）。隠すときに 1 度だけ取り出す。★ 取っ手だけで、記録に出さない。
+    static PREV_FG: AtomicIsize = AtomicIsize::new(0);
+    /// 焦点を戻せなかった警告（1 走行に 1 回・他の警告に埋もれさせない）。
+    static FOCUS_WARNED: AtomicBool = AtomicBool::new(false);
 
     fn warn_once(reason: &str) {
         if !WARNED.swap(true, Ordering::AcqRel) {
@@ -298,12 +345,47 @@ mod imp_windows {
         if h.is_invalid() {
             return Err("hwnd is null".to_string());
         }
-        // SAFETY: `h` はこのスレッド（メインスレッド＝窓を作ったスレッド）が持つ生きた窓。
-        unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }
-            .map_err(|e| format!("SetWindowDisplayAffinity failed: {e}"))?;
-        check_excluded_from_capture(h)?;
+        apply_exclusion(h)?;
         HWND_RAW.store(h.0 as isize, Ordering::Release);
         Ok(())
+    }
+
+    /// 共有から外し、読み返す。`setup()` と、出すたび（`show_now`）に呼ぶ。
+    fn apply_exclusion(h: HWND) -> Result<(), String> {
+        // SAFETY: `h` はこのプロセスのメインスレッド（窓を作ったスレッド）が持つ生きた最上位の窓。
+        unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }
+            .map_err(|e| format!("SetWindowDisplayAffinity failed: {e}"))?;
+        check_excluded_from_capture(h)
+    }
+
+    /// 前面の窓の取っ手（0 は無し）。★ 取っ手を比べるだけで、窓の中身・名前・持ち主は読まない。
+    fn foreground_raw() -> isize {
+        // SAFETY: 引数なしの読み取り。前面が無いときは NULL（0）が返る。
+        unsafe { GetForegroundWindow() }.0 as isize
+    }
+
+    /// 書く欄を隠す前に、出す前の前面の窓へ焦点を戻す（前面がまだ自分の側にあるときだけ）。
+    /// ★ 隠す**前**に呼ぶ: 自分が前面のうちなら `SetForegroundWindow` の制限
+    /// （呼ぶプロセスが前面のプロセスであること）にかからない。
+    fn restore_focus(memo: HWND) {
+        let prev = PREV_FG.swap(0, Ordering::AcqRel);
+        if prev == 0 {
+            return;
+        }
+        let prev_h = HWND(prev as _);
+        // SAFETY: 取っ手が今も窓を指すかを読むだけ（壊れた取っ手でも安全に偽を返す）。
+        let alive = unsafe { IsWindow(prev_h) }.as_bool();
+        let fg = foreground_raw();
+        let tab = crate::s1_tab_window::hwnd_raw();
+        if !should_restore_focus(fg, memo.0 as isize, tab, prev, alive) {
+            return;
+        }
+        // SAFETY: `prev_h` は直前に IsWindow で生きていると読んだ窓。前面を移すだけ。
+        if !unsafe { SetForegroundWindow(prev_h) }.as_bool()
+            && !FOCUS_WARNED.swap(true, Ordering::AcqRel)
+        {
+            tracing::warn!("s1 memo window: could not return the focus to the previous window");
+        }
     }
 
     fn check_excluded_from_capture(h: HWND) -> Result<(), String> {
@@ -321,8 +403,10 @@ mod imp_windows {
 
     fn hide_now(app: &AppHandle<Wry>) {
         match hwnd() {
-            // SAFETY: `setup()` で覚えた生きた窓を隠すだけ。
             Some(h) => {
+                // 先に焦点を戻す（隠した後だと Windows が z 順の次の窓＝タブを前面にする）。
+                restore_focus(h);
+                // SAFETY: `setup()` で覚えた生きた窓を隠すだけ。
                 let _ = unsafe { ShowWindow(h, SW_HIDE) };
             }
             None => {
@@ -338,7 +422,8 @@ mod imp_windows {
             return Err("window is not available".to_string());
         }
         let h = hwnd().ok_or_else(|| "window is not available".to_string())?;
-        check_excluded_from_capture(h)?;
+        // 出すたびにかけ直してから読み返す（隠すと外れていた・G-GEAR の下見）。外れていれば出さない。
+        apply_exclusion(h)?;
         let window = app
             .get_webview_window(LABEL)
             .ok_or_else(|| "window is not available".to_string())?;
@@ -357,6 +442,18 @@ mod imp_windows {
                 y.round() as i32,
             ))
             .map_err(|e| format!("set_position failed: {e}"))?;
+        // 閉じたときに戻す先（出す前の前面の窓）を覚える。自分の窓なら覚えない。
+        // 見せる（Read）も覚える: 焦点は取らないが、「閉じる」を押すとこの窓が前面になるので、隠すときに戻す。
+        let prev = focus_to_remember(
+            foreground_raw(),
+            h.0 as isize,
+            crate::s1_tab_window::hwnd_raw(),
+        );
+        // 0（前面が自分の窓・前面なし）では上書きしない: 見せる窓を押して前面にした後に挟んでも、
+        // 見せる窓を出したときに覚えた元の窓を失わない。隠すたびに取り出して 0 に戻る。
+        if prev != 0 {
+            PREV_FG.store(prev, Ordering::Release);
+        }
         match mode {
             Mode::Write => {
                 window.show().map_err(|e| format!("show failed: {e}"))?;
@@ -369,6 +466,9 @@ mod imp_windows {
                 let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
             }
         }
+        // 出した後にも読み返す（外れる段を切り分けていないので、出す段・焦点を取る段で外れても見逃さない）。
+        // 外れていれば Err（呼び出し側が隠して `on_fail` を呼ぶ）。
+        check_excluded_from_capture(h)?;
         Ok(())
     }
 
@@ -410,5 +510,229 @@ mod tests {
         assert_eq!(y, 450.0 - HEIGHT / 2.0);
         let (x2, y2) = origin(2880.0, 900.0, 2.0);
         assert_eq!((x2, y2), (x * 2.0, y * 2.0));
+    }
+
+    const MEMO: isize = 0x100;
+    const TAB: isize = 0x200;
+    const APP: isize = 0x300;
+    const OTHER: isize = 0x400;
+
+    /// 出す前の前面が他のアプリなら覚え、前面なし・自分の窓（メモ・タブ）なら覚えない。
+    #[test]
+    fn focus_to_remember_keeps_only_another_window() {
+        assert_eq!(focus_to_remember(APP, MEMO, TAB), APP);
+        assert_eq!(focus_to_remember(0, MEMO, TAB), 0);
+        assert_eq!(focus_to_remember(MEMO, MEMO, TAB), 0);
+        assert_eq!(focus_to_remember(TAB, MEMO, TAB), 0);
+        // タブの窓が無い（0）ときも、他のアプリは覚える
+        assert_eq!(focus_to_remember(APP, MEMO, 0), APP);
+    }
+
+    /// ★ 不具合 2・3（G-GEAR の下見）: 閉じた時に前面がまだ自分の側（メモ・タブ・前面なし）なら、元の窓へ戻す。
+    #[test]
+    fn focus_returns_to_the_previous_window_while_the_foreground_is_still_ours() {
+        // Enter・Esc・Alt+F4・時間切れ・Tab（メモの窓が前面のまま）
+        assert!(should_restore_focus(MEMO, MEMO, TAB, APP, true));
+        // 戻した（タブが前面になっていた）
+        assert!(should_restore_focus(TAB, MEMO, TAB, APP, true));
+        // 隠す途中で前面が無い
+        assert!(should_restore_focus(0, MEMO, TAB, APP, true));
+    }
+
+    /// ユーザーが自分で別の窓へ移ったら奪い返さない。覚えた窓が無い・もう無いときも戻さない。
+    #[test]
+    fn focus_is_not_taken_back_from_a_window_the_user_moved_to() {
+        // 欄の外（他のアプリ・GSE の本体の窓）を押した
+        assert!(!should_restore_focus(OTHER, MEMO, TAB, APP, true));
+        // 前面がすでに元の窓（戻す要が無い）
+        assert!(!should_restore_focus(APP, MEMO, TAB, APP, true));
+        // 覚えた窓が無い・閉じられた
+        assert!(!should_restore_focus(MEMO, MEMO, TAB, 0, true));
+        assert!(!should_restore_focus(MEMO, MEMO, TAB, APP, false));
+        // 覚えた先が自分の窓（壊れた値）
+        assert!(!should_restore_focus(MEMO, MEMO, TAB, MEMO, true));
+        assert!(!should_restore_focus(MEMO, MEMO, TAB, TAB, true));
+        // タブの窓が無い（0）とき、前面が他の窓なら「タブが前面」と取り違えない
+        assert!(!should_restore_focus(OTHER, MEMO, 0, APP, true));
+    }
+
+    // ---- 本文の順を縛る（Windows の窓の層は macOS ではコンパイルされないので、本文を読む） ----
+
+    fn src() -> String {
+        include_str!("s1_memo_window.rs").replace("\r\n", "\n")
+    }
+
+    /// `marker` から次の `\n    }\n`（4 字下げの関数の終わり）までを返す。
+    fn body<'a>(s: &'a str, from: &str, marker: &str) -> &'a str {
+        let base = s.find(from).expect("区画が無い");
+        let start = base + s[base..].find(marker).expect("関数が無い");
+        let end = start + s[start..].find("\n    }\n").expect("関数の終わりが無い");
+        &s[start..end]
+    }
+
+    fn before(hay: &str, a: &str, b: &str) -> bool {
+        match (hay.find(a), hay.find(b)) {
+            (Some(i), Some(j)) => i < j,
+            _ => false,
+        }
+    }
+
+    /// 出す前の順・隠す前の順が守られているか（違反の一覧・空なら守られている）。
+    fn order_violations(s: &str) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        let win = body(s, "mod imp_windows {", "fn show_now(");
+        if !before(win, "apply_exclusion(h)?", "window.show()")
+            || !before(
+                win,
+                "apply_exclusion(h)?",
+                "ShowWindow(h, SW_SHOWNOACTIVATE)",
+            )
+        {
+            out.push("windows: show_now が affinity をかけ直す前に出す");
+        }
+        if !before(win, "focus_to_remember(", "window.show()") {
+            out.push("windows: 前の前面を覚える前に出す");
+        }
+        if !win.ends_with("\n        check_excluded_from_capture(h)?;\n        Ok(())") {
+            out.push("windows: 出した後に読み返さない");
+        }
+        if !win.contains("if prev != 0 {\n            PREV_FG.store(prev") {
+            out.push("windows: 覚えた窓を 0 で上書きする");
+        }
+        let apply = body(s, "mod imp_windows {", "fn apply_exclusion(");
+        if !before(
+            apply,
+            "SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE)",
+            "check_excluded_from_capture(h)",
+        ) || !apply.ends_with("\n        check_excluded_from_capture(h)")
+        {
+            out.push("windows: かけ直した後に読み返していない（読み返しの結果を返さない）");
+        }
+        let check = body(s, "mod imp_windows {", "fn check_excluded_from_capture(");
+        if !check.contains("if affinity != WDA_EXCLUDEFROMCAPTURE.0 {\n            return Err(") {
+            out.push("windows: 読み返しが外れを Err にしない");
+        }
+        let hide = body(s, "mod imp_windows {", "fn hide_now(");
+        if !before(hide, "restore_focus(h);", "ShowWindow(h, SW_HIDE)") {
+            out.push("windows: 焦点を戻す前に隠す");
+        }
+        let mac = body(s, "mod imp {", "fn show_now(");
+        let read_before = "if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {\n            return Err(\"sharingType read back is not None";
+        let read_after = "if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {\n            return Err(\n                \"sharingType read back after showing";
+        if !before(mac, "set_content_protected(true)", read_before)
+            || !before(mac, read_before, "orderFrontRegardless()")
+        {
+            out.push("macos: show_now が共有外しをかけ直して読み返す前に出す");
+        }
+        if !before(mac, "orderFrontRegardless()", read_after)
+            || !mac.ends_with(
+                "(fail-closed)\".to_string(),\n            );\n        }\n        Ok(())",
+            )
+        {
+            out.push("macos: 出した後に読み返さない");
+        }
+        out
+    }
+
+    /// ★ 不具合 1・2: 出すたびに affinity をかけ直して読み返してから出す・隠す前に焦点を戻す。正常で緑・崩すと赤。
+    #[test]
+    fn show_reapplies_exclusion_and_hide_returns_focus_first() {
+        let s = src();
+        assert_eq!(order_violations(&s), Vec::<&str>::new());
+        for (from, to, why) in [
+            (
+                "        apply_exclusion(h)?;\n        let window = app",
+                "        let window = app",
+                "かけ直しを外す",
+            ),
+            (
+                "                restore_focus(h);\n",
+                "",
+                "焦点の戻しを外す",
+            ),
+            (
+                "        check_excluded_from_capture(h)?;\n        Ok(())",
+                "        Ok(())",
+                "出した後の読み返しを外す",
+            ),
+            (
+                "        if prev != 0 {\n            PREV_FG.store(prev, Ordering::Release);\n        }",
+                "        PREV_FG.store(prev, Ordering::Release);",
+                "覚えた窓を 0 で上書きする",
+            ),
+            (
+                "        check_excluded_from_capture(h)\n    }\n\n    /// 前面の窓の取っ手",
+                "        let _ = check_excluded_from_capture(h);\n        Ok(())\n    }\n\n    /// 前面の窓の取っ手",
+                "かけ直しの読み返しの結果を捨てる",
+            ),
+            (
+                "        if affinity != WDA_EXCLUDEFROMCAPTURE.0 {\n            return Err(",
+                "        if affinity == u32::MAX {\n            return Err(",
+                "読み返しが外れを Err にしない",
+            ),
+        ] {
+            assert_eq!(s.matches(from).count(), 1, "変異の場所が 1 つでない: {why}");
+            let m = s.replacen(from, to, 1);
+            assert!(!order_violations(&m).is_empty(), "見逃した: {why}");
+        }
+        // macOS の show_now の中だけを変える（`make_panel` に同じ行がある）
+        let start = s.find("mod imp {").unwrap();
+        let start = start + s[start..].find("fn show_now(").unwrap();
+        let end = start + s[start..].find("\n    }\n").unwrap();
+        for (from, to, why) in [
+            (
+                "        window\n            .set_content_protected(true)\n            .map_err(|e| format!(\"set_content_protected failed: {e}\"))?;\n",
+                "",
+                "macOS のかけ直しを外す",
+            ),
+            (
+                "return Err(\n                \"sharingType read back after showing",
+                "let _ = (\n                \"sharingType read back after showing",
+                "macOS の出した後の読み返しを外す",
+            ),
+        ] {
+            let mac = &s[start..end];
+            assert_eq!(mac.matches(from).count(), 1, "変異の場所が 1 つでない: {why}");
+            let m = format!("{}{}{}", &s[..start], mac.replacen(from, to, 1), &s[end..]);
+            assert!(!order_violations(&m).is_empty(), "見逃した: {why}");
+        }
+    }
+
+    /// 前面の窓は取っ手を比べるだけ。他の窓の中身・名前・持ち主・一覧を読む口を使わない（`s1_tab_guard` の口の一部）。
+    #[test]
+    fn the_memo_window_never_reads_other_windows() {
+        let code: String = src()
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let banned = [
+            concat!("GetWindow", "ThreadProcessId"),
+            concat!("GetWindow", "TextW"),
+            concat!("GetWindow", "TextA"),
+            concat!("InternalGet", "WindowText"),
+            concat!("GetClass", "Name"),
+            concat!("Enum", "Windows"),
+            concat!("EnumChild", "Windows"),
+            concat!("Find", "Window"),
+            concat!("GetGUI", "ThreadInfo"),
+            concat!("WindowFrom", "Point"),
+            concat!("GetWindow", "("),
+            concat!("Print", "Window"),
+            concat!("Bit", "Blt"),
+            concat!("GetWindow", "DC"),
+            concat!("GetWindow", "Rect"),
+        ];
+        let hits: Vec<&str> = banned
+            .iter()
+            .copied()
+            .filter(|b| code.contains(b))
+            .collect();
+        assert_eq!(hits, Vec::<&str>::new());
+        // 前面を読むのは `foreground_raw` の 1 か所だけ
+        assert_eq!(
+            code.matches(concat!("GetForeground", "Window()")).count(),
+            1
+        );
     }
 }
