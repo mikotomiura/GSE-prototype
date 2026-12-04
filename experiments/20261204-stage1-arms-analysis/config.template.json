@@ -1,0 +1,20 @@
+{
+ "_note": "空欄の値（事前登録の草案 §6）。すべて埋めてから回す。null のままのキーは、判定の閾値（delta_k1_ms・delta_k2・n_k・epsilon_r・n_r）だけが許され、そのときは判定せず量だけを出す。ほかのキーが null なら analysis.py が止まる。",
+ "utc_offset_secs": null,
+ "hole_gap_ms": null,
+ "window_ms": null,
+ "stall_gap_ms": null,
+ "work_key_categories": null,
+ "intervention_margin_ms": null,
+ "incomplete_window": null,
+ "new_card_rule": null,
+ "redraws": null,
+ "alpha": null,
+ "delta_k1_ms": null,
+ "delta_k2": null,
+ "n_k": null,
+ "mirror_live_bits": null,
+ "mirror_live_window_ms": null,
+ "epsilon_r": null,
+ "n_r": null
+}
