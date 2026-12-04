@@ -113,7 +113,7 @@ ai = item("Use of AI tools")
 code = once(
     code,
     "are available at \\url{https://github.com/mikotomiura/per-person-keystroke-models} "
-    "and archived at \\url{https://doi.org/10.5281/zenodo.24395569}.",
+    "and archived at \\url{https://doi.org/10.5281/zenodo.24817852}.",
     "are available in a public repository with an archived release (links withheld for "
     "anonymous review; an anonymized copy is provided as supplementary material).",
     "anon code links",
