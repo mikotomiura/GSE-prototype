@@ -42,6 +42,7 @@ chmod 700 "$RUNW"
 "$PY" -I - "$RECORDS_DIR" > "$RUNW/list.txt" <<'PYEOF'
 import json, sys
 from pathlib import Path
+excluded = 0
 for p in sorted(Path(sys.argv[1]).glob("*.ndjson")):
     with open(p, encoding="utf-8", errors="replace") as fh:
         first = fh.readline()
@@ -50,7 +51,13 @@ for p in sorted(Path(sys.argv[1]).glob("*.ndjson")):
     except json.JSONDecodeError:
         continue
     if meta.get("type") == "meta" and meta.get("s1_mode"):
+        # 時計の確かめの走行など、session_start が 2020〜2100 年の外の記録は除く（gse-replay の範囲と同じ・
+        # 鏡の机上の版 3 の追記と同じ規則）。数だけを端末に出す
+        if not 1_577_836_800_000 <= int(meta.get("session_start", 0)) <= 4_102_444_800_000:
+            excluded += 1
+            continue
         print(p)
+print(f"session_start が範囲の外で除いた段 1 の記録: {excluded} 本", file=sys.stderr)
 PYEOF
 N="$(wc -l < "$RUNW/list.txt" | tr -d ' ')"
 [ "$N" -gt 0 ] || { echo "段 1 の記録が無い" >&2; exit 3; }

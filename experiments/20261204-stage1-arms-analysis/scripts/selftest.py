@@ -95,7 +95,7 @@ def part_a() -> None:
     # 介入の区間: (a) のカード [t+19s, t+22s] の押下は作業の打鍵に数えない
     rec3 = A.Records(feat_ts=rec.feat_ts, presses=rec.presses)
     rec3.arms = [{"t": t + 19 * SEC, "scheduled_ts": t, "stratum": "random", "arm": "ask",
-                  "probe_id": "P1"}]
+                  "probe_id": "P1", "_file": 0}]
     rec3.label_ts = {"P1": t + 22 * SEC}
     y3 = A.Outcomes(rec3, c).of(t)
     # 押下 2,3,100 が残る → 間隔 2,1,97,20 → 97+20 = 117s
@@ -193,6 +193,38 @@ def part_a() -> None:
           "再現しない記録は判定不能")
     fake["arms_reproduced"] = True
     check(A.judge_k(fake, cj)["ask"].startswith("あり"), "再現する記録は判定する（対照）")
+    del fake["arms_reproduced"]
+    check(A.judge_k(fake, cj)["ask"].startswith("判定不能（元の鍵"), "再現の印が無ければ判定しない")
+    # 再現しないなら p そのものを出さない
+    rng0 = random.Random(3)
+    recs = synth(rng0, 60, 0, 0.1)
+    rk = A.section_k(recs, c, iid_draws(recs, rng0, 9), arms_reproduced=False)
+    check(all("p" not in e for comp in rk["comparisons"].values() for e in comp.values()),
+          "再現しない記録には p を出さない")
+    # 入力の契約: session_start の無い記録・時間の重なる記録・ID の有無が混ざった記録は止める
+    with tempfile.TemporaryDirectory() as td:
+        def w(name: str, rows: list) -> str:
+            f = Path(td) / name
+            f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            return str(f)
+        a1 = w("a1.ndjson", [{"type": "meta", "session_start": T0, "o1_install_id": "aaaa"},
+                             {"type": "feat", "t": T0 + 10 * SEC}])
+        no_start = w("ns.ndjson", [{"type": "feat", "t": T0 + 20 * SEC}])
+        later_noid = w("b.ndjson", [{"type": "meta", "session_start": T0 + 100 * SEC}])
+        # ローテートの数 ms の重なり（前の記録の session_end が次の始まりより少し後）は受ける
+        r1 = w("r1.ndjson", [{"type": "meta", "session_start": T0 + 200 * SEC, "o1_install_id": "aaaa"},
+                             {"type": "meta", "session_end": T0 + 300 * SEC + 40}])
+        r2 = w("r2.ndjson", [{"type": "meta", "session_start": T0 + 300 * SEC, "o1_install_id": "aaaa"}])
+        check(A.analyze([r1, r2], c, None, 1)["install_id_checked"] is True, "ローテートの数 ms の重なりは受ける")
+        for files, what in (([a1, no_start], "session_start の無い記録"),
+                            ([a1, a1], "同じ記録の二重"),
+                            ([a1, later_noid], "ID のある記録と無い記録の混ざり")):
+            try:
+                A.analyze(files, c, None, 1)
+                check(False, f"{what}を止めない")
+            except SystemExit:
+                check(True, f"{what}は止める")
+        check(A.analyze([later_noid], c, None, 1)["install_id_checked"] is False, "ID の無い記録は確かめていないと出す")
     # 2 人分の記録は止める
     with tempfile.TemporaryDirectory() as td:
         fs = []

@@ -15,6 +15,7 @@ import bisect
 import json
 import math
 import subprocess
+from collections import Counter
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -131,8 +132,8 @@ class Records:
     pause_on: list = field(default_factory=list)
     #: ファイルごとの (始まり, 終わり)（meta の session_start と、最後の行の時刻か session_end）
     file_bounds: list = field(default_factory=list)
-    #: meta の o1_install_id（人をまたいで混ぜないための印）
-    install_ids: set = field(default_factory=set)
+    #: ファイルごとの meta の o1_install_id（無ければ None・人をまたいで混ぜないための印）
+    file_install_ids: list = field(default_factory=list)
     #: day_question の (出した時刻, 閉じた時刻)
     day_cards: list = field(default_factory=list)
     mirror: list = field(default_factory=list)
@@ -144,9 +145,10 @@ class Records:
 def read_records(paths: list[str | Path]) -> Records:
     rec = Records()
     hm_last: dict = {}
-    for p in paths:
+    for fi, p in enumerate(paths):
         f_start = None
         f_last = None
+        f_iid = None
         with open(p, encoding="utf-8", errors="strict") as fh:
             for line in fh:
                 line = line.strip()
@@ -166,8 +168,8 @@ def read_records(paths: list[str | Path]) -> Records:
                         f_start = v["session_start"]
                     if isinstance(v.get("session_end"), int):
                         f_last = v["session_end"] if f_last is None else max(f_last, v["session_end"])
-                    if v.get("o1_install_id"):
-                        rec.install_ids.add(str(v["o1_install_id"]))
+                    if v.get("o1_install_id") and f_iid is None:
+                        f_iid = str(v["o1_install_id"])
                 elif ty == "recording_pause":
                     if v.get("paused") is True:
                         rec.pause_on.append(int(v["t"]))
@@ -179,10 +181,10 @@ def read_records(paths: list[str | Path]) -> Records:
                 elif ty == "shiori":
                     rec.shiori.append((int(v["t"]), bool(v["on"])))
                 elif ty == "probe_arm":
-                    rec.arms.append(v)
+                    rec.arms.append({**v, "_file": fi})
                 elif ty == "probe_assignment":
                     rec.assigned[v["probe_id"]] = (
-                        int(v["scheduled_ts"]), v.get("stratum"), bool(v.get("debug", False)))
+                        int(v["scheduled_ts"]), v.get("stratum"), bool(v.get("debug", False)), fi)
                 elif ty == "realtime_label":
                     pid = v.get("probe_id")
                     if pid is not None and pid not in rec.label_ts:
@@ -197,11 +199,18 @@ def read_records(paths: list[str | Path]) -> Records:
                     d = int(v["day"])
                     if d not in hm_last or t >= hm_last[d][0]:
                         hm_last[d] = (t, str(v["assigned"]))
-        if f_start is not None:
-            rec.file_bounds.append((f_start, max(f_start, f_last or f_start)))
+        if f_start is None:
+            # ★ ファイルの終わりで閉じるカードの終端が決まらない（/cross-review 2 巡目の両者一致）
+            raise SystemExit("meta の session_start の無い記録がある（壊れた記録を外して回す）")
+        rec.file_bounds.append((f_start, max(f_start, f_last or f_start)))  # 入力の順（fi）
+        rec.file_install_ids.append(f_iid)
     rec.feat_ts.sort()
     rec.pause_on.sort()
-    rec.file_bounds.sort()
+    starts = [a for a, _ in rec.file_bounds]
+    if len(set(starts)) != len(starts):
+        # ★ 同じ記録の二重（/cross-review 2 巡目）。ローテートの数 ms の重なりは受ける（順と重なりの契約は
+        #   gse-replay の order_inputs が持つ。ここで別の規則を作らない）
+        raise SystemExit("session_start の同じ記録が 2 本ある（同じ記録を二重に渡していないか）")
     rec.presses.sort()
     rec.shiori.sort()
     rec.arms.sort(key=lambda a: (int(a["scheduled_ts"]), str(a["stratum"])))
@@ -245,14 +254,16 @@ def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]
     before, after = margin
     far = 2**62
 
-    def close_of(pid: str, start: int) -> int:
+    all_starts = sorted(a for a, _ in rec.file_bounds)
+
+    def close_of(pid: str, start: int, fi: int) -> int:
         if pid in rec.label_ts:
             return rec.label_ts[pid]
-        end = start
-        for a, b in rec.file_bounds:
-            if a <= start <= b:
-                end = b
-                break
+        # ★ カードの行のあるファイルの終わりと、次の記録の始まりの早いほう（/cross-review 2 巡目）
+        end = max(start, rec.file_bounds[fi][1])
+        k = bisect.bisect_right(all_starts, start)
+        if k < len(all_starts):
+            end = min(end, max(start, all_starts[k]))
         k = bisect.bisect_right(rec.pause_on, start)
         if k < len(rec.pause_on):
             end = min(end, rec.pause_on[k])
@@ -264,10 +275,10 @@ def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]
         if a.get("arm") == "ask" and a.get("probe_id") is not None:
             pid = a["probe_id"]
             armed_ids.add(pid)
-            spans.append((int(a["t"]), close_of(pid, int(a["t"]))))
-    for pid, (sched, _st, _dbg) in rec.assigned.items():
+            spans.append((int(a["t"]), close_of(pid, int(a["t"]), a["_file"])))
+    for pid, (sched, _st, _dbg, fi) in rec.assigned.items():
         if pid not in armed_ids:
-            spans.append((sched, close_of(pid, sched)))
+            spans.append((sched, close_of(pid, sched, fi)))
     spans.extend(rec.day_cards)
     for m in rec.mirror:
         if m.get("trial_t0") is not None:
@@ -482,10 +493,11 @@ def arms_reproduced(replay_bin: str, paths: list[str], cfg: dict, rec: Records,
     r = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if r.returncode != 0:
         raise SystemExit(f"gse-replay が失敗した（終了 {r.returncode}）: {r.stderr.strip()[-400:]}")
-    got = {(o["scheduled_ts"], o["stratum"], o["arm"])
-           for o in json.loads(r.stdout)["draws"][0]["opportunities"]}
-    want = set(recorded_opps(rec))
-    diff = len(got ^ want)
+    # ★ 多重度も比べる（集合にすると、記録の重複した腕の行を見逃す・/cross-review 2 巡目の Codex）
+    got = Counter((o["scheduled_ts"], o["stratum"], o["arm"])
+                  for o in json.loads(r.stdout)["draws"][0]["opportunities"])
+    want = Counter(recorded_opps(rec))
+    diff = sum(((got - want) + (want - got)).values())
     return diff == 0, diff
 
 
@@ -506,7 +518,8 @@ def section_k(rec: Records, cfg: dict, draws: list[list[tuple[int, str, str]]] |
                  "usable_by_day_kind_and_arm": counts,
                  "excluded_incomplete_window_by_arm": excluded, "comparisons": {}}
     null_units = None
-    if draws is not None:
+    # ★ 元の鍵の再生が記録を再現しないなら、引き直しの分布に根拠が無いので p を出さない（2 巡目）
+    if draws is not None and arms_reproduced:
         null_units = [opportunity_units(d, out, rec, cfg, stratum)[0] for d in draws]
     for arm in COMPARISONS:
         obs = deltas(units, arm)
@@ -536,7 +549,7 @@ def judge_k(res: dict, cfg: dict) -> dict:
             out[arm] = "判定しない（n_k か δ が空欄）"
         elif min(n_arm, n_none) < cfg["n_k"]:
             out[arm] = "判定不能（機会が n_k 未満）"
-        elif not res.get("arms_reproduced", True):
+        elif not res.get("arms_reproduced", False):
             out[arm] = "判定不能（元の鍵の再生が記録の腕を再現しない）"
         elif e.get("p") is None or e.get("delta") is None:
             out[arm] = "判定不能（p が無い）"
@@ -611,11 +624,15 @@ def section_r(rec: Records, cfg: dict) -> dict:
 
 def analyze(paths: list[str], cfg: dict, replay_bin: str | None, seed: int) -> dict:
     rec = read_records(paths)
-    if len(rec.install_ids) > 1:
-        # ★ 推論は 1 人ごと（S1-K5）。人をまたいで時刻の列を混ぜない（/cross-review の Claude MEDIUM）
-        raise SystemExit(f"記録に {len(rec.install_ids)} 人分の o1_install_id がある。1 人ずつ回す")
-    res: dict = {"skipped_lines": rec.skipped_lines, "opportunities_recorded": len(rec.arms),
-                 "presses": len(rec.presses), "observed_intervals": None}
+    # ★ 推論は 1 人ごと（S1-K5）。人をまたいで時刻の列を混ぜない（/cross-review の Claude MEDIUM・2 巡目）
+    ids = set(rec.file_install_ids)
+    if len(ids - {None}) > 1:
+        raise SystemExit(f"記録に {len(ids - {None})} 人分の o1_install_id がある。1 人ずつ回す")
+    if None in ids and len(ids) > 1:
+        raise SystemExit("o1_install_id のある記録と無い記録が混ざっている（同じ人か確かめられない）")
+    res: dict = {"install_id_checked": None not in ids}
+    res.update({"skipped_lines": rec.skipped_lines, "opportunities_recorded": len(rec.arms),
+                "presses": len(rec.presses), "observed_intervals": None})
     out = Outcomes(rec, cfg)
     res["observed_intervals"] = len(out.intervals)
     res["intervention_spans"] = len(out.spans)

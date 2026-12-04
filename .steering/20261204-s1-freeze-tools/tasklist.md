@@ -25,5 +25,5 @@
 
 ## 完了
 
-- [ ] `/cross-review`（Codex を加える）
+- [x] `/cross-review`（Codex を加える）: 2 巡（判断 5・6）
 - [ ] コミット（push は研究者に確かめてから・PR は作らない）
