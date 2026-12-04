@@ -4,7 +4,7 @@
 - [x] 要旨・序論・考察・結論を組み直し、但し書きを限界の節と補足へ移す（数値は変えない・本文 6,984 → 6,215 語・paper-write/length-log.md）
 - [x] 組み直しの後に pdftotext で数値が変わっていないことを照合（新しい数 0・paper-write/length-log.md）
 - [x] 候補の誌を挙げる（無料・AI 方針の門・範囲の門 3 つ・最近の近い論文 5〜10 本）→ paper-write/venue-fit.md（11 誌）
-- [ ] TMLR の LaTeX へ移し匿名化する（再開を待つ間）。同じ作業で門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords に machine learning・personalization）も入れる（2026-12-03 研究者の選択）
+- [x] TMLR の LaTeX へ移し匿名化する（再開を待つ間）。同じ作業で門 3 の言い換え（要旨の第 1 文・序論の第 1 段・keywords に machine learning・personalization）も入れる（2026-12-03 研究者の選択）→ 判断 11・`manuscript/tmlr.tex`（`paper-write/to_tmlr.py` で生成）・keywords は OpenReview のフォームで
 - [x] attack-me（Codex を加える・E は TMLR で接地）round 1 → major（判断 6）。書き方の直しを入れた
 - [x] 窓の重なりの用量反応（仕組みの計算・条件を先にコミット）→ 本文に仕組みの節と図・S12/S13 の結論を本文へ（判断 7・73d6d051）
 - [x] attack-me round 2〜4（revision-integrated・carryover）: major → major → minor で閉じた（判断 8〜10・02e81ca2）
