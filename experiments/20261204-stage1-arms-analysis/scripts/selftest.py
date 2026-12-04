@@ -103,10 +103,26 @@ def part_a() -> None:
     # 余白で前後に広げる
     y4 = A.Outcomes(rec3, cfg(intervention_margin_ms=[17 * SEC, 0])).of(t)
     check(y4["first_press_ms"] == 100 * SEC, "余白の前")
-    # 閉じた行の無いカードは果てまで
+    # 感度: 窓に重なる介入の区間（3 秒）と、それを除いて数え直した止まり（97 − 3 ＋ 20 = 114 秒）
+    y3s = A.Outcomes(rec3, c).of(t)
+    check(y3s["intervention_overlap_ms"] == 3 * SEC
+          and y3s["stall_excl_intervention_ms"] == 114 * SEC, f"感度の量 {y3s}")
+    # 閉じた行の無いカードは、次の一時停止の始まりか、ファイルの終わりで閉じる（果てまで延ばさない）
     rec3.label_ts = {}
-    check(A.Outcomes(rec3, c).of(t)["first_press_ms"] == 2 * SEC
-          and A.Outcomes(rec3, c).of(t)["stall_ms"] == 117 * SEC, "閉じた行の無いカード")
+    rec3.file_bounds = [(T0, T0 + 600 * SEC)]
+    rec3.pause_on = [t + 60 * SEC]
+    y = A.Outcomes(rec3, c).of(t)
+    check(y["first_press_ms"] == 2 * SEC and y["stall_ms"] == 117 * SEC, "閉じた行の無いカード（一時停止で閉じる）")
+    rec3.presses = [*rec.presses, (T0 + 400 * SEC, "alphabetic")]
+    check(A.Outcomes(rec3, c).of(T0 + 390 * SEC)["first_press_ms"] == 10 * SEC,
+          "一時停止の後の打鍵は作業の打鍵に数える")
+    rec3.pause_on = []
+    o = A.Outcomes(rec3, c)
+    check(o.of(t)["first_press_ms"] == 2 * SEC and o.of(T0 + 390 * SEC)["first_press_ms"] == 120 * SEC,
+          "一時停止が無ければファイルの終わりで閉じる")
+    rec3.file_bounds = [(T0, T0 + 200 * SEC), (T0 + 300 * SEC, T0 + 600 * SEC)]
+    check(A.Outcomes(rec3, c).of(T0 + 390 * SEC)["first_press_ms"] == 10 * SEC,
+          "次のファイルの打鍵は落とさない")
     # 作業の打鍵の集合
     rec5 = A.Records(feat_ts=rec.feat_ts, presses=[(t + 2 * SEC, "modifier"),
                                                    (t + 50 * SEC, "alphabetic")])
@@ -127,6 +143,7 @@ def part_a() -> None:
     check(A.weighted_delta([("on", "none", 1.0)], "ask")["delta"] is None, "腕の無い Δ")
     # p
     check(A.p_two_sided(2.0, [0.0, 1.0, -3.0, 2.0]) == 3 / 5, "両側の p")
+    check(A.p_two_sided(2.0, [0.0, None, 1.0]) is None, "定まらない引き直しがあれば p を出さない")
     # Wilson（草案 S1-R2 の見込み: 25/34 でおよそ [0.57, 0.85]）
     lo, hi = A.wilson(25, 34)
     check(round(lo, 2) == 0.57 and round(hi, 2) == 0.85, f"Wilson {lo:.3f} {hi:.3f}")
@@ -164,6 +181,30 @@ def part_a() -> None:
     recn.arms = [{"t": 0, "arm": "ask", "probe_id": p} for p in ("a", "b", "c", "d")]
     recn.label_ts = {"a": 10, "b": 30, "c": 20, "d": 40}
     check(A.new_card_ms(recn, {"kind": "median_open"}) == 25, "中央値の規則")
+    recn.label_skip = {"d": "superseded"}
+    check(A.new_card_ms(recn, {"kind": "median_open"}) == 20, "差し替えで閉じたカードを中央値から除く")
+    # 元の鍵の再生が記録の腕を再現しなければ、p があっても判定しない
+    fake = {"usable_by_day_kind_and_arm": {"none": {"ask": 500, "invite": 500, "none": 500}},
+            "arms_reproduced": False,
+            "comparisons": {"ask": {"stall_ms": {"delta": 9.0, "p": 0.001}},
+                            "invite": {"bookmark": {"delta": 0.3, "p": 0.001}}}}
+    cj = cfg(n_k=10, delta_k1_ms=1000, delta_k2=0.1)
+    check(all(v.startswith("判定不能（元の鍵") for v in A.judge_k(fake, cj).values()),
+          "再現しない記録は判定不能")
+    fake["arms_reproduced"] = True
+    check(A.judge_k(fake, cj)["ask"].startswith("あり"), "再現する記録は判定する（対照）")
+    # 2 人分の記録は止める
+    with tempfile.TemporaryDirectory() as td:
+        fs = []
+        for i, iid in enumerate(("aaaa", "bbbb")):
+            f = Path(td) / f"{i}.ndjson"
+            f.write_text(json.dumps({"type": "meta", "session_start": T0 + i, "o1_install_id": iid}) + "\n")
+            fs.append(str(f))
+        try:
+            A.analyze(fs, c, None, 1)
+            check(False, "2 人分の記録を止めない")
+        except SystemExit:
+            check(True, "2 人分の記録は止める")
     check(A.new_card_ms(recn, {"kind": "fixed_ms", "ms": 7}) == 7, "固定の規則")
 
 
@@ -327,6 +368,8 @@ def part_c(replay_bin: str, quick: bool) -> None:
                 write_ndjson(f, start, end, seed, [p for p in presses if p not in drop], extra)
                 res = A.analyze([str(f)], c, replay_bin, seed=1000 + rep)
                 rd = res["redraw"]
+                check(res.get("arms_reproduced", {}).get("ok") is True,
+                      f"{label} {rep}: 解析の中で元の鍵の再生が記録の腕を再現する")
                 if rep == 0:
                     check(isinstance(rd, dict) and rd["redraws"] == k
                           and rd["recorded_opportunities"] == len(opps),

@@ -7,6 +7,7 @@
 #                               本人・確認の参加者の段 1 の記録で回す。集計だけを results/records/ に置く
 #
 # ⚠️ CONFIG は config.template.json を写して空欄（§6）を埋めたもの。既定値は持たない（空欄なら止まる）。
+# ⚠️ RECORDS_DIR には 1 人の記録だけを置く（推論は 1 人ごと・2 人分の o1_install_id があれば analysis.py が止まる）。
 # ⚠️ 記録・打鍵の時刻列を repo に置かない。results/records/ には集計（ファイル名を含まない）だけを置く。
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

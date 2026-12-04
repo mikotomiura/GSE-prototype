@@ -125,6 +125,14 @@ class Records:
     assigned: dict = field(default_factory=dict)
     #: realtime_label（probe_id → 最初の閉じた時刻）
     label_ts: dict = field(default_factory=dict)
+    #: realtime_label の skip_reason（probe_id → 最初の行の値）。差し替え（superseded）は本人の閉じた時刻でない
+    label_skip: dict = field(default_factory=dict)
+    #: 一時停止を始めた時刻（`recording_pause` の `paused: true`）
+    pause_on: list = field(default_factory=list)
+    #: ファイルごとの (始まり, 終わり)（meta の session_start と、最後の行の時刻か session_end）
+    file_bounds: list = field(default_factory=list)
+    #: meta の o1_install_id（人をまたいで混ぜないための印）
+    install_ids: set = field(default_factory=set)
     #: day_question の (出した時刻, 閉じた時刻)
     day_cards: list = field(default_factory=list)
     mirror: list = field(default_factory=list)
@@ -137,6 +145,8 @@ def read_records(paths: list[str | Path]) -> Records:
     rec = Records()
     hm_last: dict = {}
     for p in paths:
+        f_start = None
+        f_last = None
         with open(p, encoding="utf-8", errors="strict") as fh:
             for line in fh:
                 line = line.strip()
@@ -148,7 +158,20 @@ def read_records(paths: list[str | Path]) -> Records:
                     rec.skipped_lines += 1
                     continue
                 ty = v.get("type")
-                if ty == "feat":
+                for tk in ("t", "ts"):
+                    if isinstance(v.get(tk), int):
+                        f_last = v[tk] if f_last is None else max(f_last, v[tk])
+                if ty == "meta":
+                    if isinstance(v.get("session_start"), int) and f_start is None:
+                        f_start = v["session_start"]
+                    if isinstance(v.get("session_end"), int):
+                        f_last = v["session_end"] if f_last is None else max(f_last, v["session_end"])
+                    if v.get("o1_install_id"):
+                        rec.install_ids.add(str(v["o1_install_id"]))
+                elif ty == "recording_pause":
+                    if v.get("paused") is True:
+                        rec.pause_on.append(int(v["t"]))
+                elif ty == "feat":
                     rec.feat_ts.append(int(v["t"]))
                 elif ty == "key":
                     if v.get("press") is True:
@@ -164,6 +187,7 @@ def read_records(paths: list[str | Path]) -> Records:
                     pid = v.get("probe_id")
                     if pid is not None and pid not in rec.label_ts:
                         rec.label_ts[pid] = int(v["ts"])
+                        rec.label_skip[pid] = str(v.get("skip_reason", ""))
                 elif ty == "day_question":
                     rec.day_cards.append((int(v["shown_ts"]), int(v["t"])))
                 elif ty == "mirror_trial":
@@ -173,7 +197,11 @@ def read_records(paths: list[str | Path]) -> Records:
                     d = int(v["day"])
                     if d not in hm_last or t >= hm_last[d][0]:
                         hm_last[d] = (t, str(v["assigned"]))
+        if f_start is not None:
+            rec.file_bounds.append((f_start, max(f_start, f_last or f_start)))
     rec.feat_ts.sort()
+    rec.pause_on.sort()
+    rec.file_bounds.sort()
     rec.presses.sort()
     rec.shiori.sort()
     rec.arms.sort(key=lambda a: (int(a["scheduled_ts"]), str(a["stratum"])))
@@ -206,8 +234,9 @@ def inside_one_interval(lo: int, hi: int, intervals: list[tuple[int, int]]) -> b
 def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]:
     """S1-K3 の介入の操作の区間（余白を足して、重なりをまとめる）。
 
-    - (a) のカード: `probe_arm.t` から同じ `probe_id` の `realtime_label.ts` まで。閉じた行の無いカードは
-      果てまで（窓の終わりまでを区間とする、の上位の形）。
+    - (a) のカード: `probe_arm.t` から同じ `probe_id` の `realtime_label.ts` まで。閉じた行の無いカード
+      （一時停止で下ろされた・終了で消えた）は、次の一時停止の始まりか、そのファイルの終わりで閉じる
+      （/cross-review の両者一致 HIGH: 果てまで延ばすと、後の機会の打鍵がすべて落ちる）。
     - 腕の行の無いプローブのカード（腕の無い版・確かめ用）: `probe_assignment.scheduled_ts` から閉じた時刻まで。
     - 日の終わりの問い: 出した時刻から閉じた時刻まで。
     - 鏡の課題: 試行ごとに `trial_t0` から `t` まで（飛ばした試行は `trial_t0` が無いので数えない）。
@@ -215,16 +244,30 @@ def intervention_spans(rec: Records, margin: list[int]) -> list[tuple[int, int]]
     """
     before, after = margin
     far = 2**62
+
+    def close_of(pid: str, start: int) -> int:
+        if pid in rec.label_ts:
+            return rec.label_ts[pid]
+        end = start
+        for a, b in rec.file_bounds:
+            if a <= start <= b:
+                end = b
+                break
+        k = bisect.bisect_right(rec.pause_on, start)
+        if k < len(rec.pause_on):
+            end = min(end, rec.pause_on[k])
+        return end
+
     spans = []
     armed_ids = set()
     for a in rec.arms:
         if a.get("arm") == "ask" and a.get("probe_id") is not None:
             pid = a["probe_id"]
             armed_ids.add(pid)
-            spans.append((int(a["t"]), rec.label_ts.get(pid, far)))
+            spans.append((int(a["t"]), close_of(pid, int(a["t"]))))
     for pid, (sched, _st, _dbg) in rec.assigned.items():
         if pid not in armed_ids:
-            spans.append((sched, rec.label_ts.get(pid, far)))
+            spans.append((sched, close_of(pid, sched)))
     spans.extend(rec.day_cards)
     for m in rec.mirror:
         if m.get("trial_t0") is not None:
@@ -268,6 +311,16 @@ class Outcomes:
         self.shiori_on = [t for t, on in self.rec.shiori if on]
         self._memo: dict = {}
 
+    def overlap(self, lo: int, hi: int) -> int:
+        """[lo, hi) と介入の区間（閉区間の端を含めて長さで数える）の重なりの長さ。"""
+        k = max(0, bisect.bisect_right(self.span_starts, lo) - 1)
+        tot = 0
+        while k < len(self.spans) and self.spans[k][0] < hi:
+            a, b = self.spans[k]
+            tot += max(0, min(b, hi) - max(a, lo))
+            k += 1
+        return tot
+
     def usable(self, t0: int) -> bool:
         """窓 [T, T + L) が 1 つの観測区間に丸ごと入るか（S1-K2 の欠け）。"""
         return inside_one_interval(t0, t0 + self.cfg["window_ms"], self.intervals)
@@ -284,7 +337,11 @@ class Outcomes:
         first = (self.work[lo] - t0) if lo < hi else L
         s_lo = bisect.bisect_left(self.shiori_on, t0)
         bookmark = 1 if s_lo < len(self.shiori_on) and self.shiori_on[s_lo] < t0 + L else 0
-        r = {"stall_ms": stall, "bookmark": bookmark, "first_press_ms": first}
+        # 感度（S1-K3「答える操作の時間」）: 窓に重なる介入の区間の長さと、それを除いて数え直した止まりの総長
+        overlap = self.overlap(t0, t0 + L)
+        stall_excl = sum((b - a) - self.overlap(a, b) for a, b in zip(pts, pts[1:]) if b - a >= g)
+        r = {"stall_ms": stall, "bookmark": bookmark, "first_press_ms": first,
+             "intervention_overlap_ms": overlap, "stall_excl_intervention_ms": stall_excl}
         self._memo[t0] = r
         return r
 
@@ -294,7 +351,8 @@ class Outcomes:
 # ---------------------------------------------------------------------------
 
 #: 結果の量と、どの比べで主か。
-OUTCOMES = ("stall_ms", "bookmark", "first_press_ms")
+OUTCOMES = ("stall_ms", "bookmark", "first_press_ms", "intervention_overlap_ms",
+            "stall_excl_intervention_ms")
 PRIMARY = {("ask", "stall_ms"), ("invite", "bookmark")}
 COMPARISONS = ("ask", "invite")
 
@@ -330,8 +388,13 @@ def weighted_delta(units: list[tuple[str, str, float]], arm: str) -> dict:
             "dropped_strata": sorted(set(by) - set(used))}
 
 
-def p_two_sided(observed: float, null: list[float]) -> float:
-    """両側の p（引き直しの統計量の絶対値が観測の絶対値以上の割合・(1 + 数) / (1 + 回数)）。"""
+def p_two_sided(observed: float, null: list[float | None]) -> float | None:
+    """両側の p（引き直しの統計量の絶対値が観測の絶対値以上の割合・(1 + 数) / (1 + 回数)）。
+
+    引き直しのどれかで統計量が定まらない（ある腕の機会が 0）なら `None`（p を出さない・fail-closed。
+    /cross-review の Codex HIGH: None を分母にだけ入れると p が小さく出る）。"""
+    if any(x is None for x in null):
+        return None
     tol = 1e-9 * max(1.0, abs(observed))
     c = sum(1 for x in null if x is not None and abs(x) >= abs(observed) - tol)
     return (1 + c) / (1 + len(null))
@@ -360,8 +423,10 @@ def new_card_ms(rec: Records, rule: dict) -> int:
     """引き直しで新しく (a) になった機会のカードを開いておく長さ（設定の規則から・S1-K5 の空欄）。"""
     if rule["kind"] == "fixed_ms":
         return rule["ms"]
+    # ★ 差し替えで閉じたカードは本人の閉じた時刻でないので除く（再生の `recorded_close` と同じ・/cross-review）
     opened = [rec.label_ts[a["probe_id"]] - int(a["t"]) for a in rec.arms
-              if a.get("arm") == "ask" and a.get("probe_id") in rec.label_ts]
+              if a.get("arm") == "ask" and a.get("probe_id") in rec.label_ts
+              and rec.label_skip.get(a["probe_id"]) != "superseded"]
     opened = sorted(x for x in opened if x >= 0)
     if not opened:
         raise SystemExit("new_card_rule median_open: 閉じた (a) のカードが記録に無い")
@@ -406,12 +471,30 @@ def replay_redraws(replay_bin: str, paths: list[str], cfg: dict, seed: int, k: i
     return draws, card_open, meta
 
 
+def arms_reproduced(replay_bin: str, paths: list[str], cfg: dict, rec: Records,
+                    card_ms: int) -> tuple[bool, int]:
+    """元の鍵で引き直しの経路を通し、記録の腕の行（層・予定の時刻・腕）がそのまま出るかを見る。
+
+    ★ 引き直しの分布は、この経路が記録を再現するときだけ意味を持つ（/cross-review の両者一致 HIGH:
+      `base_mismatches` は抑止の行の欠けも数えるので、それだけでは止めない）。食い違った機会の数も返す。"""
+    cmd = [replay_bin, *paths, "--probes", "--utc-offset-secs", str(cfg["utc_offset_secs"]),
+           "--arm-recorded-key", "--arm-new-card-ms", str(card_ms)]
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if r.returncode != 0:
+        raise SystemExit(f"gse-replay が失敗した（終了 {r.returncode}）: {r.stderr.strip()[-400:]}")
+    got = {(o["scheduled_ts"], o["stratum"], o["arm"])
+           for o in json.loads(r.stdout)["draws"][0]["opportunities"]}
+    want = set(recorded_opps(rec))
+    diff = len(got ^ want)
+    return diff == 0, diff
+
+
 def recorded_opps(rec: Records) -> list[tuple[int, str, str]]:
     return [(int(a["scheduled_ts"]), str(a["stratum"]), str(a["arm"])) for a in rec.arms]
 
 
 def section_k(rec: Records, cfg: dict, draws: list[list[tuple[int, str, str]]] | None,
-              stratum: str = "random") -> dict:
+              stratum: str = "random", arms_reproduced: bool = True) -> dict:
     """1 つの層の節 K の量（観測の Δ と、引き直しがあれば p）。"""
     out = Outcomes(rec, cfg)
     units, excluded = opportunity_units(recorded_opps(rec), out, rec, cfg, stratum)
@@ -419,7 +502,8 @@ def section_k(rec: Records, cfg: dict, draws: list[list[tuple[int, str, str]]] |
     for s, a, _ in units:
         counts.setdefault(s, {}).setdefault(a, 0)
         counts[s][a] += 1
-    res: dict = {"stratum": stratum, "usable_by_day_kind_and_arm": counts,
+    res: dict = {"stratum": stratum, "arms_reproduced": arms_reproduced,
+                 "usable_by_day_kind_and_arm": counts,
                  "excluded_incomplete_window_by_arm": excluded, "comparisons": {}}
     null_units = None
     if draws is not None:
@@ -452,7 +536,9 @@ def judge_k(res: dict, cfg: dict) -> dict:
             out[arm] = "判定しない（n_k か δ が空欄）"
         elif min(n_arm, n_none) < cfg["n_k"]:
             out[arm] = "判定不能（機会が n_k 未満）"
-        elif "p" not in e or e.get("delta") is None:
+        elif not res.get("arms_reproduced", True):
+            out[arm] = "判定不能（元の鍵の再生が記録の腕を再現しない）"
+        elif e.get("p") is None or e.get("delta") is None:
             out[arm] = "判定不能（p が無い）"
         elif e["p"] < cfg["alpha"]:
             out[arm] = "あり（Δ > 0）" if e["delta"] > 0 else "逆向き（Δ < 0）"
@@ -525,21 +611,27 @@ def section_r(rec: Records, cfg: dict) -> dict:
 
 def analyze(paths: list[str], cfg: dict, replay_bin: str | None, seed: int) -> dict:
     rec = read_records(paths)
+    if len(rec.install_ids) > 1:
+        # ★ 推論は 1 人ごと（S1-K5）。人をまたいで時刻の列を混ぜない（/cross-review の Claude MEDIUM）
+        raise SystemExit(f"記録に {len(rec.install_ids)} 人分の o1_install_id がある。1 人ずつ回す")
     res: dict = {"skipped_lines": rec.skipped_lines, "opportunities_recorded": len(rec.arms),
                  "presses": len(rec.presses), "observed_intervals": None}
     out = Outcomes(rec, cfg)
     res["observed_intervals"] = len(out.intervals)
     res["intervention_spans"] = len(out.spans)
     draws = None
+    reproduced = True
     if replay_bin is not None and rec.arms:
         card_ms = new_card_ms(rec, cfg["new_card_rule"])
+        reproduced, n_diff = arms_reproduced(replay_bin, paths, cfg, rec, card_ms)
+        res["arms_reproduced"] = {"ok": reproduced, "mismatched_opportunities": n_diff}
         draws, card_open, meta = replay_redraws(replay_bin, paths, cfg, seed, cfg["redraws"],
                                                 card_ms)
         res["redraw"] = {**meta, "seed": seed, "redraws": len(draws),
                          "draws_with_card_open_suppression": sum(1 for c in card_open if c)}
     elif not rec.arms:
         res["redraw"] = "腕の行（probe_arm）が無い記録なので、節 K は量を出さない"
-    res["section_k"] = {st: section_k(rec, cfg, draws, st)
+    res["section_k"] = {st: section_k(rec, cfg, draws, st, reproduced)
                         for st in ("random", "low_operation_end", "resumption")} if rec.arms else None
     res["section_r"] = section_r(rec, cfg)
     return res
