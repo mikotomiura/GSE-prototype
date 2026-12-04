@@ -3312,7 +3312,8 @@ const shapeProblems = (ctx, form) => {
 // ============================================================
 // 同意の項目が md と 1 対 1・同じ文であること、O1 と G1 のフォームを消さないこと、
 // 段 1 の提出が段 1 の受付メールと種別で記録されること、O1 のトリガに触らないこと。
-const S1_CONSENT_DOC = path.join(REPO, ".steering/20261114-gse-stage1-n3-consent/consent-draft-s1.md");
+// 2026-12-04: s1-n3-2（ADR-060 の腕・しおり・課題・19 項目）へ。前の版は書き換えない。
+const S1_CONSENT_DOC = path.join(REPO, ".steering/20261203-s1-consent-revision-adr060/consent-draft-s1-n3-2.md");
 const S1_C = "S1FORMCONSENT";
 const S1_URL = "https://drive.example/s1";
 
@@ -3351,7 +3352,7 @@ function s1FormText(form) {
   const ctx = makeS1Ctx();
   const items = ctx.s1ConsentItemTitles_();
   const doc = s1DocItems();
-  push("§20 md の同意の項目を読めた（15 件）", doc.length === 15, { n: doc.length });
+  push("§20 md の同意の項目を読めた（19 件）", doc.length === 19, { n: doc.length });
   push("§20 同意の項目の数が md と同じ", items.length === doc.length, { form: items.length, md: doc.length });
   const diff = items.map((t, i) => (t === doc[i] ? null : { i: i + 1, form: t, md: doc[i] })).filter(Boolean);
   push("§20 同意の項目が md と 1 対 1 で同じ文", diff.length === 0 && items.length === doc.length, { diff });
@@ -3366,7 +3367,7 @@ function s1FormText(form) {
   push("§20 陽性対照: 設定が揃えば構築できる", !r.threw, r);
   push(
     "§20 チェックの項目が同意の項目と同じ順・全部必須",
-    boxes.length === 15 &&
+    boxes.length === 19 &&
       boxes.every((b, i) => b.__title === ctx.s1ConsentItemTitles_()[i] && b.__required),
     { n: boxes.length }
   );
@@ -3388,9 +3389,17 @@ function s1FormText(form) {
     "20 分のあいだでは、多くても 3 回です",
     "長くても 8 週間",
     "謝礼はありません",
-    "熟考",
-    "回答不能",
-    "「会話」をお選びになると",
+    "それぞれ 3 分の 1 の確率で選びます",
+    "「作業から離れていた」をお選びになると",
+    "しおりを挟んでいる間・一時停止の間・席を離れている間は、機会は来ません",
+    "2 つ目の問いだけ答えないこともできます",
+    "メモの文字はアプリの中（パソコンのメモリ）にだけ置き",
+    "メモの欄で打ったキーも、ほかの打鍵と同じく",
+    "ほかの研究（O1 など）の記録は使いません",
+    "4 段階に大まかに分けた値だけで変わります",
+    "マウスの操作には合わせて動きません",
+    "合っていたかどうかは、お知らせしません",
+    "課題の結果は、その回を行った時刻か",
     "今日の作業にどのくらい熱意を持てましたか",
     "後半の初日は、必ず表示が出ます",
     "ほかの窓をどけた回数",
@@ -3412,6 +3421,13 @@ function s1FormText(form) {
     ctx.O1_AFFILIATION,
   ].forEach((s) => {
     push(`§20 「${s}」が md とフォームの両方にある`, doc.indexOf(s) >= 0 && text.indexOf(s) >= 0, {
+      md: doc.indexOf(s) >= 0,
+      form: text.indexOf(s) >= 0,
+    });
+  });
+  // s1-n3-1 の文（6 択・マウスに合わせて動く表示・個別に切る項目）がフォームに残っていない。
+  ["熟考", "回答不能", "「会話」をお選びになると", "マウスの位置とクリックにも合わせて動きます", "カーソル・クリックに合わせた動きも"].forEach((s) => {
+    push(`§20 前の版の文「${s}」が md にもフォームにも無い`, doc.indexOf(s) < 0 && text.indexOf(s) < 0, {
       md: doc.indexOf(s) >= 0,
       form: text.indexOf(s) >= 0,
     });
