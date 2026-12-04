@@ -17,5 +17,5 @@
 - [ ] 引き継ぎを書く
 
 ## 仕上げ
-- [ ] /cross-review（Codex を加える）
+- [x] /cross-review（Codex を加える・判断 5）
 - [ ] push（研究者に確かめてから）
