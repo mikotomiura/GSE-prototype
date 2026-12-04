@@ -665,6 +665,8 @@ struct CardSpan {
     probe: Option<(Stratum, u64)>,
     /// 確かめ用のカード（調停器の外で出す。再生は差し替えを出さない）。
     debug: bool,
+    /// 差し替え（`skip_reason: superseded`）で閉じたか（★ 本人の閉じた時刻が記録に無い・腕の引き直しで使う）。
+    superseded: bool,
 }
 
 /// 枠の動き出し。
@@ -755,7 +757,7 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                     if *paused {
                         // ★ 一時停止で下ろしたカード（ラベルの行なし）はここで閉じる
                         for (_, from, st, sched, dbg) in open_probes.drain(..) {
-                            tl.spans.push(probe_span(from, *t, st, sched, dbg));
+                            tl.spans.push(probe_span(from, *t, st, sched, dbg, false));
                         }
                     }
                 }
@@ -812,7 +814,14 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                 Row::Label(l) => {
                     if let Some(k) = open_probes.iter().position(|p| p.0 == l.probe_id) {
                         let (_, from, st, sched, dbg) = open_probes.remove(k);
-                        tl.spans.push(probe_span(from, l.t, st, sched, dbg));
+                        tl.spans.push(probe_span(
+                            from,
+                            l.t,
+                            st,
+                            sched,
+                            dbg,
+                            l.skip_reason == "superseded",
+                        ));
                     }
                     tl.labels.push(l.clone());
                 }
@@ -825,6 +834,7 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                         },
                         probe: None,
                         debug: d.debug,
+                        superseded: false,
                     });
                     if d.trigger == DayTrigger::Quit {
                         tl.quits.push(d.shown_ts);
@@ -845,12 +855,13 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
             .is_some_and(|ns| ns.saturating_sub(end) < ROTATION_GAP_MS);
         if !next_is_rotation {
             for (_, from, st, sched, dbg) in open_probes.drain(..) {
-                tl.spans.push(probe_span(from, end, st, sched, dbg));
+                tl.spans.push(probe_span(from, end, st, sched, dbg, false));
             }
         }
     }
     for (_, from, st, sched, dbg) in open_probes.drain(..) {
-        tl.spans.push(probe_span(from, tl.last_ms, st, sched, dbg));
+        tl.spans
+            .push(probe_span(from, tl.last_ms, st, sched, dbg, false));
     }
     // スリープからの復帰の推定: 溜まった候補の抑制の行（t − candidate_ts ≥ 30 秒）の t が復帰の tick
     for s in &tl.suppressed {
@@ -880,7 +891,14 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
     tl
 }
 
-fn probe_span(from: u64, to: u64, stratum: Stratum, scheduled_ts: u64, debug: bool) -> CardSpan {
+fn probe_span(
+    from: u64,
+    to: u64,
+    stratum: Stratum,
+    scheduled_ts: u64,
+    debug: bool,
+    superseded: bool,
+) -> CardSpan {
     // ★ 確かめ用のカードは押した tick の直後から開いている（割り当ての行の位置の時刻）
     if debug {
         return CardSpan {
@@ -893,6 +911,7 @@ fn probe_span(from: u64, to: u64, stratum: Stratum, scheduled_ts: u64, debug: bo
             },
             probe: Some((stratum, scheduled_ts)),
             debug,
+            superseded,
         };
     }
     CardSpan {
@@ -908,6 +927,7 @@ fn probe_span(from: u64, to: u64, stratum: Stratum, scheduled_ts: u64, debug: bo
         },
         probe: Some((stratum, scheduled_ts)),
         debug,
+        superseded,
     }
 }
 
@@ -952,6 +972,52 @@ pub struct ReplayOptions {
     pub day_state: Option<DayState>,
 }
 
+/// 腕のくじの鍵（S1-K5 の無作為化検定・`--arm-seed`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArmKey {
+    /// 記録と同じ鍵（`frame_seed`）。★ 引き直しの経路そのものの自己検査に使う（記録の腕の列が出るはず）。
+    Recorded,
+    /// 種。枠ごとの鍵は [`redraw_key`] で `frame_seed` と混ぜる（枠ごとに別の流れ）。
+    Seed(u64),
+}
+
+impl ArmKey {
+    fn label(self) -> String {
+        match self {
+            Self::Recorded => "recorded".to_string(),
+            Self::Seed(s) => s.to_string(),
+        }
+    }
+}
+
+/// 腕だけを引き直す再生の設定。
+#[derive(Debug, Clone, Copy)]
+pub struct ArmRedraw {
+    pub key: ArmKey,
+    /// 新しく (a) になった機会のカードを開いておく長さ（ミリ秒）。★ 事前登録の空欄（§6）なので既定値を持たない。
+    ///   記録で差し替えで閉じたカード（本人の閉じた時刻が無い）にも同じ規則を当てる。
+    pub new_card_ms: u64,
+}
+
+/// 枠の種と引き直しの種から、その枠の腕の鍵の種を作る（SplitMix64 の仕上げを 2 回）。
+pub fn redraw_key(frame_seed: u64, seed: u64) -> u64 {
+    fn mix(mut z: u64) -> u64 {
+        z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    mix(frame_seed ^ mix(seed ^ 0x5EED_A2B3_0000_0001))
+}
+
+/// 引き直しの再生が自分で開くプローブのカード。
+#[derive(Debug, Clone, Copy)]
+struct DynCard {
+    from: u64,
+    to: u64,
+    card: OpenCard,
+}
+
 fn code(s: Stratum) -> u8 {
     match s {
         Stratum::Random => 0,
@@ -965,8 +1031,17 @@ fn split_due(q: &mut Vec<u64>, now: u64, out: &mut Vec<u64>) {
     out.extend(q.drain(..k));
 }
 
-/// 1 つの位相で回す。
-fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed> {
+/// 1 つの位相で回す。`redraw` があれば腕だけを引き直す（★ 無ければ今までと同じ）。
+///
+/// 引き直しでは、記録の本物のプローブのカードの区間を使わず、再生の (a) の発火からカードを開く。
+/// 記録でも (a) だったカードは記録の閉じた時刻（差し替えで閉じたものを除く）、それ以外は
+/// `new_card_ms` で閉じ、次の一時停止・次の走行の始まり・入力の終わりで切る。
+fn run_phase(
+    tl: &Timeline,
+    opts: &ReplayOptions,
+    phase_ms: u64,
+    redraw: Option<&ArmRedraw>,
+) -> Vec<Replayed> {
     let offset = opts.utc_offset_secs.unwrap_or(0);
     let mut out = Vec::new();
     let Some(first) = tl.frames.first() else {
@@ -1012,6 +1087,17 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
     order.sort_by_key(|&k| span_lower(&tl.spans[k]));
     let mut span_i = 0;
     let mut active: Vec<usize> = Vec::new();
+    // 引き直しで使う、記録のプローブのカードの閉じた時刻（層・予定の時刻 → 閉じた時刻）
+    let recorded_close: HashMap<(u8, u64), u64> = if redraw.is_some() {
+        tl.spans
+            .iter()
+            .filter(|s| !s.debug && !s.superseded)
+            .filter_map(|s| s.probe.map(|(st, t)| ((code(st), t), s.to)))
+            .collect()
+    } else {
+        HashMap::new()
+    };
+    let mut dyn_cards: Vec<DynCard> = Vec::new();
     while wall <= last {
         // 一時停止の行（本物は止める側のコマンドが tick の前に `on_pause_requested` を呼ぶ）
         while pause_i < tl.pauses.len() && tl.pauses[pause_i].0 <= wall {
@@ -1064,12 +1150,14 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
             if f.app_start {
                 started = false;
             }
-            arbiter = Some(Arbiter::new(
-                f.frame.config,
-                f.frame.frame_seed,
-                f.frame.anchor_ms,
-                d,
-            ));
+            let a = Arbiter::new(f.frame.config, f.frame.frame_seed, f.frame.anchor_ms, d);
+            arbiter = Some(match redraw.map(|r| r.key) {
+                Some(ArmKey::Seed(seed)) => {
+                    let key = redraw_key(a.frame_seed(), seed);
+                    a.with_arm_seed(key)
+                }
+                Some(ArmKey::Recorded) | None => a,
+            });
             active_end = f.end_ms;
             presses_q.retain(|&t| t >= f.frame.anchor_ms);
             focus_q.retain(|&t| t >= f.frame.anchor_ms);
@@ -1081,7 +1169,12 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
             span_i += 1;
         }
         active.retain(|&k| tl.spans[k].to.saturating_add(1_000) >= wall);
-        let open = open_card_at(tl, &active, &fired_at, wall);
+        let open = if redraw.is_some() {
+            dyn_cards.retain(|c| c.to.saturating_add(1_000) >= wall);
+            open_card_redraw(tl, &active, &dyn_cards, wall)
+        } else {
+            open_card_at(tl, &active, &fired_at, wall)
+        };
         // 終了の補助（本物はトレイのコマンドが tick の外で `on_quit` を呼ぶ）
         while quit_i < tl.quits.len() && tl.quits[quit_i] <= wall {
             let t = tl.quits[quit_i];
@@ -1183,6 +1276,22 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
                             fired_at
                                 .entry((code(stratum), scheduled_ts))
                                 .or_insert(wall);
+                            if let Some(r) = redraw {
+                                let to = recorded_close
+                                    .get(&(code(stratum), scheduled_ts))
+                                    .copied()
+                                    .unwrap_or_else(|| redraw_card_end(tl, wall, r.new_card_ms));
+                                // ★ 無作為のカードは開いている層化のカードを差し替える（下の `SupersedeOpenStrat`）
+                                dyn_cards.push(DynCard {
+                                    from: wall,
+                                    to: to.max(wall),
+                                    card: if stratum == Stratum::Random {
+                                        OpenCard::Random
+                                    } else {
+                                        OpenCard::Strat
+                                    },
+                                });
+                            }
                         }
                         out.push(Replayed::Decision {
                             stratum,
@@ -1201,6 +1310,13 @@ fn run_phase(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64) -> Vec<Replayed
                         suppressed: Some(reason),
                         arm: None,
                     }),
+                    Action::SupersedeOpenStrat if redraw.is_some() => {
+                        for c in dyn_cards.iter_mut() {
+                            if c.card == OpenCard::Strat && wall > c.from && wall <= c.to {
+                                c.to = wall;
+                            }
+                        }
+                    }
                     Action::SupersedeOpenStrat => {
                         // ★ 確かめ用のカードの差し替えは記録の側でも照合の外（`debug` の行）
                         if let Some(key) = open_probe_at(tl, &active, &fired_at, wall)
@@ -1308,6 +1424,46 @@ fn open_probe_at(
             .then_some(s.probe)
             .flatten()
     })
+}
+
+/// 引き直しの再生で、壁時計 `wall` の tick の前に開いていたカード。記録の本物のプローブの区間は使わず、
+/// 再生が開いたカード（`dyn_cards`）と、記録の日の問い・確かめ用のカードを使う。プローブは日の問いより優先。
+fn open_card_redraw(
+    tl: &Timeline,
+    active: &[usize],
+    dyn_cards: &[DynCard],
+    wall: u64,
+) -> Option<OpenCard> {
+    if let Some(c) = dyn_cards.iter().find(|c| wall > c.from && wall <= c.to) {
+        return Some(c.card);
+    }
+    let mut day = None;
+    for &k in active {
+        let s = &tl.spans[k];
+        if s.probe.is_some() && !s.debug {
+            continue;
+        }
+        if wall > s.from && wall <= s.to {
+            match s.card {
+                OpenCard::Day { .. } => day = Some(s.card),
+                c => return Some(c),
+            }
+        }
+    }
+    day
+}
+
+/// 新しく (a) になった機会のカードの閉じる時刻: `new_card_ms` の後か、次の一時停止・次の走行の始まり・
+/// 入力の終わりの早いほう（本物のカードは一時停止で下ろされ、走行が終われば消える）。
+fn redraw_card_end(tl: &Timeline, fired_wall: u64, new_card_ms: u64) -> u64 {
+    let mut to = fired_wall.saturating_add(new_card_ms).min(tl.last_ms);
+    if let Some(&(t, _)) = tl.pauses.iter().find(|&&(t, p)| p && t > fired_wall) {
+        to = to.min(t);
+    }
+    if let Some(&t) = tl.run_starts.iter().find(|&&t| t > fired_wall) {
+        to = to.min(t);
+    }
+    to
 }
 
 // ---------------------------------------------------------------------------
@@ -1912,7 +2068,7 @@ pub fn replay_probes(files: &[InputFile], opts: &ReplayOptions) -> ProbesReport 
     let tl = build_timeline(files);
     let runs: Vec<Vec<Raw>> = TICK_PHASES_MS
         .iter()
-        .map(|&ph| compare(&tl, &run_phase(&tl, opts, ph)))
+        .map(|&ph| compare(&tl, &run_phase(&tl, opts, ph, None)))
         .collect();
     // 位相ごとの一致の有無
     let mut matched_by_phase: HashMap<(Kind, String), Vec<bool>> = HashMap::new();
@@ -2023,6 +2179,171 @@ pub fn replay_probes(files: &[InputFile], opts: &ReplayOptions) -> ProbesReport 
         lag_check,
         power_resumes_inferred: tl.power_resumes.clone(),
         notes: NOTES.to_vec(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 腕だけの引き直し（S1-K5 の無作為化検定・`--arm-seed`）
+// ---------------------------------------------------------------------------
+
+/// 引き直した 1 つの機会。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RedrawOpp {
+    pub scheduled_ts: u64,
+    #[serde(serialize_with = "ser_stratum")]
+    pub stratum: Stratum,
+    #[serde(serialize_with = "ser_arm")]
+    pub arm: Arm,
+}
+
+fn ser_stratum<S: serde::Serializer>(s: &Stratum, z: S) -> std::result::Result<S::Ok, S::Error> {
+    z.serialize_str(stratum_str(*s))
+}
+
+fn ser_arm<S: serde::Serializer>(a: &Arm, z: S) -> std::result::Result<S::Ok, S::Error> {
+    z.serialize_str(a.as_str())
+}
+
+/// 1 つの鍵で引き直した結果。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RedrawDraw {
+    /// `recorded` か種（10 進）。
+    pub key: String,
+    /// 発火した機会（予定の時刻・層の順）。
+    pub opportunities: Vec<RedrawOpp>,
+    /// 開いているカードで抑止された候補（予定の時刻）。★ 腕で変わりうるのはこの経路だけ。
+    pub card_open_suppressed: Vec<RedrawOpp>,
+}
+
+/// `gse-replay --probes --arm-seed` の出力。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ArmsRedrawReport {
+    pub mode: &'static str,
+    pub replay_version: &'static str,
+    pub arbiter_version: &'static str,
+    pub utc_offset_secs: Option<i32>,
+    pub day_state_given: bool,
+    pub inputs: Vec<String>,
+    /// 引き直しに使った位相（`--probes` の照合で一致の最も多いもの）。
+    pub base_phase_ms: u64,
+    /// その位相での照合の `differ`・`missing`・`extra` の数。★ 0 でなければ、引き直しの土台が記録と合っていない。
+    pub base_mismatches: usize,
+    pub new_card_ms: u64,
+    /// 記録の腕の行（`probe_arm`）。
+    pub recorded: Vec<RedrawOpp>,
+    pub draws: Vec<RedrawDraw>,
+    pub notes: Vec<&'static str>,
+}
+
+const REDRAW_NOTES: [&str; 3] = [
+    "候補の時刻は枠の種（frame_seed）のまま、腕のくじの鍵だけを差し替えて記録から調停器ごと再生した",
+    "記録で (a) だったカードは記録の閉じた時刻、新しく (a) になったカードと差し替えで閉じたカードは new_card_ms で閉じる",
+    "記録の押下・フォーカス・しおり・一時停止・日の問いはそのまま入れる（鋭い帰無の下で腕によらない）",
+];
+
+/// 1 つの鍵で、1 つの位相を回した機会の列（層・予定の時刻・腕と経過の量）。予定の時刻・層の順。
+#[cfg(test)]
+fn redraw_decisions(
+    tl: &Timeline,
+    opts: &ReplayOptions,
+    phase_ms: u64,
+    redraw: &ArmRedraw,
+) -> Vec<(Stratum, u64, ArmDraw)> {
+    redraw_run(tl, opts, phase_ms, redraw).0
+}
+
+type RedrawRun = (Vec<(Stratum, u64, ArmDraw)>, Vec<(Stratum, u64)>);
+
+fn redraw_run(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64, redraw: &ArmRedraw) -> RedrawRun {
+    let mut fires = Vec::new();
+    let mut card_open = Vec::new();
+    for r in run_phase(tl, opts, phase_ms, Some(redraw)) {
+        match r {
+            Replayed::Decision {
+                stratum,
+                key_ms,
+                suppressed: None,
+                arm: Some(d),
+            } => fires.push((stratum, key_ms, d)),
+            Replayed::Decision {
+                stratum,
+                key_ms,
+                suppressed: Some(SuppressReason::CardOpen),
+                ..
+            } => card_open.push((stratum, key_ms)),
+            _ => {}
+        }
+    }
+    fires.sort_by_key(|x| (x.1, code(x.0)));
+    fires.dedup_by_key(|x| (x.1, code(x.0)));
+    card_open.sort_by_key(|x| (x.1, code(x.0)));
+    card_open.dedup();
+    (fires, card_open)
+}
+
+/// `gse-replay --probes --arm-seed`: 照合で選んだ位相で、鍵ごとに腕だけを引き直す。
+/// `files` は `order_inputs` で並べたもの。`new_card_ms` は [`ArmRedraw::new_card_ms`]。
+pub fn redraw_arms(
+    files: &[InputFile],
+    opts: &ReplayOptions,
+    keys: &[ArmKey],
+    new_card_ms: u64,
+) -> ArmsRedrawReport {
+    let base = replay_probes(files, opts);
+    let tl = build_timeline(files);
+    let draws = keys
+        .iter()
+        .map(|&key| {
+            let (fires, card_open) = redraw_run(
+                &tl,
+                opts,
+                base.base_phase_ms,
+                &ArmRedraw { key, new_card_ms },
+            );
+            RedrawDraw {
+                key: key.label(),
+                opportunities: fires
+                    .into_iter()
+                    .map(|(stratum, scheduled_ts, d)| RedrawOpp {
+                        scheduled_ts,
+                        stratum,
+                        arm: d.arm,
+                    })
+                    .collect(),
+                card_open_suppressed: card_open
+                    .into_iter()
+                    .map(|(stratum, scheduled_ts)| RedrawOpp {
+                        scheduled_ts,
+                        stratum,
+                        arm: Arm::Ask,
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    let mut recorded: Vec<RedrawOpp> = tl
+        .arms
+        .iter()
+        .map(|a| RedrawOpp {
+            scheduled_ts: a.scheduled_ts,
+            stratum: a.stratum,
+            arm: a.draw.arm,
+        })
+        .collect();
+    recorded.sort_by_key(|o| (o.scheduled_ts, code(o.stratum)));
+    ArmsRedrawReport {
+        mode: "arm_redraw",
+        replay_version: REPLAY_VERSION,
+        arbiter_version: ARBITER_VERSION,
+        utc_offset_secs: opts.utc_offset_secs,
+        day_state_given: opts.day_state.is_some(),
+        inputs: base.inputs.clone(),
+        base_phase_ms: base.base_phase_ms,
+        base_mismatches: base.counts.differ + base.counts.missing + base.counts.extra,
+        new_card_ms,
+        recorded,
+        draws,
+        notes: REDRAW_NOTES.to_vec(),
     }
 }
 
@@ -3102,7 +3423,7 @@ mod tests {
     fn a_card_fired_by_the_replay_is_open_from_its_fire_tick() {
         let c = T0 + 10 * MIN;
         let tl = Timeline {
-            spans: vec![probe_span(c, c + 20_000, Stratum::Random, c, false)],
+            spans: vec![probe_span(c, c + 20_000, Stratum::Random, c, false, false)],
             ..Timeline::default()
         };
         let none = HashMap::new();
@@ -3341,6 +3662,134 @@ mod tests {
                 .any(|i| i.key_ms == key && i.class == Class::Differ),
             "{:#?}",
             r.items
+        );
+    }
+
+    // ---- 腕だけの引き直し（S1-K5 の無作為化検定・本タスクの道具 1） ----
+
+    /// 記録の腕の行（層・予定の時刻・腕）。
+    fn recorded_opps(files: &[InputFile]) -> Vec<(Stratum, u64, Arm)> {
+        let mut v: Vec<_> = build_timeline(files)
+            .arms
+            .iter()
+            .map(|a| (a.stratum, a.scheduled_ts, a.draw.arm))
+            .collect();
+        v.sort_by_key(|x| (x.1, code(x.0)));
+        v
+    }
+
+    fn opps_of(d: &RedrawDraw) -> Vec<(Stratum, u64, Arm)> {
+        d.opportunities
+            .iter()
+            .map(|o| (o.stratum, o.scheduled_ts, o.arm))
+            .collect()
+    }
+
+    /// 元の鍵で引き直しの経路を通すと、記録の `probe_arm` の列（経過の量まで）がそのまま出る。
+    #[test]
+    fn redraw_with_the_recorded_key_reproduces_the_arm_rows() {
+        for sc in [base(), {
+            let mut sc = base();
+            sc.answer_after_ms = None;
+            sc.pauses = vec![(T0 + 70 * MIN, true), (T0 + 74 * MIN, false)];
+            sc
+        }] {
+            let (r, files) = run(&sc, &jst());
+            assert_eq!(bad(&r), 0, "{:#?}", r.items);
+            let tl = build_timeline(&files);
+            let got = redraw_decisions(
+                &tl,
+                &jst(),
+                r.base_phase_ms,
+                &ArmRedraw {
+                    key: ArmKey::Recorded,
+                    new_card_ms: 6_000,
+                },
+            );
+            let mut want: Vec<(Stratum, u64, ArmDraw)> = tl
+                .arms
+                .iter()
+                .map(|a| (a.stratum, a.scheduled_ts, a.draw))
+                .collect();
+            want.sort_by_key(|x| (x.1, code(x.0)));
+            assert!(want.len() >= 4, "{want:?}");
+            assert_eq!(got, want);
+        }
+    }
+
+    /// 種を変えると、機会の時刻の集合は同じで腕の列だけが変わる（新しい (a) のカードが空けより短く閉じる場合）。
+    #[test]
+    fn redraw_with_other_seeds_keeps_the_times_and_changes_the_arms() {
+        let (_, files) = run(&base(), &jst());
+        let rec = recorded_opps(&files);
+        let keys: Vec<ArmKey> = (1..=20).map(ArmKey::Seed).collect();
+        let rep = redraw_arms(&files, &jst(), &keys, 6_000);
+        assert_eq!(rep.base_mismatches, 0);
+        assert_eq!(rep.draws.len(), 20);
+        let times = |v: &[(Stratum, u64, Arm)]| v.iter().map(|x| (x.0, x.1)).collect::<Vec<_>>();
+        let mut changed = 0;
+        for d in &rep.draws {
+            let o = opps_of(d);
+            assert_eq!(times(&o), times(&rec), "{}", d.key);
+            assert!(d.card_open_suppressed.is_empty(), "{}", d.key);
+            if o != rec {
+                changed += 1;
+            }
+        }
+        assert!(changed >= 15, "腕が変わらない種が多すぎる: {changed}/20");
+        // 同じ種は同じ列（再現できる）
+        let again = redraw_arms(&files, &jst(), &[ArmKey::Seed(7)], 6_000);
+        assert_eq!(opps_of(&again.draws[0]), opps_of(&rep.draws[6]));
+    }
+
+    /// 新しい (a) のカードが長く開いていれば、次の候補が開いているカードで抑止されうる
+    /// （腕で後の機会が変わる経路を再生が保つ・草案 S1-K5）。
+    #[test]
+    fn redraw_keeps_the_open_card_path() {
+        let (_, files) = run(&base(), &jst());
+        let rec = recorded_opps(&files);
+        let keys: Vec<ArmKey> = (1..=40).map(ArmKey::Seed).collect();
+        let rep = redraw_arms(&files, &jst(), &keys, 10 * MIN);
+        assert!(
+            rep.draws.iter().any(|d| !d.card_open_suppressed.is_empty()),
+            "開いているカードの抑止がどの種でも起きない"
+        );
+        for d in rep
+            .draws
+            .iter()
+            .filter(|d| !d.card_open_suppressed.is_empty())
+        {
+            let o = opps_of(d);
+            assert!(o.len() < rec.len() || o.iter().map(|x| x.1).ne(rec.iter().map(|x| x.1)));
+        }
+    }
+
+    /// 記録で (a) のカードが開いたまま次の候補を抑止していても、引き直しで (a) でなくなれば、そのカードは
+    /// 開いていない（記録のプローブの区間を使わない）。抑止されていた候補が機会になりうる。
+    #[test]
+    fn redraw_drops_recorded_cards_that_are_no_longer_ask() {
+        let mut sc = base();
+        sc.answer_after_ms = None;
+        let (r, files) = run(&sc, &jst());
+        assert_eq!(bad(&r), 0, "{:#?}", r.items);
+        let recorded_card_open: Vec<u64> = build_timeline(&files)
+            .suppressed
+            .iter()
+            .filter(|x| x.reason == SuppressReason::CardOpen)
+            .map(|x| x.candidate_ts)
+            .collect();
+        assert!(
+            !recorded_card_open.is_empty(),
+            "記録に開いているカードの抑止が無い"
+        );
+        let keys: Vec<ArmKey> = (1..=20).map(ArmKey::Seed).collect();
+        let rep = redraw_arms(&files, &jst(), &keys, 6_000);
+        assert!(
+            rep.draws.iter().any(|d| d
+                .opportunities
+                .iter()
+                .any(|o| recorded_card_open.contains(&o.scheduled_ts))),
+            "記録で抑止された候補が、どの種でも機会にならない"
         );
     }
 

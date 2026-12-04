@@ -1586,6 +1586,9 @@ struct Args {
     day_questions: bool,
     /// --day-state <s1_day_state.json>: `--probes` の前日までの日の問いの状態（任意）。
     day_state_path: Option<PathBuf>,
+    /// --arm-seed <u64> [--arm-redraws <n>] / --arm-recorded-key と --arm-new-card-ms <ms>:
+    /// `--probes` で腕のくじだけを引き直す（S1-K5 の無作為化検定）。
+    arm_redraw: Option<ArmRedrawArgs>,
     /// --calibration: v0.3 較正解析 (時間隔離窓 C-index / 2段ゲート / MNAR / ビネット)。
     /// 1 被験者の複数セッションを受けるため、追加の positional を `extra_sessions` に積む。
     calibration: bool,
@@ -1646,6 +1649,74 @@ fn take_flag(args: &mut Vec<String>, name: &str) -> bool {
         }
         None => false,
     }
+}
+
+/// `--probes` の腕の引き直しの引数（S1-K5）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ArmRedrawArgs {
+    /// `None` = 元の鍵（`--arm-recorded-key`・自己検査用）。`Some((種, 回数))` = 種 `seed..seed+n`。
+    seeds: Option<(u64, u64)>,
+    /// 新しく (a) になった機会のカードを開いておく長さ（★ 事前登録の空欄なので既定値を持たない）。
+    new_card_ms: u64,
+}
+
+/// 1 回の呼び出しで引き直す回数の上限（出力の大きさを抑える。多く要るなら種をずらして分けて呼ぶ）。
+const MAX_ARM_REDRAWS: u64 = 10_000;
+
+/// `--arm-*` を取り除いて読む。どれも無ければ `None`。
+fn take_arm_redraw(args: &mut Vec<String>) -> Result<Option<ArmRedrawArgs>, String> {
+    let seed = take_value(args, "--arm-seed")?;
+    let redraws = take_value(args, "--arm-redraws")?;
+    let recorded = take_flag(args, "--arm-recorded-key");
+    let card = take_value(args, "--arm-new-card-ms")?;
+    if seed.is_none() && redraws.is_none() && !recorded && card.is_none() {
+        return Ok(None);
+    }
+    let seeds = match (seed, recorded) {
+        (Some(_), true) => {
+            return Err("--arm-seed and --arm-recorded-key are mutually exclusive".to_string())
+        }
+        (None, false) => {
+            return Err(
+                "--arm-redraws and --arm-new-card-ms require --arm-seed or --arm-recorded-key"
+                    .to_string(),
+            )
+        }
+        (None, true) => {
+            if redraws.is_some() {
+                return Err("--arm-redraws requires --arm-seed".to_string());
+            }
+            None
+        }
+        (Some(v), false) => {
+            let seed: u64 = v
+                .parse()
+                .map_err(|_| format!("--arm-seed must be an unsigned integer, got {v}"))?;
+            let n: u64 = match redraws {
+                None => 1,
+                Some(r) => match r.parse::<u64>() {
+                    Ok(n) if (1..=MAX_ARM_REDRAWS).contains(&n) => n,
+                    _ => {
+                        return Err(format!(
+                            "--arm-redraws must be an integer in 1..={MAX_ARM_REDRAWS}, got {r}"
+                        ))
+                    }
+                },
+            };
+            if seed.checked_add(n - 1).is_none() {
+                return Err("--arm-seed + --arm-redraws overflows u64".to_string());
+            }
+            Some((seed, n))
+        }
+    };
+    // ★ 新しい (a) のカードの閉じる規則は事前登録の空欄（§6）。既定値で黙って引き直さない
+    let new_card_ms = match card {
+        None => return Err("--arm-seed / --arm-recorded-key require --arm-new-card-ms".to_string()),
+        Some(v) => v
+            .parse::<u64>()
+            .map_err(|_| format!("--arm-new-card-ms must be an unsigned integer, got {v}"))?,
+    };
+    Ok(Some(ArmRedrawArgs { seeds, new_card_ms }))
 }
 
 /// `name <value>` を取り除き、値を返す。値が無ければ誤り。
@@ -1861,6 +1932,10 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
     if day_state_path.is_some() && !probes {
         return Err("--day-state requires --probes".to_string());
     }
+    let arm_redraw = take_arm_redraw(&mut args)?;
+    if arm_redraw.is_some() && !probes {
+        return Err("--arm-seed / --arm-recorded-key require --probes".to_string());
+    }
 
     // --calibration フラグ (v0.3 較正解析)
     let calibration = if let Some(pos) = args.iter().position(|a| a == "--calibration") {
@@ -2021,6 +2096,7 @@ fn parse_args_from(mut args: Vec<String>) -> Result<Args, String> {
         probes,
         day_questions,
         day_state_path,
+        arm_redraw,
         calibration,
         sweep,
         nudge_diag,
@@ -2625,13 +2701,20 @@ fn run_s1_replay(args: &Args, paths: &[PathBuf]) -> Result<serde_json::Value, St
             }
         },
     };
-    let report = s1_replay::replay_probes(
-        &files,
-        &s1_replay::ReplayOptions {
-            utc_offset_secs: args.utc_offset_secs,
-            day_state,
-        },
-    );
+    let opts = s1_replay::ReplayOptions {
+        utc_offset_secs: args.utc_offset_secs,
+        day_state,
+    };
+    if let Some(r) = &args.arm_redraw {
+        let keys: Vec<s1_replay::ArmKey> = match r.seeds {
+            None => vec![s1_replay::ArmKey::Recorded],
+            Some((seed, n)) => (0..n).map(|k| s1_replay::ArmKey::Seed(seed + k)).collect(),
+        };
+        let report = s1_replay::redraw_arms(&files, &opts, &keys, r.new_card_ms);
+        return serde_json::to_value(&report)
+            .map_err(|e| format!("report could not be serialized: {e}"));
+    }
+    let report = s1_replay::replay_probes(&files, &opts);
     serde_json::to_value(&report).map_err(|e| format!("report could not be serialized: {e}"))
 }
 
@@ -2646,6 +2729,7 @@ fn usage() -> String {
          gse-replay <session.ndjson> --intervention [--json]\n    \
          gse-replay <session.ndjson> --invitation <trigger.json> [--utc-offset-secs <N>]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --probes [--utc-offset-secs <N>] [--day-state <s1_day_state.json>]\n    \
+         gse-replay <s1.ndjson> [s2.ndjson ...] --probes (--arm-seed <u64> [--arm-redraws <n>] | --arm-recorded-key) --arm-new-card-ms <ms> [--utc-offset-secs <N>] [--day-state <s1_day_state.json>]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --day-questions --utc-offset-secs <N>\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --handmark-windows --utc-offset-secs <N> --handmark-table <t.json> --handmark-table-sha <t.sha256> [--labels recorded|recomputed] [--frames <path>] [--inject-stuck <λ>] [--samples <n>（既定 10）] [--handmark-redactions <redaction_ledger.jsonl>]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --calibration [--json]\n    \
@@ -2660,6 +2744,8 @@ fn usage() -> String {
          --segments <path>   .segments.txt を読み込み範囲マッチングでメトリクス算出\n    \
          --intervention      v2 介入ポリシーを反実仮想リプレイし HIR/Precision/Recall/DC/Burden + reason 別分解を算出\n    \
          --probes            段 1 の問いの行を記録から調停器を回し直して照合 (一致・欠け・余り・境目・未照合を JSON で)\n    \
+         --arm-seed <u64>    --probes で腕のくじだけを引き直す (候補の時刻は保つ・S1-K5)。--arm-redraws <n> で種 seed..seed+n、--arm-new-card-ms <ms> 必須 (新しく問うになった機会のカードの開く長さ)\n    \
+         --arm-recorded-key  --probes で元の鍵のまま引き直しの経路を通す (自己検査・記録の腕の列が出るはず)\n    \
          \x20                   時差が無ければ日の問いと no_ask は未照合。区間の削除をまたぐ記録は一致しない\n    \
          --day-questions     段 1 の日の問いに答えた後、次の現地 4:00 までの押下の数 (--utc-offset-secs 必須)\n    \
          --handmark-windows  手跡の机上の道具: 30 秒の窓ごとの表 (A・B_state・T1・T2) を NDJSON で (ADR-051 D3)\n    \
@@ -5747,6 +5833,100 @@ mod tests {
         assert_eq!(std::fs::read(&rec).unwrap(), rec_bytes);
         assert_eq!(std::fs::read(&t_json).unwrap(), bytes);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn arm_redraw_args() {
+        let v = |xs: &[&str]| xs.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let p = parse_args_from(v(&["a.ndjson", "--probes"])).unwrap();
+        assert_eq!(p.arm_redraw, None);
+        let p = parse_args_from(v(&[
+            "a.ndjson",
+            "--probes",
+            "--arm-seed",
+            "100",
+            "--arm-redraws",
+            "50",
+            "--arm-new-card-ms",
+            "30000",
+        ]))
+        .unwrap();
+        assert_eq!(
+            p.arm_redraw,
+            Some(ArmRedrawArgs {
+                seeds: Some((100, 50)),
+                new_card_ms: 30_000
+            })
+        );
+        let p = parse_args_from(v(&[
+            "a.ndjson",
+            "--probes",
+            "--arm-recorded-key",
+            "--arm-new-card-ms",
+            "0",
+        ]))
+        .unwrap();
+        assert_eq!(
+            p.arm_redraw,
+            Some(ArmRedrawArgs {
+                seeds: None,
+                new_card_ms: 0
+            })
+        );
+        for bad in [
+            // ★ 閉じる規則は事前登録の空欄。既定値で黙って引き直さない
+            v(&["a.ndjson", "--probes", "--arm-seed", "1"]),
+            v(&["a.ndjson", "--arm-seed", "1", "--arm-new-card-ms", "5"]),
+            v(&["a.ndjson", "--probes", "--arm-new-card-ms", "5"]),
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-seed",
+                "x",
+                "--arm-new-card-ms",
+                "5",
+            ]),
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-seed",
+                "1",
+                "--arm-redraws",
+                "0",
+                "--arm-new-card-ms",
+                "5",
+            ]),
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-seed",
+                "1",
+                "--arm-recorded-key",
+                "--arm-new-card-ms",
+                "5",
+            ]),
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-recorded-key",
+                "--arm-redraws",
+                "3",
+                "--arm-new-card-ms",
+                "5",
+            ]),
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-seed",
+                "18446744073709551615",
+                "--arm-redraws",
+                "2",
+                "--arm-new-card-ms",
+                "5",
+            ]),
+        ] {
+            assert!(parse_args_from(bad.clone()).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

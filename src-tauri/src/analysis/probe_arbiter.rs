@@ -1043,6 +1043,8 @@ pub fn local_at(local_day: i64, local_minute: u32, now_ms: u64, t_ms: u64) -> (i
 pub struct Arbiter {
     config: ArbiterConfig,
     frame_seed: u64,
+    /// 腕のくじの鍵の種。本番は `frame_seed` と同じ（[`Arbiter::with_arm_seed`] は再生だけが呼ぶ）。
+    arm_seed: u64,
     anchor_ms: u64,
     frame: RandomFrame,
     strata: StrataDetector,
@@ -1069,6 +1071,7 @@ impl Arbiter {
         Self {
             config,
             frame_seed,
+            arm_seed: frame_seed,
             anchor_ms,
             frame: RandomFrame::new(frame_seed, config.random, anchor_ms),
             strata: StrataDetector::default(),
@@ -1077,6 +1080,15 @@ impl Arbiter {
             last_focus_ms: None,
             resumed_at_ms: None,
         }
+    }
+
+    /// 腕のくじの鍵の種だけを差し替える（S1-K5 の無作為化検定の再生・`s1_replay`）。
+    ///
+    /// ★ 候補の時刻の乱数（[`RandomFrame`]）・申告を求めない区画・日の問いは `frame_seed` のまま。
+    ///   本番は呼ばないので、記録も `ARBITER_VERSION` も変わらない。
+    pub fn with_arm_seed(mut self, arm_seed: u64) -> Self {
+        self.arm_seed = arm_seed;
+        self
     }
 
     pub fn config(&self) -> &ArbiterConfig {
@@ -1132,7 +1144,7 @@ impl Arbiter {
             since_before(ts, &kept, prev.filter(|&x| x >= floor))
         };
         Some(ArmDraw {
-            arm: draw_arm(&self.config, self.frame_seed, stratum, ts),
+            arm: draw_arm(&self.config, self.arm_seed, stratum, ts),
             since_press_ms: since(input.key_presses_ms, prev_press),
             since_focus_ms: since(input.focus_transitions_ms, prev_focus),
         })
@@ -3307,6 +3319,71 @@ mod tests {
         let src = include_str!("probe_arbiter.rs");
         let body = src.split("#[cfg(test)]").next().unwrap();
         assert!(body.contains("pub fn draw_arm("));
+    }
+
+    /// 機会ごとの (層, 時刻, 抑止の理由, 腕) の列（発火と抑止だけ）。
+    fn decisions(
+        actions: &[(u64, Action)],
+    ) -> Vec<(Stratum, u64, Option<SuppressReason>, Option<Arm>)> {
+        actions
+            .iter()
+            .filter_map(|(_, a)| match *a {
+                Action::FireProbe {
+                    stratum,
+                    scheduled_ts,
+                    arm,
+                } => Some((stratum, scheduled_ts, None, arm.map(|d| d.arm))),
+                Action::Suppress {
+                    stratum,
+                    candidate_ts,
+                    reason,
+                } => Some((stratum, candidate_ts, Some(reason), None)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// 腕の鍵だけを差し替える口（S1-K5 の無作為化検定・本タスクの道具 1）:
+    /// 候補の時刻・抑止の列は同じで、腕の列だけが変わる。同じ値を渡せば今と同じ。
+    #[test]
+    fn arm_seed_changes_only_the_arms() {
+        for seed in [3u64, 11, 77] {
+            let horizon = 8 * 3_600_000;
+            let base = decisions(&simulate(
+                &mut new_arb(seed, ArbiterConfig::default()),
+                horizon,
+                SEC,
+            ));
+            let same = decisions(&simulate(
+                &mut new_arb(seed, ArbiterConfig::default()).with_arm_seed(seed),
+                horizon,
+                SEC,
+            ));
+            assert_eq!(base, same, "seed={seed}: 同じ鍵で変わった");
+            let other = decisions(&simulate(
+                &mut new_arb(seed, ArbiterConfig::default()).with_arm_seed(seed ^ 0xDEAD_BEEF),
+                horizon,
+                SEC,
+            ));
+            let strip = |v: &[(Stratum, u64, Option<SuppressReason>, Option<Arm>)]| {
+                v.iter().map(|x| (x.0, x.1, x.2)).collect::<Vec<_>>()
+            };
+            assert_eq!(
+                strip(&base),
+                strip(&other),
+                "seed={seed}: 候補か抑止が動いた"
+            );
+            let arms = |v: &[(Stratum, u64, Option<SuppressReason>, Option<Arm>)]| {
+                v.iter().filter_map(|x| x.3).collect::<Vec<_>>()
+            };
+            assert!(arms(&base).len() >= 12, "seed={seed}");
+            assert_ne!(arms(&base), arms(&other), "seed={seed}: 腕が変わらない");
+        }
+        // 鍵は枠の種（候補の時刻）を変えない
+        let a = new_arb(5, ArbiterConfig::default());
+        let b = new_arb(5, ArbiterConfig::default()).with_arm_seed(99);
+        assert_eq!(a.frame().next_candidate_ms(), b.frame().next_candidate_ms());
+        assert_eq!(b.frame_seed(), 5);
     }
 
     /// 腕の無い版の行（`s1-arbiter-1`）を読むための設定は、腕の欄だけを外す。
