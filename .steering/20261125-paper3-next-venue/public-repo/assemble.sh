@@ -10,6 +10,9 @@
 # 書き換え（README に明記。休止の割合の範囲は論文と同じく出す＝判断 2）:
 #   重みを見る目 v1・v2 の selftest.json と mutations/w*.json（30 ファイル）  作業機のパスの頭（利用者名を含む）を
 #                         <checkout> と <DATA_DIR> に置き換える（v1.1.0）
+#   experiments/20261122-per-person-weight-eye/conditions.md  投稿先と査読の状態を書いた 2 か所（3 行目の括弧・241 行目の
+#                         1 文）を「［公開の写しでは投稿先と査読の状態の記述を外した］」に置き換える（v1.1.0）。
+#                         この版の provenance の "conditions" の SHA-256 は置き換える前の版のもの
 #   paper/supplement.tex  \journalline を空にし、その説明のコメント 1 行を外し、1 行目のコメントから提出のファイル名
 #                         （ESM_1.pdf）を外す（投稿先と状態を書かない・判断 5）
 # 終了コード: 0 = 写した / 1 = 一覧のファイルが無い・書き換えの前提が違う / 2 = 使い方
@@ -170,6 +173,16 @@ for p in files:
     n += sum(s.count(a) for a, _ in subs)
     open(p, "w", encoding="utf-8").write(t)
 print("rewrote local paths: %d places in %d files" % (n, len(files)))
+# 投稿先と査読の状態の記述を外す（どちらもちょうど 1 回当たること）
+p = os.path.join(out, "experiments/20261122-per-person-weight-eye/conditions.md")
+s = open(p, encoding="utf-8").read()
+mark = "［公開の写しでは投稿先と査読の状態の記述を外した］"
+for a, b in (("論文 3（投稿済み）の続きの別の研究", "論文 3 " + mark + "の続きの別の研究"),
+             ("論文 3 は UMUAI で不採録になった（2026-11-25・\"lack sufficient depth\"）。", mark)):
+    assert s.count(a) == 1, a
+    s = s.replace(a, b)
+open(p, "w", encoding="utf-8").write(s)
+print("removed the venue and review status from the weight-eye conditions (2 places)")
 PY
 
 export TZ=UTC0
