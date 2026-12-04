@@ -10,6 +10,8 @@
 - [x] attack-me round 2〜4（revision-integrated・carryover）: major → major → minor で閉じた（判断 8〜10・02e81ca2）
 - [x] 深さの計算 2 つ（判断 8 の 2）: gain-source で計算し節 4.7・S16 に入れた（f1ef5084）
 - [ ] S14〜S16 のコードと集計の値を公開 repo へ（書き手ごとの値は出さない・Code availability の文のとおり投稿前）
+- [ ] TMLR の補足に付ける匿名の ZIP（公開 repo の写しから著者名・URL・git の履歴を除く・tmlr.tex の Code availability の約束）→ handoff-public-repo-and-anon-zip.md
+- [x] 様式を移した後の /cross-review（2026-12-04・指摘 4 件を直した・判断 11 の末尾）
 - [x] 統合した版で venue-fit の範囲の門を当て直す（2026-12-03・推奨は TMLR のまま）
 - [x] OpenReview の公開の査読は誌の制度として受け入れる。方針は私たちの repo・Zenodo・README に当て続け、そこに TMLR と状態を書かない（2026-12-03 研究者の選択）
 - [x] 推奨 1 誌を添えて研究者に聞く（TMLR・再開を待つ・判断 4）

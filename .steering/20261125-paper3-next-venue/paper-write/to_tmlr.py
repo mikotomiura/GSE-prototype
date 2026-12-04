@@ -102,7 +102,9 @@ def item(name: str) -> str:
     if k < 0 or back.count(start) != 1:
         sys.exit(f"[to_tmlr] declaration {name} not found once")
     rest = back[k + len(start):]
-    return rest.split("\n", 1)[0]
+    ends = [e for e in (rest.find("\n\\paragraph{"), rest.find("\n\n"),
+                        rest.find("\n\\bibliography")) if e >= 0]
+    return " ".join(rest[:min(ends)].split("\n")) if ends else rest.strip()
 
 ethics = item("Ethics approval and consent to participate")
 data = item("Data availability")
@@ -143,6 +145,13 @@ sbody = between(supp, "\\tableofcontents\n", "\\bibliographystyle{plainnat}", "s
 lead = between(supp, "\\maketitle\n\n", "\n\n\\tableofcontents", "supp lead")
 sbody = once(sbody, "checked by the author against", "checked by the authors against", "anon s1")
 sbody = once(sbody, "The author's check on the raw data", "The authors' check on the raw data", "anon s3")
+# S15 names a branch of the project repository and a commit; withhold them.
+sbody = once(
+    sbody,
+    "(repository branch \\texttt{exp/gse-per-person-window-overlap}, commit 298d56e7)",
+    "(in a version-controlled repository; branch and commit withheld for anonymous review)",
+    "anon s15 branch",
+)
 # Two tables were set for the supplement's 6.7in text width; TMLR's is 6.5in.
 # Only the column separation changes.
 sbody = once(
@@ -221,8 +230,8 @@ out = (
     + "% ---------------------------------------------------------------------------\n"
     + "\\clearpage\n\\appendix\n"
     + "\\renewcommand{\\thesection}{S\\arabic{section}}\n"
-    + "\\setcounter{table}{0}\\renewcommand{\\thetable}{S\\arabic{table}}\n"
-    + "\\setcounter{figure}{0}\\renewcommand{\\thefigure}{S\\arabic{figure}}\n"
+    + "\\setcounter{table}{0}\\renewcommand{\\thetable}{S\\arabic{table}}\\renewcommand{\\theHtable}{S\\arabic{table}}\n"
+    + "\\setcounter{figure}{0}\\renewcommand{\\thefigure}{S\\arabic{figure}}\\renewcommand{\\theHfigure}{S\\arabic{figure}}\n"
     + "\\section*{Appendix}\n"
     + supp_info.strip()
     + "\n\n"
@@ -231,5 +240,12 @@ out = (
     + sbody.rstrip()
     + "\n\n\\end{document}\n"
 )
+# Check the whole output, not only the pieces (cross-review 2026-12-04).
+low = out.lower()
+for bad in ("miura", "mikotomiura", "hiroshima", "mmiura", "github.com", "10.5281/zenodo",
+            "independent researcher", "user modeling and", "online resource", "esm\\_1",
+            "exp/gse", "gse-per-person", "the author ", "the author's", "\\sref"):
+    if bad in low:
+        sys.exit(f"[to_tmlr] left in output: {bad}")
 (MS / "tmlr.tex").write_text(out, encoding="utf-8")
 print(f"[to_tmlr] wrote {MS / 'tmlr.tex'} ({len(out)} chars)")
