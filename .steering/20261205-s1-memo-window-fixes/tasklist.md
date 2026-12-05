@@ -27,4 +27,4 @@
 - [x] 直した（`hide_now` で `w.hide()` も呼ぶ）
 - [x] /cross-review（Codex を加える・判断 7 の末尾）
 - [x] push・CI run 47511073721: Windows（自前・G-GEAR）の check は緑（lib 1588・メモの窓のテスト 6 本を含む）・frontend-check も緑。macOS の check は、空きを作る前に始まったのでディスクの門で止まった（その後に空きを 14 GiB まで作った）
-- [ ] G-GEAR の実機で、2 回目以降の欄が見えることと残りの手の確かめ
+- [x] G-GEAR の実機で、2 回目以降の欄が見えることと残りの手の確かめ（`verification-windows.md` の 2 回目の節）: 不具合 A は直った（自動で 5 回続けて `WS_VISIBLE`・研究者の目でも毎回見えた）。前回の項目も崩れていない。手の確かめ（変換中の Tab・直後の打鍵・自動入力の候補・Snipping Tool）も通った。画面の共有は今回しない

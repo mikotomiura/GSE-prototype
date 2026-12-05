@@ -57,3 +57,52 @@
 
 - 一時フォルダの記録（NDJSON・applog・同意の印）と道具の窓は、確かめの後に消した。
 - 開発版の exe と `gse-next.exe.WebView2` は worktree `C:\wt\s1-overlay-focus-win` のビルドの出力（`target/debug`）に残る。
+
+## 2 回目（不具合 A の直し・2026-12-05 夜・G-GEAR・開発版）
+
+引き継ぎ: `.steering/_handoff/next-session-ggear-s1-memo-windows-recheck-a.md`
+
+### 何で確かめたか
+
+- 枝 `feature/s1-v050` の e1a88676（直しは 0c6ed9d6）を、1 回目と同じ `npx tauri build --debug --no-bundle --config '{"identifier":"com.johnd.gse-next.devtab"}'` で作った。同意の版は `s1-self-trial-1`。
+- 切り離しは 1 回目と同じ（`USERPROFILE`・`HOME`・`GSE_DATASET` を scratchpad の一時フォルダへ・同意の印もそこにだけ置いた・`GSE_O1_MODE=1 GSE_S1_MODE=1 GSE_DEBUG=1`）。研究者の gse-next は動いていなかった。前面の相手は 1 回目と同じ自分の窓 A・B（WinForms）。押す点の下・前面が期待する窓のときだけ押す・打つ道具も 1 回目と同じ形。
+- 起動は 1 回。自動の確かめの後、同じ走行で研究者が手で確かめた。
+- 手順の注意: タブを押すと、しおりが無ければ挟み（欄が出る）、あれば外す。欄を Esc などで閉じた後もしおりは残るので、次に欄を出すには一度外してから挟む。最初の自動の 1 巡はこの外しを入れておらず、2 回目の押しが外しになった（行は `shiori` の `on:false`・欄は出ない・前面は A）。不具合ではない。以下は外しを入れて測り直した結果。
+
+### 結果
+
+| 項目 | 結果 |
+|---|---|
+| 1. 1 回の起動で欄を続けて出し、毎回 `WS_VISIBLE` がある | はい。自動で 4 回続けて（その前の 1 回を合わせて 5 回）、出した直後と 2 秒後のどちらも style `0x14CB0000`（`WS_VISIBLE` あり）・`IsWindowVisible` は真・cloak 0・前面はメモの窓。その後の閉じ方の確かめでも、欄を出すたびに同じ（Read の後・Alt+F4 の後・30 秒の後を含む） |
+| 1. 研究者の目 | 毎回見えた（手で 3 回以上・挟む→Esc→外す） |
+| 1. 隠した後の affinity | 毎回 `0x0`（1 回目の走行で 2 回目以降が `0x11` のままだったのは、見えない窓を隠していたため。直した版では毎回本当に隠れる） |
+| 1. applog の `display affinity read back` の警告 | 出ない（`affinity` を含む行は 0） |
+| 2. Enter で閉じた直後 | `enter`。前面は A。直後に打った文字は A に入った |
+| 2. Esc | `esc`。前面は A |
+| 2. Alt+F4 | `blur`（判断 1 のとおり）。前面は A。直後に打った文字は A に入った |
+| 2. 30 秒触れない | 約 30 秒で隠れ `timeout`。前面は A。直後に打った文字は A に入った |
+| 2. 欄で Tab | 閉じない（前面はメモの窓のまま）。その後の Enter で `enter`、前面は A |
+| 2. 開いたままタブで戻す | `shiori`（`on:false`）の後に `shiori_memo` の `return`。`blur` は先に出ない。前面は A |
+| 2. 開いたまま B を押す | `blur`。前面は B のまま（奪い返さない）。打った文字は B に入った |
+| 2. 出している間の affinity | 毎回 `0x11` |
+| 3. 戻したときの表示 | 打って Enter で閉じた後に外すと、表示が出た（`WS_VISIBLE` あり・前面は A のまま）。「閉じる」を押すと隠れ、前面は A |
+| 3. 表示の後に挟んだ欄（Read → 隠す → Write） | 見えた（`WS_VISIBLE` あり・前面はメモの窓） |
+| 3. 空のメモで外したとき | 表示は出ない（欄で何も打たずに Enter した後。道具は押す点の下に表示が無いので押さずに止まった） |
+| 4. Alt+F4 で固まらない・続けて出せる | はい。Alt+F4 の直後に挟んだ欄は見えた（`WS_VISIBLE` あり）。その後も Tab・Enter・戻し・blur・timeout と続けて出せた |
+| 5. 日本語の変換中の Tab（研究者の手） | 変換が働き、欄は閉じない |
+| 5. 閉じた直後にメモ帳へ打つ（研究者の手） | 入った |
+| 5. 2 回目の欄の自動入力の候補（研究者の手） | 出ない |
+| 5. Snipping Tool（全画面・研究者の手） | 欄は写らず、後ろの窓は写った |
+| 5. 画面の共有 | 研究者に聞いた。今回は行わない |
+| 記録に文字が残らない | 自動で欄に打った `memo-probe-1` を UTF-8 と UTF-16 で探して、一時フォルダの NDJSON・applog・同意の印（3 ファイル）と開発版の `gse-next.exe.WebView2`（282 ファイル）とも 0 件 |
+
+行の並び（自動の部分）: `on memo:esc off` を 5 回、続けて `on memo:enter off`・`on memo:blur off`（Alt+F4）・`on memo:enter off`（Tab の後）・`on off memo:return`・`on memo:blur off`（B）・`on memo:timeout off`・`on memo:esc off`。研究者の手の部分は 14 行（挟む 5 回・`esc` 3・`enter` 2）で、手の操作の数と合う。
+
+### 気づいたこと（不具合とは見ていない・直していない）
+
+- applog に tao の `WARN ... NewEvents emitted without explicit RedrawEventsCleared` と `RedrawEventsCleared emitted without explicit MainEventsCleared` の対が出た（自動の部分で 2 対・走行全体で 6 行）。時刻は、戻したときの表示の「閉じる」と、開いたままタブで戻した（`return`）ときに当たる。どちらも、その後の欄は見え、行も正しかった。1 回目の走行で出ていたかは記録していないので、直し（`w.hide()` を足した）で増えたのかは分からない。気になるなら Mac 側で、隠す道の中から `w.hide()` を呼んだときに tao が出すものかを確かめる。
+
+### 残したもの・消したもの
+
+- 一時フォルダの記録（NDJSON・applog・同意の印）と道具の窓は、確かめの後に消した。
+- 開発版の exe と `gse-next.exe.WebView2` は worktree `C:\wt\s1-overlay-focus-win` のビルドの出力（`target/debug`）に残る。
