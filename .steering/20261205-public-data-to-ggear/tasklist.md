@@ -6,10 +6,10 @@
 - [x] G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-public-data-intake.md`）
 
 ## G-GEAR
-- [ ] 置き場と空き
-- [ ] Drive から取る
-- [ ] 一覧で照合（全件 OK）
-- [ ] 道具の確かめ（Python・uv・git-bash・`gse-replay` のビルド）
+- [x] 置き場と空き（`C:\gse-public-data`・C: の空き 302G → 272G）
+- [x] Drive から取る（Drive for desktop の G: から、一覧に載ったものだけを `cp`）
+- [ ] 一覧で照合（全件 OK）—— 14,774 / 14,778 が OK。`mirror-desk/` の 4 件は Drive の側が 0 バイト（同期の遅れ）。Mac で上がったことを確かめてから取り直す（`verification-ggear.md`）
+- [x] 道具の確かめ（Python・uv・git-bash・`gse-replay` のビルド）—— 3.9 と 3.14 が無い・ビルドは通った
 
 ## Mac（G-GEAR の照合の後）
 - [ ] G-GEAR の照合の記録を fetch して読み、全件 OK を確かめる
