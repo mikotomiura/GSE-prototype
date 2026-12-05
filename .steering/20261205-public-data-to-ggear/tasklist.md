@@ -1,0 +1,18 @@
+# タスクリスト
+
+## Mac（2026-12-05）
+- [x] 項目ごとの出どころ・条件・使う実験の一覧（`inventory.md`）
+- [x] SHA-256 の一覧 `~/gse-public-data/MANIFEST-20261205.sha256`（14,778 件・一覧の SHA-256 `9ca363f0…be62`）。venv・macOS の `gse-replay`・Drive の一時フォルダは外した
+- [x] G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-public-data-intake.md`）
+
+## G-GEAR
+- [ ] 置き場と空き
+- [ ] Drive から取る
+- [ ] 一覧で照合（全件 OK）
+- [ ] 道具の確かめ（Python・uv・git-bash・`gse-replay` のビルド）
+
+## Mac（G-GEAR の照合の後）
+- [ ] G-GEAR の照合の記録を fetch して読み、全件 OK を確かめる
+- [ ] 消し方を決める。`~/gse-public-data` は Drive for desktop の同期の対象（ミラー）。手元で消すと Drive の側も消える（ごみ箱へ移る）おそれがある。消す前に、同期の対象から外したときに Drive の側が残るかを Google の説明で確かめ、Drive に写しを残すかを研究者に聞く
+- [ ] 消す。Mac に残すのは、結果の要約と小さな抜き出しだけ
+- [ ] 実験の記録（`experiments/*/conditions.md` など）に、これからの計算の場所が G-GEAR であることを書く。過去の結果は Mac で出したまま
