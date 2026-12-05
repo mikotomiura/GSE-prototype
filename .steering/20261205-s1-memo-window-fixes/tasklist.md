@@ -43,5 +43,5 @@
 - [x] cargo test・clippy・fmt・tsc
 - [x] 開発版で `verification-macos.md` の表を自動で通し直す
 - [x] 研究者の手で M1・M2 を確かめる
-- [ ] /cross-review（Codex を加える）と security-checker
+- [x] /cross-review（Codex を加える）2 巡と security-checker（判断 10・11）
 - [ ] push は研究者に確かめてから（PR は作らない）

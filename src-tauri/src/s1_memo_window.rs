@@ -89,7 +89,7 @@ mod imp {
 
     /// `setup()` で窓を作れなかった（以後は出さない）。
     static BUILD_FAILED: AtomicBool = AtomicBool::new(false);
-    /// 「作れなかった」警告を出した（1 走行に 1 回）。
+    /// 警告を出した（1 走行に 1 回・最初の 1 件だけ。作れなかった・出せなかった・M1 の読みの失敗が同じ旗を使う）。
     static WARNED: AtomicBool = AtomicBool::new(false);
 
     fn warn_once(reason: &str) {
@@ -142,7 +142,8 @@ mod imp {
         window.on_window_event(move |event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                hide_now(&handle);
+                // 窓のイベントを配っている間に窓の取っ手を読まない（`app_in_use`）。メインスレッドへ回して隠す
+                hide(&handle);
             }
         });
         if let Err(e) = make_panel(app.handle(), &window) {
@@ -197,7 +198,13 @@ mod imp {
         let key = objc2::rc::Retained::as_ptr(&key) as usize;
         IN_USE_LABELS.iter().any(|label| {
             app.get_webview_window(label)
-                .and_then(|w| w.ns_window().ok())
+                .and_then(|w| match w.ns_window() {
+                    Ok(p) => Some(p),
+                    Err(e) => {
+                        warn_once(&format!("ns_window failed for {label}: {e}"));
+                        None
+                    }
+                })
                 .is_some_and(|p| p as usize == key)
         })
     }
@@ -823,7 +830,13 @@ mod tests {
         let key = objc2::rc::Retained::as_ptr(&key) as usize;
         IN_USE_LABELS.iter().any(|label| {
             app.get_webview_window(label)
-                .and_then(|w| w.ns_window().ok())
+                .and_then(|w| match w.ns_window() {
+                    Ok(p) => Some(p),
+                    Err(e) => {
+                        warn_once(&format!(\"ns_window failed for {label}: {e}\"));
+                        None
+                    }
+                })
                 .is_some_and(|p| p as usize == key)
         })",
             )
@@ -850,6 +863,22 @@ mod tests {
             out.push("macos: WAS_IN_USE を他でも書き換える");
         }
         out
+    }
+
+    /// ★ M1（判断 10）: 使っていたと数える窓の label が、実際に作る窓の label と同じ（改名で黙って偽に倒れない）。
+    #[test]
+    fn the_in_use_labels_match_the_windows_gse_builds() {
+        let lib = include_str!("lib.rs").replace("\r\n", "\n");
+        assert!(lib.contains("const INVITATION_SETTINGS_LABEL: &str = \"invitation-settings\";"));
+        let conf = include_str!("../tauri.conf.json");
+        // 主窓は tauri.conf.json の窓で、label を書いていないので tauri の既定の "main" になる
+        assert!(
+            !conf.contains("\"label\""),
+            "主窓に label が付いた: IN_USE_LABELS を直す"
+        );
+        assert!(
+            src().contains("const IN_USE_LABELS: [&str; 2] = [\"main\", \"invitation-settings\"];")
+        );
     }
 
     /// ★ M1（判断 9）: 退かせるかの移り変わり（/cross-review の Codex）。
