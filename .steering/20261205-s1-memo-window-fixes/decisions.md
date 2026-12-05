@@ -70,3 +70,13 @@ Codex（24,048 トークン・本線の台帳で今日 142,112 / 4 回）と Cla
   - 採った: 隠す方の検査は直す前の形（取っ手があるときは `w.hide()` を通らない `match`）も通していた（Codex の指摘・P2）。そこで次の 3 つを足した。関数の最後の文が旗を下ろす `if let` であること。`return`・`None =>`・`else` が無いこと。早く抜ける変異。直す前の本文（d8beb5a1）が赤になることを Python で写して確かめた。
   - 前提として書いた: Read の間は旗が下りている（上記）。
   - 採らない: Write が開いている間に Read を出したときに焦点が残る点（Codex の P2・要確認）。戻しは欄を `return` で閉じてから見せるので、開いたまま Read に入る道は今は無い。
+
+## 判断 8: G-GEAR の applog に出た tao の WARN の読み（私の判断・2026-12-05・ソースを読んだだけ）
+
+- 出どころ（tao 0.34.5 `platform_impl/windows/event_loop/runner.rs` の `move_state_to`）:
+  - `NewEvents emitted without explicit RedrawEventsCleared` は、状態が `HandlingRedrawEvents`（`WM_PAINT` を配っている間）のときに、描画以外のイベントが同期で届き、`HandlingMainEvents` へ移るときに出る。
+  - `RedrawEventsCleared emitted without explicit MainEventsCleared` は、その後に `HandlingMainEvents` から `Idle` へ移るときに出る。
+  - どちらの分岐も、欠けた `RedrawEventsCleared`・`MainEventsCleared` を tao が自分で補ってから先へ進む。イベントは捨てない。対で出るのは、この 2 つの遷移が続けて起きるため。
+- 当てはまる道: 隠すときの `ShowWindow(SW_HIDE)` と `SetForegroundWindow` は、`WM_SHOWWINDOW`・`WM_WINDOWPOSCHANGED`・`WM_ACTIVATE` などを窓へ同期で送る。これが描画の配りの途中に重なると、tao の窓のイベント（Focused・Moved など）が上の遷移を起こす。
+- `w.hide()` を足したことで増えたか: 見せる表示（Read）の「閉じる」でも出ている。Read の間は tao の旗が下りているので、`w.hide()` は何もしない（判断 7）。だから少なくとも Read の対は `w.hide()` からではない。開いたまま戻した（Write の `return`）方は `w.hide()` が `ShowWindow(SW_HIDE)` をもう 1 回呼ぶので、寄与が無いとは言えない。ただし、どちらの道も行と画面は正しかった（`verification-windows.md` の 2 回目）。
+- 扱い: 直さない。動きに害は無く、tao がイベントの順を補っている。実機で `w.hide()` の有無を比べることはしていない。
