@@ -47,3 +47,26 @@ Codex（24,048 トークン・本線の台帳で今日 142,112 / 4 回）と Cla
   - Tab の判定に `e.keyCode !== 229` を足した。WebKit（macOS）は IME が使ったキーでも 229 のまま key に本来のキーを入れることがあり、変換中の Tab を食べるおそれがある（Chromium の WebView2 では key が "Process" で届く）。閉じる・漏れる害は無いが、変換の操作を妨げない側に倒した。
   - Tab の判定を変換中の判定の後ろへ動かす変異を足した。
   - 出した後の読み返しが関数の末尾にあることで縛った（Read の分岐の中だけに置いても通っていた）。両 OS。
+
+## 判断 7: 不具合 A（2 回目以降の欄が見えない）の直し方（私の判断・2026-12-05）
+
+- 事実（G-GEAR の確かめ・`verification-windows.md`）: 2 回目以降に出した欄は `WS_VISIBLE` が無いまま前面になり、打鍵を取った。
+- 原因（tao 0.34.5 のソースで確かめた・実機では未確認）: `set_visible` は tao の持つ `WindowFlags::VISIBLE` を変え、
+  `apply_diff` は旗に差があるときだけ `ShowWindow` を呼ぶ（`platform_impl/windows/window_state.rs`）。
+  `WM_SHOWWINDOW` から旗を合わせ直す処理は無い。`set_focus` は旗が立っていれば `force_window_active` を呼ぶ
+  （`window.rs`）。こちらは `ShowWindow(h, SW_HIDE)` を直に呼んで隠していたので旗が立ったまま残り、
+  2 回目の `window.show()` は何もせず、`set_focus()` が隠れた窓を前面にした。
+- 直し: `hide_now` で、焦点を戻して直に隠した後に `w.hide()` も呼んで旗を下ろす（旗が下りていれば何もしない）。
+  見せる（Read）は直の `SW_SHOWNOACTIVATE` のままで旗は下りたままなので、隠すときの `w.hide()` は何もしない。
+- 却下: 出す方を直の `ShowWindow(SW_SHOW)` にする案。tao の `set_focus` は旗を見て何もしなくなり、
+  前面を取る処理（`force_window_active`）を自前で書くことになる。隠す方をすべて tao にする案も採らない。
+  見せる（Read）の窓は直に出していて旗が立たないので、tao の `hide()` では隠れない。
+- macOS は同じ穴を持たない（出すのは `orderFrontRegardless`・隠すのは `order_out` で、どちらも tao の `show`／`hide` を経ない）。
+- 確かめ: 本文の順の検査に「直に隠した後に `w.hide()`」を足し、外す変異で赤になることを検査した
+  （この Mac は空きが 610 MiB でビルドしない。同じ論理を Python で写して確かめ、本番は Windows の CI）。
+- 前提（code-reviewer の指摘）: 見せる（Read）の間は窓が見えていても tao の旗は下りている。この間に tao の旗を変える呼び出し（`set_always_on_top`・`set_focusable` など）が入ると、`apply_diff` の末尾の `SW_HIDE` で見せている窓が黙って隠れる。今はこの窓に実行中に旗を変える呼び出しは無い（`lib.rs` は emit だけ・2026-12-05 に grep で確かめた）。足すときはこの前提を崩さないこと。
+- tauri の `hide()` はメインスレッドから呼ぶと同期で効く（tauri-runtime-wry 2.10.0 の `send_user_message` を code-reviewer が読んだ）。`CloseRequested`（Alt+F4）の中から呼ぶ道は、G-GEAR の次の確かめで固まらないことを見る。
+- /cross-review（code-reviewer・Codex 212,082 トークン。Codex がウェブで tauri の版を引いたため 1 回の上限 30,000 を超えた。最初の 1 回は標準入力を待って止まったので止め、`</dev/null` を付けて回し直した）:
+  - 採った: 隠す方の検査は直す前の形（取っ手があるときは `w.hide()` を通らない `match`）も通していた（Codex の指摘・P2）。そこで次の 3 つを足した。関数の最後の文が旗を下ろす `if let` であること。`return`・`None =>`・`else` が無いこと。早く抜ける変異。直す前の本文（d8beb5a1）が赤になることを Python で写して確かめた。
+  - 前提として書いた: Read の間は旗が下りている（上記）。
+  - 採らない: Write が開いている間に Read を出したときに焦点が残る点（Codex の P2・要確認）。戻しは欄を `return` で閉じてから見せるので、開いたまま Read に入る道は今は無い。

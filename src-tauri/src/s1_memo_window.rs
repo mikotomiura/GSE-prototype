@@ -402,18 +402,17 @@ mod imp_windows {
     }
 
     fn hide_now(app: &AppHandle<Wry>) {
-        match hwnd() {
-            Some(h) => {
-                // 先に焦点を戻す（隠した後だと Windows が z 順の次の窓＝タブを前面にする）。
-                restore_focus(h);
-                // SAFETY: `setup()` で覚えた生きた窓を隠すだけ。
-                let _ = unsafe { ShowWindow(h, SW_HIDE) };
-            }
-            None => {
-                if let Some(w) = app.get_webview_window(LABEL) {
-                    let _ = w.hide();
-                }
-            }
+        if let Some(h) = hwnd() {
+            // 先に焦点を戻す（隠した後だと Windows が z 順の次の窓＝タブを前面にする）。
+            restore_focus(h);
+            // SAFETY: `setup()` で覚えた生きた窓を隠すだけ。
+            let _ = unsafe { ShowWindow(h, SW_HIDE) };
+        }
+        // tao の「見える」の旗も下ろす。直に隠しただけだと旗が立ったままで、次の `window.show()` が何もせず
+        // （tao は旗が変わったときだけ `ShowWindow` を呼ぶ）、`set_focus()` は旗を見て隠れた窓を前面にし、
+        // 見えない欄が打鍵を取った（不具合 A・G-GEAR・2026-12-05）。旗が下りていれば何もしない。
+        if let Some(w) = app.get_webview_window(LABEL) {
+            let _ = w.hide();
         }
     }
 
@@ -616,6 +615,16 @@ mod tests {
         if !before(hide, "restore_focus(h);", "ShowWindow(h, SW_HIDE)") {
             out.push("windows: 焦点を戻す前に隠す");
         }
+        // 旗を下ろすのは窓の取っ手の有無によらず毎回（直す前は取っ手が無いときだけだった）。関数の最後の文であること。
+        if !before(hide, "ShowWindow(h, SW_HIDE)", "let _ = w.hide();")
+            || hide.matches("let _ = w.hide();").count() != 1
+            || !hide.ends_with(
+                "\n        if let Some(w) = app.get_webview_window(LABEL) {\n            let _ = w.hide();\n        }",
+            )
+            || ["return", "None =>", "else"].iter().any(|k| hide.contains(k))
+        {
+            out.push("windows: 直に隠した後に tao の見える旗を下ろさない");
+        }
         let mac = body(s, "mod imp {", "fn show_now(");
         let read_before = "if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {\n            return Err(\"sharingType read back is not None";
         let read_after = "if ns.sharingType() != objc2_app_kit::NSWindowSharingType::None {\n            return Err(\n                \"sharingType read back after showing";
@@ -646,9 +655,19 @@ mod tests {
                 "かけ直しを外す",
             ),
             (
-                "                restore_focus(h);\n",
+                "            restore_focus(h);\n",
                 "",
                 "焦点の戻しを外す",
+            ),
+            (
+                "        if let Some(w) = app.get_webview_window(LABEL) {\n            let _ = w.hide();\n        }\n",
+                "",
+                "tao の見える旗を下ろさない（不具合 A）",
+            ),
+            (
+                "        if let Some(h) = hwnd() {\n            // 先に焦点を戻す（隠した後だと Windows が z 順の次の窓＝タブを前面にする）。\n            restore_focus(h);\n            // SAFETY: `setup()` で覚えた生きた窓を隠すだけ。\n            let _ = unsafe { ShowWindow(h, SW_HIDE) };\n        }\n",
+                "        if let Some(h) = hwnd() {\n            restore_focus(h);\n            let _ = unsafe { ShowWindow(h, SW_HIDE) };\n            return;\n        }\n",
+                "取っ手があるときに旗を下ろさない（直す前の分かれ方・不具合 A）",
             ),
             (
                 "        check_excluded_from_capture(h)?;\n        Ok(())",

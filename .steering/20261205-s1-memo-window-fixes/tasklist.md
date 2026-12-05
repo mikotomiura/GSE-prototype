@@ -20,4 +20,11 @@
 - [x] /cross-review 2 巡（Codex を加える・判断 5・6）と security-checker
 - [x] G-GEAR への引き継ぎを書き直した（`.steering/_handoff/next-session-ggear-s1-memo-windows-check.md`）
 - [x] push（研究者の確認の後・PR は作らない）。CI run 47480147253: Windows（自前・G-GEAR）の check は緑（lib 1588・メモの窓のテスト 6 本を含む）・frontend-check も緑。macOS の check は自前ランナー（この Mac）のディスクの門で止まった（空き 1 GiB・下限 8 GiB。前の 3 回と同じ理由で、コードの失敗ではない）
-- [ ] G-GEAR の実機で確かめ直す
+- [x] G-GEAR の実機で確かめ直した（`verification-windows.md`）: 直した 3 件は通った。新しい不具合 A（2 回目以降の欄が見えない）
+
+## 5. 不具合 A（判断 7）
+- [x] 本文の順の検査に「直に隠した後に tao の旗を下ろす」を足した（変異つき）
+- [x] 直した（`hide_now` で `w.hide()` も呼ぶ）
+- [x] /cross-review（Codex を加える・判断 7 の末尾）
+- [ ] push・Windows の CI
+- [ ] G-GEAR の実機で、2 回目以降の欄が見えることと残りの手の確かめ
