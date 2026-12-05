@@ -72,11 +72,17 @@ pub(crate) fn should_restore_focus(
     prev != 0 && prev != memo && prev != tab && prev_alive && ours
 }
 
+/// macOS: 欄を隠した後に GSE を退かせるか（M1・判断 9）。退かせるのは、見えていた欄（`was_shown`）を隠すときで、
+/// 出す前に研究者が GSE の窓を使っていなかった（`in_use_before` が偽）、かつ隠す時点でも使っていない
+/// （`in_use_now` が偽・欄が出ている間に研究者が GSE の主窓へ移っていない）ときだけ。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn should_let_go(was_shown: bool, in_use_before: bool, in_use_now: bool) -> bool {
+    was_shown && !in_use_before && !in_use_now
+}
+
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
-    use objc2::runtime::NSObjectProtocol;
-    use objc2::ClassType;
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{AppHandle, Manager, Wry};
     use tauri_nspanel::ManagerExt;
@@ -169,36 +175,47 @@ mod imp {
         Ok(())
     }
 
-    /// 欄を出す前に、GSE の普通の窓（パネルでない窓）が key で GSE が active だったか（研究者がダッシュボードを
-    /// 使っていた）。偽なら、隠した後に GSE を退かせる（M1・判断 9）。
+    /// 欄を出す前に、研究者が GSE の窓（主窓・招待の設定の窓）を使っていたか。偽なら、隠した後に GSE を退かせる
+    /// （M1・判断 9）。書くのは `show_now`（見えていないときだけ）、読んで消すのは `hide_now` の 1 か所ずつ。
     static WAS_IN_USE: AtomicBool = AtomicBool::new(false);
 
-    /// GSE の普通の窓（パネルでない窓）が key で、GSE が active か。メインスレッドから呼ぶ。
+    /// 研究者が使う GSE の窓の label（主窓・招待の設定の窓）。パネル（欄・タブ・overlay・手跡の帯）と手跡の背景の窓は
+    /// 入れない（背景の窓が key に残ったときに「使っていた」と読まない・/cross-review の code-reviewer）。
+    const IN_USE_LABELS: [&str; 2] = ["main", "invitation-settings"];
+
+    /// GSE が active で、key の窓が研究者の使う GSE の窓（[`IN_USE_LABELS`]）か。メインスレッドから呼ぶ。
     /// ★ 読むのは自分のアプリの状態だけ（他のアプリは読まない）。
-    fn app_in_use() -> bool {
+    fn app_in_use(app: &AppHandle<Wry>) -> bool {
         let Some(mtm) = objc2::MainThreadMarker::new() else {
+            warn_once("not on the main thread: cannot read whether GSE is in use");
             return false;
         };
         let nsapp = objc2_app_kit::NSApplication::sharedApplication(mtm);
-        nsapp.isActive()
-            && nsapp
-                .keyWindow()
-                .is_some_and(|w| !w.isKindOfClass(objc2_app_kit::NSPanel::class()))
+        let Some(key) = nsapp.keyWindow().filter(|_| nsapp.isActive()) else {
+            return false;
+        };
+        let key = objc2::rc::Retained::as_ptr(&key) as usize;
+        IN_USE_LABELS.iter().any(|label| {
+            app.get_webview_window(label)
+                .and_then(|w| w.ns_window().ok())
+                .is_some_and(|p| p as usize == key)
+        })
     }
 
     fn hide_now(app: &AppHandle<Wry>) {
         match app.get_webview_panel(LABEL) {
             Ok(panel) => {
                 let was_shown = panel.is_visible();
+                let in_use_now = app_in_use(app);
                 panel.resign_key_window();
                 panel.order_out(None);
-                let in_use = WAS_IN_USE.swap(false, Ordering::AcqRel);
+                let in_use_before = WAS_IN_USE.swap(false, Ordering::AcqRel);
                 // ★ M1（判断 9・2026-12-06 開発版で測った）: 欄を key にすると前面のアプリはそのままでも GSE が
                 //   active になり、隠しても active のまま key が GSE の別の窓へ移って、打鍵が前面のアプリへ届かなかった。
-                //   隠した後に GSE を退かせると、キーボードは前面のアプリへ戻る。見えていなかった欄を隠す呼び出し
-                //   （一時停止など）と、出す前に研究者が GSE を使っていたときは退かせない。
-                if was_shown && !in_use {
+                //   隠した後に GSE を退かせると、キーボードは前面のアプリへ戻る。退かせない場合は `should_let_go`。
+                if should_let_go(was_shown, in_use_before, in_use_now) {
                     let Some(mtm) = objc2::MainThreadMarker::new() else {
+                        warn_once("not on the main thread: cannot let GSE go after hiding");
                         return;
                     };
                     objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();
@@ -252,8 +269,11 @@ mod imp {
             ),
             true,
         );
-        // 出す前に、GSE を使っていたかを覚える（隠すときに退かせるか・M1・判断 9）
-        WAS_IN_USE.store(app_in_use(), Ordering::Release);
+        // 出す前に、研究者が GSE を使っていたかを覚える（隠すときに退かせるか・M1・判断 9）。見えている間に出し直した
+        // ときは覚え直さない（欄が key だと「使っていない」と読み、最初の値を上書きする・/cross-review の Codex）。
+        if !ns.isVisible() {
+            WAS_IN_USE.store(app_in_use(app), Ordering::Release);
+        }
         ns.orderFrontRegardless();
         match mode {
             // ★ 非アクティブのパネルを key にする（アプリは前に出ない・前のアプリは active のまま）
@@ -673,32 +693,6 @@ mod tests {
         {
             out.push("macos: 出した後に読み返さない");
         }
-        // M1（判断 9）: 出す前に「GSE を使っていたか」を覚え、隠した後に（見えていて・使っていなかったら）GSE を退かせる。
-        if !before(
-            mac,
-            "WAS_IN_USE.store(app_in_use(), Ordering::Release);",
-            "orderFrontRegardless()",
-        ) {
-            out.push("macos: 出す前に GSE を使っていたかを覚えない");
-        }
-        let mac_hide = body(s, "mod imp {", "fn hide_now(");
-        let steps = [
-            "let was_shown = panel.is_visible();",
-            "panel.resign_key_window();",
-            "panel.order_out(None);",
-            "let in_use = WAS_IN_USE.swap(false, Ordering::AcqRel);",
-            "if was_shown && !in_use {",
-            "objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();",
-        ];
-        if steps.windows(2).any(|w| !before(mac_hide, w[0], w[1]))
-            || mac_hide.matches(".deactivate()").count() != 1
-        {
-            out.push("macos: 隠した後に GSE を退かせない（M1）");
-        }
-        let in_use = body(s, "mod imp {", "fn app_in_use(");
-        if !in_use.contains("nsapp.isActive()\n            && nsapp\n                .keyWindow()\n                .is_some_and(|w| !w.isKindOfClass(objc2_app_kit::NSPanel::class()))") {
-            out.push("macos: GSE を使っていたかの判定が違う");
-        }
         out
     }
 
@@ -759,11 +753,6 @@ mod tests {
         let end = start + s[start..].find("\n    }\n").unwrap();
         for (from, to, why) in [
             (
-                "        WAS_IN_USE.store(app_in_use(), Ordering::Release);\n",
-                "",
-                "macOS: 使っていたかを覚えない（M1）",
-            ),
-            (
                 "        window\n            .set_content_protected(true)\n            .map_err(|e| format!(\"set_content_protected failed: {e}\"))?;\n",
                 "",
                 "macOS のかけ直しを外す",
@@ -781,11 +770,107 @@ mod tests {
         }
     }
 
-    /// ★ M1（判断 9）: macOS で欄を隠した後に GSE を退かせる。外す・順を崩す・条件を潰すと赤。
+    /// 注釈の行を除き、空白をすべて取る（rustfmt の改行の違いで赤にしない）。
+    fn squash(code: &str) -> String {
+        code.lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<String>()
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect()
+    }
+
+    /// M1（判断 9）の約束が守られているか（違反の一覧・空なら守られている）。関数の本文を丸ごと照合する
+    /// （語の有無と順だけだと、足した文・包んだ条件を見逃す・/cross-review の code-reviewer）。
+    fn m1_violations(s: &str) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        let hide = body(s, "mod imp {", "fn hide_now(");
+        let ok_branch = match (hide.find("Ok(panel) => {"), hide.find("Err(_) => {")) {
+            (Some(i), Some(j)) if i < j => &hide[i..j],
+            _ => "",
+        };
+        if squash(ok_branch)
+            != squash(
+                "Ok(panel) => {
+                let was_shown = panel.is_visible();
+                let in_use_now = app_in_use(app);
+                panel.resign_key_window();
+                panel.order_out(None);
+                let in_use_before = WAS_IN_USE.swap(false, Ordering::AcqRel);
+                if should_let_go(was_shown, in_use_before, in_use_now) {
+                    let Some(mtm) = objc2::MainThreadMarker::new() else {
+                        warn_once(\"not on the main thread: cannot let GSE go after hiding\");
+                        return;
+                    };
+                    objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();
+                }
+            }",
+            )
+        {
+            out.push("macos: hide_now が隠した後に GSE を退かせない（M1）");
+        }
+        if squash(body(s, "mod imp {", "fn app_in_use("))
+            != squash(
+                "fn app_in_use(app: &AppHandle<Wry>) -> bool {
+        let Some(mtm) = objc2::MainThreadMarker::new() else {
+            warn_once(\"not on the main thread: cannot read whether GSE is in use\");
+            return false;
+        };
+        let nsapp = objc2_app_kit::NSApplication::sharedApplication(mtm);
+        let Some(key) = nsapp.keyWindow().filter(|_| nsapp.isActive()) else {
+            return false;
+        };
+        let key = objc2::rc::Retained::as_ptr(&key) as usize;
+        IN_USE_LABELS.iter().any(|label| {
+            app.get_webview_window(label)
+                .and_then(|w| w.ns_window().ok())
+                .is_some_and(|p| p as usize == key)
+        })",
+            )
+        {
+            out.push("macos: GSE を使っていたかの判定が違う");
+        }
+        if !s.contains("const IN_USE_LABELS: [&str; 2] = [\"main\", \"invitation-settings\"];") {
+            out.push("macos: 使っていたと数える窓が主窓と設定の窓でない");
+        }
+        if !squash(body(s, "mod imp {", "fn show_now(")).contains(&squash(
+            "if !ns.isVisible() {
+            WAS_IN_USE.store(app_in_use(app), Ordering::Release);
+        }
+        ns.orderFrontRegardless();",
+        )) {
+            out.push("macos: 出す前に（見えていないときだけ）GSE を使っていたかを覚えない");
+        }
+        // 書くのは show_now の 1 か所・読んで消すのは hide_now の 1 か所だけ（宣言を合わせて 3 つ）
+        let mac_layer = match (s.find("mod imp {"), s.find("mod imp_windows {")) {
+            (Some(i), Some(j)) if i < j => &s[i..j],
+            _ => "",
+        };
+        if squash(mac_layer).matches("WAS_IN_USE").count() != 3 {
+            out.push("macos: WAS_IN_USE を他でも書き換える");
+        }
+        out
+    }
+
+    /// ★ M1（判断 9）: 退かせるかの移り変わり（/cross-review の Codex）。
+    #[test]
+    fn the_app_lets_go_only_after_a_shown_memo_while_nobody_used_gse() {
+        // 前面の別のアプリで書いていて、欄を出して閉じた（Enter・Esc・時間切れ・表示の閉じる）
+        assert!(should_let_go(true, false, false));
+        // 研究者が GSE の主窓を使っていた → 出して閉じても退かせない
+        assert!(!should_let_go(true, true, false));
+        // 欄が出ている間に研究者が GSE の主窓へ移った（blur で閉じる）→ 退かせない
+        assert!(!should_let_go(true, false, true));
+        // 見えていない欄を隠す（一時停止・2 回目の隠す）→ 退かせない
+        assert!(!should_let_go(false, false, false));
+        assert!(!should_let_go(false, true, true));
+    }
+
+    /// ★ M1（判断 9）: macOS で欄を隠した後に GSE を退かせる。外す・順を崩す・条件を潰す・足すと赤。
     #[test]
     fn macos_hide_lets_the_app_go_after_ordering_out() {
         let s = src();
-        assert_eq!(order_violations(&s), Vec::<&str>::new());
+        assert_eq!(m1_violations(&s), Vec::<&str>::new());
         let start = s.find("mod imp {").unwrap();
         let end = start + s[start..].find("mod imp_windows {").unwrap();
         for (from, to, why) in [
@@ -794,29 +879,66 @@ mod tests {
                 "",
                 "退かせない",
             ),
-            ("if was_shown && !in_use {", "if false {", "条件を潰す"),
-            ("if was_shown && !in_use {", "if was_shown && in_use {", "使っていたときに退かせる"),
-            ("if was_shown && !in_use {", "if !in_use {", "見えていなかった欄でも退かせる"),
             (
-                "                panel.order_out(None);\n                let in_use",
-                "                let in_use",
+                "if should_let_go(was_shown, in_use_before, in_use_now) {",
+                "if false {",
+                "条件を潰す",
+            ),
+            (
+                "if should_let_go(was_shown, in_use_before, in_use_now) {",
+                "if should_let_go(true, in_use_before, in_use_now) {",
+                "見えていなかった欄でも退かせる",
+            ),
+            (
+                "                let in_use_now = app_in_use(app);\n",
+                "                let in_use_now = false;\n",
+                "隠す時点で使っているかを見ない",
+            ),
+            (
+                "                panel.order_out(None);\n                let in_use_before",
+                "                let in_use_before",
                 "隠さない",
             ),
             (
-                "        nsapp.isActive()\n            && nsapp",
-                "        true\n            && nsapp",
+                "                let in_use_before = WAS_IN_USE.swap(false, Ordering::AcqRel);\n",
+                "                WAS_IN_USE.store(false, Ordering::Release);\n                let in_use_before = WAS_IN_USE.swap(false, Ordering::AcqRel);\n",
+                "取り出す前に消す",
+            ),
+            (
+                "        if !ns.isVisible() {\n            WAS_IN_USE.store",
+                "        if true {\n            WAS_IN_USE.store",
+                "見えている間に出し直すと覚え直す",
+            ),
+            (
+                "        if !ns.isVisible() {\n            WAS_IN_USE.store",
+                "        if false {\n            WAS_IN_USE.store",
+                "覚えない",
+            ),
+            (
+                "        ns.orderFrontRegardless();\n        match mode {",
+                "        ns.orderFrontRegardless();\n        WAS_IN_USE.store(true, Ordering::Release);\n        match mode {",
+                "出した後に書き換える",
+            ),
+            (
+                "        let nsapp = objc2_app_kit::NSApplication::sharedApplication(mtm);\n        let Some(key)",
+                "        return false;\n        let nsapp = objc2_app_kit::NSApplication::sharedApplication(mtm);\n        let Some(key)",
+                "判定の先頭で偽を返す",
+            ),
+            (
+                ".filter(|_| nsapp.isActive())",
+                "",
                 "active かを見ない",
             ),
             (
-                ".is_some_and(|w| !w.isKindOfClass(",
-                ".is_some_and(|w| w.isKindOfClass(",
-                "パネルを使っていたと数える",
+                "[\"main\", \"invitation-settings\"]",
+                "[\"main\", \"handmark-stage\"]",
+                "背景の窓を使っていたと数える",
             ),
         ] {
             let mac = &s[start..end];
             assert_eq!(mac.matches(from).count(), 1, "変異の場所が 1 つでない: {why}");
             let m = format!("{}{}{}", &s[..start], mac.replacen(from, to, 1), &s[end..]);
-            assert!(!order_violations(&m).is_empty(), "見逃した: {why}");
+            assert!(!m1_violations(&m).is_empty(), "見逃した: {why}");
         }
     }
 
