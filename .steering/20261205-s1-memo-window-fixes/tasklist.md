@@ -26,5 +26,5 @@
 - [x] 本文の順の検査に「直に隠した後に tao の旗を下ろす」を足した（変異つき）
 - [x] 直した（`hide_now` で `w.hide()` も呼ぶ）
 - [x] /cross-review（Codex を加える・判断 7 の末尾）
-- [ ] push・Windows の CI
+- [x] push・CI run 47511073721: Windows（自前・G-GEAR）の check は緑（lib 1588・メモの窓のテスト 6 本を含む）・frontend-check も緑。macOS の check は、空きを作る前に始まったのでディスクの門で止まった（その後に空きを 14 GiB まで作った）
 - [ ] G-GEAR の実機で、2 回目以降の欄が見えることと残りの手の確かめ
