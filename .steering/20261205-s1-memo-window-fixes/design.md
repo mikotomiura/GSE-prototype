@@ -34,3 +34,20 @@
 - 他の窓を読む口を使わないことを本文で縛る（前面を読むのは 1 か所だけ）。
 - 画面のソースの順（Tab を食べる・blur を待つ・"close" で blur を捨てる・閉じたら捨てる）を本文で縛り、変異 4 本で赤を確かめる。
 - Windows のコンパイルとテストは CI の windows のジョブ。実機の確かめは G-GEAR。
+
+## 判断 9: macOS の M1（欄が隠れた後に打鍵が前面のアプリへ届かない）（2026-12-06）
+
+### 根本原因（開発版で測った・`verification-macos.md` の 2 回目の節）
+- 欄（非アクティブの NSPanel）を key にすると、前面のアプリ（`NSWorkspace`）はテキストエディットのままだが、GSE の `NSApp.isActive()` は真になり、キーボードは GSE に来る。
+- 今の隠し方（`resignKeyWindow` → `orderOut`）の後も `isActive()` は真のままで、key は欄から GSE の別の窓へ移る。打鍵はその窓へ流れ、前面のアプリには届かない。
+- 同じ型を素の AppKit の試験のアプリで作っても、隠すと active が外れて打鍵は戻った。違いは GSE の窓の作り（tauri の窓を後から NSPanel に差し替える）にあると見ているが、どの差かは切り分けていない。
+
+### 直し方
+- 隠すとき、`orderOut` の後に `NSApp.deactivate()` を呼ぶ（AppKit の公開の呼び出し・他のアプリを読まない）。
+- ただし、欄を出す前に GSE の普通の窓（パネルでない窓）が key で GSE が active だった（研究者がダッシュボードを使っていた）ときは呼ばない。出すときに、その判定を真偽 1 つで覚える。
+- 前のアプリを覚えて呼び直す案（`NSWorkspace.frontmostApplication` → `activate`）は採らない。測ると効かず（前面のアプリは既にテキストエディットなので何も起きない）、他のアプリを読む口になる。
+
+### テスト戦略
+- 本文の順の検査に、macOS の `hide_now` が「`resign_key_window` → `order_out` → 条件つきの `deactivate`」の順であることを足す。外す・順を入れ替える・条件を潰す変異で赤を確かめる。
+- 他のアプリを読む口（`NSWorkspace`・`frontmostApplication`・`NSRunningApplication`・`runningApplications`）を使わないことを本文で縛る。
+- 開発版で Enter・Esc・blur・timeout・表示の閉じる・`return` を自動で通し、研究者の手で M1・M2 を 1 回ずつ確かめる。

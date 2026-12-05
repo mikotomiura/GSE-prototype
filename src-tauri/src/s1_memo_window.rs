@@ -75,6 +75,8 @@ pub(crate) fn should_restore_focus(
 #[cfg(target_os = "macos")]
 mod imp {
     use super::*;
+    use objc2::runtime::NSObjectProtocol;
+    use objc2::ClassType;
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{AppHandle, Manager, Wry};
     use tauri_nspanel::ManagerExt;
@@ -167,11 +169,40 @@ mod imp {
         Ok(())
     }
 
+    /// 欄を出す前に、GSE の普通の窓（パネルでない窓）が key で GSE が active だったか（研究者がダッシュボードを
+    /// 使っていた）。偽なら、隠した後に GSE を退かせる（M1・判断 9）。
+    static WAS_IN_USE: AtomicBool = AtomicBool::new(false);
+
+    /// GSE の普通の窓（パネルでない窓）が key で、GSE が active か。メインスレッドから呼ぶ。
+    /// ★ 読むのは自分のアプリの状態だけ（他のアプリは読まない）。
+    fn app_in_use() -> bool {
+        let Some(mtm) = objc2::MainThreadMarker::new() else {
+            return false;
+        };
+        let nsapp = objc2_app_kit::NSApplication::sharedApplication(mtm);
+        nsapp.isActive()
+            && nsapp
+                .keyWindow()
+                .is_some_and(|w| !w.isKindOfClass(objc2_app_kit::NSPanel::class()))
+    }
+
     fn hide_now(app: &AppHandle<Wry>) {
         match app.get_webview_panel(LABEL) {
             Ok(panel) => {
+                let was_shown = panel.is_visible();
                 panel.resign_key_window();
                 panel.order_out(None);
+                let in_use = WAS_IN_USE.swap(false, Ordering::AcqRel);
+                // ★ M1（判断 9・2026-12-06 開発版で測った）: 欄を key にすると前面のアプリはそのままでも GSE が
+                //   active になり、隠しても active のまま key が GSE の別の窓へ移って、打鍵が前面のアプリへ届かなかった。
+                //   隠した後に GSE を退かせると、キーボードは前面のアプリへ戻る。見えていなかった欄を隠す呼び出し
+                //   （一時停止など）と、出す前に研究者が GSE を使っていたときは退かせない。
+                if was_shown && !in_use {
+                    let Some(mtm) = objc2::MainThreadMarker::new() else {
+                        return;
+                    };
+                    objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();
+                }
             }
             Err(_) => {
                 if let Some(w) = app.get_webview_window(LABEL) {
@@ -221,6 +252,8 @@ mod imp {
             ),
             true,
         );
+        // 出す前に、GSE を使っていたかを覚える（隠すときに退かせるか・M1・判断 9）
+        WAS_IN_USE.store(app_in_use(), Ordering::Release);
         ns.orderFrontRegardless();
         match mode {
             // ★ 非アクティブのパネルを key にする（アプリは前に出ない・前のアプリは active のまま）
@@ -640,6 +673,32 @@ mod tests {
         {
             out.push("macos: 出した後に読み返さない");
         }
+        // M1（判断 9）: 出す前に「GSE を使っていたか」を覚え、隠した後に（見えていて・使っていなかったら）GSE を退かせる。
+        if !before(
+            mac,
+            "WAS_IN_USE.store(app_in_use(), Ordering::Release);",
+            "orderFrontRegardless()",
+        ) {
+            out.push("macos: 出す前に GSE を使っていたかを覚えない");
+        }
+        let mac_hide = body(s, "mod imp {", "fn hide_now(");
+        let steps = [
+            "let was_shown = panel.is_visible();",
+            "panel.resign_key_window();",
+            "panel.order_out(None);",
+            "let in_use = WAS_IN_USE.swap(false, Ordering::AcqRel);",
+            "if was_shown && !in_use {",
+            "objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();",
+        ];
+        if steps.windows(2).any(|w| !before(mac_hide, w[0], w[1]))
+            || mac_hide.matches(".deactivate()").count() != 1
+        {
+            out.push("macos: 隠した後に GSE を退かせない（M1）");
+        }
+        let in_use = body(s, "mod imp {", "fn app_in_use(");
+        if !in_use.contains("nsapp.isActive()\n            && nsapp\n                .keyWindow()\n                .is_some_and(|w| !w.isKindOfClass(objc2_app_kit::NSPanel::class()))") {
+            out.push("macos: GSE を使っていたかの判定が違う");
+        }
         out
     }
 
@@ -700,6 +759,11 @@ mod tests {
         let end = start + s[start..].find("\n    }\n").unwrap();
         for (from, to, why) in [
             (
+                "        WAS_IN_USE.store(app_in_use(), Ordering::Release);\n",
+                "",
+                "macOS: 使っていたかを覚えない（M1）",
+            ),
+            (
                 "        window\n            .set_content_protected(true)\n            .map_err(|e| format!(\"set_content_protected failed: {e}\"))?;\n",
                 "",
                 "macOS のかけ直しを外す",
@@ -708,6 +772,45 @@ mod tests {
                 "return Err(\n                \"sharingType read back after showing",
                 "let _ = (\n                \"sharingType read back after showing",
                 "macOS の出した後の読み返しを外す",
+            ),
+        ] {
+            let mac = &s[start..end];
+            assert_eq!(mac.matches(from).count(), 1, "変異の場所が 1 つでない: {why}");
+            let m = format!("{}{}{}", &s[..start], mac.replacen(from, to, 1), &s[end..]);
+            assert!(!order_violations(&m).is_empty(), "見逃した: {why}");
+        }
+    }
+
+    /// ★ M1（判断 9）: macOS で欄を隠した後に GSE を退かせる。外す・順を崩す・条件を潰すと赤。
+    #[test]
+    fn macos_hide_lets_the_app_go_after_ordering_out() {
+        let s = src();
+        assert_eq!(order_violations(&s), Vec::<&str>::new());
+        let start = s.find("mod imp {").unwrap();
+        let end = start + s[start..].find("mod imp_windows {").unwrap();
+        for (from, to, why) in [
+            (
+                "                    objc2_app_kit::NSApplication::sharedApplication(mtm).deactivate();\n",
+                "",
+                "退かせない",
+            ),
+            ("if was_shown && !in_use {", "if false {", "条件を潰す"),
+            ("if was_shown && !in_use {", "if was_shown && in_use {", "使っていたときに退かせる"),
+            ("if was_shown && !in_use {", "if !in_use {", "見えていなかった欄でも退かせる"),
+            (
+                "                panel.order_out(None);\n                let in_use",
+                "                let in_use",
+                "隠さない",
+            ),
+            (
+                "        nsapp.isActive()\n            && nsapp",
+                "        true\n            && nsapp",
+                "active かを見ない",
+            ),
+            (
+                ".is_some_and(|w| !w.isKindOfClass(",
+                ".is_some_and(|w| w.isKindOfClass(",
+                "パネルを使っていたと数える",
             ),
         ] {
             let mac = &s[start..end];
@@ -741,6 +844,12 @@ mod tests {
             concat!("Bit", "Blt"),
             concat!("GetWindow", "DC"),
             concat!("GetWindow", "Rect"),
+            // macOS: 他のアプリ（前面のアプリ・動いているアプリの一覧）を読まない（判断 9）
+            concat!("NS", "Workspace"),
+            concat!("frontmost", "Application"),
+            concat!("NSRunning", "Application"),
+            concat!("running", "Applications"),
+            concat!("activate", "WithOptions"),
         ];
         let hits: Vec<&str> = banned
             .iter()
