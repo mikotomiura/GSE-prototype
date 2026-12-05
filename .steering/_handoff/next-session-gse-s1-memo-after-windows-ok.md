@@ -1,15 +1,20 @@
 # 次のセッション（Mac）: 段 1 のメモの欄の直しの残り（Windows の実機の確かめは済んだ）
 
-作業ツリー `/Users/johnd/GSE-prototype-s1-arms`（枝 `feature/s1-v050`）。書いた日: 2026-12-05。
+作業ツリー `/Users/johnd/GSE-prototype-s1-arms`（枝 `feature/s1-v050`）。書いた日: 2026-12-05（同じ日の夜に書き直した）。
+
+前提: 研究者が (1) Drive for desktop を起動し直し、(2) この Mac を再起動した後に始める。どちらかが済んでいなければ、先に研究者に確かめる。
 
 ## 入口の文
 
+どのチェックアウトからでも読めるように、フルパスで渡す。
+
 ```
-.steering/_handoff/next-session-gse-s1-memo-after-windows-ok.md を読んで続けて。
+/Users/johnd/GSE-prototype-s1-arms/.steering/_handoff/next-session-gse-s1-memo-after-windows-ok.md を読んで続けて。
 ```
 
 ## 先に読むもの
-- `.steering/20261205-s1-memo-window-fixes/decisions.md`（判断 1〜7）と `tasklist.md`。
+
+- `.steering/20261205-s1-memo-window-fixes/decisions.md`（判断 1〜8）と `tasklist.md`。
 - `.steering/20261205-s1-memo-window-fixes/verification-windows.md`（1 回目・2 回目）。
 
 ## ここまでで済んだこと
@@ -26,24 +31,32 @@
   - 画面の共有は今回は行わない（研究者の判断）。
 - この Mac のディスクは研究者と空けた（12-05 に空き 14 GiB）。`~/.cache/gse-target` を消したので、次の cargo は一からのビルドになる。
 
-## 残っていること
+- 2026-12-05 の夜のセッションで済んだこと:
+  - tao の WARN の出どころを読んだ（判断 8・直さない）。
+  - 前のタスクの引き継ぎ `next-session-gse-s1-form-schema-and-memo-check.md` を `_used/` へ移した。
+  - CI run 47517667273 で macOS の check（自前ランナー）が緑になった。
+  - 公開データを G-GEAR へ移し始めた（研究者の決定）。記録は枝 `docs/handoff-ggear-public-data` の `.steering/20261205-public-data-to-ggear/`。
+    - G-GEAR の照合は 14,774 / 14,778 件が OK。残りの 4 件（`mirror-desk/` の seg10・seg62・states10・states62）は、Drive for desktop が 12-02 から上げる途中で詰まっていた。
 
-（2026-12-05 の続きのセッションで 2 と 4 は済んだ（判断 8・`_used/` へ移した）。1 は空きが 9.6 GiB で行えなかった。CI run 47517667273 で macOS の check は緑。）
+## やること（この順で）
 
-1. **macOS の開発版での確かめ**（`tasklist.md` 3 の未チェック・判断 4 で読んだだけ）。
-   - ビルドの前に `df -h /` を見る。一からのビルドは数 GiB を使うので、下限 8 GiB を割りそうならやめる。
-   - `CARGO_TARGET_DIR=$HOME/.cache/gse-target` で作る。
-   - 研究者の gse-next（`~/Desktop/S1_実施用_macOS/`）は止めない。同じ名前のプロセスへ AX を送らない（memory の jxa-same-name-process-ax-crosstalk）。
+1. **状態を測る**。
+   - `df -h /` と `sysctl vm.swapusage`。再起動の前は空き 9.2 GiB・スワップ 6.5 GB だった。
+   - 研究者の gse-next（`~/Desktop/S1_実施用_macOS/`・段 1）が動いているか（`pgrep -lf gse-next`）。動いていなければ研究者に伝える。自動で起動するかは確かめていない。
+2. **Drive の 4 件**。
+   - `~/gse-public-data/.tmp.driveupload` が空になったかと、Drive のログ（`~/Library/Application Support/Google/DriveFS/Logs/drive_fs.txt`）に `ITEM_UPLOAD_ALREADY_IN_PROGRESS` が新しく出ていないかを見る。
+   - Drive の側の大きさを Drive の MCP で確かめる。フォルダ `mirror-desk` の id は `1bc9QjailSG33JBplYLuxc7ppfajYa8y-`。期待する大きさは、seg10 9,535,286・seg62 25,651,329・states10 28,528,639・states62 58,755,970 バイト。
+   - 合えば、研究者に G-GEAR へ `next-session-ggear-public-data-refetch4.md`（枝 `docs/handoff-ggear-public-data`）を渡してもらう。
+   - 合わなければ、4 件を tar に固め、Drive の同期の外から送る案を研究者に聞く。
+   - 枝の `tasklist.md` に結果を書く。
+3. **macOS の開発版でメモの欄を確かめる**（`tasklist.md` 3 の未チェック・前のタスクの判断 3 も一緒に）。
+   - 空きの条件: 一からのビルドで約 5 GiB を使うので、13.5 GiB 以上あるときだけ作る。足りなければ止めて研究者に聞く。候補は VS Code の古い拡張（`openai.chatgpt-26.1123.91003` 約 1 GB・`anthropic.claude-code-2.1.333` 約 0.4 GB）。`ps -axo command | grep .vscode/extensions/` で動いていないことを確かめてから聞く。
+   - `CARGO_TARGET_DIR=$HOME/.cache/gse-target` で作る。CI の macOS のビルドが走っている間は作らない（`pgrep -lf Runner.Worker`）。
+   - 研究者の gse-next は止めない。同じ名前のプロセスへ AX を送らない（memory の jxa-same-name-process-ax-crosstalk）。
    - この Mac の研究者のアカウントで新しい段 1 の同意を押さない（`HOME` を一時フォルダにする）。
-2. **（任意）tao の WARN**。G-GEAR の applog に `NewEvents emitted without explicit RedrawEventsCleared` の対が出た。時刻は、見せる表示の「閉じる」のときと、開いたまま戻したとき。
-   - 動きに害は無かった。
-   - `w.hide()` を足したことで増えたのかは分かっていない。
-   - 見るなら tao 0.34.5 の Windows のイベントループで、どこから出る警告かを読む。
-3. 前のタスク `.steering/20261204-s1-form-schema-memo-check/tasklist.md` の未チェック:
-   - HOME を一時フォルダにした開発版での確かめ（判断 3）。1 と一緒に行える。
-   - 本番の配備（3 名の配布物ができたとき）。
-   - 配る版での G-GEAR の確かめ。
-4. `.steering/_handoff/next-session-gse-s1-form-schema-and-memo-check.md` がまだ `_handoff/` にある。済んでいれば `_used/` へ移す（前のタスクの tasklist を読んで判断する）。
+   - 確かめること: 挟む → 欄が出て焦点を取る → 日本語で打てる（変換の Enter で閉じない）→ Enter で閉じて焦点が元のアプリへ戻る → 戻すとメモが一度出る → 閉じると消える。2 回目以降の欄も出る。Tab で閉じない。共有外しが出すたびにかかる。
+   - 終わったら `cargo clean`（`CARGO_TARGET_DIR` を付けて）で空きを戻すかを研究者に聞く。
+4. 前のタスク `.steering/20261204-s1-form-schema-memo-check/tasklist.md` の残りのうち、本番の配備と配る版の G-GEAR の確かめは、3 名の配布物ができてから。今は手を付けない。
 
 ## 守ること
 - `S1_PROBE_CONSENT_VERSION` はこの枝では `s1-self-trial-1` のまま。
