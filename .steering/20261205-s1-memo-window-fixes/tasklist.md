@@ -44,4 +44,4 @@
 - [x] 開発版で `verification-macos.md` の表を自動で通し直す
 - [x] 研究者の手で M1・M2 を確かめる
 - [x] /cross-review（Codex を加える）2 巡と security-checker（判断 10・11）
-- [ ] push は研究者に確かめてから（PR は作らない）
+- [x] push（研究者の確認の後・PR は作らない）。CI run 47548239574 は全部緑（macOS の check・Windows の check（G-GEAR）・frontend-check）。Windows の層は変えていないので G-GEAR の実機の確かめ直しはしない
