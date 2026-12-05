@@ -19,5 +19,5 @@
 - [x] cargo test（lib 1546）・clippy `-D warnings`・fmt・tsc（macOS）
 - [x] /cross-review 2 巡（Codex を加える・判断 5・6）と security-checker
 - [x] G-GEAR への引き継ぎを書き直した（`.steering/_handoff/next-session-ggear-s1-memo-windows-check.md`）
-- [ ] push（研究者に確かめてから・PR は作らない）→ CI の windows のジョブでコンパイルとテスト
+- [x] push（研究者の確認の後・PR は作らない）。CI run 47480147253: Windows（自前・G-GEAR）の check は緑（lib 1588・メモの窓のテスト 6 本を含む）・frontend-check も緑。macOS の check は自前ランナー（この Mac）のディスクの門で止まった（空き 1 GiB・下限 8 GiB。前の 3 回と同じ理由で、コードの失敗ではない）
 - [ ] G-GEAR の実機で確かめ直す
