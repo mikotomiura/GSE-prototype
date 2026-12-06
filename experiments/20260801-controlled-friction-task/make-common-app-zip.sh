@@ -926,7 +926,7 @@ echo
 if [ "$MODE" = s1 ] && [ "$S1_AUDIENCE" = participants ]; then
   # 段 1 の 3 名向けの共通のフォルダ。これをそのまま配らず、人ごとの台本で割付の表を足してから配る（2026-12-07）。
   echo "[make-common-app-zip] ⚠️ これは段 1 の 3 名向けの **共通のフォルダ**です。そのまま配らず、人ごとの台本で割付の表を足してから配ること:"
-  echo "      bash \"$REPO/scripts/make-s1-person-folder.sh\" --os macos|windows --pid P0xx ..."
+  echo "      bash \"$REPO/scripts/make-s1-person-folder.sh\" --os macos --pid P0xx ...（Windows の人は --os windows）"
 elif [ "$MODE" = s1 ]; then
   # ⚠️ 段 1 の本人用（判断 9・10）。他の参加者に渡すと、同意文書の承認の前に問いの出る版が渡る。
   echo "[make-common-app-zip] ⚠️ これは **研究者本人の試し（R5）の配布物**です。共通の Drive に置かず、他の人に渡さないこと。"
