@@ -16,3 +16,8 @@
 ## 判断 4: Windows の zip をリリースに添えない（2026-12-06）
 - 研究者の了解は「組み立てた Windows の zip をリリースに添える」だったが、`make-common-app-zip.sh --mode s1` の zip には送信先の設定（`g1-submit.json`・本番の受け口と secret）が入る。リリースの資産に secret を置かないため、添えない。
 - G-GEAR はリリースの `gse-next.exe` を `gh release download` で落とし、隣に `o1.mode`（0 バイト）と `s1.mode`（`audience=participants`）を置き、`USERPROFILE`・`HOME`・`GSE_DATASET` を一時フォルダにして確かめる（送信の設定は置かない）。実体はリリースのバイナリなので「配る版で」の確かめになる。
+
+## 判断 5: v0.1.54 は段 1 の枝を merge して作り直す（2026-12-07）
+- `release/s1-n3-2-rc` に `feature/s1-v050`（main の直し 657b8ba7・60048567、タブの直し 41971dbc、CI の発火 f2b0d438 を含む）を merge した。rebase で載せ直すと push 済みの枝の書き換え（force push）が要るので merge にした。
+- 衝突は `submission.rs` の定数の行だけ。値は `s1-n3-2`、説明は今の値に合わせて書き直した。版は 0.1.54（Cargo.toml・tauri.conf.json・Cargo.lock）。
+- 段 1 の枝とのコードの差は、この 4 ファイルだけ（`.steering` を除く）。

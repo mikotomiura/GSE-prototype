@@ -10,3 +10,8 @@
 - [ ] Mac: `feature/s1-v050` に main を取り込み、タブの affinity を出すたびにかけ直してから候補版を作り直す（G-GEAR で確かめ直す）
 - [x] G-GEAR の確かめ（2026-12-06・`verification-windows.md`）: 配る版にできない。ポインタ 0 行・生存監視の誤報・一時停止の後にタブが消える。公開データの 4 件の取り直しは 14,778 / 14,778 OK（枝 `docs/handoff-ggear-public-data`）
 - [ ] （次のタスク）`feature/s1-v050` に main の直しを入れ、タブの affinity を出すたびにかけ直し、候補版を作り直す（`.steering/_handoff/next-session-gse-s1-main-sync-and-candidate2.md`・枝 `feature/s1-v050`）
+- [x] v0.1.54: `feature/s1-v050` を merge・定数 s1-n3-2・版 0.1.54（判断 5）
+- [ ] cargo test（submission）・readiness [3]
+- [ ] push・タグ v0.1.54（研究者に確かめてから）・プレリリースに（Latest は v0.1.52 のまま）
+- [ ] release の緑と dmg の中身
+- [ ] G-GEAR の確かめ直しの引き継ぎ

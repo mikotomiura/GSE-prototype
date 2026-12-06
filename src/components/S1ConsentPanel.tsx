@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { S1ModeDto } from "../probeTypes";
-
-/** 答えのキーの名前（backend の `S1AnswerKeysView` の一部）。 */
-interface AnswerKeyName {
-  modifier: string;
-}
+import type { S1AnswerKeys, S1ModeDto } from "../probeTypes";
 
 /**
  * 問いの機会と、カードが出る前の30秒の問いの答え方（ADR-058・ADR-060 D2・同意文書 s1-n3-2 の注 D と同じ中身）。
@@ -56,7 +51,7 @@ const S1ConsentPanel: React.FC = () => {
   const [modifier, setModifier] = useState<string | null>(null);
 
   useEffect(() => {
-    invoke<AnswerKeyName>("get_s1_answer_keys")
+    invoke<S1AnswerKeys>("get_s1_answer_keys")
       .then((k) => setModifier(k.modifier))
       .catch((e) => console.warn("get_s1_answer_keys failed:", e));
   }, []);

@@ -101,10 +101,13 @@ pub const O1_INSTALL_ID_FILE_NAME: &str = "o1_install_id";
 /// ⚠️ 無い間は、段 1 でも問いを出さない（駆動役が調停器を作らない・M5 の 2 本目）。
 pub const S1_PROBE_CONSENT_FILE_NAME: &str = "s1_probe_consent";
 
-/// 段 1 の問いへの同意の版。★ 問いの中身（頻度の上限・6 択・日の問い）が変わったら上げる。
-/// 3 名の版（同意文書 `s1-n3-2`・2026-12-04 承認）。本人の試し（R5）の線（枝 `feature/s1-v050`）は
-/// `s1-self-trial-1` のままにする（本人の印と版が合わないと本人の問いが黙って止まる）。
-/// 2026-12-06: 確かめ用の候補版 v0.1.53（`.steering/20261206-s1-n3-2-candidate-build/`）。
+/// 段 1 の問いへの同意の版。★ 問いの中身（頻度の上限・選択肢・日の問い）が変わったら上げる。
+/// 今の値は `s1-n3-2`（3 名の版・同意文書 `s1-n3-2`・2026-12-04 承認）。この枝 `release/s1-n3-2-rc` は候補版の枝。
+/// 本人の試し（R5）の線（枝 `feature/s1-v050`）は `s1-self-trial-1` のままにする（本人の印と版が合わないと
+/// 本人の問いが黙って止まる）。履歴: `s1-n3-1` = 採択前の 3 名の版（main・Q3 が 7 択・ADR-055）。
+/// 旧い版の印では問いを出さない（新しい選択肢を説明してから同意し直してもらう）。
+/// 2026-12-06: 確かめ用の候補版 v0.1.53。2026-12-07: main の直しとタブの直しを入れた候補版 v0.1.54
+/// （`.steering/20261206-s1-n3-2-candidate-build/`・`.steering/20261206-s1-main-sync/`）。
 pub const S1_PROBE_CONSENT_VERSION: &str = "s1-n3-2";
 
 /// home ディレクトリ。`USERPROFILE` → `HOME` の順で引く (logger.rs `fallback_log_dir` と一致。
@@ -1146,6 +1149,24 @@ mod tests {
         assert_eq!(v["consent_version"], S1_PROBE_CONSENT_VERSION);
         std::fs::write(&path, r#"{"acknowledged_at":1,"consent_version":"old"}"#).unwrap();
         assert!(!s1_probe_consent_acknowledged_at(&path), "版が違えば無効");
+        // ほかの版の印では問いを出さない（本人の試しの版と 3 名の版を取り違えない・ADR-055）。★ 枝ごとに今の版が
+        // 違う（本人の段 `s1-self-trial-1`・3 名の候補版 `s1-n3-2`）ので、今の版以外の既知の版を全部見る。
+        let known = ["s1-self-trial-1", "s1-n3-1", "s1-n3-2"];
+        assert!(
+            known.contains(&S1_PROBE_CONSENT_VERSION),
+            "既知の版の表に足す"
+        );
+        for other in known.iter().filter(|v| **v != S1_PROBE_CONSENT_VERSION) {
+            std::fs::write(
+                &path,
+                format!(r#"{{"acknowledged_at":1,"consent_version":"{other}"}}"#),
+            )
+            .unwrap();
+            assert!(
+                !s1_probe_consent_acknowledged_at(&path),
+                "{other} の同意で今の版の問いが出る"
+            );
+        }
         std::fs::write(&path, "not json").unwrap();
         assert!(!s1_probe_consent_acknowledged_at(&path), "壊れていれば無効");
         let _ = std::fs::remove_dir_all(&dir);

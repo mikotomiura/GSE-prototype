@@ -200,7 +200,7 @@ const SHARING_STATE_APIS: [&str; 41] = [
     concat!("GraphicsCapture", "Session"),
     "Direct3D11CaptureFramePool",
     "DuplicateOutput",
-    "PrintWindow",
+    concat!("Print", "Window"),
     "BitBlt",
     // /cross-review の Claude M5・security-checker L1（2026-12-02）: 他の窓・前面・画面の中身を読む口
     "GetWindowTextA",
@@ -212,7 +212,7 @@ const SHARING_STATE_APIS: [&str; 41] = [
     "GetShellWindow",
     "GetWindow(",
     "GetClassName",
-    "SetWinEventHook",
+    concat!("SetWinEvent", "Hook"),
     "IUIAutomation",
     "SHQueryUserNotificationState",
     "GetDC(",
@@ -308,7 +308,10 @@ fn the_tab_layers_never_read_sharing_state() {
     assert!(win.contains("SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE)"));
     assert!(win.matches("check_excluded_from_capture(h)?;").count() >= 2);
     // 出している間も見張りが読み返し、外れていたら隠す（security-checker M1）
-    assert!(win.contains("if let Err(e) = check_excluded_from_capture(h) {"));
+    //（引っ込めて窓を隠している間だけ読まない・出し直す前にかけ直す・`the_windows_tab_reapplies_capture_exclusion_on_every_show`）
+    assert!(win.contains(
+        "} else {\n                check_excluded_from_capture(h)\n            }\n            .and_then(|()| place_and_read(&handle, h));"
+    ));
     assert!(win.contains("if affinity != WDA_EXCLUDEFROMCAPTURE.0 {"));
     // 共有から外す受動的な印（自窓の sharingType を None にする）は使ってよく、使っている（fail-closed の読み返し）
     let code = strip_comments(tab_window_rs());
@@ -457,11 +460,13 @@ fn the_windows_tab_window_is_sized_to_the_tab_and_never_takes_focus() {
         ("        && frame_is(h, (x, y, cw, ch))\n", "\n", "&& frame_is(h, (x, y, cw, ch))"),
         ("        ) == want\n", "        ) == want || true\n", "== want || true"),
         ("    if now & want != want {", "    if false {", "if now & want != want {"),
-        ("if let Err(e) = check_excluded_from_capture(h) {", "if let Err(e) = Ok::<(), String>(()) {", "check_excluded_from_capture(h) {"),
+        ("} else {\n                check_excluded_from_capture(h)\n            }", "} else {\n                Ok(())\n            }", "} else {\n                check_excluded_from_capture(h)"),
+        // 外れたのに隠さない
+        ("format!(\"hidden: {e}\"));\n                    hide(&handle);", "format!(\"hidden: {e}\"));", "AFFINITY_WARNED"),
         // affinity で隠した後に提示の記録を閉じない
         ("crate::s1_tab_presence_end_now();", "", "s1_tab_presence_end_now"),
         // 置けないのに窓を出したままにする
-        ("let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {", "\n    }\n    TabRead {", "ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {"),
+        ("let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    Ok(TabRead {", "\n    }\n    Ok(TabRead {", "ShowWindow(h, SW_HIDE) };\n    }\n    Ok(TabRead {"),
         // 動きの印をロックの外で立てる・世代の照合を外す
         ("MOTION_ACTIVE.store(if will_move { gen } else { 0 }, Ordering::SeqCst);", "", "MOTION_ACTIVE.store(if will_move"),
         ("let applied = read.applied && MOTION_GEN.load(Ordering::SeqCst) == read.gen;", "let applied = read.applied;", "read.gen"),
@@ -520,12 +525,13 @@ fn windows_window_violations(src: &str) -> Vec<String> {
         "    check_no_activate_style(h)?;\n    if !set_frame(",
         "        && frame_is(h, (x, y, cw, ch))\n",
         "        ) == want\n}",
-        "if let Err(e) = check_excluded_from_capture(h) {\n                warn_once(&AFFINITY_WARNED, &format!(\"hidden: {e}\"));\n                hide(&handle);",
+        "} else {\n                check_excluded_from_capture(h)\n            }\n            .and_then(|()| place_and_read(&handle, h));",
+        "Err(e) => {\n                    warn_once(&AFFINITY_WARNED, &format!(\"hidden: {e}\"));\n                    hide(&handle);",
         "let _ = tx.send(ProbeRead::Hidden);",
         "crate::s1_tab_presence_end_now();",
         // 置けなければ引っ込める・置けたら焦点を取らずに出し直す
         "} else if !WITHDRAWN.swap(true, Ordering::SeqCst) {",
-        "let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    TabRead {",
+        "let _ = unsafe { ShowWindow(h, SW_HIDE) };\n    }\n    Ok(TabRead {",
         // 世代・形・動きの印をロックの中で書く・読んだ世代と照合する
         "MOTION_ACTIVE.store(if will_move { gen } else { 0 }, Ordering::SeqCst);",
         "let applied = read.applied && MOTION_GEN.load(Ordering::SeqCst) == read.gen;",
@@ -671,4 +677,220 @@ fn lock_held_through(body: &str, after: &[&str]) -> bool {
         .iter()
         .filter_map(|a| body.find(a))
         .all(|at| at > lock)
+}
+
+// ---- 出すたびに共有から外し直す（Windows・2026-12-06 の G-GEAR の 4c） ----
+
+/// 注釈を除き、空白をすべて取る（rustfmt の改行の違いで赤にしない）。
+fn squash(src: &str) -> String {
+    strip_comments(src)
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect()
+}
+
+/// 注釈を除いた本文から、行頭の `fn name(` で始まる最上位の関数を、rustfmt が置く行頭の `}` まで切り出して
+/// 押しつぶす（無ければ空）。波括弧を数えないので、文字列の中の波括弧で範囲がずれない（/cross-review の Claude L1）。
+fn squashed_fn(src: &str, name: &str) -> String {
+    let code = strip_comments(src);
+    let Some(start) = code.find(&format!("\nfn {name}(")) else {
+        return String::new();
+    };
+    let Some(len) = code[start..].find("\n}\n") else {
+        return String::new();
+    };
+    squash(&code[start..start + len + 2])
+}
+
+fn at(hay: &str, needle: &str) -> Option<usize> {
+    hay.find(needle)
+}
+
+/// タブの窓（Windows）が、出す口で毎回 affinity をかけ直し、読み返してから出し、出した後にも読み返すか（違反の一覧）。
+///
+/// ★ 隠す（`SW_HIDE`）と affinity が 0 に戻る。窓を作るときに 1 回かけて読み返すだけだと、一時停止で一度隠した
+///   タブは読み返しで落ち続け、起動し直すまで出ない（12-06 の 4c）。
+fn reapply_violations(src: &str) -> Vec<&'static str> {
+    let code = squash(src);
+    let mut v = Vec::new();
+    let set = "SetWindowDisplayAffinity(h,WDA_EXCLUDEFROMCAPTURE)";
+    let check = "check_excluded_from_capture(h)";
+    let show = "ShowWindow(h,SW_SHOWNOACTIVATE)";
+    // かけ直しの口は 1 つ: 書いて、読み返しの結果を返す
+    let apply = squashed_fn(src, "apply_exclusion");
+    match (at(&apply, set), at(&apply, check)) {
+        (Some(s), Some(c)) if s < c && apply.ends_with(&format!("{check}}}")) => {}
+        _ => v.push("apply_exclusion が書いて読み返した結果を返さない"),
+    }
+    if code.matches("SetWindowDisplayAffinity(").count() != 1 {
+        v.push("SetWindowDisplayAffinity を apply_exclusion の外で呼ぶ");
+    }
+    if !squashed_fn(src, "make_tab_window").contains("apply_exclusion(h)?;") {
+        v.push("窓を作るときに apply_exclusion を使わない");
+    }
+    // 出す口は 2 つだけ（show_at・見張りの出し直し）。隠す以外の `ShowWindow(` を書き方によらず数える
+    // （変数名・SW_SHOWNA などの言い換えでも数える・Claude L3）。
+    let shows = code.matches("ShowWindow(").count() - code.matches("ShowWindow(h,SW_HIDE)").count();
+    if shows != 2 || code.matches(show).count() != 2 {
+        v.push("SW_SHOWNOACTIVATE で出す口が 2 つでない");
+    }
+    // 出す口はどちらも、隣り合う並びで かけ直し → 印を下ろす → 出す → 読み返し
+    // （前にあるかだけでなく並びで縛る・Claude L2）。show_at は関数の頭からの並びに固定する（取っ手を得た直後に
+    // かけ直す。`if false { … }` の中に同じ並びを置いても頭の並びは崩れる・2 巡目の Codex）。
+    let show_at = squashed_fn(src, "show_at");
+    let Some(s) = at(&show_at, show) else {
+        v.push("show_at が出す前にかけ直さない");
+        return v;
+    };
+    if !show_at.starts_with(
+        "fnshow_at(app:&AppHandle<Wry>,w:f64,hgt:f64)->Result<(),String>{leth=hwnd().ok_or_else(||\"windowisnotavailable\".to_string())?;apply_exclusion(h)?;check_no_activate_style(h)?;",
+    ) || !at(&show_at, "apply_exclusion(h)?;").is_some_and(|a| a < s)
+    {
+        v.push("show_at が出す前にかけ直さない");
+    }
+    if !show_at.ends_with(&format!(
+        "WITHDRAWN.store(false,Ordering::SeqCst);let_=unsafe{{{show}}};{check}?;Ok(())}}"
+    )) {
+        v.push("show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない");
+    }
+    let place = squashed_fn(src, "place_and_read");
+    let reshow_head = "ifWITHDRAWN.load(Ordering::SeqCst)&&check_no_activate_style(h).is_ok(){";
+    if !place.contains(&format!(
+        "{reshow_head}apply_exclusion(h)?;WITHDRAWN.store(false,Ordering::SeqCst);let_=unsafe{{{show}}};"
+    )) {
+        v.push("place_and_read が出し直す前にかけ直さない");
+    }
+    if !place.contains(&format!("let_=unsafe{{{show}}};{check}?;}}")) {
+        v.push("place_and_read が出し直した後に読み返さない");
+    }
+    // place_and_read の失敗は見張りへ返す（見張りが隠しきって提示の記録を閉じる）
+    if !place.starts_with("fnplace_and_read(app:&AppHandle<Wry>,h:HWND)->Result<TabRead,String>{") {
+        v.push("place_and_read が失敗を返さない");
+    }
+    // 見張りが読み返しを飛ばすのは、引っ込めの印が立ち、かつ窓が本当に隠れている間だけ
+    let probe = squashed_fn(src, "probe_loop");
+    if !probe.contains(&format!(
+        "letskip=WITHDRAWN.load(Ordering::SeqCst)&&!unsafe{{IsWindowVisible(h)}}.as_bool();letread=ifskip{{Ok(())}}else{{{check}}}.and_then(|()|place_and_read(&handle,h));"
+    )) {
+        v.push("見張りが出している間の読み返しを飛ばす");
+    }
+    v
+}
+
+/// ★ 4c: 一時停止の後にタブが消えない（出すたびにかけ直す）。正常で緑・崩すと赤。
+#[test]
+fn the_windows_tab_reapplies_capture_exclusion_on_every_show() {
+    let src = tab_window_win_rs();
+    assert_eq!(reapply_violations(src), Vec::<&str>::new());
+    // 仕込みは「赤になるべき理由」と組にし、その理由で赤になることを確かめる。
+    for (from, to, reason) in [
+        // 直す前の形: 出す前に読み返すだけ
+        (
+            "    apply_exclusion(h)?;\n    check_no_activate_style(h)?;",
+            "    check_excluded_from_capture(h)?;\n    check_no_activate_style(h)?;",
+            "show_at が出す前にかけ直さない",
+        ),
+        // 出した後の読み返しを外す
+        (
+            "    check_excluded_from_capture(h)?;\n    Ok(())\n}",
+            "    Ok(())\n}",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
+        ),
+        // 引っ込めた後の出し直しでかけ直さない・出した後に読み返さない
+        (
+            "            apply_exclusion(h)?;\n            WITHDRAWN.store(false",
+            "            WITHDRAWN.store(false",
+            "place_and_read が出し直す前にかけ直さない",
+        ),
+        (
+            "            check_excluded_from_capture(h)?;\n        }",
+            "        }",
+            "place_and_read が出し直した後に読み返さない",
+        ),
+        // かけ直しの読み返しの結果を捨てる
+        (
+            "    check_excluded_from_capture(h)\n}",
+            "    let _ = check_excluded_from_capture(h);\n    Ok(())\n}",
+            "apply_exclusion が書いて読み返した結果を返さない",
+        ),
+        // 窓を作るときに直に書く（かけ直しの口を 2 つにする）
+        (
+            "    apply_exclusion(h)?;\n    HWND_RAW.store",
+            "    unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }.map_err(|e| e.to_string())?;\n    HWND_RAW.store",
+            "SetWindowDisplayAffinity を apply_exclusion の外で呼ぶ",
+        ),
+        // 出している間も読み返しを飛ばす・出している間にかけ直して外れを隠す
+        (
+            "let read = if skip {",
+            "let read = if true {",
+            "見張りが出している間の読み返しを飛ばす",
+        ),
+        // 飛ばすかを印だけで決める（印と窓がずれると見えている窓を読まない・/cross-review の 3 系統一致）
+        (
+            "WITHDRAWN.load(Ordering::SeqCst) && !unsafe { IsWindowVisible(h) }.as_bool();",
+            "WITHDRAWN.load(Ordering::SeqCst);",
+            "見張りが出している間の読み返しを飛ばす",
+        ),
+        // show_at が引っ込めの印を下ろさずに出す
+        (
+            "    WITHDRAWN.store(false, Ordering::SeqCst);\n    // SAFETY: `h` は生きた窓。焦点を取らずに見せる",
+            "    // SAFETY: `h` は生きた窓。焦点を取らずに見せる",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
+        ),
+        // 実行されない分岐に入れる（前にあるかだけの検査は通っていた・Claude L2）
+        (
+            "    apply_exclusion(h)?;\n    check_no_activate_style(h)?;",
+            "    if false {\n        apply_exclusion(h)?;\n    }\n    check_no_activate_style(h)?;",
+            "show_at が出す前にかけ直さない",
+        ),
+        (
+            "            apply_exclusion(h)?;\n            WITHDRAWN.store(false",
+            "            if false {\n                apply_exclusion(h)?;\n            }\n            WITHDRAWN.store(false",
+            "place_and_read が出し直す前にかけ直さない",
+        ),
+        // 実際のかけ直しを消し、実行されない分岐に同じ並びを置く（2 巡目の Codex の筋書き）
+        (
+            "    apply_exclusion(h)?;\n    check_no_activate_style(h)?;",
+            "    if false {\n        check_no_activate_style(h)?;\n        apply_exclusion(h)?;\n        check_no_activate_style(h)?;\n    }\n    check_no_activate_style(h)?;",
+            "show_at が出す前にかけ直さない",
+        ),
+        // 別の書き方の出す口（変数名・SW_SHOWNA・Claude L3）
+        (
+            "fn hide(app: &AppHandle<Wry>) {",
+            "fn z(w: HWND) {\n    let _ = unsafe { ShowWindow(w, SW_SHOWNA) };\n}\nfn hide(app: &AppHandle<Wry>) {",
+            "SW_SHOWNOACTIVATE で出す口が 2 つでない",
+        ),
+        // 文字列の中の閉じ波括弧で関数の範囲がずれない（Claude L1）: show_at の頭に閉じ波括弧だけの文字列を置いても、
+        // 後ろの関数の読み返しで緑にならない（出した後の読み返しを外して赤のまま）
+        (
+            "    check_excluded_from_capture(h)?;\n    Ok(())\n}\n\n/// タブの窓の HWND",
+            "    let _ = \"}\";\n    Ok(())\n}\n\n/// タブの窓の HWND",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
+        ),
+        (
+            "            } else {\n                check_excluded_from_capture(h)\n            }",
+            "            } else {\n                apply_exclusion(h)\n            }",
+            "見張りが出している間の読み返しを飛ばす",
+        ),
+        // 3 つ目の出す口（かけ直さずに出す）
+        (
+            "fn hide(app: &AppHandle<Wry>) {",
+            "fn z(h: HWND) {\n    let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };\n}\nfn hide(app: &AppHandle<Wry>) {",
+            "SW_SHOWNOACTIVATE で出す口が 2 つでない",
+        ),
+        // 出し直しの失敗を見張りへ返さない
+        (
+            "fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> Result<TabRead, String> {",
+            "fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> Option<TabRead> {",
+            "place_and_read が失敗を返さない",
+        ),
+    ] {
+        assert_eq!(src.matches(from).count(), 1, "変異の場所が 1 つでない: {from:?}");
+        let planted = src.replacen(from, to, 1);
+        let found = reapply_violations(&planted);
+        assert!(
+            found.contains(&reason),
+            "正しい理由で赤にならない: {to:?} → {found:?}"
+        );
+    }
 }

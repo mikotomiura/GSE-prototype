@@ -59,6 +59,8 @@ pub struct ProbeCard {
     pub window_end_ms: u64,
     /// 研究者の画面の確かめ用に出したカード（`debug_show_probe`）。★ 行に `"debug":true` を付ける（3 本目の判断 3）。
     pub debug: bool,
+    /// カードを出した時刻（壁時計）。★ 回答の遅れ（`latency_ms`）の起点（ADR-057 D4）。
+    pub shown_ts: u64,
 }
 
 /// 開いている日の問いのカード（1 枚まで）。
@@ -638,6 +640,7 @@ impl S1Driver {
                         .is_some_and(|p| p.stratum != Stratum::Random)
                     {
                         if let Some(card) = self.probe.take() {
+                            // ★ 手応えのカードは 1 回押せば閉じるので、途中まで答えたカードは無い（ADR-058）
                             out.push(Effect::Superseded { t: wall, card });
                             out.push(Effect::CardChanged);
                         }
@@ -719,6 +722,7 @@ impl S1Driver {
                         window_start_ms,
                         window_end_ms,
                         debug: false,
+                        shown_ts: wall,
                     });
                     out.push(Effect::CardChanged);
                 }
@@ -787,6 +791,11 @@ impl S1Driver {
     /// いまのプローブのカードが `probe_id` のものなら、その控えを返す（コマンドが行を書く前に照らす）。
     pub fn probe_card(&self, probe_id: &str) -> Option<&ProbeCard> {
         self.probe.as_ref().filter(|p| p.probe_id == probe_id)
+    }
+
+    /// いま開いているプローブのカード（キーのハンドラが、いまの問いを知るため）。
+    pub fn open_probe(&self) -> Option<&ProbeCard> {
+        self.probe.as_ref()
     }
 
     /// 行を書けたプローブのカードを閉じる。
@@ -937,6 +946,7 @@ impl S1Driver {
     }
 
     /// 同意の取り消し（本タスクの判断 2）。カードは行を書かずに下ろし、調停器を捨てる（以後の行は 0）。
+    /// ★ 途中まで答えたカードも書かない（取り消しの後に `activity_label` を出さない・ADR-057 D3）。
     pub fn revoke(&mut self) -> Vec<Effect> {
         // ★ 行は同意の門で落ちる。画面の信号だけ閉じる
         let invite = self.close_invite(0, InviteBy::Revoke);
@@ -2281,5 +2291,71 @@ mod tests {
         let json = serde_json::to_string(&d.visible_card(false)).unwrap();
         assert!(json.contains("\"kind\":\"probe\""));
         assert!(!json.contains("stratum") && !json.contains("low_operation"));
+    }
+
+    // ---- 答え方（ADR-058: 手応えを 1 回押せば閉じる。途中まで答えたカードは無い） ----
+
+    fn fire_card(d: &mut S1Driver, stratum: Stratum, wall: u64) -> String {
+        d.apply(
+            &[Action::FireProbe {
+                stratum,
+                scheduled_ts: wall,
+                arm: None,
+            }],
+            wall,
+            &mut ids(),
+        );
+        d.open_probe().expect("card").probe_id.clone()
+    }
+
+    /// 開いているカードを差し替え・一時停止・終了で下ろしても、答えの行（progress_label）を書く出来事は出ない
+    /// （答えはコマンドが書いて閉じる。差し替えは superseded、一時停止・終了は行なし）。
+    #[test]
+    fn closing_an_open_card_never_writes_an_answer() {
+        let only_card_or_superseded = |fx: &[Effect]| {
+            fx.iter()
+                .all(|e| matches!(e, Effect::CardChanged | Effect::Superseded { .. }))
+        };
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::Random, 2_000_000);
+        let fx = d.on_pause_requested(2_005_000, JST);
+        assert!(only_card_or_superseded(&fx), "{fx:?}");
+        assert!(d.open_probe().is_none());
+
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::Random, 2_000_000);
+        d.finish_before_end(2_005_000);
+        assert!(d.open_probe().is_none());
+
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::LowOperationEnd, 2_000_000);
+        let fx = d.apply(&[Action::SupersedeOpenStrat], 2_005_000, &mut ids());
+        assert!(fx.iter().any(|e| matches!(e, Effect::Superseded { .. })));
+        assert!(only_card_or_superseded(&fx), "{fx:?}");
+    }
+
+    /// カードを出した時刻を持つ（`latency_ms` の起点・ADR-057 D4 を引き継ぐ）。
+    #[test]
+    fn the_card_keeps_the_time_it_was_shown() {
+        let mut d = driver_with_frame(1_000_000);
+        let id = fire_card(&mut d, Stratum::Random, 2_000_000);
+        assert_eq!(d.open_probe().unwrap().shown_ts, 2_000_000);
+        assert!(!d.close_probe(&id).is_empty());
+        assert!(d.close_probe(&id).is_empty(), "二度目は何もしない");
+    }
+
+    /// 画面に送るのはカードの id と窓だけ（問いの段・層・答えは送らない）。
+    #[test]
+    fn probe_view_carries_only_the_id_and_window() {
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::Random, 2_000_000);
+        let v = serde_json::to_value(d.visible_card(false)).unwrap();
+        let mut keys: Vec<_> = v.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        assert_eq!(
+            keys,
+            ["kind", "probe_id", "window_end_ms", "window_start_ms"],
+            "{v}"
+        );
     }
 }

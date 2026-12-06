@@ -1,14 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { ProgressFeel, SkipReason } from "../probeTypes";
+import type { ProgressFeel, S1AnswerKeys, SkipReason } from "../probeTypes";
 import { PROGRESS_AWAY, PROGRESS_CHOICES } from "../probeTypes";
-
-/** 答えのキーの状態（backend の `S1AnswerKeysView`）。 */
-interface AnswerKeys {
-  active: boolean;
-  modifier: string;
-}
 
 interface S1ProbeCardProps {
   probeId: string;
@@ -19,53 +13,23 @@ interface S1ProbeCardProps {
 }
 
 /**
- * 段 1 のプローブのカード（2026-11-28 の判断 23・24: 「作業は進みましたか」を 1 回押すだけ）。
+ * 段 1 のプローブのカード（ADR-058: 「作業は進みましたか」を 1 回押すだけ）。
  * 何をしていたか（活動の類）は聞かない。1 回押せば送って閉じる。送るボタンは無い。
- * ★ 判断は backend（どのカードを出すか・`stratum`・窓）。ここは答えを送るだけ。
- * ⚠️ 自由記述を置かない・理由を問わない（ADR-031 D3・data-privacy ルール 7）。
+ * ★ 判断と記録は backend（どのカードを出すか・窓・回答の遅れ）。ここはボタンを描いて押下を送るだけ。
  * ★ 答えのキー（macOS ⌥・Windows Ctrl＋Alt と 1〜4、0 で閉じる）は backend が登録して答える。ここは
- *   登録できているあいだだけキーの印を出す（`s1_answer_keys`。登録に失敗・2 分の期限の後はボタンだけ）。
+ *   登録できているあいだだけキーの印を出す（`s1_answer_keys`。登録に失敗・2 分の期限の後はボタンだけ。
+ *   2 分以上触れずにいて戻ってきたら backend が付け直す・ADR-058 D4）。
+ * ⚠️ 自由記述を置かない・理由を問わない（ADR-031 D3・data-privacy ルール 7）。
  */
-const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) => {
+const S1ProbeCard: React.FC<S1ProbeCardProps> = ({
+  probeId,
+  onResize,
+  onDone,
+}) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const shownAt = useRef(Date.now());
+  const [keys, setKeys] = useState<S1AnswerKeys | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [keys, setKeys] = useState<AnswerKeys>({ active: false, modifier: "" });
-
-  useEffect(() => {
-    let alive = true;
-    let unlisten: (() => void) | null = null;
-    // ★ 受け口を先に開いてから今の状態を読む。読んだ結果は通知がまだ来ていないときだけ使う
-    //   （後から来た通知を古い読みで巻き戻さない・/cross-review の Codex）。
-    let heard = false;
-    listen<AnswerKeys>("s1_answer_keys", (ev) => {
-      heard = true;
-      if (alive) setKeys(ev.payload);
-    })
-      .then((u) => {
-        if (!alive) {
-          u();
-          return;
-        }
-        unlisten = u;
-        return invoke<AnswerKeys>("get_s1_answer_keys").then((k) => {
-          if (alive && !heard) setKeys(k);
-        });
-      })
-      .catch((e) => console.error("s1 answer keys state failed:", e));
-    return () => {
-      alive = false;
-      unlisten?.();
-    };
-  }, []);
-  const keyHint = (digit: number) =>
-    keys.active ? (
-      <span style={{ display: "block", fontSize: "0.68rem", opacity: 0.55, marginTop: "0.15rem" }}>
-        {keys.modifier}
-        {digit}
-      </span>
-    ) : null;
 
   useEffect(() => {
     const el = cardRef.current;
@@ -84,42 +48,77 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
     };
   }, [onResize]);
 
-  const submitProgress = async (progress: ProgressFeel) => {
+  useEffect(() => {
+    let alive = true;
+    // ★ 先に listen を張り終えてから今の状態を読む（間に来た emit を取りこぼさない）。読んだ結果は通知が
+    //   まだ来ていないときだけ使う（後から来た通知を古い読みで巻き戻さない・本人の版の /cross-review）
+    let heard = false;
+    const unlisten = listen<S1AnswerKeys>("s1_answer_keys", (event) => {
+      heard = true;
+      if (alive) setKeys(event.payload);
+    });
+    unlisten
+      .then(() => invoke<S1AnswerKeys>("get_s1_answer_keys"))
+      .then((k) => {
+        if (alive && !heard) setKeys(k);
+      })
+      // ⚠️ 読めないときはキーの表示を出さない（ボタンで答えられる）
+      .catch((e) => console.warn("s1 answer keys not read:", e));
+    return () => {
+      alive = false;
+      unlisten.then((f) => f()).catch(() => undefined);
+    };
+  }, []);
+
+  const send = async (command: string, args: Record<string, unknown>) => {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      await invoke("record_probe_progress", {
-        probeId,
-        progress,
-        latencyMs: Date.now() - shownAt.current,
-      });
-      onDone();
+      await invoke(command, args);
     } catch (e) {
-      console.error("record_probe_progress failed (keeping card for retry):", e);
-      setError(typeof e === "string" ? e : "記録に失敗しました。もう一度お試しください。");
+      console.error(`${command} failed (keeping card for retry):`, e);
+      setError(
+        typeof e === "string"
+          ? e
+          : "記録に失敗しました。もう一度お試しください。",
+      );
     } finally {
       setSubmitting(false);
+      // ★ 成否に関わらず backend の状態を取り直す（キーで先に答えていてカードが閉じていることがある）
+      onDone();
     }
   };
 
-  const submitSkip = async (reason: SkipReason) => {
-    if (submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      await invoke("record_probe_skip", {
-        probeId,
-        skipReason: reason,
-        latencyMs: Date.now() - shownAt.current,
-      });
-      onDone();
-    } catch (e) {
-      console.error("record_probe_skip failed (keeping card for retry):", e);
-      setError(typeof e === "string" ? e : "記録に失敗しました。もう一度お試しください。");
-    } finally {
-      setSubmitting(false);
-    }
+  const answer = (progress: ProgressFeel) =>
+    send("answer_s1_probe", { probeId, progress });
+  const skip = (reason: SkipReason) =>
+    send("record_probe_skip", { probeId, skipReason: reason });
+
+  // ★ 1 文字の記号（⌥）は数字に付け、名前（Ctrl＋Alt）は「＋」でつなぐ
+  const keyLabel = (digit: number): string | null =>
+    keys?.active
+      ? keys.modifier.length === 1
+        ? `${keys.modifier}${digit}`
+        : `${keys.modifier}＋${digit}`
+      : null;
+
+  const keyBadge = (digit: number, block: boolean) => {
+    const label = keyLabel(digit);
+    return label ? (
+      <span
+        style={{
+          display: block ? "block" : "inline",
+          marginLeft: block ? 0 : "0.5rem",
+          marginTop: block ? "0.15rem" : 0,
+          fontSize: "0.68rem",
+          opacity: 0.55,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {label}
+      </span>
+    ) : null;
   };
 
   const choiceStyle: React.CSSProperties = {
@@ -142,6 +141,8 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
     padding: "0.2rem 0.3rem",
   };
 
+  const closeKey = keyLabel(0);
+
   return (
     <div
       ref={cardRef}
@@ -161,38 +162,42 @@ const S1ProbeCard: React.FC<S1ProbeCardProps> = ({ probeId, onResize, onDone }) 
       }}
     >
       <div style={{ fontWeight: 600, fontSize: "1rem" }}>作業は進みましたか</div>
-      <div style={{ fontSize: "0.76rem", opacity: 0.7, marginBottom: "0.7rem" }}>カードが出る前の30秒について</div>
+      <div style={{ fontSize: "0.76rem", opacity: 0.7, marginBottom: "0.7rem" }}>
+        カードが出る前の30秒について
+      </div>
 
       <div role="group" aria-label="作業の進み" style={{ display: "flex", gap: "0.4rem" }}>
         {PROGRESS_CHOICES.map((c, i) => (
-          <button key={c.value} onClick={() => submitProgress(c.value)} disabled={submitting} style={choiceStyle}>
+          <button
+            key={c.value}
+            type="button"
+            onClick={() => answer(c.value)}
+            disabled={submitting}
+            style={choiceStyle}
+          >
             {c.label}
-            {keyHint(i + 1)}
+            {keyBadge(i + 1, true)}
           </button>
         ))}
       </div>
       <div style={{ marginTop: "0.5rem" }}>
         <button
-          onClick={() => submitProgress(PROGRESS_AWAY.value)}
+          type="button"
+          onClick={() => answer(PROGRESS_AWAY.value)}
           disabled={submitting}
           style={{ ...choiceStyle, width: "100%", flex: "none", fontSize: "0.85rem" }}
         >
           {PROGRESS_AWAY.label}
-          {keys.active && (
-            <span style={{ fontSize: "0.68rem", opacity: 0.55, marginLeft: "0.5rem" }}>
-              {keys.modifier}
-              {PROGRESS_CHOICES.length + 1}
-            </span>
-          )}
+          {keyBadge(PROGRESS_CHOICES.length + 1, false)}
         </button>
       </div>
 
       <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.4rem", marginTop: "0.5rem" }}>
-        <button onClick={() => submitSkip("dont_remember")} disabled={submitting} style={linkStyle}>
+        <button type="button" onClick={() => skip("dont_remember")} disabled={submitting} style={linkStyle}>
           思い出せない
         </button>
-        <button onClick={() => submitSkip("dismissed")} disabled={submitting} style={linkStyle}>
-          閉じる{keys.active ? `（${keys.modifier}0）` : ""}
+        <button type="button" onClick={() => skip("dismissed")} disabled={submitting} style={linkStyle}>
+          閉じる{closeKey ? `（${closeKey}）` : ""}
         </button>
       </div>
 

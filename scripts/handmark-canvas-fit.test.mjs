@@ -122,7 +122,7 @@ const STAGE_ORDERS = [
   // 描く本体: 合わせてから描く
   ["    const loop = (now: number): void => {", "\n    };\n", "fit();", "drawFrame("],
   // 閉じたとき: 合わせてから消す
-  ["// 窓が閉じた: 状態も、場も波紋も消す", "\n        return;\n", "fit();", "ctx.clearRect("],
+  ["clearIconLayer(icons);", "\n        return;\n", "fit();", "ctx.clearRect("],
 ];
 
 test("帯: 描く前と閉じたときの消す前に fit() を呼ぶ", () => {

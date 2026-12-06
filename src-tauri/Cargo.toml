@@ -1,6 +1,6 @@
 [package]
 name = "gse-next"
-version = "0.1.53"
+version = "0.1.54"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -200,8 +200,10 @@ windows = { version = "0.58", features = [
     "Win32_System_Power",
     # ⚠️ O1 自動起動 (G-1・2026-09-28): HKCU の Run キーに書く (`RegSetKeyValueW`・`autostart.rs`)。
     "Win32_System_Registry",
-    # 段 1 の右の縁のタブ（ADR-060 D4・`s1_tab_window_windows.rs`）: 画面がロックされているかを入力のデスクトップの名前で読む
-    #   （`OpenInputDesktop`・`GetUserObjectInformationW`）。提示の記録の「見えていたか」に使う。
+    # 手跡の Windows 版（判断 9・10）: デスクトップの一覧の絵（`PrintWindow`・`handmark_desktop_windows.rs`）。
+    "Win32_Storage_Xps",
+    # 手跡の帯（Windows）と段 1 の右の縁のタブ（ADR-060 D4・`s1_tab_window_windows.rs`）: 画面がロックされているかを
+    #   入力のデスクトップの名前で読む（`OpenInputDesktop`・`GetUserObjectInformationW`）。
     "Win32_System_StationsAndDesktops",
 ] }
 lazy_static = "1.4"
