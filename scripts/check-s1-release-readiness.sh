@@ -251,11 +251,15 @@ try:
             body = fh.read(4096).decode("utf-8", "replace").strip()
         print("S1_BODY=" + "".join(c for c in body if c.isprintable())[:80])
     # README のドラフトの印（2026-12-07・3 名向けの README は承認の後に配る）。
-    draft = 0
+    # 段 1 の語（O1 の README と見分ける・/cross-review 1 巡目）。
+    draft = 0; s1words = 0
     for key in ("readme_先に読む.txt",):
         if key in by and by[key][1] <= MAX_MEMBER:
             with by[key][2]() as fh:
-                draft |= "【ドラフト・未承認】" in fh.read().decode("utf-8", "replace")
+                text = fh.read().decode("utf-8", "replace")
+            draft |= "【ドラフト・未承認】" in text
+            s1words = int(all(w in text for w in ("s1.mode", "handmark_assignment.json")))
+    print("README_S1WORDS=%d" % s1words)
     print("README_FOUND=%d" % ("readme_先に読む.txt" in by))
     print("README_DRAFT=%d" % draft)
     launchers = [e for e in entries if norm(e[0]).endswith((".bat", ".cmd"))]
@@ -607,6 +611,8 @@ for d in "${DISTS[@]}"; do
     else
       ok "${label}: README はドラフトの印が無い"
     fi
+    [ "$(fact_ "${df_}" README_S1WORDS)" = 1 ] && ok "${label}: README が段 1 のもの（s1.mode と割付の表を挙げる）" \
+      || ng "${label}: README が段 1 のものでない（s1.mode か handmark_assignment.json が無い・O1 の README の取り違え）"
   fi
   [ "$(fact_ "${df_}" HAS_G1)" = 1 ] && ng "${label}: g1.mode が混ざっている（G1 が勝ち、O1 として記録されない）" \
     || ok "${label}: g1.mode が無い"
@@ -729,7 +735,7 @@ PY2
     printf '%s\n' 'v9.9.9' > "${w_dir}/s1-release-tag.txt"; printf '%s\n' 'v9.9.9' > "${m_dir}/s1-release-tag.txt"
     printf 'MACHO..%s..%s..%s..%s..\n' 's1.mode' 'GSE_S1_MODE' "${hm_t}" "${hm_s}" > "${m_dir}/gse-next.app/Contents/MacOS/gse-next"
     hm_table_ "${w_dir}"; hm_table_ "${m_dir}"
-    printf 'README\n' > "${w_dir}/README_先に読む.txt"; printf 'README\n' > "${m_dir}/README_先に読む.txt"
+    printf 'README %s %s\n' 's1.mode' "${hm_t}" > "${w_dir}/README_先に読む.txt"; cp "${w_dir}/README_先に読む.txt" "${m_dir}/"
     cp "$repo/${LAUNCHER}" "${w_dir}/GSE_起動.bat"
     ( cd "$fix/dist" && python3 -c "
 import os, sys, zipfile
@@ -911,6 +917,11 @@ PY
   build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
   expect_green "README はドラフトの印が無い" "参加者向けの README が承認済み"
+  expect_green "README が段 1 のもの" "参加者向けの README に段 1 の語"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf 'O1 README\n' > "${w_dir}/README_先に読む.txt"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "README が段 1 のものでない" "参加者向けに O1 の README を入れる"
   build; printf '%s\nREADME\n' "${draft_word}" > "${w_dir}/README_先に読む.txt"
   ARGS=(--audience self --dist "${w_dir}" --os-only windows)
   expect_rc 0 "本人用にはドラフトの README の検査を当てない"

@@ -13,7 +13,8 @@
 #   2. gse-handmark-table で割付の表と .sha256 をその根に作る（段 1 の開始日 = --start-date の現地の日）。
 #   3. zip にする（macOS は ditto・Windows は make-participant-zip.sh で UTF-8 の印を立てる）。
 #   4. 段 1 の門 check-s1-release-readiness.sh --audience participants を、その zip 1 つで通す（片方の OS）。
-#   5. 種・開始日・表の SHA-256 を 1 行で出す（研究者の台帳に写す。P-ID は配布物の中には書かない）。
+#   5. 門が緑のときだけ最終の名前へ移し、種・開始日・表の SHA-256 を <置き場>/ledger.tsv に 1 行足す
+#      （P-ID は配布物の中には書かない）。失敗したら一時の置き場ごと消す。
 #
 # 日の番号: アプリは現地時刻の 4:00 で日を区切る（eh3::local_day）。開始日 D の 4:00 から翌日の 4:00 までが
 #   1970-01-01 からの日数 D になる（日付の差をそのまま使う）。
@@ -62,40 +63,64 @@ OUT="$(abs_ "${OUT:-$REPO/experiments/20260801-controlled-friction-task/dist/_s1
 DAY=$(python3 -c 'import datetime,sys;print((datetime.date.fromisoformat(sys.argv[1])-datetime.date(1970,1,1)).days)' "$START") \
   || die "--start-date を日に直せません"
 
+# 3 名向けの README が承認済みか（ドラフトのままなら表も zip も作らない・/cross-review 1 巡目）。
+! grep -q "【ドラフト・未承認】" "$SRC/README_先に読む.txt" 2>/dev/null \
+  || die "共通のフォルダの README がドラフト（未承認）のまま（研究者の承認の後に組み直す）"
+
 DEST_PARENT="$OUT/$PID"
 DEST="$DEST_PARENT/S1_実施用_${OSN}"
 ZIP="$DEST_PARENT/S1_実施用_${OSN}.zip"
+LEDGER="$OUT/ledger.tsv"
 [ ! -e "$DEST" ] && [ ! -e "$ZIP" ] || die "すでにあります（配った表を上書きしない）: $DEST か $ZIP"
+# 同じ人の 2 つ目の OS は同じ種・開始日・前期と後期の長さに限る（人ごとの割付は 1 つ）。
+if [ -f "$LEDGER" ]; then
+  prev=$(awk -F'\t' -v p="$PID" '$1 == p { print $3 "\t" $4 "\t" $5 }' "$LEDGER" | sort -u)
+  want=$(printf 'seed=%s\tstart=%s\tearly=%s-%s,late=%s' "$SEED" "$START" "$EMIN" "$EMAX" "$LATE")
+  [ -z "$prev" ] || [ "$prev" = "$want" ] || die "$PID は台帳に別の値で作られている（${LEDGER}）: $prev"
+fi
 mkdir -p "$DEST_PARENT"
+
+# 一時の置き場で作り、門が緑のときだけ最終の名前へ移す（赤い物を配る名前で残さない・/cross-review 1 巡目）。
+TMP="$(mktemp -d "$DEST_PARENT/.tmp.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+TDEST="$TMP/S1_実施用_${OSN}"
+TZIP="$TMP/S1_実施用_${OSN}.zip"
 
 # 1. 写す
 if [ "$OS_" = macos ]; then
-  ditto "$SRC" "$DEST" || die "写せません"
-  codesign --verify --strict "$DEST/gse-next.app" || die "写した後に署名が壊れました"
+  ditto "$SRC" "$TDEST" || die "写せません"
+  codesign --verify --strict "$TDEST/gse-next.app" || die "写した後に署名が壊れました"
 else
-  cp -R "$SRC" "$DEST" || die "写せません"
+  cp -R "$SRC" "$TDEST" || die "写せません"
 fi
 
 # 2. 割付の表
 SHA=$(cargo run -q --manifest-path "$REPO/src-tauri/Cargo.toml" --bin gse-handmark-table -- \
         --seed "$SEED" --s1-start-day "$DAY" --early-min "$EMIN" --early-max "$EMAX" \
-        --late-days "$LATE" --out "$DEST") || die "割付の表を作れません"
-[ -f "$DEST/handmark_assignment.json" ] && [ -f "$DEST/handmark_assignment.sha256" ] || die "表か .sha256 ができていない"
+        --late-days "$LATE" --out "$TDEST") || die "割付の表を作れません"
+[ -f "$TDEST/handmark_assignment.json" ] && [ -f "$TDEST/handmark_assignment.sha256" ] || die "表か .sha256 ができていない"
 
-# 3. zip
+# 3. zip（組み立てと同じく、余計な物が無いことを確かめる）
 if [ "$OS_" = macos ]; then
-  ( cd "$DEST_PARENT" && ditto -c -k --sequesterRsrc --keepParent "S1_実施用_macOS" "S1_実施用_macOS.zip" ) || die "zip にできません"
-  zip -d "$ZIP" "__MACOSX/*" > /dev/null 2>&1 || true
+  ( cd "$TMP" && ditto -c -k --sequesterRsrc --keepParent "S1_実施用_macOS" "S1_実施用_macOS.zip" ) || die "zip にできません"
+  zip -d "$TZIP" "__MACOSX/*" > /dev/null || die "macOS の zip から __MACOSX を除けません"
 else
-  bash "$REPO/scripts/make-participant-zip.sh" "$DEST" "$ZIP" > /dev/null || die "zip にできません"
+  bash "$REPO/scripts/make-participant-zip.sh" "$TDEST" "$TZIP" > /dev/null || die "zip にできません"
 fi
+python3 - "$TZIP" <<'PY' || die "zip に余計な物が入っている"
+import sys, zipfile
+junk = [n for n in zipfile.ZipFile(sys.argv[1]).namelist() if "__MACOSX" in n or n.endswith(".DS_Store")]
+sys.exit(f"余計な物: {junk[:3]}" if junk else 0)
+PY
 
 # 4. 段 1 の門（この 1 人ぶん・片方の OS）
 bash "$REPO/scripts/check-s1-release-readiness.sh" --audience participants --consent "$CONSENT" \
-  --dist "$ZIP" --os-only "$OS_" || die "段 1 の門が赤い（$ZIP を配らない）"
+  --dist "$TZIP" --os-only "$OS_" || die "段 1 の門が赤い（配る物を作らない）"
 
-# 5. 台帳の 1 行
-LATE_START=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["late_start_day"])' "$DEST/handmark_assignment.json")
+# 5. 最終の名前へ移し、台帳に 1 行足す（P-ID は配布物の中には書かない）
+LATE_START=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["late_start_day"])' "$TDEST/handmark_assignment.json")
+mv "$TDEST" "$DEST" && mv "$TZIP" "$ZIP" || die "最終の名前へ移せません"
+printf '%s\t%s\tseed=%s\tstart=%s\tearly=%s-%s,late=%s\tday=%s\tlate_start_day=%s\tsha256=%s\n' \
+  "$PID" "$OS_" "$SEED" "$START" "$EMIN" "$EMAX" "$LATE" "$DAY" "$LATE_START" "$SHA" >> "$LEDGER"
 note "できました: $ZIP"
-printf 'LEDGER\t%s\t%s\tseed=%s\tstart=%s(day %s)\tlate_start_day=%s\tsha256=%s\n' \
-  "$PID" "$OS_" "$SEED" "$START" "$DAY" "$LATE_START" "$SHA"
+note "台帳に足した: ${LEDGER}（研究者の台帳にも写す）"

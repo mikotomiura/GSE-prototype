@@ -6,3 +6,12 @@
 
 ## 判断 2: フォームの本番の配備は凍結の後・配る直前（研究者 2026-12-07）
 - 理由: 事前登録 §6 で値が変わると同意文書と正本のフォームを作り直すので、値が決まってから一度だけ配備する。
+
+## 判断 3: /cross-review 1 巡目（Claude＋Codex・Codex は実際に走った・37,627 トークン）への対応
+- 両者 MEDIUM〜HIGH（人ごとの台本が失敗すると、赤い zip が配る名前のまま残り、再実行も塞ぐ）: 採用。一時の置き場で写し・表・zip・門まで済ませ、緑のときだけ最終の名前へ移す（失敗したら trap で消す）。表を作る前に共通のフォルダの README のドラフトを見て止める
+- Claude MEDIUM（`zip -d … || true` が失敗を握りつぶし、門は `__MACOSX/` を除いて読むので黙って緑）: 採用。`|| die` にし、zip に `__MACOSX`・`.DS_Store` が無いことを python で確かめる
+- Claude LOW（台帳が標準出力だけ）・Codex LOW（同じ P-ID に OS ごとに違う割付を作れる）: 採用。`<置き場>/ledger.tsv` に 1 行足し、同じ P-ID の 2 つ目の OS は同じ種・開始日・長さに限る
+- Codex LOW〜MEDIUM（門の README の検査は印の有無だけ）: 採用。participants の [4] で README に `s1.mode` と `handmark_assignment.json` を求める。selftest に「O1 の README を入れた参加者向け」の赤（121 件緑）
+- Claude LOW（門の [1] は書き出しの形だけを縛る）: 却下。値は組み立ての case と、配布物の s1.mode を `--audience`（self か participants だけ）と照らす検査が守る。取り違えの経路は無い（レビューも同じ結論）
+- Claude LOW（git-bash の python3）: 却下。組み立ても同じ前提で、無ければ大きな声で落ちる
+- 試し（v0.1.54 の資産・偽の送り先）: README がドラフトなら表の前に止まる。README を外した写しでは、門が赤（本人の線のチェックアウトから回した [2]・[3]）のとき、配る名前の物も台帳の行も残らない
