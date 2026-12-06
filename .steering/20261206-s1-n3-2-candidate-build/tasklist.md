@@ -5,4 +5,4 @@
 - [x] /cross-review（Claude・Codex とも HIGH なし・判断 3）
 - [ ] コミット・push・タグ v0.1.53（研究者に確かめてから）・プレリリースに
 - [ ] release の緑と dmg の中身
-- [ ] G-GEAR の引き継ぎ（配る版での Windows の確かめ）
+- [x] G-GEAR の引き継ぎ（`.steering/_handoff/next-session-ggear-s1-n3-2-candidate-windows.md`・zip は添えない・判断 4）
