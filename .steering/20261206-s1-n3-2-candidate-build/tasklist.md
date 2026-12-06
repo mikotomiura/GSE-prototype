@@ -8,3 +8,5 @@
 - [x] G-GEAR の引き継ぎ（`.steering/_handoff/next-session-ggear-20261206.md`（公開データの取り直しとまとめた）・zip は添えない・判断 4）
 - [x] G-GEAR の Windows の実機の確かめ（2026-12-06）—— 配る版にできない: ポインタの行 0（#442 が無い）・生存監視の誤報（7a8834bb が無い）・一時停止の後にタブが消える。4 択のカードは出ず未。`verification-windows.md`
 - [ ] Mac: `feature/s1-v050` に main を取り込み、タブの affinity を出すたびにかけ直してから候補版を作り直す（G-GEAR で確かめ直す）
+- [x] G-GEAR の確かめ（2026-12-06・`verification-windows.md`）: 配る版にできない。ポインタ 0 行・生存監視の誤報・一時停止の後にタブが消える。公開データの 4 件の取り直しは 14,778 / 14,778 OK（枝 `docs/handoff-ggear-public-data`）
+- [ ] （次のタスク）`feature/s1-v050` に main の直しを入れ、タブの affinity を出すたびにかけ直し、候補版を作り直す（`.steering/_handoff/next-session-gse-s1-main-sync-and-candidate2.md`・枝 `feature/s1-v050`）
