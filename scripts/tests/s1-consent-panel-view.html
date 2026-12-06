@@ -43,7 +43,8 @@
           if (cmd === "acknowledge_s1_probe_consent") { consent = true; return null; }
           if (cmd === "revoke_s1_probe_consent") { consent = false; return null; }
           if (cmd === "plugin:event|listen") return 1;
-          return null;
+          // 知らないコマンドは失敗にする（名前の誤りや変更を成功に見せない）
+          throw `unknown command in harness: ${cmd}`;
         },
       };
       const React = (await import("react")).default;

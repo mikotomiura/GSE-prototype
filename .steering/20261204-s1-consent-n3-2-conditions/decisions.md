@@ -86,3 +86,9 @@ security-checker と /cross-review（Claude と Codex・gpt-6-astra・diff を�
   - 取り消しの文の最後に「自動で起動する設定を切って」が抜けていた（§4-2 と食い違い・条件 6）→ §4-2 に合わせて直す（推奨を採用）。
   - 「夕方に 1 日 1 回」「夕方の問いのあとに」→ 注 E・注 H の語に合わせ「夕方から夜に 1 日 1 回」「1 日の終わりの問いのあとに」へ直す（推奨を採用）。
 - 結果の詳細は `verification-screens.md`。
+
+## 判断 13: 画面の確かめのレビュー（/cross-review・2026-12-06）
+
+code-reviewer（Sonnet）と Codex（run-codex-review.sh・コミット 7f404bf4 の 3 ファイルだけ）。HIGH・MEDIUM なし。
+- 直した: (1) 取り消しの文に §4-2 の括弧書き「（後半の期間なら画面の表示も出ます）」が無い（Claude LOW）→ 研究者の選択（AskUserQuestion・足す）で足した。(2) 日の問いのハーネスに「拾い直し・挟まない日」が無い（Codex P2）→ 足して 5 枚に。(3) ハーネスの偽 invoke が知らないコマンドに null を返し、名前の誤りを成功に見せる（Codex P2）→ 知らないコマンドは失敗にした。
+- 記録だけ: ハーネスの外枠は実アプリの祖先・overlay と同じではない（Claude LOW）→ `verification-screens.md` の「見ていないこと」に書いた。security-checker は起動しない（変更は画面の文言と、vite の開発時だけ読むハーネスで、外部入力・データ保存に触れない。`vite.config.ts` の入口は `index.html` だけで、ハーネスは配布物に入らない）。

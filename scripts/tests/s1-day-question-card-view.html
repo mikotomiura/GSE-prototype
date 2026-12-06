@@ -8,7 +8,7 @@
     <div id="grid" style="display:flex; flex-wrap:wrap; gap:16px; padding:16px;"></div>
     <script type="module">
       // 段 1 の日の終わりの問い（DayQuestionCard・同意文書 s1-n3-2 の注 E・配る前の条件 17）の
-      // 4 つの形（当日・拾い直し × 戻る時の感じの有無）と終了の補助を並べて実マウントし、目で確かめる
+      // 4 つの形（当日・拾い直し × 戻る時の感じの有無）と終了の補助の 5 枚を並べて実マウントし、目で確かめる
       // （memory ui-changes-need-eyes）。本人の同意の印を押し替えないために、アプリでなくここで見る。
       // 背景は作業中の窓の上に出る overlay を模した灰色。
       // 使い方: worktree で `npx vite --port 5179` を起動し、
@@ -30,9 +30,13 @@
         },
         invoke: async (cmd, args) => {
           window.__GSE_CALLS.push({ cmd, args });
-          if (cmd === "record_day_question" && q.get("fail") === "1") throw "write failed";
+          if (cmd === "record_day_question") {
+            if (q.get("fail") === "1") throw "write failed";
+            return null;
+          }
           if (cmd === "plugin:event|listen") return 1;
-          return null;
+          // 知らないコマンドは失敗にする（名前の誤りや変更を成功に見せない）
+          throw `unknown command in harness: ${cmd}`;
         },
       };
       const React = (await import("react")).default;
@@ -43,7 +47,8 @@
         { id: 1, name: "当日・挟んだ日", delayed: false, quitFlow: false, askReturn: true },
         { id: 2, name: "拾い直し・挟んだ日", delayed: true, quitFlow: false, askReturn: true },
         { id: 3, name: "当日・挟まない日", delayed: false, quitFlow: false, askReturn: false },
-        { id: 4, name: "終了の補助・挟んだ日", delayed: false, quitFlow: true, askReturn: true },
+        { id: 4, name: "拾い直し・挟まない日", delayed: true, quitFlow: false, askReturn: false },
+        { id: 5, name: "終了の補助・挟んだ日", delayed: false, quitFlow: true, askReturn: true },
       ];
       const grid = document.getElementById("grid");
       for (const v of variants) {
