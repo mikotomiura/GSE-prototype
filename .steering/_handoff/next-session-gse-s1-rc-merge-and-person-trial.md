@@ -22,7 +22,7 @@
 ## 2. やること
 1. 枝の CI（b5e98fd6・Windows の check）の結果を見る。赤なら直す
 2. `release/s1-n3-2-rc` に `feature/s1-v050` を merge する（台本と README を候補版の枝に入れる。コードの差は前と同じ 4 ファイルだけのはず）。push は研究者に確かめてから
-3. 候補版の枝のチェックアウトから通しで試す: `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.54 --config <送り先>` → `make-s1-person-folder.sh --os macos|windows --pid P9xx …`。門の [2]・[3] が緑になること（本人の線から回すと赤になるのは確かめ済み）。本物の送り先 `Form_O1/o1_submit.json` はこの Mac に無かった。偽の送り先で試すなら、出力（`dist/_s1_participants`・`dist/_s1_persons`）を最後に消す
+3. 候補版の枝のチェックアウトから通しで試す: `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.54 --config <送り先>` → `make-s1-person-folder.sh --os macos|windows --pid P9xx …`。門の [2]・[3] が緑になること（本人の線から回すと赤になるのは確かめ済み）。送り先は本線のチェックアウトの `/Users/johnd/GSE-prototype/Form_O1/o1_submit.json`（git の外・worktree には無い。本人の配布物 `~/Desktop/S1_実施用_macOS/g1-submit.json` と送り先が同じことを 12-07 に照らした）を `--config` に絶対パスで渡す。試しの出力（`dist/_s1_participants`・`dist/_s1_persons`）は配らないなら最後に消す
 4. G-GEAR の確かめ直しの結果が来たら読む（`release/s1-n3-2-rc` の `verification-windows-v0154.md`）
 
 ## 守ること
