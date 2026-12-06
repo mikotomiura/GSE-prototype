@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # ★ **全員共通**のアプリ配布物を組む（Drive の「アプリダウンロードリンク」に置くもの）。
-#   ⚠️ `--mode s1` だけは例外で、研究者本人の試しの配布物である（共通の Drive に置かない）。
+#   ⚠️ `--mode s1` だけは例外で、段 1 の配布物である（共通の Drive に置かない）。
 #
 # 使い方:
-#   ./make-common-app-zip.sh [--mode g1|o1|s1] [--tag vX.Y.Z] [--config <g1-submit.json>]
+#   ./make-common-app-zip.sh [--mode g1|o1|s1] [--audience self|participants] [--tag vX.Y.Z] [--config <g1-submit.json>]
+#   （`--audience` は `--mode s1` でだけ渡し、s1 では必須。本人用と 3 名向けを黙って取り違えない）
 #   → dist/_common/G1_実施用_macOS.zip   ← ★ Drive に置くのはこれ 1 個
 #     dist/_common/G1_実施用_Windows.zip
 #   ./make-common-app-zip.sh --selftest   # ★ macOS 無しでモード分岐だけ検査する
@@ -13,12 +14,15 @@
 # ============================================================================
 #   g1 … G1 統制タスク実験（70 分・1 回きり）。マーカーは `g1.mode`。
 #   o1 … ★ O1 (R3-a) ふだんの作業の長期記録（数日〜数週間・常時記録）。マーカーは `o1.mode`。
-#   s1 … 段 1（ADR-043）の **本人の試し（R5）だけ**。O1 の器の上で問いを出す。
-#        マーカーは `o1.mode`（0 バイト）と `s1.mode`（中身 `audience=self` の 1 行・本人用の印）。
-#        README は O1 のものを使い、launcher は `launch-s1-windows.bat`（プローブを止める環境変数を付けない）。
-#        ⚠️ 他の参加者に配る組み立ては作らない（R9・段 1 の同意文書の承認の後）。配る前に
-#        `scripts/check-s1-release-readiness.sh --audience self --dist <zip>` を通す
-#        （`.steering/20261107-gse-m5-s1-replay-gate/` の判断 9・10）。
+#   s1 … 段 1（ADR-043）。O1 の器の上で問いを出す。`--audience` で本人の試し（self・R5）と
+#        3 名向け（participants・同意 s1-n3-2）を分ける。
+#        マーカーは `o1.mode`（0 バイト）と `s1.mode`（中身 `audience=<self|participants>` の 1 行）。
+#        README は self が O1 のもの、participants が段 1 のもの（`dist-readme-*-s1.txt`）。
+#        launcher は `launch-s1-windows.bat`（プローブを止める環境変数を付けない）。
+#        出力先は self が `dist/_common`、participants が `dist/_s1_participants`（本人用を上書きしない）。
+#        配る前に `scripts/check-s1-release-readiness.sh --audience <同じ値> --dist <フォルダ>` を通す。
+#        participants は人ごとのフォルダに手跡の割付の表を置いてから通す（`make-s1-person-folder.sh`）
+#        （`.steering/20261107-gse-m5-s1-replay-gate/` の判断 9・10、`.steering/20261207-s1-participants-build/`）。
 #
 #   ⚠️★★★ **README を流用しない。** G1 は「70 分の 1 回きりのセッション」、
 #     O1 は「実業務の常時記録」であり、被験者がやることが違う
@@ -68,6 +72,7 @@ SELF="$HERE/$(basename "$0")"
 TAG="v0.1.24"
 CONFIG="$REPO/g1-submit.json"
 MODE=g1
+S1_AUDIENCE=""
 SELFTEST=0
 SELFTEST_DUMP=0
 
@@ -80,6 +85,7 @@ while [ $# -gt 0 ]; do
     #   原因が画面に出ない（★ `sync-session.sh` と同じ形にする）。
     --mode)   [ $# -ge 2 ] || die "--mode に値がありません（g1 / o1 / s1）"; MODE="$2"; shift 2 ;;
     --tag)    [ $# -ge 2 ] || die "--tag に値がありません"; TAG="$2"; shift 2 ;;
+    --audience) [ $# -ge 2 ] || die "--audience に値がありません（self / participants）"; S1_AUDIENCE="$2"; shift 2 ;;
     --config) [ $# -ge 2 ] || die "--config に値がありません"; CONFIG="$2"; shift 2 ;;
     --selftest) SELFTEST=1; shift ;;
     # ★ selftest が子プロセスとして呼ぶ内部フラグ（同梱ファイルの一覧を出して終わる）。
@@ -110,10 +116,20 @@ case "$MODE" in
     WIN_LAUNCHER_DST="GSE_起動.bat"
     ;;
   s1)
-    # ★ 本人の試し（R5）だけ。README は O1 と同じ物を使う（判断 10）。
+    # ★ 本人の試し（self）は README を O1 と同じ物にする（判断 10）。3 名向け（participants）は段 1 の README
+    #   （研究者 2026-12-07・`.steering/20261207-s1-participants-build/` 判断 1）。
     LABEL="S1"
-    MAC_README_SRC="$HERE/dist-readme-macos-o1.txt"
-    WIN_README_SRC="$HERE/dist-readme-windows-o1.txt"
+    case "$S1_AUDIENCE" in
+      self)
+        MAC_README_SRC="$HERE/dist-readme-macos-o1.txt"
+        WIN_README_SRC="$HERE/dist-readme-windows-o1.txt"
+        ;;
+      participants)
+        MAC_README_SRC="$HERE/dist-readme-macos-s1.txt"
+        WIN_README_SRC="$HERE/dist-readme-windows-s1.txt"
+        ;;
+      *) die "--mode s1 では --audience に self か participants を渡すこと（受け取った値: '$S1_AUDIENCE'）" ;;
+    esac
     WIN_LAUNCHER_SRC="$HERE/launch-s1-windows.bat"
     WIN_LAUNCHER_DST="GSE_起動.bat"
     ;;
@@ -121,6 +137,7 @@ case "$MODE" in
     die "--mode は g1 / o1 / s1 です（受け取った値: '$MODE'）"
     ;;
 esac
+[ "$MODE" = s1 ] || [ -z "$S1_AUDIENCE" ] || die "--audience は --mode s1 でだけ使います（--mode $MODE に渡された）"
 
 # ★ モードに依らず使うもの。⚠️ **「両方の配布物に入る」ではない**（code-reviewer LOW・2026-08-28）:
 #   `MAC_SETUP_SRC` は macOS 側だけ、`PUBKEY_SRC` は Windows 側だけに入る
@@ -161,6 +178,8 @@ README_MUST_COMMON=( "研究者と一緒に" "壊れていません" "ゴミ箱�
 #   O1 は (a) 記録が空の日ができ (b) 同意文書 §4 の約束が配布物から消える。
 README_MUST_O1=( "自動的に立ち上がる" "すぐ止められます" "時間帯を指定して削除" "記録していません" "48 時間" )
 README_MUST_NOT=( "右クリック" "開発元を確認できません" )
+# ★ 段 1（3 名向け）固有。消してはいけない印と人ごとの表、問いとしおりの説明の在りか（2026-12-07）。
+README_MUST_S1=( "s1.mode" "handmark_assignment.json" "同意の説明" )
 
 # ★ 内部ダンプ: このモードで同梱するファイルの実パスを 1 行ずつ出す。
 #   ⚠️ ★ ここが `--selftest` の 1 番の検査対象である（★ 表と実体のずれを捕まえる）。
@@ -174,8 +193,8 @@ fi
 #   ⚠️ 万一ドラフト表示が戻ったら、配布物を作る時点で気づけるようにする。
 readme_draft_warn () {
   [ "$MODE" = o1 ] || [ "$MODE" = s1 ] || return 0
-  if grep -q "【ドラフト・未承認】" "$MAC_README_SRC" 2>/dev/null; then
-    note "⚠️★★ O1 の README はまだ **ドラフト（未承認）** です。研究者の承認まで被験者に配らないこと。"
+  if grep -q "【ドラフト・未承認】" "$MAC_README_SRC" "$WIN_README_SRC" 2>/dev/null; then
+    note "⚠️★★ ${MODE} の README はまだ **ドラフト（未承認）** です。研究者の承認まで被験者に配らないこと（段 1 の門の [4] が赤にする）。"
   fi
 }
 
@@ -190,8 +209,9 @@ if [ "$SELFTEST" -eq 1 ]; then
   echo "=== make-common-app-zip --selftest（★ モード分岐と README 文言だけ）==="
 
   # 1. 両モードの持ち物が実在するか
-  for m in g1 o1 s1; do
-    out=$(bash "$SELF" --mode "$m" --selftest-dump 2>/dev/null) || { ng_ "$m: 持ち物を取り出せない"; continue; }
+  for m in g1 o1 s1:self s1:participants; do
+    margs=(--mode "${m%%:*}"); [ "$m" = "${m#*:}" ] || margs+=(--audience "${m#*:}")
+    out=$(bash "$SELF" "${margs[@]}" --selftest-dump 2>/dev/null) || { ng_ "$m: 持ち物を取り出せない"; continue; }
     missing=""
     while IFS= read -r f; do
       [ -n "$f" ] || continue
@@ -206,6 +226,36 @@ if [ "$SELFTEST" -eq 1 ]; then
   else
     ok_ "知らない --mode を拒否する"
   fi
+  # 2b. 段 1 の --audience（本人用と 3 名向けを黙って取り違えない・2026-12-07）。
+  if bash "$SELF" --mode s1 --selftest-dump > /dev/null 2>&1; then
+    ng_ "s1: --audience なしを受け付けてしまう（黙ってどちらかの配布物ができる）"
+  else
+    ok_ "s1: --audience なしを拒否する"
+  fi
+  if bash "$SELF" --mode s1 --audience everyone --selftest-dump > /dev/null 2>&1; then
+    ng_ "s1: 知らない --audience を受け付けてしまう"
+  else
+    ok_ "s1: 知らない --audience を拒否する"
+  fi
+  if bash "$SELF" --mode o1 --audience participants --selftest-dump > /dev/null 2>&1; then
+    ng_ "o1: --audience を受け付けてしまう（段 1 でない配布物に段 1 の宛先を渡せる）"
+  else
+    ok_ "o1: --audience を拒否する"
+  fi
+  # 2c. 段 1 の README（3 名向け）: 共通の語・O1 の語・launcher 名・pubkey の非対称・旧版の案内・
+  #     段 1 で消してはいけないファイル（s1.mode・手跡の割付の表）・同意文書への案内。
+  s1m="$HERE/dist-readme-macos-s1.txt"; s1w="$HERE/dist-readme-windows-s1.txt"
+  miss=""
+  for p in "${README_MUST_COMMON[@]}"; do grep -q "$p" "$s1m" 2>/dev/null || miss="$miss 「${p}」"; done
+  for r in "$s1m" "$s1w"; do
+    for p in "${README_MUST_O1[@]}" "${README_MUST_S1[@]}"; do grep -q "$p" "$r" 2>/dev/null || miss="$miss $(basename "$r"):「${p}」"; done
+  done
+  # 旧版の案内は macOS の README だけに当てる（Windows の「タスクバーを右クリック」は正しい案内・5 番と同じ）。
+  for p in "${README_MUST_NOT[@]}"; do ! grep -q "$p" "$s1m" 2>/dev/null || miss="$miss $(basename "$s1m"):旧版「${p}」"; done
+  grep -q "GSE_起動.bat" "$s1w" 2>/dev/null || miss="$miss launcher 名"
+  ! grep -q "pubkey.txt" "$s1m" 2>/dev/null || miss="$miss macOS に pubkey.txt"
+  grep -q "pubkey.txt" "$s1w" 2>/dev/null || miss="$miss Windows に pubkey.txt が無い"
+  if [ -z "$miss" ]; then ok_ "s1: 3 名向けの README（両 OS）の文言がそろう"; else ng_ "s1: 3 名向けの README の欠け:$miss"; fi
 
   # 3. README の文言（★ 共通 4 語）
   for m in g1 o1; do
@@ -259,12 +309,12 @@ if [ "$SELFTEST" -eq 1 ]; then
   # 7c. 段 1: 本人用の印を macOS と Windows の両方に、段 1 の分岐の中でだけ書く（判断 9・10）。
   #     ★ O1 の門と段 1 の門が `[ "$MODE" = s1 ] &&` の形で見分けるので、形を崩すと両方の門が赤になる。
   #     ⚠️ 探す行は実行時に組み立てる（書き出しの形をこの行に書くと、門がこの検査の行を書き出しと数える）。
-  s1_line_ () { printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$%s/s1%s"' "'" '%s\n' "'" "'audience=self'" "$1" '.mode'; }
+  s1_line_ () { printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$%s/s1%s"' "'" '%s\n' "'" '"audience=${S1_AUDIENCE}"' "$1" '.mode'; }
   self_trim="$(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$SELF")"
   if grep -qxF -- "$(s1_line_ M)" <<< "$self_trim" && grep -qxF -- "$(s1_line_ W)" <<< "$self_trim"; then
-    ok_ "s1: 本人用の印（audience=self）を macOS と Windows の両方に段 1 の分岐で書く"
+    ok_ "s1: 段 1 の印（audience=<--audience の値>）を macOS と Windows の両方に段 1 の分岐で書く"
   else
-    ng_ "s1: 本人用の印の書き出しが見つからない（★ 段 1 の門の検査対象でもある）"
+    ng_ "s1: 段 1 の印の書き出しが見つからない（★ 段 1 の門の検査対象でもある）"
   fi
   # 7d. 段 1 の launcher はプローブを止める環境変数を付けない（計画の判断 6）。
   #     ★ 語は実行時に連結する（このファイル自身に一致させない）。
@@ -531,6 +581,8 @@ if [ ! -f "$CACHE/gse-next.exe" ] || [ ! -f "$CACHE/gse-submit.exe" ] || [ -z "$
 fi
 
 OUT="$HERE/dist/_common"
+# ★ 3 名向けは別の置き場（本人用の S1_実施用_* を上書きしない・取り違えない）。
+[ "$S1_AUDIENCE" = participants ] && OUT="$HERE/dist/_s1_participants"
 # ⚠️★★★ **`rm -rf "$OUT"` にしない**（code-reviewer 指摘・2026-08-28）。
 #   ★ `dist/_common` は**両モード共通**なので、まるごと消すと
 #     `--mode o1` を回した瞬間に **さっき作った G1 の zip 2 本が黙って消える**。
@@ -563,7 +615,7 @@ else
 fi
 # ★ 段 1 の印（本人用・判断 9）。⚠️ この 1 行の形（`[ "$MODE" = s1 ] &&` で始まる）を崩さない:
 #   O1 の門はこの形でだけ s1.mode の書き出しを許し、段 1 の門はこの形が両 OS にあることを見る。
-[ "$MODE" = s1 ] && printf '%s\n' 'audience=self' > "$M/s1.mode"
+[ "$MODE" = s1 ] && printf '%s\n' "audience=${S1_AUDIENCE}" > "$M/s1.mode"
 # ★ 組んだタグを残す（段 1 の門が [2] のタグと照らす・古いバイナリの使い回しを見つける）。
 [ "$MODE" = s1 ] && printf '%s\n' "$TAG" > "$M/s1-release-tag.txt"
 sed "s/@DMG@/$DMG/g" "$MAC_README_SRC" > "$M/README_先に読む.txt"
@@ -657,7 +709,7 @@ if [ "$MODE" = o1 ] || [ "$MODE" = s1 ]; then
 else
   : > "$W/g1.mode"
 fi
-[ "$MODE" = s1 ] && printf '%s\n' 'audience=self' > "$W/s1.mode"
+[ "$MODE" = s1 ] && printf '%s\n' "audience=${S1_AUDIENCE}" > "$W/s1.mode"
 [ "$MODE" = s1 ] && printf '%s\n' "$TAG" > "$W/s1-release-tag.txt"
 # ★ 実体に自動送信が入っているか（`grep -c` を使う。`grep -q` は SIGPIPE で偽陰性を作る）
 if command -v strings > /dev/null 2>&1; then
@@ -712,8 +764,8 @@ if [ "$MODE" = o1 ] || [ "$MODE" = s1 ]; then
   # ★ 段 1 の印の有無と中身・EH3 の印の不在（計画の判断 7・本タスクの判断 9）。
   [ ! -f "$V/${LABEL}_実施用_macOS/eh3.mode" ] || die "⚠️ 配布物に eh3.mode が混ざっています"
   if [ "$MODE" = s1 ]; then
-    [ "$(cat "$V/${LABEL}_実施用_macOS/s1.mode" 2>/dev/null)" = "audience=self" ] \
-      || die "展開後の s1.mode が無いか、中身が audience=self ではありません"
+    [ "$(cat "$V/${LABEL}_実施用_macOS/s1.mode" 2>/dev/null)" = "audience=${S1_AUDIENCE}" ] \
+      || die "展開後の s1.mode が無いか、中身が audience=${S1_AUDIENCE} ではありません"
     [ "$(cat "$V/${LABEL}_実施用_macOS/s1-release-tag.txt" 2>/dev/null)" = "$TAG" ] \
       || die "展開後の s1-release-tag.txt が無いか、$TAG ではありません"
   else
@@ -812,7 +864,7 @@ note "macOS: 展開して検査 ✅（署名 / 実行ビット / ${MODE}.mode / 
 
 # ★ Windows zip は「Windows で化けないこと」を機械で確かめる。
 #   ⚠️ 目で見て判断しない（macOS の unzip は化けて見えても Windows では正しいことがある）。
-python3 - "$OUT/${LABEL}_実施用_Windows.zip" "$LABEL" <<'PY' || exit 1
+python3 - "$OUT/${LABEL}_実施用_Windows.zip" "$LABEL" "$S1_AUDIENCE" <<'PY' || exit 1
 import struct, sys, zipfile
 p = sys.argv[1]
 with open(p, "rb") as fh:
@@ -847,8 +899,9 @@ if mixed:
     sys.exit(f"[make-common-app-zip] ✗ Windows zip に {mixed} が混ざっています（★ マーカーの取り違え）")
 if mode == "s1":
     body = zipfile.ZipFile(p).read(root + "s1.mode").decode("utf-8").strip()
-    if body != "audience=self":
-        sys.exit("[make-common-app-zip] ✗ Windows zip の s1.mode の中身が audience=self ではありません")
+    want = "audience=" + sys.argv[3]
+    if body != want:
+        sys.exit(f"[make-common-app-zip] ✗ Windows zip の s1.mode の中身が {want} ではありません")
     if root + "s1-release-tag.txt" not in names:
         sys.exit("[make-common-app-zip] ✗ Windows zip に s1-release-tag.txt がありません")
 if not any(n.endswith(".bat") for n in base):

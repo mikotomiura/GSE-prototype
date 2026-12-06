@@ -2,7 +2,7 @@
 # check-s1-release-readiness.sh — 段 1（ADR-043）の配布物を **配る前** に通す門。
 #
 # 何を見るか（.steering/20261107-gse-m5-s1-replay-gate/design.md の「PR 2」）:
-#   [1] 組み立てと launcher: 本人用の印（s1.mode の中身 audience=self）を段 1 の分岐の中で両 OS に書く／
+#   [1] 組み立てと launcher: 段 1 の印（s1.mode の中身 audience=<--audience の値>）を段 1 の分岐の中で両 OS に書く／
 #       eh3.mode を書かない／段 1 の launcher がプローブを止める環境変数を付けない・BOM・CRLF・chcp が先。
 #   [2] リリースタグ: 段 1 の実装（s1.rs・s1_driver.rs）を含むタグがあり、その後にコードが動いていない。
 #       そのタグが手跡（ADR-051）の実装（handmark_store.rs・handmark_driver.rs）も含む。
@@ -93,8 +93,9 @@ DP_WORD="$(printf '%s%s' 'GSE_DISABLE' '_PROBES')"
 S1_WRITE_RE='(>|tee|cp|touch|mv)[^#]*\$\{?[A-Za-z_]+\}?"?/s1\.mode'
 EH3_WRITE_RE='(>|tee|cp|touch|mv)[^#]*\$\{?[A-Za-z_]+\}?"?/eh3\.mode'
 # 許す書き出しは次の 2 行だけ（前後の空白を除いて完全一致）。
-S1_ALLOWED_M="$(printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$M/s1.mode"' "'" '%s\n' "'" "'audience=self'")"
-S1_ALLOWED_W="$(printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$W/s1.mode"' "'" '%s\n' "'" "'audience=self'")"
+# 2026-12-07: 中身は `--audience` の値（self か participants。組み立てがそれ以外を拒む）。
+S1_ALLOWED_M="$(printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$M/s1.mode"' "'" '%s\n' "'" '"audience=${S1_AUDIENCE}"')"
+S1_ALLOWED_W="$(printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$W/s1.mode"' "'" '%s\n' "'" '"audience=${S1_AUDIENCE}"')"
 trim_ () { sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
 
 abs_path_ () { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "${CALL_DIR}" "$1" ;; esac; }
@@ -249,6 +250,18 @@ try:
         with by["s1.mode"][2]() as fh:
             body = fh.read(4096).decode("utf-8", "replace").strip()
         print("S1_BODY=" + "".join(c for c in body if c.isprintable())[:80])
+    # README のドラフトの印（2026-12-07・3 名向けの README は承認の後に配る）。
+    # 段 1 の語（O1 の README と見分ける・/cross-review 1 巡目）。
+    draft = 0; s1words = 0
+    for key in ("readme_先に読む.txt",):
+        if key in by and by[key][1] <= MAX_MEMBER:
+            with by[key][2]() as fh:
+                text = fh.read().decode("utf-8", "replace")
+            draft |= "【ドラフト・未承認】" in text
+            s1words = int(all(w in text for w in ("s1.mode", "handmark_assignment.json")))
+    print("README_S1WORDS=%d" % s1words)
+    print("README_FOUND=%d" % ("readme_先に読む.txt" in by))
+    print("README_DRAFT=%d" % draft)
     launchers = [e for e in entries if norm(e[0]).endswith((".bat", ".cmd"))]
     print("BATS=%d" % len([e for e in launchers if "/" not in e[0]]))
     bad = []
@@ -371,9 +384,9 @@ else
 $(printf '%s\n' "${s1w_bad}" | sed 's/^/        /')"
   elif printf '%s\n' "${s1w_t}" | grep -qxF -e "${S1_ALLOWED_M}" \
        && printf '%s\n' "${s1w_t}" | grep -qxF -e "${S1_ALLOWED_W}"; then
-    ok "組み立てが本人用の印（audience=self）を macOS と Windows の両方に段 1 の分岐で書く"
+    ok "組み立てが段 1 の印（audience=<--audience の値>）を macOS と Windows の両方に段 1 の分岐で書く"
   else
-    ng "組み立てが本人用の印（audience=self）を macOS と Windows の両方に書いていない"
+    ng "組み立てが段 1 の印（audience=<--audience の値>）を macOS と Windows の両方に書いていない"
   fi
   # case の枝ごとに切り出して見る（o1 の枝に紛れると O1 の配布物から環境変数が消える・/cross-review LOW）。
   branch_ () { tr -d '\r' < "${BUILD}" | awk -v b="$1" '$0 ~ "^  "b"\\)" { f = 1; next } f && (/^    ;;/ || /^  [a-z0-9|*]+\)/ || /^esac/) { f = 0 } f'; }
@@ -590,6 +603,17 @@ for d in "${DISTS[@]}"; do
   else
     ng "${label}: s1.mode が無い（問いが出ない）"
   fi
+  if [ "${AUDIENCE}" = participants ]; then
+    if [ "$(fact_ "${df_}" README_FOUND)" != 1 ]; then
+      ng "${label}: 根に README_先に読む.txt が無い"
+    elif [ "$(fact_ "${df_}" README_DRAFT)" = 1 ]; then
+      ng "${label}: README がドラフト（未承認）のまま（研究者の承認の後に配る・.steering/20261207-s1-participants-build/ 判断 1）"
+    else
+      ok "${label}: README はドラフトの印が無い"
+    fi
+    [ "$(fact_ "${df_}" README_S1WORDS)" = 1 ] && ok "${label}: README が段 1 のもの（s1.mode と割付の表を挙げる）" \
+      || ng "${label}: README が段 1 のものでない（s1.mode か handmark_assignment.json が無い・O1 の README の取り違え）"
+  fi
   [ "$(fact_ "${df_}" HAS_G1)" = 1 ] && ng "${label}: g1.mode が混ざっている（G1 が勝ち、O1 として記録されない）" \
     || ok "${label}: g1.mode が無い"
   [ "$(fact_ "${df_}" HAS_EH3)" = 1 ] && ng "${label}: eh3.mode が混ざっている（段 1 と EH3 の両方が落ちる・計画の判断 7）" \
@@ -711,6 +735,7 @@ PY2
     printf '%s\n' 'v9.9.9' > "${w_dir}/s1-release-tag.txt"; printf '%s\n' 'v9.9.9' > "${m_dir}/s1-release-tag.txt"
     printf 'MACHO..%s..%s..%s..%s..\n' 's1.mode' 'GSE_S1_MODE' "${hm_t}" "${hm_s}" > "${m_dir}/gse-next.app/Contents/MacOS/gse-next"
     hm_table_ "${w_dir}"; hm_table_ "${m_dir}"
+    printf 'README %s %s\n' 's1.mode' "${hm_t}" > "${w_dir}/README_先に読む.txt"; cp "${w_dir}/README_先に読む.txt" "${m_dir}/"
     cp "$repo/${LAUNCHER}" "${w_dir}/GSE_起動.bat"
     ( cd "$fix/dist" && python3 -c "
 import os, sys, zipfile
@@ -878,6 +903,28 @@ PY
   build; ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
   printf '%s\n' "${approved}" > "$cons"
   expect_red "本人用の配布物（audience=self）を他の参加者向け" "本人用の配布物を参加者向けの門に通す（計画の判断 5）"
+  # 3 名向けの README（2026-12-07）: ドラフトの印が残る・README が無いと赤、本人用には当てない。
+  draft_word="$(printf '%s%s' '【ドラフト・' '未承認】')"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf '%s\nREADME\n' "${draft_word}" > "${w_dir}/README_先に読む.txt"
+  printf '# 同意\n%s\n| 同意の版 | `s1-n3-9` |\n' "${approved}" > "$cons"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "README がドラフト（未承認）のまま" "参加者向けの README にドラフトの印"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  rm -f "${w_dir}/README_先に読む.txt"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "根に README_先に読む.txt が無い" "参加者向けの配布物から README を消す"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_green "README はドラフトの印が無い" "参加者向けの README が承認済み"
+  expect_green "README が段 1 のもの" "参加者向けの README に段 1 の語"
+  build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
+  printf 'O1 README\n' > "${w_dir}/README_先に読む.txt"
+  ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
+  expect_red "README が段 1 のものでない" "参加者向けに O1 の README を入れる"
+  build; printf '%s\nREADME\n' "${draft_word}" > "${w_dir}/README_先に読む.txt"
+  ARGS=(--audience self --dist "${w_dir}" --os-only windows)
+  expect_rc 0 "本人用にはドラフトの README の検査を当てない"
   build; bat_add_ "${w_dir}/GSE_起動.bat" "${dp_line}"
   expect_red "launcher がプローブを止める環境変数を付けている:" "配布物の launcher に環境変数"
   build; rm -f "${w_dir}/GSE_起動.bat"; expect_red "launcher（.bat）が無い" "Windows の配布物から launcher を消す"

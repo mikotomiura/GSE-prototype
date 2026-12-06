@@ -43,3 +43,11 @@
 - Claude LOW〜MEDIUM（`build_with` の `--stopped` に鏡の記録が混ざると、その窓の列が黙って欠ける）: 採用。止まりの層を足すときに鏡の記録があれば止める（判断 4 の「黙って短い列を返さない」を build の経路にも当てる）。テスト `the_stopped_layer_refuses_mirror_records_instead_of_dropping_columns`（対照つき）
 - Claude LOW（同意の版の説明が `s1-n3-1` を今の値のように書く）: 採用。説明を今の値に合わせた
 - Codex を回した量は約 80 万トークン（作業場を空のディレクトリにしても、作業ツリーのファイルを絶対パスで読みに行った）
+
+## 判断 9: ci.yml の発火条件がマージで黙って main の値になっていた（2026-12-07）
+- main の 2026-11-19 の決定（`feature/*` の push では走らせない）が、枝の触れていない行として衝突なしに入った。12-06 19:08 の push（de0fa5d7）で CI が 1 本も走っていなかったことで気づいた。判断 5 と同じ型。
+- 決定: `branches: [main, "feature/s1-v050"]` にした（f2b0d438）。この枝は main への PR を出さずに配る版を作るので二重に走らない。main へ寄せる PR を出すときに外す。
+
+## 判断 10: G-GEAR のタブの直しを merge した（2026-12-07）
+- `origin/fix/s1-tab-affinity-windows`（ac2e281d・研究者が 12-06 に push を承認）を merge（41971dbc）。衝突は `.codex/budget.json` の today だけ（本枝の 12-04 を history へ移し、G-GEAR の 12-06 を採った）。コードは衝突なし。
+- 手元の緑（macOS）: `cargo test --features package`（lib 1,696 件ほか・失敗 0）・clippy -D warnings。
