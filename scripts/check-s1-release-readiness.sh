@@ -5,7 +5,8 @@
 #   [1] 組み立てと launcher: 段 1 の印（s1.mode の中身 audience=<--audience の値>）を段 1 の分岐の中で両 OS に書く／
 #       eh3.mode を書かない／段 1 の launcher がプローブを止める環境変数を付けない・BOM・CRLF・chcp が先。
 #   [2] リリースタグ: 段 1 の実装（s1.rs・s1_driver.rs）を含むタグがあり、その後にコードが動いていない。
-#       タグは門を回したチェックアウトの今の枝（HEAD と origin/<枝>）の祖先から選ぶ（段 1 は main でなく枝から配る）。
+#       タグは門を回したチェックアウトの今の枝のリモート（origin/<枝>）の祖先で、リモートにあるものから選び、
+#       HEAD と origin/<枝> のどちらでもタグの後にコードが動いていないことを見る（段 1 は main でなく枝から配る）。
 #       そのタグが手跡（ADR-051）の実装（handmark_store.rs・handmark_driver.rs）も含む。
 #   [3] 同意: 本人用（--audience self）は段 1 の同意文書の承認を求めない（計画の判断 5）。
 #       他の参加者向け（--audience participants）は承認の印を求める。
@@ -26,6 +27,7 @@
 # 限界: 組み立ての本文は静的に読む（主の防御は組み立ての展開後の検査とこの門の [4] の実体の検査）。
 #   アプリは s1.mode の中身を読まないので、本人用の配布物をこの門を通さずに他の人へ渡すことや、
 #   中身を書き換えて渡すことは防げない（`audience=` はラベル。防ぐのは門を通す運用）。
+#   [2] は今の枝の中だけで判定するので、main だけに入った修正を配る枝が取り込んでいるかは見ない（2026-12-07 の方針の帰結）。
 #   配布物のバイナリが [2] のタグから作られたことは確かめない（実体に段 1 の文字列があることだけを見る）。
 #   手跡も実体の文字列で見るだけで、帯が描かれるかは見ない（Windows の手跡の表示が通ったかは ADR-052 D5 の運用で守る）。
 #   割付の表は SHA-256 と JSON として読めることだけを見て、中身の妥当性（アプリの validate）は見ない。
@@ -456,7 +458,7 @@ else
     ng "origin が無いので、リモートの ${branch} と比べられない"
   else
     remote_sha=$(git ls-remote origin "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
-    local_sha=$(git rev-parse --verify --quiet "origin/${branch}^{commit}" 2>/dev/null || true)
+    local_sha=$(git rev-parse --verify --quiet "refs/remotes/origin/${branch}^{commit}" 2>/dev/null || true)
     if [ -z "${remote_sha}" ]; then
       ng "リモートの ${branch} を読めない（ネットワークか権限か、枝を push していない）。読めるところで走らせる"
     elif [ "${remote_sha}" != "${local_sha}" ]; then
@@ -468,11 +470,13 @@ else
   # 比較先は HEAD と origin/<枝> の両方（手元の未 push の変更とリモートの変更のどちらも拾う・/cross-review Codex P2 の形）。
   cmp_refs=""
   if [ -n "${branch}" ]; then
-    for r in HEAD "origin/${branch}"; do
+    # origin/<枝> は完全な名前で引く（同名のタグや手元の枝に取り違えない・/cross-review LOW）。
+    for r in HEAD "refs/remotes/origin/${branch}"; do
       if git rev-parse --verify --quiet "${r}^{commit}" > /dev/null 2>&1; then cmp_refs="${cmp_refs} ${r}"; fi
     done
   fi
-  # 段 1 の実装を含む v* のタグのうち、比較先のどれかの祖先である最も新しいもの。
+  # 段 1 の実装を含む v* のタグのうち、リモートの枝（origin/<枝>）の祖先で、リモートにも同じコミットで
+  # ある最も新しいもの（手元だけで切ったタグや push していないコミットの上のタグを選ばない・2026-12-07 /cross-review MEDIUM）。
   # それより新しい祖先でないタグは注意として出す（試し用の枝のタグで止まらない・/cross-review 2 巡目 LOW）。
   skipped=""
   while IFS= read -r t; do
@@ -480,13 +484,15 @@ else
     git cat-file -e "${t}:src-tauri/src/s1.rs" 2>/dev/null \
       && git cat-file -e "${t}:src-tauri/src/s1_driver.rs" 2>/dev/null || continue
     anc=0
-    for r in ${cmp_refs}; do
-      git merge-base --is-ancestor "${t}" "${r}" 2>/dev/null && anc=1
-    done
+    if [ -n "${branch}" ] && git merge-base --is-ancestor "${t}" "refs/remotes/origin/${branch}" 2>/dev/null; then
+      t_local=$(git rev-parse --verify --quiet "refs/tags/${t}^{commit}" 2>/dev/null || true)
+      t_remote=$(git ls-remote origin "refs/tags/${t}^{}" "refs/tags/${t}" 2>/dev/null | awk '{print $1}' | tail -1 || true)
+      [ -n "${t_local}" ] && [ "${t_local}" = "${t_remote}" ] && anc=1
+    fi
     if [ "${anc}" = 1 ]; then s1_tag="$t"; break; fi
     skipped="${skipped} ${t}"
   done <<< "$(git tag -l 'v*' --sort=-v:refname 2>/dev/null)"
-  [ -z "${skipped}" ] || echo "  （注意）段 1 を含むがこの枝（${branch}）の祖先でないタグを飛ばした:${skipped}"
+  [ -z "${skipped}" ] || echo "  （注意）段 1 を含むがリモートの枝（${branch}）の祖先でないかリモートに無いタグを飛ばした:${skipped}"
   if [ -z "${cmp_refs}" ]; then
     ng "比較先（HEAD / origin/<枝>）が解決できないため、タグの鮮度を判定できない"
   elif [ -z "${s1_tag}" ]; then
@@ -1049,11 +1055,28 @@ with zipfile.ZipFile('win.zip', 'a') as z:
   expect_red "の祖先であるリリースタグが 1 つも無い" "今の枝に入っていないタグしか無い"
   # 2026-12-07: 比べる先は今の枝（判断 5）。枝から配る版のタグを選べること・枝の外し方の赤。
   build; git -C "$fix/w" checkout -q -b side; printf '// side\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "side"
-  git -C "$fix/w" tag v9.9.10 > /dev/null 2>&1; git -C "$fix/w" push -q origin side 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
+  git -C "$fix/w" tag v9.9.10 > /dev/null 2>&1; git -C "$fix/w" push -q origin side v9.9.10 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
   expect_green "リリースタグがある（v9.9.10）" "main に入っていない枝から回すと、その枝のタグを選ぶ"
   expect_green "手元の origin/side はリモートの side と同じ" "枝の origin と比べる"
   printf '// local\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "local only"
   expect_red "は古い" "枝のタグの後に手元だけでコードが動く（push 前）"
+  # 手元だけで切ったタグ（push していないコミットの上）は選ばない（/cross-review MEDIUM）。
+  git -C "$fix/w" tag v9.9.11 > /dev/null 2>&1
+  expect_red "は古い" "push していないコミットの上の手元だけのタグを選ばない（v9.9.10 を選び古いと出る）"
+  # 枝のリモート側だけが進む（main だけで確かめていた対の 2 件・/cross-review 両者一致）。
+  build; git -C "$fix/w" checkout -q -b side; git -C "$fix/w" push -q origin side 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
+  git clone -q -b side "$fix/origin.git" "$fix/other" 2>/dev/null
+  printf '// remote side\n' >> "$fix/other/src-tauri/src/s1.rs"
+  git -C "$fix/other" add -A > /dev/null 2>&1
+  git -C "$fix/other" -c user.email=s@e -c user.name=s commit -qm remote-side > /dev/null 2>&1
+  git -C "$fix/other" push -q origin side 2>/dev/null
+  expect_red "リモートの side と違う" "リモートの枝が進んでいるのに fetch していない"
+  git -C "$fix/w" fetch -q origin 2>/dev/null
+  expect_red "は古い" "fetch すると、リモートの枝の変更で古いとわかる"
+  # 同じコミットを指さないタグ（リモートのタグが別のコミット）は選ばない。
+  build; git -C "$fix/w" tag -f v9.9.9 HEAD > /dev/null 2>&1; printf '// moved\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "moved"
+  git -C "$fix/w" push -q origin main 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null; git -C "$fix/w" tag -f v9.9.9 HEAD > /dev/null 2>&1
+  expect_red "の祖先であるリリースタグが 1 つも無い" "手元のタグがリモートのタグと別のコミットを指す"
   build; git -C "$fix/w" checkout -q -b unpushed
   expect_red "リモートの unpushed を読めない" "枝をリモートに push していない"
   build; git -C "$fix/w" checkout -q --detach
@@ -1194,7 +1217,7 @@ PY2
   expect_red "根に無い" "下の階層の表は数えない（アプリは s1.mode の隣だけを読む）"
   build; git -C "$fix/w" tag -d v9.9.9 > /dev/null 2>&1
   git -C "$fix/w" rm -q src-tauri/src/handmark_driver.rs; commit_ "no handmark"; git -C "$fix/w" tag v9.9.9 > /dev/null 2>&1
-  git -C "$fix/w" push -q -f origin main 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
+  git -C "$fix/w" push -q -f origin main v9.9.9 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
   expect_red "手跡の実装（handmark_store.rs・handmark_driver.rs）を含まない" "手跡の無いタグ"
   # 基準の門（selftest 0）は手跡の検査も含めて全部緑のまま（上の expect_rc 0 で兼ねる）。
 
