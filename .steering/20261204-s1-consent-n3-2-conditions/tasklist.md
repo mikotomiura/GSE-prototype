@@ -33,4 +33,4 @@
 - [x] code-reviewer + security-checker・/cross-review（Codex を加える）
 - [x] コミット 7bd01b99（条件 17）・05a89c88（条件 16・18・道具 2）
 - [x] レビューの指摘の直し
-- [ ] push（研究者に確かめてから）
+- [x] push（研究者に確かめてから）—— 2026-12-06 に研究者の確認の後 b3200b6b まで push・CI 緑・PR なし
