@@ -65,3 +65,15 @@
 - CS1・ASSISTments 2017 は、研究者の機械（G-GEAR）のローカルのディスクにだけ置いた。共有のフォルダ・クラウドの場所には置いていない。
 - どのファイルの中身も開いていない。Codex にも外部の LLM にも渡していない。
 - 照合の生の出力は repo の外の `C:\wt\_public-data-ggear-check.txt` に置いた（パスと OK/FAILED だけ）。
+
+## 2 回目（4 件の取り直し・2026-12-06）
+
+実行したマシン: G-GEAR。手順は `next-session-ggear-20261206.md` の作業 1（`release/s1-n3-2-rc`）。中身は開いていない。
+
+- `G:\マイドライブ\` の 3 個の大きさは引き継ぎと一致した: part-a 9,000,000・part-b 9,000,000・part-c 2,154,738 バイト。
+- a・b・c の順につないだもの: 20,154,738 バイト・SHA-256 `da874d16ee7fe200bb5e85b2afa1ab50a5a5731dbd24588bf6c3645791385ad3`（引き継ぎの値と一致）。つないだものは `/tmp` でなくセッションの一時フォルダに置いた。
+- tar の目録は、4 件（`mirror-desk/seg10.jsonl`・`seg62.jsonl`・`states10.jsonl`・`states62.jsonl`）と、それぞれの macOS の AppleDouble（`mirror-desk/._*.jsonl`）の 8 項目だった。引き継ぎの手順は AppleDouble に触れていない。一覧の外のファイルを置き場に増やさないよう、`--exclude='._*'` を付けて展開した（4 件だけが出た）。拡張属性の警告（`LIBARCHIVE.xattr.com.apple.provenance`）は出たが、中身とは関係ない。
+- 展開の前は 4 件とも 0 バイト。展開の後は seg10 9,535,286・seg62 25,651,329・states10 28,528,639・states62 58,755,970 バイト（Mac の手元の値と一致）。`mirror-desk/` に `._` のファイルは無い。
+- `C:\gse-public-data` で `sha256sum -c MANIFEST-20261205.sha256` を回した: 14,778 件のうち OK が 14,778、FAILED が 0、無いファイルが 0（終了コード 0）。
+
+結論: 受け入れ条件（全件 OK）を満たした。つないだ tar は消した。Drive の 3 個は消していない（後始末は Mac の側で研究者が決める）。
