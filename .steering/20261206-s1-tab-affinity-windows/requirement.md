@@ -34,11 +34,11 @@ affinity が 0 に戻ると見込む（12-05 のメモの窓でも隠した後�
 
 ## 受け入れ条件
 
-- [ ] 出す口が毎回 `SetWindowDisplayAffinity` をかけ直し、読み返してから `SW_SHOWNOACTIVATE` する（本文の検査が縛り、外す変異で赤）。
-- [ ] 出した後にも読み返し、外れていれば出さない側へ倒す。
-- [ ] `cargo test`（Windows）緑。clippy 緑。
-- [ ] 実機（開発版）: 一時停止→再開・トレイの一時停止・ロックと解除の後もタブが出る／出している間 `0x11`／Snipping Tool で写らない。
-- [ ] `/cross-review`（Codex を加える）。
+- [x] 出す口が毎回 `SetWindowDisplayAffinity` をかけ直し、読み返してから `SW_SHOWNOACTIVATE` する（本文の検査が縛り、外す変異で赤）。
+- [x] 出した後にも読み返し、外れていれば出さない側へ倒す。
+- [x] `cargo test`（Windows）緑。clippy 緑。
+- [x] 実機（開発版）: 一時停止→再開・トレイの一時停止・ロックと解除の後もタブが出る／出している間 `0x11`／Snipping Tool で写らない。
+- [x] `/cross-review`（Codex を加える）。
 
 ## 関連ドキュメント
 

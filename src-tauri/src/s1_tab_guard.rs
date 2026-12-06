@@ -735,14 +735,16 @@ fn reapply_violations(src: &str) -> Vec<&'static str> {
         v.push("SW_SHOWNOACTIVATE で出す口が 2 つでない");
     }
     // 出す口はどちらも、隣り合う並びで かけ直し → 印を下ろす → 出す → 読み返し
-    // （前にあるかだけでなく並びで縛る。`if false { … }` の中や別の分岐に置いても赤・Claude L2）。
+    // （前にあるかだけでなく並びで縛る・Claude L2）。show_at は関数の頭からの並びに固定する（取っ手を得た直後に
+    // かけ直す。`if false { … }` の中に同じ並びを置いても頭の並びは崩れる・2 巡目の Codex）。
     let show_at = squashed_fn(src, "show_at");
     let Some(s) = at(&show_at, show) else {
         v.push("show_at が出す前にかけ直さない");
         return v;
     };
-    if !show_at.contains("?;apply_exclusion(h)?;check_no_activate_style(h)?;")
-        || !at(&show_at, "apply_exclusion(h)?;").is_some_and(|a| a < s)
+    if !show_at.starts_with(
+        "fnshow_at(app:&AppHandle<Wry>,w:f64,hgt:f64)->Result<(),String>{leth=hwnd().ok_or_else(||\"windowisnotavailable\".to_string())?;apply_exclusion(h)?;check_no_activate_style(h)?;",
+    ) || !at(&show_at, "apply_exclusion(h)?;").is_some_and(|a| a < s)
     {
         v.push("show_at が出す前にかけ直さない");
     }
@@ -845,6 +847,12 @@ fn the_windows_tab_reapplies_capture_exclusion_on_every_show() {
             "            apply_exclusion(h)?;\n            WITHDRAWN.store(false",
             "            if false {\n                apply_exclusion(h)?;\n            }\n            WITHDRAWN.store(false",
             "place_and_read が出し直す前にかけ直さない",
+        ),
+        // 実際のかけ直しを消し、実行されない分岐に同じ並びを置く（2 巡目の Codex の筋書き）
+        (
+            "    apply_exclusion(h)?;\n    check_no_activate_style(h)?;",
+            "    if false {\n        check_no_activate_style(h)?;\n        apply_exclusion(h)?;\n        check_no_activate_style(h)?;\n    }\n    check_no_activate_style(h)?;",
+            "show_at が出す前にかけ直さない",
         ),
         // 別の書き方の出す口（変数名・SW_SHOWNA・Claude L3）
         (
