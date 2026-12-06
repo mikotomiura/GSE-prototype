@@ -6,7 +6,7 @@
 
 ## 条件 6・19 同意の画面
 - [x] `S1ConsentPanel.tsx` を s1-n3-2 に合わせる
-- [ ] 画面を見る（shim のハーネスか開発版）
+- [x] 画面を見る（shim のハーネス・2026-12-06・`verification-screens.md`・判断 12）
 
 ## 条件 17 戻る時の感じ
 - [x] `DayRecord.bookmarked`（serde 既定）・挟んだ日に立てる・テスト（当日・拾い直し・4:00 境界・古い状態ファイル）
@@ -28,7 +28,7 @@
 
 ## 検証とレビュー
 - [x] cargo test・clippy・tsc・emit_schema・gse-replay --snapshot
-- [ ] 開発版で画面を見る（本人の版に触れない・新しい版の同意を押さない）
+- [x] 画面を見る（同意の画面と日の問いのカードは shim のハーネスで 2026-12-06。メモの欄は開発版で 12-06 に見た・`.steering/20261205-s1-memo-window-fixes/verification-macos.md`）
 - [x] 改訂案の配る前の条件 16・17・19 の行を更新
 - [x] code-reviewer + security-checker・/cross-review（Codex を加える）
 - [x] コミット 7bd01b99（条件 17）・05a89c88（条件 16・18・道具 2）

@@ -78,3 +78,11 @@
 security-checker と /cross-review（Claude と Codex・gpt-6-astra・diff をコードだけ 2 つに分けて送った）の結果。
 - 直した: (1) 区間の削除の後も `day_question` に `return_asked`・`return_feel` が残る（security MEDIUM）→ 削除の区間の始まりから終わりの 72 時間後までに出た日の問いの行から 2 欄を落とす（`redaction::scrub_day_question_return`・消す側に倒す）。(2) 最初の `write` の取りこぼしで空の窓が焦点を持ったまま残る（両者一致 MEDIUM）→ 窓が聞き始めた後に `get_s1_memo_open`（真偽だけ）で拾い、加えて駆動スレッドが 5 分（`MAX_OPEN_MS`）で `timeout` として閉じる。(3) 調停器が退いている間の挟みの印の取りこぼし → `day_question_mut()` に替え、テスト（変異で赤を確かめた）。(4) 見せる表示が一時停止・取り消しで残る → `s1_memo_dismiss` と `S1_MEMO_SHOWN`、`s1_memo_reveal` で同意を確かめる。(5) cfg と doc の付き先。(6) 頭打ちの注釈を実際に合わせた。(7) 戻る時の感じを同じ数字の再押しで未回答に戻せる。(8) 点検の script が参加者向けで本人の版（`s1-self-trial-*`）を拒む。(9) 漏れの検査に import の許可の 4 行と出口の語を足した（付け替え・sendBeacon・document.title の変異を拾う）。
 - 見送った（記録だけ）: 古い `s1_memo_closed` が次の欄を閉じる・blur が戻しより先に着いて `closed_by=blur` になる（Codex A-1。害は閉じ方の分類だけ・区間は正しい）。再生の門が `return_asked` を照合しない（Claude 5）。窓ごとのコマンドの許可（AppManifest・既存の副窓と同じ作法・security LOW 2）。取り込みの除外が実際に効くかの撮影の確かめと、入力方式の学習・WebView2 の autofill（security LOW 3・4）は実機の確かめへ。
+
+## 判断 12: 同意の画面と日の問いのカードは shim のハーネスで見た・同意の画面の文を 2 か所直した（2026-12-06）
+
+- **方法（私の判断）**: 開発版を並べず、`scripts/tests/` の shim のハーネス（`s1-consent-panel-view.html`・`s1-day-question-card-view.html`）で部品を実スタイルシートの上に実マウントし、この Mac の Chrome で描画して見た。本人の版（v0.1.49）・本人の同意の印・研究者の gse-next に触れない（memory s1-consent-mark-single-file・jxa-same-name-process-ax-crosstalk）。カードを出す条件（挟んだ日・時刻）や同意の版の判定は backend の cargo test が縛っており、ここで見るのは文面・見た目・送る値だけ。
+- **研究者の選択（AskUserQuestion）**:
+  - 取り消しの文の最後に「自動で起動する設定を切って」が抜けていた（§4-2 と食い違い・条件 6）→ §4-2 に合わせて直す（推奨を採用）。
+  - 「夕方に 1 日 1 回」「夕方の問いのあとに」→ 注 E・注 H の語に合わせ「夕方から夜に 1 日 1 回」「1 日の終わりの問いのあとに」へ直す（推奨を採用）。
+- 結果の詳細は `verification-screens.md`。

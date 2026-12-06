@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>段 1 の同意の画面 — 実マウント検証ハーネス</title>
+  </head>
+  <body>
+    <div class="dashboard-container state-calibration" style="width:800px; min-height:600px;">
+      <div class="recording-controls" style="margin-top:1.5rem;">
+        <div id="root"></div>
+      </div>
+    </div>
+    <script type="module">
+      // 段 1 の同意の画面（S1ConsentPanel・同意文書 s1-n3-2・配る前の条件 6・19）だけを
+      // ダッシュボードの実スタイルシートの上に実マウントして目で確かめる（memory ui-changes-need-eyes）。
+      // 本人の同意の印（~/.gse/s1_probe_consent）を押し替えないために、アプリでなくここで見る
+      // （memory s1-consent-mark-single-file）。
+      // 使い方: worktree で `npx vite --port 5179` を起動し、
+      //   http://localhost:5179/scripts/tests/s1-consent-panel-view.html
+      // ?consent=1 で同意した後（取り消しの文）、?mod=win で Windows のキーの名前（Ctrl＋Alt）、
+      // ?keys=fail で答えのキーの名前が読めなかったとき（答え方の節が出ない）を見る。
+      // ボタンを押すと consent が切り替わる（偽の backend）。window.__GSE_CALLS に invoke が溜まる。
+      const q = new URLSearchParams(location.search);
+      let consent = q.get("consent") === "1";
+      window.__GSE_CALLS = [];
+      window.__TAURI_INTERNALS__ = {
+        metadata: {
+          currentWindow: { label: "main" },
+          currentWebview: { windowLabel: "main", label: "main" },
+        },
+        transformCallback: (cb) => {
+          const id = Math.floor(Math.random() * 1e9);
+          window[`_${id}`] = cb;
+          return id;
+        },
+        invoke: async (cmd, args) => {
+          window.__GSE_CALLS.push({ cmd, args });
+          if (cmd === "get_s1_answer_keys") {
+            if (q.get("keys") === "fail") throw "unavailable";
+            return { active: false, modifier: q.get("mod") === "win" ? "Ctrl＋Alt" : "⌥" };
+          }
+          if (cmd === "get_s1_mode") return { s1: true, consent };
+          if (cmd === "acknowledge_s1_probe_consent") { consent = true; return null; }
+          if (cmd === "revoke_s1_probe_consent") { consent = false; return null; }
+          if (cmd === "plugin:event|listen") return 1;
+          return null;
+        },
+      };
+      const React = (await import("react")).default;
+      const { createRoot } = await import("react-dom/client");
+      await import("/src/App.css");
+      const S1ConsentPanel = (await import("/src/components/S1ConsentPanel.tsx")).default;
+      createRoot(document.getElementById("root")).render(React.createElement(S1ConsentPanel));
+    </script>
+  </body>
+</html>
