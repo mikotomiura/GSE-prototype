@@ -5,6 +5,7 @@
 #   [1] 組み立てと launcher: 段 1 の印（s1.mode の中身 audience=<--audience の値>）を段 1 の分岐の中で両 OS に書く／
 #       eh3.mode を書かない／段 1 の launcher がプローブを止める環境変数を付けない・BOM・CRLF・chcp が先。
 #   [2] リリースタグ: 段 1 の実装（s1.rs・s1_driver.rs）を含むタグがあり、その後にコードが動いていない。
+#       タグは門を回したチェックアウトの今の枝（HEAD と origin/<枝>）の祖先から選ぶ（段 1 は main でなく枝から配る）。
 #       そのタグが手跡（ADR-051）の実装（handmark_store.rs・handmark_driver.rs）も含む。
 #   [3] 同意: 本人用（--audience self）は段 1 の同意文書の承認を求めない（計画の判断 5）。
 #       他の参加者向け（--audience participants）は承認の印を求める。
@@ -443,26 +444,34 @@ s1_tag=""
 if ! git rev-parse --git-dir > /dev/null 2>&1; then
   ng "git リポジトリではないので、段 1 を含むタグを確かめられない"
 else
-  # 手元の origin/main がリモートの main と同じかを先に確かめる（両方の参照が古いと誤って緑になる・/cross-review 2 巡目 MEDIUM）。
-  # ⚠️ ネットワークが無い・origin が無いときは判定できないので赤。
-  if ! git remote get-url origin > /dev/null 2>&1; then
-    ng "origin が無いので、リモートの main と比べられない"
+  # 比べる先は、この門を回したチェックアウトの今の枝（2026-12-07・研究者の選択）。段 1 は main に入れずに
+  #   枝（本人の線 feature/s1-v050・3 名の版 release/s1-n3-2-rc）から配るので、main と比べると配る版のタグを
+  #   いつも飛ばしてしまう（.steering/20261207-s1-participants-build/ 判断 5）。
+  # 手元の origin/<枝> がリモートの <枝> と同じかを先に確かめる（両方の参照が古いと誤って緑になる・/cross-review 2 巡目 MEDIUM）。
+  # ⚠️ ネットワークが無い・origin が無い・枝が切り離されている・枝がリモートに無いときは判定できないので赤。
+  branch=$(git symbolic-ref --short -q HEAD 2>/dev/null || true)
+  if [ -z "${branch}" ]; then
+    ng "HEAD が枝に付いていない（切り離された HEAD）。配る版の枝をチェックアウトして回す"
+  elif ! git remote get-url origin > /dev/null 2>&1; then
+    ng "origin が無いので、リモートの ${branch} と比べられない"
   else
-    remote_sha=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
-    local_sha=$(git rev-parse --verify --quiet 'origin/main^{commit}' 2>/dev/null || true)
+    remote_sha=$(git ls-remote origin "refs/heads/${branch}" 2>/dev/null | cut -f1 || true)
+    local_sha=$(git rev-parse --verify --quiet "origin/${branch}^{commit}" 2>/dev/null || true)
     if [ -z "${remote_sha}" ]; then
-      ng "リモートの main を読めない（ネットワークか権限）。読めるところで走らせる"
+      ng "リモートの ${branch} を読めない（ネットワークか権限か、枝を push していない）。読めるところで走らせる"
     elif [ "${remote_sha}" != "${local_sha}" ]; then
-      ng "手元の origin/main がリモートの main と違う（先に git fetch origin を走らせる）"
+      ng "手元の origin/${branch} がリモートの ${branch} と違う（先に git fetch origin を走らせる）"
     else
-      ok "手元の origin/main はリモートの main と同じ"
+      ok "手元の origin/${branch} はリモートの ${branch} と同じ"
     fi
   fi
-  # 比較先は origin/main と main の両方（片方が古くても、もう片方のタグの後の変更を拾う・/cross-review Codex P2）。
+  # 比較先は HEAD と origin/<枝> の両方（手元の未 push の変更とリモートの変更のどちらも拾う・/cross-review Codex P2 の形）。
   cmp_refs=""
-  for r in origin/main main; do
-    if git rev-parse --verify --quiet "${r}^{commit}" > /dev/null 2>&1; then cmp_refs="${cmp_refs} ${r}"; fi
-  done
+  if [ -n "${branch}" ]; then
+    for r in HEAD "origin/${branch}"; do
+      if git rev-parse --verify --quiet "${r}^{commit}" > /dev/null 2>&1; then cmp_refs="${cmp_refs} ${r}"; fi
+    done
+  fi
   # 段 1 の実装を含む v* のタグのうち、比較先のどれかの祖先である最も新しいもの。
   # それより新しい祖先でないタグは注意として出す（試し用の枝のタグで止まらない・/cross-review 2 巡目 LOW）。
   skipped=""
@@ -477,11 +486,11 @@ else
     if [ "${anc}" = 1 ]; then s1_tag="$t"; break; fi
     skipped="${skipped} ${t}"
   done <<< "$(git tag -l 'v*' --sort=-v:refname 2>/dev/null)"
-  [ -z "${skipped}" ] || echo "  （注意）段 1 を含むが main の祖先でないタグを飛ばした:${skipped}"
+  [ -z "${skipped}" ] || echo "  （注意）段 1 を含むがこの枝（${branch}）の祖先でないタグを飛ばした:${skipped}"
   if [ -z "${cmp_refs}" ]; then
-    ng "比較先（origin/main / main）が解決できないため、タグの鮮度を判定できない"
+    ng "比較先（HEAD / origin/<枝>）が解決できないため、タグの鮮度を判定できない"
   elif [ -z "${s1_tag}" ]; then
-    ng "段 1 の実装（s1.rs・s1_driver.rs）を含み main の祖先であるリリースタグが 1 つも無い（s1.mode を置いても問いが出ない）"
+    ng "段 1 の実装（s1.rs・s1_driver.rs）を含みこの枝（${branch}）の祖先であるリリースタグが 1 つも無い（s1.mode を置いても問いが出ない）"
   else
     # 見る範囲は配るバイナリに入りうるもの全部（src-tauri の全体・フロントエンドとそのビルドの設定・依存の固定）。
     # ⚠️ src-tauri/tests だけの変更でも「古い」になる（数えすぎる側に倒す）。
@@ -1035,9 +1044,20 @@ with zipfile.ZipFile('win.zip', 'a') as z:
   expect_red "リリースタグが 1 つも無い" "v で始まらないタグは数えない"
   build; git -C "$fix/w" checkout -q -b side; printf '// side\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "side"
   git -C "$fix/w" tag v9.9.10 > /dev/null 2>&1; git -C "$fix/w" checkout -q main
-  expect_green "リリースタグがある（v9.9.9）" "main に入っていない新しいタグは飛ばし、祖先のタグを選ぶ"
+  expect_green "リリースタグがある（v9.9.9）" "今の枝に入っていない新しいタグは飛ばし、祖先のタグを選ぶ"
   git -C "$fix/w" tag -d v9.9.9 > /dev/null 2>&1
-  expect_red "main の祖先であるリリースタグが 1 つも無い" "main に入っていないタグしか無い"
+  expect_red "の祖先であるリリースタグが 1 つも無い" "今の枝に入っていないタグしか無い"
+  # 2026-12-07: 比べる先は今の枝（判断 5）。枝から配る版のタグを選べること・枝の外し方の赤。
+  build; git -C "$fix/w" checkout -q -b side; printf '// side\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "side"
+  git -C "$fix/w" tag v9.9.10 > /dev/null 2>&1; git -C "$fix/w" push -q origin side 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
+  expect_green "リリースタグがある（v9.9.10）" "main に入っていない枝から回すと、その枝のタグを選ぶ"
+  expect_green "手元の origin/side はリモートの side と同じ" "枝の origin と比べる"
+  printf '// local\n' >> "$fix/w/src-tauri/src/s1.rs"; commit_ "local only"
+  expect_red "は古い" "枝のタグの後に手元だけでコードが動く（push 前）"
+  build; git -C "$fix/w" checkout -q -b unpushed
+  expect_red "リモートの unpushed を読めない" "枝をリモートに push していない"
+  build; git -C "$fix/w" checkout -q --detach
+  expect_red "切り離された HEAD" "HEAD が枝に付いていない"
   build; sed -i.bak "s/^${self_body}\$/audience=participants/" "${w_dir}/s1.mode"
   printf '# 同意\n~~~\n%s\n~~~\n' "${approved}" > "$cons"
   ARGS=(--audience participants --consent "$cons" --dist "${w_dir}" --os-only windows)
