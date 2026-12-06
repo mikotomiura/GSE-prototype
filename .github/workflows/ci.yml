@@ -4,7 +4,10 @@ on:
   push:
     # `feature/*` への push では走らせない（2026-11-19）。main への PR でも同じ CI が走るので、両方で走ると
     # self-hosted の G-GEAR の Windows で直列に 2 回待っていた。PR を出す前の枝は手元で確かめる。
-    branches: [main]
+    # 例外: 段 1 の枝 `feature/s1-v050` は main への PR を出さずに配る版を作るので、push で走らせる
+    # （2026-12-06・main を merge したときに黙ってこの行が main の値になり、Windows のテストが消えていた）。
+    # main へ寄せる PR を出すときにこの例外を外す。
+    branches: [main, "feature/s1-v050"]
     tags: ["v*"]
   pull_request:
     branches: [main]
