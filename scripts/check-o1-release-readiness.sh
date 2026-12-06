@@ -300,7 +300,8 @@ fi
 s1_write_re='(>|tee|cp|touch|mv)[^#]*\$\{?[A-Za-z_]+\}?"?/s1\.mode'
 s1_writes_ () { tr -d '\r' < "$1" | grep -vE '^[[:space:]]*#' | grep -E "$s1_write_re" \
                   | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' || true; }
-s1_allowed_ () { printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$%s/s1%s"' "'" '%s\n' "'" "'audience=self'" "$1" '.mode'; }
+#   2026-12-07: 中身は `--audience` の値（段 1 の 3 名向けを足した・`.steering/20261207-s1-participants-build/`）。
+s1_allowed_ () { printf '[ "$MODE" = s1 ] && printf %s%s%s %s > "$%s/s1%s"' "'" '%s\n' "'" '"audience=${S1_AUDIENCE}"' "$1" '.mode'; }
 s1_dist_writes=""; s1_common_bad=""; s1_missing=""
 for f in experiments/20260801-controlled-friction-task/make-distribution.sh \
          experiments/20260801-controlled-friction-task/make-common-app-zip.sh; do
