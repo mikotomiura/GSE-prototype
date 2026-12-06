@@ -637,7 +637,7 @@ mod tests {
             "LogEntry::ShioriMemo(",
             "LogEntry::ProbeArm(",
             "LogEntry::ProbeInvite {",
-            "LogEntry::activity_label_answered(",
+            // ★ ADR-058 から段 1 は答えた 6 択を書かない（答えは progress_label）。未回答の 6 択は書く
             "LogEntry::activity_label_skipped(",
             "LogEntry::progress_label_answered(",
         ] {

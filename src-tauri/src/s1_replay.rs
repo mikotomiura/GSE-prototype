@@ -667,6 +667,8 @@ struct CardSpan {
     debug: bool,
     /// 差し替え（`skip_reason: superseded`）で閉じたか（★ 本人の閉じた時刻が記録に無い・腕の引き直しで使う）。
     superseded: bool,
+    /// 記録が answered のラベルで閉じた（★ 途中まで答えた層化のカードは差し替えでも answered で閉じる・ADR-057 D3）。
+    closed_answered: bool,
 }
 
 /// 枠の動き出し。
@@ -814,14 +816,10 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                 Row::Label(l) => {
                     if let Some(k) = open_probes.iter().position(|p| p.0 == l.probe_id) {
                         let (_, from, st, sched, dbg) = open_probes.remove(k);
-                        tl.spans.push(probe_span(
-                            from,
-                            l.t,
-                            st,
-                            sched,
-                            dbg,
-                            l.skip_reason == "superseded",
-                        ));
+                        let mut span =
+                            probe_span(from, l.t, st, sched, dbg, l.skip_reason == "superseded");
+                        span.closed_answered = l.answered;
+                        tl.spans.push(span);
                     }
                     tl.labels.push(l.clone());
                 }
@@ -835,6 +833,7 @@ fn build_timeline(files: &[InputFile]) -> Timeline {
                         probe: None,
                         debug: d.debug,
                         superseded: false,
+                        closed_answered: false,
                     });
                     if d.trigger == DayTrigger::Quit {
                         tl.quits.push(d.shown_ts);
@@ -912,6 +911,7 @@ fn probe_span(
             probe: Some((stratum, scheduled_ts)),
             debug,
             superseded,
+            closed_answered: false,
         };
     }
     CardSpan {
@@ -928,6 +928,7 @@ fn probe_span(
         probe: Some((stratum, scheduled_ts)),
         debug,
         superseded,
+        closed_answered: false,
     }
 }
 
@@ -1319,13 +1320,21 @@ fn run_phase(
                     }
                     Action::SupersedeOpenStrat => {
                         // ★ 確かめ用のカードの差し替えは記録の側でも照合の外（`debug` の行）
-                        if let Some(key) = open_probe_at(tl, &active, &fired_at, wall)
-                            .filter(|(s, _)| *s != Stratum::Random)
+                        if let Some(span) = open_probe_span_at(tl, &active, &fired_at, wall)
+                            .filter(|s| s.probe.is_some_and(|(st, _)| st != Stratum::Random))
                         {
-                            out.push(Replayed::Supersede {
-                                probe_id_key: key,
-                                wall,
-                            });
+                            // ★ 途中まで答えた層化のカードは、差し替えでも記録は answered のラベルで閉じる
+                            //   （superseded の行は無い・ADR-057 D3）。記録がこの tick（tick の遅れの内）で
+                            //   answered で閉じていれば、差し替えは記録と合っているので数えない
+                            //   （/finish-task の code-reviewer HIGH）。
+                            let closed_by_partial_answer = span.closed_answered
+                                && span.to <= wall.saturating_add(S1_TICK_LAG_MS);
+                            if let (false, Some(key)) = (closed_by_partial_answer, span.probe) {
+                                out.push(Replayed::Supersede {
+                                    probe_id_key: key,
+                                    wall,
+                                });
+                            }
                         }
                     }
                     Action::ShowDayQuestion {
@@ -1410,19 +1419,16 @@ fn open_card_at(
     day
 }
 
-/// いま開いている本物のプローブのカード（確かめ用は除く）。
-fn open_probe_at(
-    tl: &Timeline,
+/// いま開いている本物のプローブのカードの区間（確かめ用は除く）。
+fn open_probe_span_at<'a>(
+    tl: &'a Timeline,
     active: &[usize],
     fired_at: &HashMap<(u8, u64), u64>,
     wall: u64,
-) -> Option<(Stratum, u64)> {
-    active.iter().find_map(|&k| {
-        let s = &tl.spans[k];
+) -> Option<&'a CardSpan> {
+    active.iter().map(|&k| &tl.spans[k]).find(|s| {
         let from = span_from(s, fired_at);
-        (!s.debug && wall > from && wall <= s.to)
-            .then_some(s.probe)
-            .flatten()
+        s.probe.is_some() && !s.debug && wall > from && wall <= s.to
     })
 }
 
@@ -2786,21 +2792,14 @@ mod tests {
                 let t = at + after;
                 if t <= wall && !paused {
                     if let Some(card) = d.probe_card(&id).cloned() {
-                        let probe = ProbeRef::RandomProbe {
-                            probe_id: card.probe_id.clone(),
-                        };
-                        out.push(
-                            LogEntry::realtime_label_answered(
-                                t,
-                                &probe,
-                                3,
-                                3,
-                                after,
-                                card.window_start_ms,
-                                card.window_end_ms,
-                            )
-                            .with_s1_debug(card.debug),
-                        );
+                        // ★ 本物と同じ 2 行（`progress_label` と q が null の `realtime_label`・ADR-058）
+                        let consent = crate::o1::activity_label_allowed(true, true).unwrap();
+                        out.extend(crate::s1_probe_answer_rows(
+                            &consent,
+                            t,
+                            &card,
+                            crate::logger::ProgressFeel::Slightly,
+                        ));
                         d.close_probe(&id);
                     }
                     opened_at = None;

@@ -10,5 +10,6 @@ pub mod desk_mirror;
 pub mod gate;
 pub mod mirror;
 pub mod state;
+pub mod stopped;
 pub mod trace;
 pub mod trace_replay;

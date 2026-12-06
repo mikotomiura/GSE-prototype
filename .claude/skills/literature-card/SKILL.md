@@ -35,6 +35,20 @@ docs/literature/<YYYYMMDD>-<topic-slug>.md に保存し、_index.md の表に 1 
 各カードの文献を references.md に append-only 登録し、カードに [n] を付ける（書誌未確定は provisional）。
 ### ルール 4: GSE 文脈への還元
 カードの「やり残し」が research-positioning.md §8（新規性として書ける範囲）の主張を補強/反証するかを 1 行で述べる。
+### ルール 5: 本文は無料の版を探して読む（「有料なので未読」で止めない）
+研究者の指示（2026-11-23・2026-11-29「著者のホームページなどそういった箇所で具体的に探す」「ベストを尽くせ」）。抄録や題だけで読むと、その文献が何を勧めているか・先行が既にあるかを取り違える（2026-11-29、未読のまま「新しい」と書きかけた手法に、学習者モデルの評価で 2010 年からの先行があった）。費用を払う道（購入・個人の購読）は使わない。★ 本ルールは本文の探し方の単一の置き場で、`/literature-review`・`citation-ssot`・`attack-me` はここを指す。
+
+探す順（1 つで止めず、取れるまで下へ進む）:
+1. API: OpenAlex の `works/doi:<DOI>` の `locations`（`pdf_url`・`version`・機関リポジトリ）と、Semantic Scholar の `paper/DOI:<DOI>?fields=openAccessPdf`。Europe PMC の REST（`search?query=DOI:"…"` → PMC 版があれば `…/PMCxxxx/fullTextXML`）。
+2. Google Scholar（Chrome）: 検索結果の右の PDF のリンクと「全 N バージョン」（cluster）。⚠️ `javascript_tool` で読むときは URL の query を出すと止められるので、host + path と cluster の番号だけを出す。⚠️「クイックリード」は本文でなく Google の要約（本文の代わりにしない）。
+3. 著者のページ: 第一著者・共著者の大学のページの業績の一覧（プレプリントや受理稿を置く人が多い）。ページは移転していることがある（転送の頁を辿る）。★ 一覧の中の題の直後の href が本人の版。区間の最初のリンクは前の項目のことがあるので、取った PDF の題を必ず確かめる。
+4. 学位論文: 同じ研究が第一著者の学位論文の章に入っていることがある（Scholar で「著者名＋題の語＋thesis＋大学」）。figshare の頁が空でも、公開 API `api.figshare.com/v2/articles/<id>` の `download_url` で取れる。
+5. 機関リポジトリ・プレプリントの置き場（arXiv・PsyArXiv・bioRxiv・OSF）。
+6. 取り方: 正直な User-Agent の `urllib` で取り、`pdftotext` でテキストにする（この Mac の python に `pypdf` は無い）。本文は scratchpad の新しい dir に置き、`python3 -I` で読む。全文を文脈に入れず、判断に要る節だけを抜き出す。
+
+越えない（回り道をしない）:
+- ResearchGate（自動操作の確認）・academia.edu（ログイン）・ログインや購入が要る頁。ブラウザを名乗る curl、ページの中での外部ライブラリの読み込み、自動の判定で止められた取得を別の道具でやり直すこと（2026-11-29、Springer の記事の頁を Chrome で開こうとして止められた）。
+- 1〜5 を通っても取れなければ、読めなかったことと試した道をカードと `references.md` の備考に書き（「一次全文未取得・試した道: …」）、研究者に手で開いてもらうよう頼む。
 
 ## チェックリスト
 - [ ] 6 項目すべて埋めたか
@@ -42,6 +56,7 @@ docs/literature/<YYYYMMDD>-<topic-slug>.md に保存し、_index.md の表に 1 
 - [ ] _index.md に追記したか
 - [ ] 出典を references.md に登録し [n] を付けたか（捏造書誌は provisional）
 - [ ] GSE の §4 差分との関係を 1 行で述べたか
+- [ ] 本文を読んだか。有料なら、ルール 5 の順（API → Scholar → 著者のページ → 学位論文 → リポジトリ）を試し、取れなければ試した道を書いたか
 
 ## 補足資料
 - `card-template.md` — 6 項目カードの空テンプレ

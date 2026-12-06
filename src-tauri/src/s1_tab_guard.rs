@@ -200,7 +200,7 @@ const SHARING_STATE_APIS: [&str; 41] = [
     concat!("GraphicsCapture", "Session"),
     "Direct3D11CaptureFramePool",
     "DuplicateOutput",
-    "PrintWindow",
+    concat!("Print", "Window"),
     "BitBlt",
     // /cross-review の Claude M5・security-checker L1（2026-12-02）: 他の窓・前面・画面の中身を読む口
     "GetWindowTextA",
@@ -212,7 +212,7 @@ const SHARING_STATE_APIS: [&str; 41] = [
     "GetShellWindow",
     "GetWindow(",
     "GetClassName",
-    "SetWinEventHook",
+    concat!("SetWinEvent", "Hook"),
     "IUIAutomation",
     "SHQueryUserNotificationState",
     "GetDC(",
