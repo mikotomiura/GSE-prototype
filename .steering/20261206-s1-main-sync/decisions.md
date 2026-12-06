@@ -35,3 +35,11 @@
 - `ProgressFeel`（logger.rs・同じ文の enum と impl が 2 つ）、答えのキーの部品（lib.rs）、同じ名前のテスト（lib.rs・logger.rs）、`fire`（s1_driver.rs のテストの補助。main 側を `fire_card` に改名）
 - 手跡の guard（main）が、タブの guard（枝）の禁止語の一覧にある `PrintWindow` を「呼んでいる」と読んだ。一覧の語を `concat!` で分けた（一覧の値は同じ）
 - capabilities のファイルの数の検査（main は 3）を、枝の `s1-memo.json`・`s1-tab.json` を足した 5 にした
+
+## 判断 8: /cross-review 1 巡目（Claude ＋ Codex・Codex は実際に走った）への対応
+- Codex MEDIUM（しおりで止めた 1 枚に Windows のアイコンの写しが重ならない）: 採用。`drawHeld` をループと同じ順（drawFrame → drawStopped → drawIconsAtop）にし、止めている間にアイコンの写しが届いたら止めた 1 枚を描き直す。Windows の見え方は G-GEAR の確かめ直しで見る
+- Codex LOW（`.codex/budget.json` の history が枝の側だけになった）: 採用。両側の history を重複なく和にし（66 件）、main だけの注 3 つを足した
+- Claude LOW（`generate_handler!` に `get_s1_answer_keys` が 2 回）: 採用。1 つ消した
+- Claude LOW〜MEDIUM（`build_with` の `--stopped` に鏡の記録が混ざると、その窓の列が黙って欠ける）: 採用。止まりの層を足すときに鏡の記録があれば止める（判断 4 の「黙って短い列を返さない」を build の経路にも当てる）。テスト `the_stopped_layer_refuses_mirror_records_instead_of_dropping_columns`（対照つき）
+- Claude LOW（同意の版の説明が `s1-n3-1` を今の値のように書く）: 採用。説明を今の値に合わせた
+- Codex を回した量は約 80 万トークン（作業場を空のディレクトリにしても、作業ツリーのファイルを絶対パスで読みに行った）

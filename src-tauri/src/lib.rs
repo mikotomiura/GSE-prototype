@@ -9317,7 +9317,6 @@ pub fn run() {
             answer_s1_probe,
             get_s1_answer_keys,
             record_probe_skip,
-            get_s1_answer_keys,
             record_day_question,
             get_mirror_task,
             mirror_task_begin,

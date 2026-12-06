@@ -228,8 +228,13 @@ export default function HandmarkStage() {
 
     // 止めた 1 枚を描く(挟んだとき・止めている間に大きさが変わったとき)。跡と波紋は消してある。
     const drawHeld = (): void => {
+      const calm = reduceMotion ? 0.3 : 1;
       fit();
-      drawFrame(ctx, world, view, shown, fieldShown, rippleViews(performance.now()), reduceMotion ? 0.3 : 1);
+      // ループと同じ順(drawFrame → drawStopped → アイコンの写し)。Windows のアイコンの写しは止めた 1 枚の上にも
+      // 重ねる(2026-12-06 の main の取り込みの /cross-review)。止まりの層は最後に見せていた値のまま。
+      drawFrame(ctx, world, view, shown, fieldShown, rippleViews(performance.now()), calm);
+      drawStopped(ctx, world, view, stoppedShown, calm);
+      drawIconsAtop(ctx, icons, view.W, view.H);
     };
 
     // 挟んだ: その 1 枚を置いて描き、止めて淡くする。戻した: 1 枚を普通の濃さで見せてから今へ寄せる。
@@ -477,7 +482,10 @@ export default function HandmarkStage() {
     // 開いた直後の最初の区画は状態より先に届くことがあるので、active を待たずに置く。閉じるときは Rust が
     // 先に送り手を止めてから null を送り、null で層を消す。次に開いた最初の区画は層を消してから置く(reset)。
     const uninstallIcons = installIconsHook((msg: IconsHookMessage) => {
-      if (handleIconsMessage(icons, msg) && active) kick();
+      if (!handleIconsMessage(icons, msg) || !active) return;
+      // 止めている間はループが回らないので、止めた 1 枚を描き直してアイコンの写しを合わせる
+      if (phase !== "none") drawHeld();
+      else kick();
     });
 
     return () => {

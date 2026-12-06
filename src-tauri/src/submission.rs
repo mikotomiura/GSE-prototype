@@ -102,9 +102,9 @@ pub const O1_INSTALL_ID_FILE_NAME: &str = "o1_install_id";
 pub const S1_PROBE_CONSENT_FILE_NAME: &str = "s1_probe_consent";
 
 /// 段 1 の問いへの同意の版。★ 問いの中身（頻度の上限・選択肢・日の問い）が変わったら上げる。
-/// 履歴: `s1-self-trial-1` = 本人の試し（R5）の 6 択（本人の段 1 の配布物・タグ v0.1.42）。
-/// `s1-n3-1` = 採択前の 3 名の版。Q3 が 7 択（ADR-055）で、2026-11-17 に Q3 を直した段 1 の同意文書
-/// （`.steering/20261114-gse-stage1-n3-consent/consent-draft-s1.md`）に対応する。
+/// 今の値は `s1-self-trial-1`（本人の試し・R5。本人の段 1 の配布物）。
+/// 履歴（main の値）: `s1-n3-1` = 採択前の 3 名の版。Q3 が 7 択（ADR-055）で、2026-11-17 に Q3 を直した段 1 の
+/// 同意文書（`.steering/20261114-gse-stage1-n3-consent/consent-draft-s1.md`）に対応する。この枝では使わない。
 /// 旧い版の印では問いを出さない（本人に新しい選択肢を説明してから同意し直してもらう）。
 /// ★ 枝 `feature/s1-v050` は本人の段の版なので `s1-self-trial-1` のまま（2026-12-06 の main の取り込みで
 /// main の `s1-n3-1` が黙って入りかけた・`.steering/20261206-s1-main-sync/` 判断 5）。3 名の候補版は、

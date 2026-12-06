@@ -1398,6 +1398,12 @@ pub fn build_with(
     if step <= PAIR_GAP_MS {
         return Err(format!("標本の間隔 {step} ms が {PAIR_GAP_MS} ms 以下"));
     }
+    // 止まりの層は鏡の記録に重ねない（`stream_inner`）。混ざれば、その窓の列を黙って欠かさずに止める。
+    if stopped.is_some() {
+        if let Some(f) = files.iter().find(|f| f.mirror.is_some()) {
+            return Err(format!("{} は鏡の記録で、止まりの層を描かない", f.name));
+        }
+    }
     let mut out = DeskOut::default();
     let (hm_days, segs) = prepared_segments(files, cfg, &mut out)?;
     let mut id: u32 = 0;
@@ -2797,6 +2803,21 @@ mod tests {
         for k in ["press", "pause", "segment"] {
             assert!(ends.get(k).copied().unwrap_or(0) > 0, "{k}: {ends:?}");
         }
+    }
+
+    /// 止まりの層を足すとき、鏡の記録が混ざれば止める（その窓の列を黙って欠かさない・s1-main-sync 判断 4）。
+    /// 切っているときは鏡の記録も通る。
+    #[test]
+    fn the_stopped_layer_refuses_mirror_records_instead_of_dropping_columns() {
+        let mut files = vec![day_file(20_400, 0.7, 1), day_file(20_401, 0.2, 2)];
+        files[1].mirror = Some(MirrorParams::ALWAYS_ON);
+        let c = scfg(2_000);
+        let err = build_with(&files, &cfg(), &ident, Some(&c), &mut |_, _, _| {}).unwrap_err();
+        assert!(err.contains("鏡の記録"), "{err}");
+        assert!(build_with(&files, &cfg(), &ident, None, &mut |_, _, _| {}).is_ok());
+        // 対照: 鏡が無ければ止まりの層を足しても通る
+        files[1].mirror = None;
+        assert!(build_with(&files, &cfg(), &ident, Some(&c), &mut |_, _, _| {}).is_ok());
     }
 
     #[test]
