@@ -102,8 +102,10 @@ pub const O1_INSTALL_ID_FILE_NAME: &str = "o1_install_id";
 pub const S1_PROBE_CONSENT_FILE_NAME: &str = "s1_probe_consent";
 
 /// 段 1 の問いへの同意の版。★ 問いの中身（頻度の上限・6 択・日の問い）が変わったら上げる。
-/// 本人の試し（R5）用の版。他の参加者向けは段 1 の同意文書（R4）の版に合わせて上げる。
-pub const S1_PROBE_CONSENT_VERSION: &str = "s1-self-trial-1";
+/// 3 名の版（同意文書 `s1-n3-2`・2026-12-04 承認）。本人の試し（R5）の線（枝 `feature/s1-v050`）は
+/// `s1-self-trial-1` のままにする（本人の印と版が合わないと本人の問いが黙って止まる）。
+/// 2026-12-06: 確かめ用の候補版 v0.1.53（`.steering/20261206-s1-n3-2-candidate-build/`）。
+pub const S1_PROBE_CONSENT_VERSION: &str = "s1-n3-2";
 
 /// home ディレクトリ。`USERPROFILE` → `HOME` の順で引く (logger.rs `fallback_log_dir` と一致。
 /// Windows git-bash で両方設定された場合に解決先が割れないよう順序を揃える)。
