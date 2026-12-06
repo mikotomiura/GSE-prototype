@@ -9,7 +9,7 @@
 //! - ★ クリックを受ける。窓はタブの大きさだけにし、伸びるときは窓ごと伸ばす
 //!   （透明な WebView2 の窓は `setIgnoreCursorEvents(true)` でもクリックを後ろへ通さない・Tauri #11461・#13070・#2090）。
 //! - ★ 画面の共有・収録に写さない: `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` を読み返し、違えば出さない
-//!   （fail-closed・出すたびに読み返す）。
+//!   （fail-closed）。隠すと外れるので、出すたびにかけ直してから読み返し、出した後にも読み返す（12-06 の 4c）。
 //! - ★ 共有・収録が起きているか・他のアプリの窓を読む API は使わない（ADR-026 PC-8・M11 の 2 を `s1_tab_guard` が縛る）。
 //!   見えているかは、自窓が見えているか・自窓が cloak されていないか・画面がロックされていないか・画面が点いているか
 //!   （`GUID_CONSOLE_DISPLAY_STATE` を自窓で受ける・macOS の `is_asleep` に当たる）、だけで読む
@@ -208,13 +208,23 @@ fn make_tab_window(window: &tauri::WebviewWindow<Wry>) -> Result<(), String> {
             &format!("display state notification unavailable: {e}"),
         );
     }
-    // SAFETY: `h` は生きた窓。WDA_EXCLUDEFROMCAPTURE は Windows 10 2004 以降で効く（それより前は
-    //   WDA_MONITOR として振る舞い、呼び出しは成功しうる。下の読み返しが 0x11 でないので出さない）。
-    unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }
-        .map_err(|e| format!("SetWindowDisplayAffinity failed: {e}"))?;
-    check_excluded_from_capture(h)?;
+    apply_exclusion(h)?;
     HWND_RAW.store(h.0 as isize, Ordering::Release);
     Ok(())
+}
+
+/// 共有から外し、読み返した結果を返す。窓を作るときと、出すたび（`show_at`・見張りの出し直し）に呼ぶ。
+///
+/// ★ 隠す（`SW_HIDE`）と affinity が 0 に戻る（12-06 の G-GEAR の確かめの 4c・12-05 のメモの窓でも同じ）。
+///   作るときに 1 回かけて読み返すだけだと、一時停止で一度隠したタブは出すたびの読み返しで落ち続け、
+///   起動し直すまで出なかった。
+fn apply_exclusion(h: HWND) -> Result<(), String> {
+    // SAFETY: `h` はこのプロセスのメインスレッド（窓を作ったスレッド）が持つ生きた窓。WDA_EXCLUDEFROMCAPTURE は
+    //   Windows 10 2004 以降で効く（それより前は WDA_MONITOR として振る舞い、呼び出しは成功しうる。下の読み返しが
+    //   0x11 でないので出さない）。
+    unsafe { SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) }
+        .map_err(|e| format!("SetWindowDisplayAffinity failed: {e}"))?;
+    check_excluded_from_capture(h)
 }
 
 /// 焦点を取らない・タスクバーに出さない印（拡張スタイル）。
@@ -403,14 +413,17 @@ fn frame_is(h: HWND, want: (i32, i32, i32, i32)) -> bool {
 /// 窓を出す（焦点を取らない）。メインスレッドから呼ぶ。
 fn show_at(app: &AppHandle<Wry>, w: f64, hgt: f64) -> Result<(), String> {
     let h = hwnd().ok_or_else(|| "window is not available".to_string())?;
-    // 出すたびに共有から外れているか・焦点を取らない印が付いているかを読み返す（fail-closed）。
-    check_excluded_from_capture(h)?;
+    // 出すたびに共有から外し直して読み返し、焦点を取らない印が付いているかを読み返す（fail-closed）。
+    apply_exclusion(h)?;
     check_no_activate_style(h)?;
     if !set_frame(app, h, w, hgt, true) {
         return Err("could not place the window at the tab size on the right edge".to_string());
     }
     // SAFETY: `h` は生きた窓。焦点を取らずに見せる（戻り値は前に見えていたか）。
     let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+    // 出した後にも読み返す（外れる段を切り分けていないので、出す段で外れても見逃さない・メモの窓と同じ）。
+    // 外れていれば Err（呼び出し側が隠す）。
+    check_excluded_from_capture(h)?;
     Ok(())
 }
 
@@ -687,14 +700,26 @@ fn probe_loop(app: AppHandle<Wry>) {
                 return;
             }
             // ★ 出している間も読み返す（出す瞬間だけでなく、出し続ける間も fail-closed・security-checker M1）。
-            if let Err(e) = check_excluded_from_capture(h) {
-                warn_once(&AFFINITY_WARNED, &format!("hidden: {e}"));
-                hide(&handle);
-                // 伸びの提示の記録を閉じる（隠れていた間を「伸びて出ていた」と数えない・2 巡目の Claude M1）。
-                let _ = tx.send(ProbeRead::Hidden);
-                return;
+            //   出している間はかけ直さない（外れたことを隠さない）。引っ込めている間は窓が隠れていて
+            //   （隠すと外れる・4c）写るものが無いので読まず、出し直す前に `place_and_read` がかけ直す。
+            let withdrawn = WITHDRAWN.load(Ordering::SeqCst);
+            let read = if withdrawn {
+                Ok(())
+            } else {
+                check_excluded_from_capture(h)
             }
-            let _ = tx.send(ProbeRead::Read(place_and_read(&handle, h)));
+            .and_then(|()| place_and_read(&handle, h));
+            match read {
+                Ok(r) => {
+                    let _ = tx.send(ProbeRead::Read(r));
+                }
+                Err(e) => {
+                    warn_once(&AFFINITY_WARNED, &format!("hidden: {e}"));
+                    hide(&handle);
+                    // 伸びの提示の記録を閉じる（隠れていた間を「伸びて出ていた」と数えない・2 巡目の Claude M1）。
+                    let _ = tx.send(ProbeRead::Hidden);
+                }
+            }
         });
         // 読めなかった刻みは見えていない側に倒す（伸びきったとも数えない）。
         let read = if dispatched.is_ok() {
@@ -734,7 +759,7 @@ struct TabRead {
 
 /// 見張りのメインスレッドの処理の結果。
 enum ProbeRead {
-    /// affinity が外れていたので隠した。
+    /// affinity が外れていた・出し直す前のかけ直しに失敗したので隠した。
     Hidden,
     Read(TabRead),
 }
@@ -744,8 +769,10 @@ enum ProbeRead {
 /// - 今の世代の動きが走っていなければ、形の最終の大きさへ置く（動きがやり直しを使い切って途中で止まっても戻る・
 ///   伸びきったら印を付ける）。走っていれば、動きの今の大きさを当て直すだけ。
 /// - ★ タブの大きさに置けなければ窓を引っ込める（透明な余白で後ろのクリックを奪う窓を出したままにしない・
-///   2 巡目の Codex P1・Claude M2）。置けたら、焦点を取らない印を読み返してから出し直す。
-fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> TabRead {
+///   2 巡目の Codex P1・Claude M2）。置けたら、焦点を取らない印を読み返し、共有から外し直して読み返してから
+///   出し直し、出した後にも読み返す（引っ込めて隠すと affinity が外れる・4c）。
+/// - かけ直し・読み返しに失敗したら Err（見張りが隠しきって提示の記録を閉じる・fail-closed）。
+fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> Result<TabRead, String> {
     // 世代・形・動きの印を、`apply` が書くのと同じロックの中で読む。
     let (gen, view, now_size, moving) = {
         let g = target_lock();
@@ -770,9 +797,11 @@ fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> TabRead {
             }
         }
         if WITHDRAWN.load(Ordering::SeqCst) && check_no_activate_style(h).is_ok() {
+            apply_exclusion(h)?;
             WITHDRAWN.store(false, Ordering::SeqCst);
             // SAFETY: `h` は生きた自窓。焦点を取らずに見せる（戻り値は前に見えていたか）。
             let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+            check_excluded_from_capture(h)?;
         }
     } else if !WITHDRAWN.swap(true, Ordering::SeqCst) {
         warn_once(
@@ -782,13 +811,13 @@ fn place_and_read(app: &AppHandle<Wry>, h: HWND) -> TabRead {
         // SAFETY: `h` は生きた自窓を隠すだけ（壊さない・出している形は保つ）。
         let _ = unsafe { ShowWindow(h, SW_HIDE) };
     }
-    TabRead {
+    Ok(TabRead {
         // SAFETY: `h` は生きた自窓。見えているかを問うだけ。
         visible: placed && unsafe { IsWindowVisible(h) }.as_bool(),
         cloaked: is_cloaked(h),
         applied: SHOWN.load(Ordering::Acquire) && at_extended(),
         gen,
-    }
+    })
 }
 
 #[cfg(test)]
