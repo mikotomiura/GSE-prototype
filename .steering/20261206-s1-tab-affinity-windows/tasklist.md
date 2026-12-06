@@ -7,4 +7,4 @@
 - [x] `cargo test`・clippy（Windows）
 - [x] 実機（開発版）: 隠した後の affinity・一時停止→再開・トレイの一時停止・ロックと解除・出している間 `0x11`・Snipping Tool
 - [x] `/cross-review`（2 巡・decisions 判断 2・3）（Codex を加える）
-- [ ] 研究者に確かめてから `fix/s1-tab-affinity-windows` を push（PR は作らない）
+- [x] 研究者に確かめてから `fix/s1-tab-affinity-windows` を push（PR は作らない）
