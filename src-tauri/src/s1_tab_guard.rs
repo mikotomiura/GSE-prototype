@@ -689,30 +689,17 @@ fn squash(src: &str) -> String {
         .collect()
 }
 
-/// 押しつぶした本文から、`fn name(` で始まる最上位の関数を、次の最上位の項目の頭まで返す（無ければ空）。
-fn squashed_fn(code: &str, name: &str) -> String {
-    let Some(start) = code.find(&format!("fn{name}(")) else {
+/// 注釈を除いた本文から、行頭の `fn name(` で始まる最上位の関数を、rustfmt が置く行頭の `}` まで切り出して
+/// 押しつぶす（無ければ空）。波括弧を数えないので、文字列の中の波括弧で範囲がずれない（/cross-review の Claude L1）。
+fn squashed_fn(src: &str, name: &str) -> String {
+    let code = strip_comments(src);
+    let Some(start) = code.find(&format!("\nfn {name}(")) else {
         return String::new();
     };
-    // 最上位の関数は字下げなしの `}` で閉じる。押しつぶすと字下げが消えるので、波括弧の深さで終わりを探す。
-    let mut depth = 0i32;
-    let mut opened = false;
-    for (i, c) in code[start..].char_indices() {
-        match c {
-            '{' => {
-                depth += 1;
-                opened = true;
-            }
-            '}' => {
-                depth -= 1;
-                if opened && depth == 0 {
-                    return code[start..start + i + 1].to_string();
-                }
-            }
-            _ => {}
-        }
-    }
-    String::new()
+    let Some(len) = code[start..].find("\n}\n") else {
+        return String::new();
+    };
+    squash(&code[start..start + len + 2])
 }
 
 fn at(hay: &str, needle: &str) -> Option<usize> {
@@ -730,7 +717,7 @@ fn reapply_violations(src: &str) -> Vec<&'static str> {
     let check = "check_excluded_from_capture(h)";
     let show = "ShowWindow(h,SW_SHOWNOACTIVATE)";
     // かけ直しの口は 1 つ: 書いて、読み返しの結果を返す
-    let apply = squashed_fn(&code, "apply_exclusion");
+    let apply = squashed_fn(src, "apply_exclusion");
     match (at(&apply, set), at(&apply, check)) {
         (Some(s), Some(c)) if s < c && apply.ends_with(&format!("{check}}}")) => {}
         _ => v.push("apply_exclusion が書いて読み返した結果を返さない"),
@@ -738,50 +725,51 @@ fn reapply_violations(src: &str) -> Vec<&'static str> {
     if code.matches("SetWindowDisplayAffinity(").count() != 1 {
         v.push("SetWindowDisplayAffinity を apply_exclusion の外で呼ぶ");
     }
-    if !squashed_fn(&code, "make_tab_window").contains("apply_exclusion(h)?;") {
+    if !squashed_fn(src, "make_tab_window").contains("apply_exclusion(h)?;") {
         v.push("窓を作るときに apply_exclusion を使わない");
     }
-    // 出す口は 2 つだけ（show_at・見張りの出し直し）。どちらも かけ直し → 出す → 読み返し
-    if code.matches(show).count() != 2 {
+    // 出す口は 2 つだけ（show_at・見張りの出し直し）。隠す以外の `ShowWindow(` を書き方によらず数える
+    // （変数名・SW_SHOWNA などの言い換えでも数える・Claude L3）。
+    let shows = code.matches("ShowWindow(").count() - code.matches("ShowWindow(h,SW_HIDE)").count();
+    if shows != 2 || code.matches(show).count() != 2 {
         v.push("SW_SHOWNOACTIVATE で出す口が 2 つでない");
     }
-    for (name, no_reapply, no_check_after) in [
-        (
-            "show_at",
-            "show_at が出す前にかけ直さない",
-            "show_at が出した後に読み返さない",
-        ),
-        (
-            "place_and_read",
-            "place_and_read が出し直す前にかけ直さない",
-            "place_and_read が出し直した後に読み返さない",
-        ),
-    ] {
-        let body = squashed_fn(&code, name);
-        let Some(s) = at(&body, show) else {
-            v.push(no_reapply);
-            continue;
-        };
-        if !at(&body, "apply_exclusion(h)?;").is_some_and(|a| a < s) {
-            v.push(no_reapply);
-        }
-        if !body[s..].contains(&format!("{check}?;")) {
-            v.push(no_check_after);
-        }
+    // 出す口はどちらも、隣り合う並びで かけ直し → 印を下ろす → 出す → 読み返し
+    // （前にあるかだけでなく並びで縛る。`if false { … }` の中や別の分岐に置いても赤・Claude L2）。
+    let show_at = squashed_fn(src, "show_at");
+    let Some(s) = at(&show_at, show) else {
+        v.push("show_at が出す前にかけ直さない");
+        return v;
+    };
+    if !show_at.contains("?;apply_exclusion(h)?;check_no_activate_style(h)?;")
+        || !at(&show_at, "apply_exclusion(h)?;").is_some_and(|a| a < s)
+    {
+        v.push("show_at が出す前にかけ直さない");
+    }
+    if !show_at.ends_with(&format!(
+        "WITHDRAWN.store(false,Ordering::SeqCst);let_=unsafe{{{show}}};{check}?;Ok(())}}"
+    )) {
+        v.push("show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない");
+    }
+    let place = squashed_fn(src, "place_and_read");
+    let reshow_head = "ifWITHDRAWN.load(Ordering::SeqCst)&&check_no_activate_style(h).is_ok(){";
+    if !place.contains(&format!(
+        "{reshow_head}apply_exclusion(h)?;WITHDRAWN.store(false,Ordering::SeqCst);let_=unsafe{{{show}}};"
+    )) {
+        v.push("place_and_read が出し直す前にかけ直さない");
+    }
+    if !place.contains(&format!("let_=unsafe{{{show}}};{check}?;}}")) {
+        v.push("place_and_read が出し直した後に読み返さない");
     }
     // place_and_read の失敗は見張りへ返す（見張りが隠しきって提示の記録を閉じる）
-    if !squashed_fn(&code, "place_and_read")
-        .starts_with("fnplace_and_read(app:&AppHandle<Wry>,h:HWND)->Result<TabRead,String>{")
-    {
+    if !place.starts_with("fnplace_and_read(app:&AppHandle<Wry>,h:HWND)->Result<TabRead,String>{") {
         v.push("place_and_read が失敗を返さない");
     }
-    // 見張りが読み返しを飛ばすのは、引っ込めている（窓が隠れている）間だけ
-    let probe = squashed_fn(&code, "probe_loop");
-    if !probe.contains("letwithdrawn=WITHDRAWN.load(Ordering::SeqCst);")
-        || !probe.contains(&format!(
-            "ifwithdrawn{{Ok(())}}else{{{check}}}.and_then(|()|place_and_read(&handle,h))"
-        ))
-    {
+    // 見張りが読み返しを飛ばすのは、引っ込めの印が立ち、かつ窓が本当に隠れている間だけ
+    let probe = squashed_fn(src, "probe_loop");
+    if !probe.contains(&format!(
+        "letskip=WITHDRAWN.load(Ordering::SeqCst)&&!unsafe{{IsWindowVisible(h)}}.as_bool();letread=ifskip{{Ok(())}}else{{{check}}}.and_then(|()|place_and_read(&handle,h));"
+    )) {
         v.push("見張りが出している間の読み返しを飛ばす");
     }
     v
@@ -804,7 +792,7 @@ fn the_windows_tab_reapplies_capture_exclusion_on_every_show() {
         (
             "    check_excluded_from_capture(h)?;\n    Ok(())\n}",
             "    Ok(())\n}",
-            "show_at が出した後に読み返さない",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
         ),
         // 引っ込めた後の出し直しでかけ直さない・出した後に読み返さない
         (
@@ -831,9 +819,45 @@ fn the_windows_tab_reapplies_capture_exclusion_on_every_show() {
         ),
         // 出している間も読み返しを飛ばす・出している間にかけ直して外れを隠す
         (
-            "let read = if withdrawn {",
+            "let read = if skip {",
             "let read = if true {",
             "見張りが出している間の読み返しを飛ばす",
+        ),
+        // 飛ばすかを印だけで決める（印と窓がずれると見えている窓を読まない・/cross-review の 3 系統一致）
+        (
+            "WITHDRAWN.load(Ordering::SeqCst) && !unsafe { IsWindowVisible(h) }.as_bool();",
+            "WITHDRAWN.load(Ordering::SeqCst);",
+            "見張りが出している間の読み返しを飛ばす",
+        ),
+        // show_at が引っ込めの印を下ろさずに出す
+        (
+            "    WITHDRAWN.store(false, Ordering::SeqCst);\n    // SAFETY: `h` は生きた窓。焦点を取らずに見せる",
+            "    // SAFETY: `h` は生きた窓。焦点を取らずに見せる",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
+        ),
+        // 実行されない分岐に入れる（前にあるかだけの検査は通っていた・Claude L2）
+        (
+            "    apply_exclusion(h)?;\n    check_no_activate_style(h)?;",
+            "    if false {\n        apply_exclusion(h)?;\n    }\n    check_no_activate_style(h)?;",
+            "show_at が出す前にかけ直さない",
+        ),
+        (
+            "            apply_exclusion(h)?;\n            WITHDRAWN.store(false",
+            "            if false {\n                apply_exclusion(h)?;\n            }\n            WITHDRAWN.store(false",
+            "place_and_read が出し直す前にかけ直さない",
+        ),
+        // 別の書き方の出す口（変数名・SW_SHOWNA・Claude L3）
+        (
+            "fn hide(app: &AppHandle<Wry>) {",
+            "fn z(w: HWND) {\n    let _ = unsafe { ShowWindow(w, SW_SHOWNA) };\n}\nfn hide(app: &AppHandle<Wry>) {",
+            "SW_SHOWNOACTIVATE で出す口が 2 つでない",
+        ),
+        // 文字列の中の閉じ波括弧で関数の範囲がずれない（Claude L1）: show_at の頭に閉じ波括弧だけの文字列を置いても、
+        // 後ろの関数の読み返しで緑にならない（出した後の読み返しを外して赤のまま）
+        (
+            "    check_excluded_from_capture(h)?;\n    Ok(())\n}\n\n/// タブの窓の HWND",
+            "    let _ = \"}\";\n    Ok(())\n}\n\n/// タブの窓の HWND",
+            "show_at が引っ込めの印を下ろして出し、出した後に読み返す、になっていない",
         ),
         (
             "            } else {\n                check_excluded_from_capture(h)\n            }",

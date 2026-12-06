@@ -419,6 +419,9 @@ fn show_at(app: &AppHandle<Wry>, w: f64, hgt: f64) -> Result<(), String> {
     if !set_frame(app, h, w, hgt, true) {
         return Err("could not place the window at the tab size on the right edge".to_string());
     }
+    // 引っ込めの印を下ろしてから出す（印が立ったまま窓が見えると、見張りが読み返しを飛ばしうる・
+    // /cross-review の 3 系統一致）。
+    WITHDRAWN.store(false, Ordering::SeqCst);
     // SAFETY: `h` は生きた窓。焦点を取らずに見せる（戻り値は前に見えていたか）。
     let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
     // 出した後にも読み返す（外れる段を切り分けていないので、出す段で外れても見逃さない・メモの窓と同じ）。
@@ -700,10 +703,13 @@ fn probe_loop(app: AppHandle<Wry>) {
                 return;
             }
             // ★ 出している間も読み返す（出す瞬間だけでなく、出し続ける間も fail-closed・security-checker M1）。
-            //   出している間はかけ直さない（外れたことを隠さない）。引っ込めている間は窓が隠れていて
+            //   出している間はかけ直さない（外れたことを隠さない）。引っ込めていて窓が本当に隠れている間だけは
             //   （隠すと外れる・4c）写るものが無いので読まず、出し直す前に `place_and_read` がかけ直す。
-            let withdrawn = WITHDRAWN.load(Ordering::SeqCst);
-            let read = if withdrawn {
+            //   飛ばすかは印だけでなく窓の実際の状態で決める（印と窓がずれても、見えている窓は必ず読む・
+            //   /cross-review の 3 系統一致）。
+            // SAFETY: `h` は生きた自窓。見えているかを問うだけ。
+            let skip = WITHDRAWN.load(Ordering::SeqCst) && !unsafe { IsWindowVisible(h) }.as_bool();
+            let read = if skip {
                 Ok(())
             } else {
                 check_excluded_from_capture(h)
