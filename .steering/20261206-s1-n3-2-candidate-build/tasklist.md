@@ -15,3 +15,6 @@
 - [ ] push・タグ v0.1.54（研究者に確かめてから）・プレリリースに（Latest は v0.1.52 のまま）
 - [ ] release の緑と dmg の中身
 - [x] G-GEAR の確かめ直しの引き継ぎ（`.steering/_handoff/next-session-ggear-s1-v0154-recheck.md`）
+- [x] G-GEAR の v0.1.54 の確かめ（2026-12-07・Remote Desktop・`verification-windows-v0154.md`）—— 配る版にできない: Windows でタブとメモの欄が出ない（setup が 2 回呼ばれ `BUILD_FAILED`・マージ 657b8ba7・`feature/s1-v050` にも同じ）。「やめる」の後も手跡の窓が表示中の印のまま（要確認）。トレイ・どけた回数・一時停止の行・しおりの行は確かめた
+- [ ] 実機（G-GEAR の前）で残り: カードと答え方・実機のマウスのポインタ・マウスだけの生存監視・止めた 1 枚とアイコン・止めた間の表示・「やめる」の後に絵が消えるか
+- [ ] Mac: Windows の setup の重複を直してから候補版を作り直す
