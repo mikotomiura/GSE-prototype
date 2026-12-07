@@ -138,3 +138,11 @@
 - **plan-r**: 2026-12-03 13:25 に Windows のタスク `GSE-stage1-plan-r` で起動した（包みは repo の外の `C:\Users\SDS02\run-plan-r.sh`・ログは `~/gse-public-data/landscape/stage1/r/run.log`）。1 本目（主の陰性対照の種 0）は 3,268 秒。見積もりは 210 本で 190.7 時間・削り 0 段（予算 240 時間の中・届かない水準は 12 行で Mac と同じ）。終わりの目安は 2026-12-11 前後。止まっていたら `schtasks /run /tn GSE-stage1-plan-r` で再開する（plan.json を引き継ぐ・D7）。
 - **Mac との差**: 1 本目は Mac（JOBS 10）の 6,846 秒に対し HP Z2（JOBS 32）で 3,268 秒。規則（予算と削りの順）は変えていない。
 - **見ていないもの**: 複製の値（1 本目の E1 の p・予測の量）。
+
+## 判断 13: plan-p を回し終えた（G-GEAR）。report は R の plan-r を待つ
+
+- **判断日時**: 2026-12-07 16:09（`run.log` に rc=0）
+- **結果**: 147 本すべて終わった（累計 167.8 時間・見積もり 157 時間・予算 240 時間の中）。削り 0 段・回し直し 0・欠け 0・stopped なし。code_hash af95c3c5…（凍結と同じ）。起動の HEAD は 03cbdf3f、終わりの provenance の HEAD は 16e72bf4（その間のコミットは R の記録と判断で、コードは変わっていない）。
+- **repo に入れるもの**: `results/p/plan.json`・`results/p/provenance_run.json`・`results/p/replicates/`（合成のデータだけ・656 KB）。
+- **次**: HP Z2 の plan-r（判断 22・終わりの目安 2026-12-11 前後）を待ち、両方がそろってから `bash run.sh report`（`--partial` は使わない）→ notes（D8 の形）。
+- **見ていないもの**: 複製の値。
