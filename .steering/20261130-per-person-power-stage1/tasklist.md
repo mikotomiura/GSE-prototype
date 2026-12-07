@@ -34,7 +34,7 @@
 ## 5. 本計算と終わり方
 - [ ] 本計算・notes → 引き継ぎ `next-session-per-person-power-stage1-main-run.md`（G-GEAR は判断 11〜20・Mac は 21〜30）
   - [x] P の較正（4 水準とも ±10% 内）と P-PNULL（通った）・判断 11
-  - [ ] plan-p: 2026-11-30T16:19+09:00 に Windows のタスク `GSE-stage1-plan-p`（包みは repo の外の `C:\wt\run-plan-p.sh`・ログは `results/p/run.log`）で起動した。再開は `schtasks /run /tn GSE-stage1-plan-p`。止めるのは `schtasks /end /tn GSE-stage1-plan-p`
+  - [x] plan-p（判断 12・13: 147 本・167.8 時間・削り 0 段・欠け 0・2026-12-07 16:09 に終わった）: 2026-11-30T16:19+09:00 に Windows のタスク `GSE-stage1-plan-p`（包みは repo の外の `C:\wt\run-plan-p.sh`・ログは `results/p/run.log`）で起動した。再開は `schtasks /run /tn GSE-stage1-plan-p`。止めるのは `schtasks /end /tn GSE-stage1-plan-p`
   - [ ] Mac: anchor・calibrate-r・rnull・plan-r
   - [ ] report → notes（D8 の形）
 - [ ] `/finish-task`（code-reviewer・security-checker・/cross-review はコードの差分だけ）
