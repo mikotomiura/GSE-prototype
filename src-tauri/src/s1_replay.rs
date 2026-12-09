@@ -519,7 +519,14 @@ pub fn parse_line(line: &str) -> Result<Option<Row>> {
 }
 
 /// `realtime_label.skip_reason` の既知の値（`logger::SkipReason`）。
-const SKIP_REASONS: [&str; 4] = ["none", "dont_remember", "dismissed", "superseded"];
+const SKIP_REASONS: [&str; 6] = [
+    "none",
+    "dont_remember",
+    "dismissed",
+    "superseded",
+    "expired",
+    "ended",
+];
 
 /// JSON として読めない行の誤りの文（`parse_file` が数えて飛ばす）。
 const UNREADABLE: &str = "JSON として読めない";
@@ -1994,6 +2001,11 @@ pub struct Cards {
     pub skipped_by_person: BTreeMap<String, usize>,
     /// 調停器が書いた差し替え（本人の未回答と分ける）。
     pub superseded: usize,
+    /// 駆動役が期限（10 分）で下ろした（`expired`・2026-12-09）。★ 本人が答えなかったので回答率の分母に入れる。
+    pub expired: usize,
+    /// 駆動役が終了・一時停止で下ろした（`ended`・2026-12-09）。★ 下の `dropped_by_pause`・`dropped_at_quit` の
+    /// 行のある版（行の無い版はそちらに数える）。回答率の分母に入れない。
+    pub ended: usize,
     pub dropped_by_pause: usize,
     pub dropped_at_quit: usize,
     pub carried_across_rotation: usize,
@@ -2003,7 +2015,8 @@ pub struct Cards {
     /// 同じカードの 2 行目以降のラベル（数えない）。
     pub duplicate_labels: usize,
     pub debug: usize,
-    /// 答えた数 ÷（本物のカード − 差し替え − 一時停止・終了・入力の終わりで下ろしたもの）。分母が 0 なら `None`。
+    /// 答えた数 ÷（本物のカード − 差し替え − 一時停止・終了・入力の終わりで下ろしたもの〔`ended` を含む〕）。
+    /// 期限で下ろしたもの（`expired`）は分母に残る。分母が 0 なら `None`。
     pub response_rate_excl_superseded: Option<f64>,
 }
 
@@ -2428,6 +2441,10 @@ fn cards(files: &[InputFile]) -> Cards {
                         c.answered += 1;
                     } else if l.skip_reason == "superseded" {
                         c.superseded += 1;
+                    } else if l.skip_reason == "expired" {
+                        c.expired += 1;
+                    } else if l.skip_reason == "ended" {
+                        c.ended += 1;
                     } else {
                         *c.skipped_by_person
                             .entry(l.skip_reason.clone())
@@ -2462,7 +2479,7 @@ fn cards(files: &[InputFile]) -> Cards {
         }
     }
     let denom = c.total.saturating_sub(
-        c.superseded + c.dropped_by_pause + c.dropped_at_quit + c.open_at_input_end,
+        c.superseded + c.ended + c.dropped_by_pause + c.dropped_at_quit + c.open_at_input_end,
     );
     c.response_rate_excl_superseded = (denom > 0).then(|| c.answered as f64 / denom as f64);
     c
@@ -2560,7 +2577,7 @@ mod tests {
     use super::*;
     use crate::analysis::probe_arbiter::RandomFrame;
     use crate::logger::{LogEntry, ProbeRef, SessionLogger, SkipReason};
-    use crate::s1_driver::{Effect, S1Driver, TickEnv};
+    use crate::s1_driver::{Effect, S1Driver, TickEnv, Unanswered};
     use std::time::Duration;
 
     const JST: i32 = 9 * 3600;
@@ -2650,15 +2667,20 @@ mod tests {
     fn rows_of(fx: Vec<Effect>, out: &mut Vec<LogEntry>) {
         for e in fx {
             match e {
-                Effect::Superseded { t, card } => {
+                Effect::Unanswered { t, card, by } => {
                     let probe = ProbeRef::RandomProbe {
                         probe_id: card.probe_id.clone(),
+                    };
+                    let reason = match by {
+                        Unanswered::Superseded => SkipReason::Superseded,
+                        Unanswered::Expired => SkipReason::Expired,
+                        Unanswered::Ended => SkipReason::Ended,
                     };
                     out.push(
                         LogEntry::realtime_label_skipped(
                             t,
                             &probe,
-                            SkipReason::Superseded,
+                            reason,
                             0,
                             card.window_start_ms,
                             card.window_end_ms,
@@ -2827,7 +2849,7 @@ mod tests {
                 if let Effect::Assigned { probe_id, .. } = e {
                     opened_at = Some((probe_id.clone(), wall));
                 }
-                if let Effect::Superseded { .. } = e {
+                if let Effect::Unanswered { .. } = e {
                     opened_at = None;
                 }
             }
@@ -3482,8 +3504,9 @@ mod tests {
         assert!(!r.frames[1].app_start, "ローテートを走行の始まりとみなした");
     }
 
+    /// 一時停止で開いていたカードは `ended` の行で閉じる（2026-12-09 から。行の無い版は `dropped_by_pause`）。
     #[test]
-    fn a_card_dropped_by_pause_is_classified() {
+    fn a_card_closed_by_pause_is_ended() {
         let (_, files0) = run(&base(), &jst());
         let first = files0
             .iter()
@@ -3496,8 +3519,60 @@ mod tests {
         let mut sc = base();
         sc.pauses = vec![(first + 4_000, true), (first + 4 * MIN, false)];
         let (r, _) = run(&sc, &jst());
-        assert_eq!(r.cards.dropped_by_pause, 1, "{:?}", r.cards);
+        assert_eq!(r.cards.ended, 1, "{:?}", r.cards);
+        assert_eq!(r.cards.dropped_by_pause, 0, "{:?}", r.cards);
         assert_eq!(bad(&r), 0, "{:#?}", r.items);
+    }
+
+    /// 答えないカードは期限で `expired` の行を書いて下ろされ、再生は記録どおりに回る（次の無作為の候補が
+    /// 記録と同じく出る）。期限で下ろしたカードは回答率の分母に残り、終了で下ろしたカードは残らない。
+    #[test]
+    fn expired_cards_replay_and_stay_in_the_denominator() {
+        let mut sc = base();
+        sc.answer_after_ms = None;
+        let (r, files) = run(&sc, &jst());
+        assert_eq!(bad(&r), 0, "{:#?}", r.items);
+        assert!(r.cards.expired >= 2, "{:?}", r.cards);
+        assert_eq!(r.cards.answered, 0);
+        assert_eq!(
+            r.cards.orphan + r.cards.duplicate_labels,
+            0,
+            "{:?}",
+            r.cards
+        );
+        // 割り当てのどれにも答えの行がある（入力の終わりで開いていた 1 枚を除く）
+        assert!(
+            r.cards.open_at_input_end + r.cards.dropped_at_quit <= 1,
+            "{:?}",
+            r.cards
+        );
+        let denom = r.cards.total
+            - (r.cards.superseded
+                + r.cards.ended
+                + r.cards.dropped_by_pause
+                + r.cards.dropped_at_quit
+                + r.cards.open_at_input_end);
+        assert!(denom >= r.cards.expired);
+        assert_eq!(r.cards.response_rate_excl_superseded, Some(0.0));
+        // 期限の行は割り当ての 10 分後（壁時計）: カードの区間（割り当ての行から答えの行まで）の長さで見る。
+        // ★ 区間の始まりは割り当ての行の位置の時刻（直前の行の時刻・壁時計より tick の遅れの分まで早い）
+        let expire = crate::s1_driver::S1_PROBE_CARD_EXPIRE_MS;
+        let tl = build_timeline(&files);
+        let lens: Vec<u64> = tl
+            .spans
+            .iter()
+            .filter(|s| s.probe.is_some() && !s.debug && !s.superseded)
+            .map(|s| s.to - s.from)
+            .collect();
+        let n = lens
+            .iter()
+            .filter(|&&d| d <= expire && d + crate::s1_driver::S1_TICK_LAG_MS >= expire)
+            .count();
+        assert_eq!(n, r.cards.expired, "{lens:?}");
+        assert!(
+            lens.iter().all(|&d| d <= expire),
+            "期限を超えて開いていた: {lens:?}"
+        );
     }
 
     #[test]

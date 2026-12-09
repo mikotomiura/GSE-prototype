@@ -460,7 +460,7 @@ EH3 のモード（O1 の上でだけ立つ・`eh3.rs`）のときだけ動く�
 | 層 | 置き場 | スレッド | 記録 |
 |---|---|---|---|
 | 調停器（無作為の枠 → 層化 → 日の問い） | `analysis/probe_arbiter.rs`（純粋・推定器の出力を入力に持たない） | 段 1 の駆動スレッド（1 秒ごと・時刻は 2 秒遅らせ押下が届き切ってから判定） | `probe_frame`・`probe_suppressed`・`probe_assignment` |
-| 駆動役 | `s1_driver.rs`（純粋・`Action` を `Effect` に変える）→ `lib.rs`（行の組み立て・6 択の門・emit） | 同上 | 回答は `realtime_label` と `activity_label`（同じ `probe_id`）、差し替えは `skip_reason = superseded`、日の終わりの問いは `day_question` |
+| 駆動役 | `s1_driver.rs`（純粋・`Action` を `Effect` に変える）→ `lib.rs`（行の組み立て・6 択の門・emit） | 同上 | 回答は `realtime_label` と `activity_label`（同じ `probe_id`）、差し替えは `skip_reason = superseded`、答えないまま 10 分の期限で下ろしたカードは `expired`、終了・一時停止で下ろしたカードは `ended`（2026-12-09・取り消しでは書かない）、日の終わりの問いは `day_question` |
 | カード | overlay（段 1 では `show()`・画面共有と録画から外す） | WebView | — |
 | 再生 | `s1_replay.rs`・`gse-replay --probes` / `--day-questions` | オフライン | 照合の JSON（研究者の手元だけ・gse-dataset へは共有しない） |
 

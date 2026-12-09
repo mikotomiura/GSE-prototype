@@ -2103,7 +2103,7 @@ fn acknowledge_o1_enrollment(participant_id: String) -> Result<(), String> {
 //
 // ★ 判断と状態は純粋な `s1_driver.rs`。ここは `Effect` を行（`LogEntry`）・画面（emit）・状態ファイルに
 //   変えるだけ。答えの行（`progress_label`・ADR-058）を組むのは `s1_probe_answer_rows` だけ、
-//   6 択の未回答（`activity_label`）の行を組むのは `emit_s1_superseded`・`s1_skip_probe` だけで、どれも同意の門
+//   6 択の未回答（`activity_label`）の行を組むのは `emit_s1_unanswered`・`s1_skip_probe` だけで、どれも同意の門
 //   `o1::activity_label_allowed(s1::is_s1(), s1_probe_consent_acknowledged())` を通す
 //   （`o1::is_o1()` を渡さない・`s1_esm_gate_passes_stage1_not_o1` が本文で縛る）。
 // ===========================================================================
@@ -2145,7 +2145,7 @@ fn s1_day_question_entry(r: crate::s1_driver::DayRowData) -> LogEntry {
 /// 段 1: 駆動役の出来事のうち、1 行で書けるもの（枠・抑制・割り当て・日の問い）を行に写す（純関数）。
 ///
 /// ★ 同意と一時停止の門は呼び出し側（`run_s1_effects`）が持つ。再生の往復の検査（`s1_replay`）が同じ写しを使う。
-/// ラベルの 2 行（差し替え）は 6 択の門の中で組むので、ここに置かない（`emit_s1_superseded`）。
+/// ラベルの 2 行（差し替え・期限・終わり）は 6 択の門の中で組むので、ここに置かない（`emit_s1_unanswered`）。
 pub(crate) fn s1_effect_row(effect: crate::s1_driver::Effect) -> Option<LogEntry> {
     use crate::s1_driver::Effect;
     match effect {
@@ -2212,16 +2212,30 @@ pub(crate) fn s1_effect_row(effect: crate::s1_driver::Effect) -> Option<LogEntry
     }
 }
 
-/// 段 1: 差し替えた層化のカードの 2 行（`realtime_label` と `activity_label`・`superseded`）。
+/// 段 1: 答えのないまま閉じた問いのカードの 2 行（`realtime_label` と `activity_label` の未回答）。
+/// 理由は差し替え（`superseded`）・期限（`expired`）・終了か一時停止（`ended`）。
 ///
-/// ★ 調停器だけが書く値（UI からは受けない・`record_probe_skip` が拒む）。本人の未回答と分ける。
-/// ★ `latency_ms` は 0（本人の操作が無い）。
-fn emit_s1_superseded(log_tx: &Sender<LogEntry>, t: u64, card: &crate::s1_driver::ProbeCard) {
+/// ★ 駆動役だけが書く値（UI からは受けない・`record_probe_skip`・`record_realtime_skip` が拒む）。本人の未回答と分ける。
+/// ★ `latency_ms` は 0（本人の操作が無い）。開いていた長さは割当の行とこの行の時刻の差で分かる。
+fn emit_s1_unanswered(
+    log_tx: &Sender<LogEntry>,
+    t: u64,
+    card: &crate::s1_driver::ProbeCard,
+    by: crate::s1_driver::Unanswered,
+) {
+    let reason = match by {
+        crate::s1_driver::Unanswered::Superseded => SkipReason::Superseded,
+        crate::s1_driver::Unanswered::Expired => SkipReason::Expired,
+        crate::s1_driver::Unanswered::Ended => SkipReason::Ended,
+    };
     let Some(consent) = crate::o1::activity_label_allowed(
         crate::s1::is_s1(),
         crate::submission::s1_probe_consent_acknowledged(),
     ) else {
-        tracing::warn!("stage 1: superseded card not recorded (no consent to the questions)");
+        tracing::warn!(
+            reason = reason.as_str(),
+            "stage 1: unanswered card not recorded (no consent to the questions)"
+        );
         return;
     };
     let probe = ProbeRef::RandomProbe {
@@ -2230,7 +2244,7 @@ fn emit_s1_superseded(log_tx: &Sender<LogEntry>, t: u64, card: &crate::s1_driver
     let realtime = LogEntry::realtime_label_skipped(
         t,
         &probe,
-        SkipReason::Superseded,
+        reason,
         0,
         card.window_start_ms,
         card.window_end_ms,
@@ -2245,7 +2259,11 @@ fn emit_s1_superseded(log_tx: &Sender<LogEntry>, t: u64, card: &crate::s1_driver
     );
     for entry in [realtime, activity] {
         if let Err(e) = log_tx.try_send(entry.with_s1_debug(card.debug)) {
-            tracing::warn!("stage 1: superseded row not sent: {}", log_send_error(e));
+            tracing::warn!(
+                reason = reason.as_str(),
+                "stage 1: unanswered card row not sent: {}",
+                log_send_error(e)
+            );
         }
     }
 }
@@ -2303,8 +2321,14 @@ fn run_s1_effects(
                 invite_changed = true;
                 None
             }
-            Effect::Superseded { t, card } => {
-                emit_s1_superseded(log_tx, t, &card);
+            // ⚠️ 予備の経路（tick が止まった縁を見つけた）で下ろしたカードは、止めた後なので書けない。
+            //   黙って落とさず診断に残す（主の経路は `set_paused` の前に呼ぶ `s1_on_pause_requested`）
+            Effect::Unanswered { .. } if paused => {
+                tracing::info!("stage 1: probe card closed while paused; no row written");
+                None
+            }
+            Effect::Unanswered { t, card, by } => {
+                emit_s1_unanswered(log_tx, t, &card, by);
                 None
             }
             e @ Effect::DayRow(_) => s1_effect_row(e),
@@ -6390,8 +6414,8 @@ fn record_realtime_skip(
     }
     let skip_reason = SkipReason::parse(&skip_reason)
         .ok_or_else(|| format!("invalid skip_reason: {:?}", skip_reason))?;
-    // ★ `superseded` は段 1 の調停器だけが書く値（UI が名乗ると本人の未回答と差し替えが混ざる）。
-    if matches!(skip_reason, SkipReason::None | SkipReason::Superseded) {
+    // ★ `superseded`・`expired`・`ended` は段 1 の調停器・駆動役だけが書く値（UI が名乗ると本人の未回答と混ざる）。
+    if skip_reason == SkipReason::None || skip_reason.is_driver_only() {
         return Err("skip_reason must be dont_remember or dismissed".to_string());
     }
     log.lock()
@@ -10347,6 +10371,46 @@ mod s1_driver_wiring_tests {
         assert!(code.contains("crate::shiori::ShioriBy::Tab,"));
     }
 
+    /// 答えのないまま閉じた問いのカード（`superseded`・`expired`・`ended`・2026-12-09）の配線。
+    /// (1) 一時停止は `set_paused` の前に駆動役の `ended` を書く（止めた後は行を書けない）。経路は 1 本だけ。
+    /// (2) 止めた後に届いた `Unanswered` は書かずに落とす分岐が、書く分岐より先にある。
+    /// (3) 3 つの理由をそれぞれの `skip_reason` に写す。
+    #[test]
+    fn unanswered_cards_are_written_before_the_pause_and_dropped_after() {
+        let code = squash(&production_code());
+        // (1)
+        assert_eq!(code.matches("crate::recording::set_paused(").count(), 1);
+        let cmd = code
+            .find("fnset_recording_paused(")
+            .expect("一時停止のコマンド");
+        let on_pause = code[cmd..]
+            .find("s1_on_pause_requested(&app,&log_tx);")
+            .expect("一時停止のコマンドが駆動役に知らせる");
+        let set = code[cmd..]
+            .find("crate::recording::set_paused(paused)")
+            .expect("set_paused");
+        assert!(on_pause < set, "駆動役の行を set_paused の後に書いている");
+        // (2)
+        let drop_ = code
+            .find("Effect::Unanswered{..}ifpaused=>")
+            .expect("止めた後の Unanswered を落とす分岐");
+        let write = code
+            .find("Effect::Unanswered{t,card,by}=>{emit_s1_unanswered(log_tx,t,&card,by);")
+            .expect("Unanswered を書く分岐");
+        assert!(
+            drop_ < write,
+            "落とす分岐が書く分岐の後ろにある（止めた後に行を送る）"
+        );
+        // (3)
+        for pair in [
+            "crate::s1_driver::Unanswered::Superseded=>SkipReason::Superseded,",
+            "crate::s1_driver::Unanswered::Expired=>SkipReason::Expired,",
+            "crate::s1_driver::Unanswered::Ended=>SkipReason::Ended,",
+        ] {
+            assert!(code.contains(pair), "{pair}");
+        }
+    }
+
     /// ADR-058: 手応えの答えは `progress_label`（先）と q が null の `realtime_label`（後）の 2 行。
     /// 回答の遅れはカードを出した時刻から（ADR-057 D4 を引き継ぐ）。
     #[test]
@@ -10427,7 +10491,7 @@ mod s1_driver_wiring_tests {
     #[test]
     fn activity_label_rows_are_built_only_behind_the_s1_gate() {
         let code = production_code();
-        let allowed = ["fn emit_s1_superseded(", "fn s1_skip_probe("];
+        let allowed = ["fn emit_s1_unanswered(", "fn s1_skip_probe("];
         let mut found = 0;
         for ctor in ["activity_label_answered(", "activity_label_skipped("] {
             for (i, _) in code.match_indices(ctor) {

@@ -30,6 +30,12 @@ use crate::analysis::probe_arbiter::{
 /// 調停器に渡す時刻の遅れ（壁時計 − この値）。★ その時刻までの押下が届き切ってから判定する。
 pub const S1_TICK_LAG_MS: u64 = 2_000;
 
+/// 問いのカード（無作為・層化）を答えられないまま開いておく長さ。超えたら `expired` の行を書いて下ろす
+/// （★ 事前登録 S1-A4 の遅れの上限 10 分とそろえる・`.steering/20261209-s1-open-card-expiry-and-config-gate/`
+/// 判断 1）。⚠️ 期限が無いと、気づかれないカードが次の無作為の問いを `card_open` で何時間も止める
+/// （2026-11-29 に約 22 時間・`.steering/20261117-stage1-self-run1/decisions.md` 判断 8）。
+pub const S1_PROBE_CARD_EXPIRE_MS: u64 = 600_000;
+
 /// トレイの終了の補助で、日の問いの答えを待つ長さ（計画の判断 10）。
 pub const EOD_QUIT_WAIT_MS: u64 = 60_000;
 
@@ -212,6 +218,17 @@ pub struct DayRowData {
     pub debug: bool,
 }
 
+/// 問いのカードを答えのないまま閉じた理由（`realtime_label.skip_reason` の、駆動役だけが書く値）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unanswered {
+    /// 層化のカードを無作為に差し替えた（`superseded`）。
+    Superseded,
+    /// 期限（[`S1_PROBE_CARD_EXPIRE_MS`]）を過ぎた（`expired`）。
+    Expired,
+    /// 終了か一時停止で下ろした（`ended`）。★ 同意の取り消しでは書かない（ADR-057 D3）。
+    Ended,
+}
+
 /// 駆動役が起こす出来事。`lib.rs` が実行する。
 #[derive(Debug, Clone)]
 pub enum Effect {
@@ -248,8 +265,12 @@ pub enum Effect {
         /// 研究者の画面の確かめ用のカード（3 本目の判断 3）。
         debug: bool,
     },
-    /// 層化のカードを無作為に差し替えた（`realtime_label`・`activity_label` を `superseded` で 2 行）。
-    Superseded { t: u64, card: ProbeCard },
+    /// 問いのカードを答えのないまま閉じた（`realtime_label`・`activity_label` を `by` の理由で 2 行）。
+    Unanswered {
+        t: u64,
+        card: ProbeCard,
+        by: Unanswered,
+    },
     /// `day_question` 行。
     DayRow(DayRowData),
     /// 画面のカードが変わった（`s1_card_state` を emit する）。
@@ -605,8 +626,51 @@ impl S1Driver {
         out.extend(self.apply(&actions, wall, new_probe_id));
         // ★ 誘いを閉じるのは腕を写した後（この tick で開いた誘いも見る・/cross-review の両者一致）
         out.extend(self.invite_tick(&toggles, now));
+        // ★ 期限は調停器に渡した後で見る（この tick の判定ではカードは開いていた）。再生は答えの行の時刻まで
+        //   カードが開いていたとみなす（`s1_replay::open_card_at` の `wall <= to`）ので、ここで下ろせば
+        //   記録と再生が同じ tick で割れない。
+        out.extend(self.expire_probe(wall));
         out.extend(self.save_if_changed());
         out
+    }
+
+    /// 開いている問いのカードが期限を過ぎていれば下ろし、`expired` の行を出す。
+    /// 研究者の画面の確かめ用のカードも同じ（行に `debug` の印が付く。開いている間は本物の問いを塞ぐため）。
+    fn expire_probe(&mut self, wall: u64) -> Vec<Effect> {
+        let due = self
+            .probe
+            .as_ref()
+            .is_some_and(|p| wall.saturating_sub(p.shown_ts) >= S1_PROBE_CARD_EXPIRE_MS);
+        // ⚠️ 判定してから取り出す（先に `take()` すると期限の前のカードも消える）
+        if !due {
+            return Vec::new();
+        }
+        match self.probe.take() {
+            Some(card) => vec![
+                Effect::Unanswered {
+                    t: wall,
+                    card,
+                    by: Unanswered::Expired,
+                },
+                Effect::CardChanged,
+            ],
+            None => Vec::new(),
+        }
+    }
+
+    /// 開いている問いのカードを `ended` で下ろす（終了・一時停止）。
+    fn end_probe(&mut self, wall: u64) -> Vec<Effect> {
+        match self.probe.take() {
+            Some(card) => vec![
+                Effect::Unanswered {
+                    t: wall.max(card.shown_ts),
+                    card,
+                    by: Unanswered::Ended,
+                },
+                Effect::CardChanged,
+            ],
+            None => Vec::new(),
+        }
     }
 
     /// 調停器の `Action` を出来事に写す（★ 順は `SupersedeOpenStrat` → `FireProbe`）。
@@ -641,7 +705,11 @@ impl S1Driver {
                     {
                         if let Some(card) = self.probe.take() {
                             // ★ 手応えのカードは 1 回押せば閉じるので、途中まで答えたカードは無い（ADR-058）
-                            out.push(Effect::Superseded { t: wall, card });
+                            out.push(Effect::Unanswered {
+                                t: wall,
+                                card,
+                                by: Unanswered::Superseded,
+                            });
                             out.push(Effect::CardChanged);
                         }
                     }
@@ -865,15 +933,15 @@ impl S1Driver {
         out
     }
 
-    /// 一時停止を押した（★ `set_paused` の前に呼ぶ）。開いているプローブのカードは行を書かずに下ろし
-    /// （止めた後は行を書けない・本人の `dismissed` と混ぜない）、日の問いは伏せたまま持つ。
+    /// 一時停止を押した（★ `set_paused` の前に呼ぶ）。開いているプローブのカードは `ended` の行を出して下ろし
+    /// （本人の `dismissed` と混ぜない・予備の経路で止めた後に呼ばれたときは `lib.rs` が行を落とす）、
+    /// 日の問いは伏せたまま持つ。
     pub fn on_pause_requested(&mut self, wall: u64, utc_offset_secs: i32) -> Vec<Effect> {
         self.pause_handled = true;
         // ★ 誘いは止める前に閉じる（止めた後は行を書けない）
         let mut out = self.close_invite_for_stop(wall, InviteBy::Pause);
-        if self.probe.take().is_some() {
-            out.push(Effect::CardChanged);
-        }
+        // ★ 開いていた問いのカードは `ended` の行を書いて下ろす（止める前なので書ける・本人の `dismissed` と分ける）
+        out.extend(self.end_probe(wall));
         // ★ tick と同じく遅らせた時刻で日と分を引く（4:00 の境目の 2 秒で日がずれないように）
         let (day, minute) = local_clock(wall.saturating_sub(S1_TICK_LAG_MS), utc_offset_secs);
         if let Some(a) = self.arbiter.as_mut() {
@@ -928,10 +996,10 @@ impl S1Driver {
         }
     }
 
-    /// 終了の直前（`End` の前）。開いている日の問いを `closed_by = quit` で書き、プローブは行なしで下ろす。
+    /// 終了の直前（`End` の前）。開いている日の問いを `closed_by = quit` で書き、プローブは `ended` で書いて下ろす。
     pub fn finish_before_end(&mut self, wall: u64) -> Vec<Effect> {
         let mut out = self.close_invite_for_stop(wall, InviteBy::Quit);
-        self.probe = None;
+        out.extend(self.end_probe(wall));
         self.mirror = None;
         if let Some(d) = self.day {
             if let Some(row) =
@@ -1958,7 +2026,11 @@ mod tests {
         let sup = fx
             .iter()
             .find_map(|e| match e {
-                Effect::Superseded { card, .. } => Some(card.clone()),
+                Effect::Unanswered {
+                    card,
+                    by: Unanswered::Superseded,
+                    ..
+                } => Some(card.clone()),
                 _ => None,
             })
             .expect("superseded");
@@ -2016,7 +2088,7 @@ mod tests {
     // ---- 一時停止・終了・取り消し ----
 
     #[test]
-    fn pause_drops_probe_without_rows_and_hides_everything() {
+    fn pause_ends_probe_and_hides_everything() {
         let mut d = driver_with_frame(1_000_000);
         show_day(&mut d, 2_000_000, 1);
         d.apply(
@@ -2029,10 +2101,13 @@ mod tests {
             &mut ids(),
         );
         let fx = d.on_pause_requested(2_200_000, JST);
+        // ★ 開いていた問いのカードは `ended` の 1 行だけ（2026-12-09 から。日の問いの行は書かない）
         assert!(
-            fx.iter().all(|e| matches!(e, Effect::CardChanged)),
-            "行は書かない"
+            fx.iter()
+                .all(|e| matches!(e, Effect::CardChanged | Effect::Unanswered { .. })),
+            "{fx:?}"
         );
+        assert_eq!(unanswered(&fx), vec![(2_200_000, Unanswered::Ended)]);
         assert!(d.probe.is_none());
         assert_eq!(d.visible_card(true), S1CardView::None);
         // 日の問いは持ったまま（再開で戻る）
@@ -2076,7 +2151,8 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].closed_by, DayClosedBy::Quit);
         assert!(!rows[0].answered);
-        assert!(!fx.iter().any(|e| matches!(e, Effect::Superseded { .. })));
+        // ★ 開いていた問いのカードは `ended` で 1 行（2026-12-09・行なしで下ろさない）
+        assert_eq!(unanswered(&fx), vec![(2_300_000, Unanswered::Ended)]);
         assert!(d.probe.is_none() && d.day.is_none());
     }
 
@@ -2309,12 +2385,12 @@ mod tests {
     }
 
     /// 開いているカードを差し替え・一時停止・終了で下ろしても、答えの行（progress_label）を書く出来事は出ない
-    /// （答えはコマンドが書いて閉じる。差し替えは superseded、一時停止・終了は行なし）。
+    /// （答えはコマンドが書いて閉じる。差し替えは superseded、一時停止・終了は ended）。
     #[test]
     fn closing_an_open_card_never_writes_an_answer() {
         let only_card_or_superseded = |fx: &[Effect]| {
             fx.iter()
-                .all(|e| matches!(e, Effect::CardChanged | Effect::Superseded { .. }))
+                .all(|e| matches!(e, Effect::CardChanged | Effect::Unanswered { .. }))
         };
         let mut d = driver_with_frame(1_000_000);
         fire_card(&mut d, Stratum::Random, 2_000_000);
@@ -2330,7 +2406,7 @@ mod tests {
         let mut d = driver_with_frame(1_000_000);
         fire_card(&mut d, Stratum::LowOperationEnd, 2_000_000);
         let fx = d.apply(&[Action::SupersedeOpenStrat], 2_005_000, &mut ids());
-        assert!(fx.iter().any(|e| matches!(e, Effect::Superseded { .. })));
+        assert_eq!(unanswered(&fx), vec![(2_005_000, Unanswered::Superseded)]);
         assert!(only_card_or_superseded(&fx), "{fx:?}");
     }
 
@@ -2356,6 +2432,201 @@ mod tests {
             keys,
             ["kind", "probe_id", "window_end_ms", "window_start_ms"],
             "{v}"
+        );
+    }
+
+    // ---- 期限と終わりの行（2026-12-09・`.steering/20261209-s1-open-card-expiry-and-config-gate/`） ----
+
+    /// 答えのないまま閉じた出来事（時刻・理由）の列。
+    fn unanswered(fx: &[Effect]) -> Vec<(u64, Unanswered)> {
+        fx.iter()
+            .filter_map(|e| match e {
+                Effect::Unanswered { t, by, .. } => Some((*t, *by)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// 1 秒ごとに tick して (壁時計, 出来事) を集める。
+    fn run_ticks(d: &mut S1Driver, from: u64, to: u64) -> Vec<(u64, Effect)> {
+        let mut out = Vec::new();
+        let mut ids = ids();
+        let mut wall = from;
+        while wall <= to {
+            for e in d.tick(&env(wall), &mut ids) {
+                out.push((wall, e));
+            }
+            wall += 1_000;
+        }
+        out
+    }
+
+    /// 期限の前は開いたまま、期限の tick で `expired` を 1 行出して下ろす（無作為・層化とも）。
+    #[test]
+    fn an_unanswered_card_expires_once_at_the_limit() {
+        for stratum in [Stratum::Random, Stratum::LowOperationEnd] {
+            let mut d = driver_with_frame(1_000_000);
+            let shown = 2_000_000;
+            fire_card(&mut d, stratum, shown);
+            let limit = shown + S1_PROBE_CARD_EXPIRE_MS;
+            let fx: Vec<Effect> = (shown + 1_000..limit)
+                .step_by(1_000)
+                .flat_map(|w| d.tick(&env(w), &mut ids()))
+                .collect();
+            assert!(
+                unanswered(&fx).is_empty(),
+                "{stratum:?}: 期限の前に下ろした"
+            );
+            assert!(d.open_probe().is_some());
+            let fx = d.tick(&env(limit), &mut ids());
+            assert_eq!(
+                unanswered(&fx),
+                vec![(limit, Unanswered::Expired)],
+                "{stratum:?}"
+            );
+            assert!(fx.iter().any(|e| matches!(e, Effect::CardChanged)));
+            assert!(d.open_probe().is_none());
+            assert_eq!(d.visible_card(false), S1CardView::None);
+            let fx = d.tick(&env(limit + 1_000), &mut ids());
+            assert!(unanswered(&fx).is_empty(), "2 度目は出ない");
+        }
+    }
+
+    /// 期限で下ろした後は、次の無作為の候補が `card_open` で抑えられずに出る。
+    /// ★ 期限の守りを外すと（カードが開いたまま）、同じ候補が `card_open` で抑えられて赤になる。
+    #[test]
+    fn after_expiry_the_next_random_candidate_fires() {
+        let anchor = 1_800_000_000_000;
+        let mut d = driver_with_frame(anchor);
+        // 打鍵を絶やさない（離席にしない）
+        let horizon = anchor + 6 * 3_600_000;
+        let mut t = anchor + 1_000;
+        while t < horizon {
+            d.push_press(t);
+            t += 20_000;
+        }
+        let fx = run_ticks(&mut d, anchor + 1_000, horizon);
+        let fires: Vec<u64> = fx
+            .iter()
+            .filter_map(|(w, e)| matches!(e, Effect::Assigned { .. }).then_some(*w))
+            .collect();
+        let expired: Vec<u64> = fx
+            .iter()
+            .filter_map(|(w, e)| {
+                matches!(
+                    e,
+                    Effect::Unanswered {
+                        by: Unanswered::Expired,
+                        ..
+                    }
+                )
+                .then_some(*w)
+            })
+            .collect();
+        let card_open = fx
+            .iter()
+            .filter(|(_, e)| {
+                matches!(
+                    e,
+                    Effect::Suppressed {
+                        reason: SuppressReason::CardOpen,
+                        stratum: Stratum::Random,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert!(fires.len() >= 2, "問いが 2 回以上出る: {fires:?}");
+        // 答えないので、出たカードはどれも期限で下ろされる（最後の 1 枚は期限の前に終わりうる）
+        assert!(expired.len() + 1 >= fires.len(), "{fires:?} {expired:?}");
+        for (k, &w) in expired.iter().enumerate() {
+            assert_eq!(w, fires[k] + S1_PROBE_CARD_EXPIRE_MS, "k={k}");
+        }
+        // 無作為の `card_open` は、カードが開いていた 10 分の中の候補だけ（期限の後の候補は抑えない）
+        let open_spans: Vec<(u64, u64)> = fires
+            .iter()
+            .map(|&f| (f, f + S1_PROBE_CARD_EXPIRE_MS))
+            .collect();
+        for (w, e) in &fx {
+            if let Effect::Suppressed {
+                reason: SuppressReason::CardOpen,
+                stratum: Stratum::Random,
+                ..
+            } = e
+            {
+                assert!(
+                    open_spans.iter().any(|&(a, b)| *w > a && *w <= b),
+                    "期限の後の候補を card_open で抑えた: {w}"
+                );
+            }
+        }
+        // 6 時間で、期限が無ければ 1 枚目のまま全部が card_open になる
+        assert!(card_open < 20, "card_open {card_open}");
+    }
+
+    /// 一時停止で開いていた問いのカードは `ended` を 1 行出して下ろす（止める前の時刻）。
+    #[test]
+    fn pause_writes_one_ended_row_for_an_open_card() {
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::Random, 2_000_000);
+        let fx = d.on_pause_requested(2_005_000, JST);
+        assert_eq!(unanswered(&fx), vec![(2_005_000, Unanswered::Ended)]);
+        assert!(d.open_probe().is_none());
+        // 開いていなければ行は出ない
+        let fx = d.on_pause_requested(2_006_000, JST);
+        assert!(unanswered(&fx).is_empty());
+        let mut d = driver_with_frame(1_000_000);
+        let fx = d.finish_before_end(2_300_000);
+        assert!(unanswered(&fx).is_empty());
+    }
+
+    /// 同意の取り消しでは、開いていたカードにも行を書かない（ADR-057 D3）。
+    #[test]
+    fn revoke_writes_no_unanswered_row() {
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::Random, 2_000_000);
+        let fx = d.revoke();
+        assert!(unanswered(&fx).is_empty());
+        let fx = run_ticks(
+            &mut d,
+            2_001_000,
+            2_000_000 + S1_PROBE_CARD_EXPIRE_MS + 5_000,
+        );
+        assert!(fx
+            .iter()
+            .all(|(_, e)| !matches!(e, Effect::Unanswered { .. })));
+    }
+
+    /// 差し替えで閉じた層化のカードは、後で期限・終わりの行を出さない（1 枚に 1 行）。
+    #[test]
+    fn a_superseded_card_gets_no_second_row() {
+        let mut d = driver_with_frame(1_000_000);
+        fire_card(&mut d, Stratum::LowOperationEnd, 2_000_000);
+        let fx = d.apply(
+            &[
+                Action::SupersedeOpenStrat,
+                Action::FireProbe {
+                    stratum: Stratum::Random,
+                    scheduled_ts: 2_100_000,
+                    arm: None,
+                },
+            ],
+            2_100_000,
+            &mut ids(),
+        );
+        assert_eq!(unanswered(&fx), vec![(2_100_000, Unanswered::Superseded)]);
+        // 層化のカードの期限（2_000_000 + 10 分）では何も出ず、無作為のカードの期限で 1 行
+        let fx = run_ticks(&mut d, 2_101_000, 2_100_000 + S1_PROBE_CARD_EXPIRE_MS);
+        let rows: Vec<(u64, Unanswered)> = fx
+            .iter()
+            .filter_map(|(_, e)| match e {
+                Effect::Unanswered { t, by, .. } => Some((*t, *by)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            vec![(2_100_000 + S1_PROBE_CARD_EXPIRE_MS, Unanswered::Expired)]
         );
     }
 }

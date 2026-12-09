@@ -126,7 +126,7 @@ class Records:
     assigned: dict = field(default_factory=dict)
     #: realtime_label（probe_id → 最初の閉じた時刻）
     label_ts: dict = field(default_factory=dict)
-    #: realtime_label の skip_reason（probe_id → 最初の行の値）。差し替え（superseded）は本人の閉じた時刻でない
+    #: realtime_label の skip_reason（probe_id → 最初の行の値）。差し替え（superseded）と終了・一時停止（ended）は本人の閉じた時刻でない
     label_skip: dict = field(default_factory=dict)
     #: 一時停止を始めた時刻（`recording_pause` の `paused: true`）
     pause_on: list = field(default_factory=list)
@@ -439,10 +439,12 @@ def new_card_ms(rec: Records, rule: dict) -> int:
     """引き直しで新しく (a) になった機会のカードを開いておく長さ（設定の規則から・S1-K5 の空欄）。"""
     if rule["kind"] == "fixed_ms":
         return rule["ms"]
-    # ★ 差し替えで閉じたカードは本人の閉じた時刻でないので除く（再生の `recorded_close` と同じ・/cross-review）
+    # ★ 差し替えで閉じたカードは本人の閉じた時刻でないので除く（再生の `recorded_close` と同じ・/cross-review）。
+    #   終了・一時停止で下ろしたカード（ended・2026-12-09）も同じ理由で除く（行の無かった版でも数えていなかった）。
+    #   期限で下ろしたカード（expired）は、答えないカードが実際に開いていた長さなので数える。
     opened = [rec.label_ts[a["probe_id"]] - int(a["t"]) for a in rec.arms
               if a.get("arm") == "ask" and a.get("probe_id") in rec.label_ts
-              and rec.label_skip.get(a["probe_id"]) != "superseded"]
+              and rec.label_skip.get(a["probe_id"]) not in ("superseded", "ended")]
     opened = sorted(x for x in opened if x >= 0)
     if not opened:
         raise SystemExit("new_card_rule median_open: 閉じた (a) のカードが記録に無い")

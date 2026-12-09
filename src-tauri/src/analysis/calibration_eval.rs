@@ -70,7 +70,8 @@ impl ProbeSourceKind {
 }
 
 /// skip 理由。`none` = 回答済み、`dont_remember` = 思い出せない、`dismissed` = 閉じた、
-/// `superseded` = 段 1 で層化のカードが無作為の問いに差し替えられた（2026-11-06）。
+/// `superseded` = 段 1 で層化のカードが無作為の問いに差し替えられた（2026-11-06）、
+/// `expired` = 段 1 で期限を過ぎて下ろした、`ended` = 段 1 で終了・一時停止で下ろした（2026-12-09）。
 ///
 /// ⚠️ `logger::SkipReason` と値をそろえる。知らない値の行は `gse-replay` が
 /// `unknown_enum_lines` に数えて捨てる（`skip_reason_kind_knows_every_logger_value`）。
@@ -81,6 +82,10 @@ pub enum SkipReasonKind {
     DontRemember,
     Dismissed,
     Superseded,
+    /// 段 1: 期限で下ろした（2026-12-09）。
+    Expired,
+    /// 段 1: 終了・一時停止で下ろした（2026-12-09）。
+    Ended,
 }
 
 impl SkipReasonKind {
@@ -90,6 +95,8 @@ impl SkipReasonKind {
             "dont_remember" => Some(Self::DontRemember),
             "dismissed" => Some(Self::Dismissed),
             "superseded" => Some(Self::Superseded),
+            "expired" => Some(Self::Expired),
+            "ended" => Some(Self::Ended),
             _ => None,
         }
     }
