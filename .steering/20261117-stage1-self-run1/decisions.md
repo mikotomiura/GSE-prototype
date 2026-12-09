@@ -137,3 +137,11 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
 - **組み立て**: `release/s1-n3-2-rc` のチェックアウトで `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.55 --config <本線>/Form_O1/o1_submit.json`（送り先は O1 の受け口と一致）。1 回目は Release の取得がネットワークの切断で途中で切れ、2 回目は残った途中のファイル（3 割ほどの大きさ）で dmg をマウントできず止まった。キャッシュを消して 3 回目で緑。人ごとのフォルダは台帳と同じ種・開始日・前期 2 日・後期 28 日で `--out ~/.cache/s1-persons-v0155` に作り、段 1 の門は通過 31・未達 0。表の SHA-256 は 0368eeed…ebc44 で、今の表と一致した。
 - **入れ替え**: 旧フォルダは `~/Desktop/S1_実施用_macOS_v0154_self/` に名前を替えて残した。新しいフォルダは `ditto` で写し、署名の検査が通った。初回セットアップは OK。自動起動の plist は `re-pointed`。
 - **入れ替えた後の確かめ**: `gse-app.log` に `STAGE 1 MODE ENABLED`（`consent=true`）・`CGEventTap installed … input_monitoring=true accessibility=true`（13:15:13）・`tray state (initial) -> Measuring`。記録の `app_version` は 0.1.55。`handmark_day` の行は日 20796・`table_sha256` が今の表と一致し、`reveal_count` の項目がある。
+
+## 判断 10: 関門 1・2 の途中の確かめ（2026-12-09 13:48 UTC・v0.1.55 は約 34 分の時点）
+
+- **数え方**: 台本 `~/.cache/gse-s1-gates/count_gates.py`（`python3 -I … ~/Documents/GSE-sessions`）。原本を読むだけ。`gse_o1_20261209_060408.ndjson` 以降（1976 年名の 2 本は範囲の外）、`debug` の行を除き（0 行）、版は各ファイルの `app_version` で分けた（v0.1.54 が 4 本・v0.1.55 が 3 本）。件数だけを出す。
+- **関門 1（v0.1.54・06:04:06〜08:20:26 UTC）**: 割当 2・`realtime_label` 2（`skip_reason` は `none` 2）。答えの無い割当 0・割当の無い答え 0・重複 0。`progress_label` 2 はどれも割当と対応。抑制は `low_operation_end/cap` 4・`low_operation_end/gap` 2・`random/away` 7・`resumption/gap` 5・`resumption/yielded` 1。
+- **関門 1（v0.1.55・13:14:32 UTC〜）**: 割当 1・`realtime_label` 1（`none` 1）。答えの無い割当 0・割当の無い答え 0・重複 0。`progress_label` 1 は割当と対応。抑制は `low_operation_end/cap` 2・`low_operation_end/gap` 3・`resumption/cap` 2・`resumption/gap` 2。`expired`・`ended` はまだ 0 件（起こる場面がまだ無い）。
+- **関門 2**: `handmark_day` は 1 日分（前期・表示なし）。食い違い 0・SHA の不一致 0・`reveal_count` の無い行 0。on と off がそろうのは 12-12 以降。
+- **読み**: 配線の欠けは見えない。ただし v0.1.55 の量が少なく、`expired`・`ended` が書かれることはまだ確かめられていない。数日の記録の後（関門 2 は 12-12 以降）に同じ台本で数え直す。
