@@ -119,3 +119,12 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
 - **組み立て**: `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.54 --config <本線>/Form_O1/o1_submit.json`、続けて `make-s1-person-folder.sh --os macos --pid P009 …`。段 1 の門は通過 30・未達 0。初回セットアップは OK。
 - **送り先の取り違え（3 名に配る前に直すこと）**: 1 回目は `--config` に本線の `g1-submit.json`（2026-08-08・G1 の受け口）を渡して組み立てた。組み立ての自己検査も段 1 の門もすべて緑で、取り違えを止めなかった。O1 の受け口は `Form_O1/o1_submit.json`（`docs/o1-distribution-tag.md` の記述・旧フォルダの `g1-submit.json` と JSON で一致）。1 回目の組み立ては消し、O1 の受け口で組み直した。`make-common-app-zip.sh` は `--config` を省くと `$REPO/g1-submit.json` を既定にする。3 名に配る組み立てでも同じことが起きうるので、O1 の受け口と一致するかを門で確かめる手当てが要る（研究者に聞く）。
 - **入れ替えた後の確かめ**: `gse-app.log` に `STAGE 1 MODE ENABLED`・`stage 1: consent to the questions acknowledged`・`CGEventTap installed … input_monitoring=true accessibility=true`・`tray state (initial) -> Measuring`。実行ファイルが替わったので入力監視の許可が外れ、研究者が付け直した（06:05:35 UTC までフックを作れなかった）。新しい記録に `handmark_day` の行（日 20796・`table_sha256` が新しい表と一致）がある。自動起動の plist は同じパス（フォルダ名が同じ）で、アプリが `re-pointed` と記録した。
+
+## 判断 8: 答えの行が無かった記録の途中の 2 件は、開いたままのカードだった（2026-12-09）
+
+- **調べ方**: 原本（`~/Documents/GSE-sessions/`・回 2 の写し `~/.cache/gse-s1-run2-recs` はもう残っていなかった）を読むだけで、1976 年名の 2 本と `debug` の行を除いた。割当 715・対応のない 4 件は判断 6 と同じ。行種と時刻の差だけを見た。
+- **11-29 の 1 件（v0.1.48・無作為）**: 割当の後、カードが出たまま約 22 時間（ファイルの終わりまで 80,504 秒）、答えの行も閉じた行も無かった。その間の問いは、`card_open` で無作為 20・層化 87（`low_operation_end` 65・`resumption` 22）が抑えられた。`gse-app.log` では、割当の約 2 分後から「answer keys armed again / released after the time limit」が日中くり返し出ていて、アプリはカードを出しているつもりだった。セッションの終わりでカードは行を書かずに下ろされた。
+- **11-08 の 1 件（v0.1.41・無作為）**: 割当の後、ファイルの終わりまでの 2.6 時間（9,416 秒）、問いの行（割当・抑制・答え）が 1 つも無い。同じ型と矛盾しないが、この日のアプリのログはもう残っていない（`gse-app.log.1` は 11-21 から）。
+- **v0.1.54 のコード**（`release/s1-n3-2-rc`）: 開いている無作為のカードは、答えられるまで次の無作為の問いを `CardOpen` で抑える（`analysis/probe_arbiter.rs`）。期限は無い。終了の `finish_before_end`（`s1_driver.rs`）は、開いている問いのカードを行を書かずに下ろす（テスト `finish_before_end_writes_quit_row_and_drops_probe`）。3 名の版でも同じことが起こりうる。
+- **読み**: 答えの配線は欠けていない（カードは出て、押されなかった）。欠けは 2 つ。(1) 終わりで下ろしたカードに行が無いので、分母の数えが割当と答えの照合に頼る（事前登録 S1-A4 の判断 72 は「回答の行の無い問い」を無回答に数えるとすでに書いている）。(2) 気づかれないカードが何時間も問いを止める。
+- **研究者の選択（AskUserQuestion）**: 3 名に配る前に直す。終了・切り替えで開いていたカードには行を書き、遅れの上限を超えて開いたカードは下ろして次の問いを塞がない。版を上げ、事前登録に書き足す。あわせて、s1・o1 の組み立てで同梱の送り先が `Form_O1/o1_submit.json` と一致しなければ赤にする門を足す（判断 7 の取り違え）。実装は別のタスク（引き継ぎ `.steering/_handoff/next-session-gse-s1-open-card-expiry-and-config-gate.md`）。
