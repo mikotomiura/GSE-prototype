@@ -1156,7 +1156,9 @@ pub enum ProbeSourceDto {
 }
 
 /// `realtime_label` の skip 理由。`none` = 回答済み、`dont_remember` / `dismissed` = skip、
-/// `superseded` = 段 1 で層化のカードが無作為の問いに差し替えられた（調停器だけが書く）。
+/// `superseded` = 段 1 で層化のカードが無作為の問いに差し替えられた（調停器だけが書く）、
+/// `expired` = 段 1 で答えられないまま期限（10 分）を過ぎて下ろした、`ended` = 段 1 で答えられないまま
+/// 終了・一時停止で下ろした（この 2 つは駆動役だけが書く）。
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SkipReasonDto {
@@ -1164,6 +1166,8 @@ pub enum SkipReasonDto {
     DontRemember,
     Dismissed,
     Superseded,
+    Expired,
+    Ended,
 }
 
 /// `vignette_response` の想定象限。教示の正解ラベル (`idle` を含む)。

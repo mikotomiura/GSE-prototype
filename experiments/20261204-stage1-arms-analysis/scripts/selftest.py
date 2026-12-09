@@ -187,6 +187,10 @@ def part_a() -> None:
     check(A.new_card_ms(recn, {"kind": "median_open"}) == 25, "中央値の規則")
     recn.label_skip = {"d": "superseded"}
     check(A.new_card_ms(recn, {"kind": "median_open"}) == 20, "差し替えで閉じたカードを中央値から除く")
+    recn.label_skip = {"d": "ended"}
+    check(A.new_card_ms(recn, {"kind": "median_open"}) == 20, "終了・一時停止で下ろしたカードを中央値から除く")
+    recn.label_skip = {"d": "expired"}
+    check(A.new_card_ms(recn, {"kind": "median_open"}) == 25, "期限で下ろしたカードは中央値に数える（対照）")
     # 元の鍵の再生が記録の腕を再現しなければ、p があっても判定しない
     fake = {"usable_by_day_kind_and_arm": {"none": {"ask": 500, "invite": 500, "none": 500}},
             "arms_reproduced": False,

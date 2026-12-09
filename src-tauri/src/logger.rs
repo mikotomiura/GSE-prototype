@@ -365,6 +365,12 @@ pub enum SkipReason {
     /// ⚠️ 調停器だけが書く値。UI からは受けない（`record_realtime_skip` が拒む）。
     /// 本人の未回答（`dismissed`）と混ぜると回答率（S1-A4・A7）が歪むので分ける。
     Superseded,
+    /// 段 1: 問いのカードが答えられないまま期限（`s1_driver::S1_PROBE_CARD_EXPIRE_MS`・10 分）を過ぎて下ろされた
+    /// （2026-12-09・`.steering/20261209-s1-open-card-expiry-and-config-gate/` 判断 1）。⚠️ 駆動役だけが書く値。
+    Expired,
+    /// 段 1: 問いのカードが答えられないまま、終了か一時停止で下ろされた（同上）。⚠️ 駆動役だけが書く値。
+    /// 同意の取り消しでは書かない（ADR-057 D3）。
+    Ended,
 }
 
 impl SkipReason {
@@ -374,6 +380,8 @@ impl SkipReason {
             Self::DontRemember => "dont_remember",
             Self::Dismissed => "dismissed",
             Self::Superseded => "superseded",
+            Self::Expired => "expired",
+            Self::Ended => "ended",
         }
     }
 
@@ -383,17 +391,26 @@ impl SkipReason {
             "dont_remember" => Some(Self::DontRemember),
             "dismissed" => Some(Self::Dismissed),
             "superseded" => Some(Self::Superseded),
+            "expired" => Some(Self::Expired),
+            "ended" => Some(Self::Ended),
             _ => None,
         }
     }
 
     /// 全列挙（★ 読む側の検査がここを単一の出所にする・`calibration_eval::SkipReasonKind`）。
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 6] = [
         Self::None,
         Self::DontRemember,
         Self::Dismissed,
         Self::Superseded,
+        Self::Expired,
+        Self::Ended,
     ];
+
+    /// 本人でなく段 1 の調停器・駆動役だけが書く値か（UI のコマンドはこれを拒む）。
+    pub fn is_driver_only(self) -> bool {
+        matches!(self, Self::Superseded | Self::Expired | Self::Ended)
+    }
 
     /// ★ `ALL` の網羅をコンパイラに思い出させるための印（`ActivityCategory::exhaustive_marker` と同じ作り）。
     /// 値を足すとこの `match` が非網羅でビルドが落ちる。そのとき `ALL` も一緒に直す
@@ -405,6 +422,8 @@ impl SkipReason {
             Self::DontRemember => 1,
             Self::Dismissed => 2,
             Self::Superseded => 3,
+            Self::Expired => 4,
+            Self::Ended => 5,
         }
     }
 }
