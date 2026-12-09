@@ -909,6 +909,7 @@ fn setup_call_counts(lib: &str) -> (usize, usize) {
 /// v0.1.54 の Windows で、手跡の塊（macOS か Windows）と `#[cfg(windows)]` の塊の両方が呼び、
 /// タブとメモの欄が一度も出なかった（`.steering/20261210-s1-windows-setup-dup/`・マージ 657b8ba7）。
 /// macOS では片方の塊しかコンパイルされないので、手元の検査では見えない。本文で数えて両 OS で縛る。
+/// ⚠️ 数えるのは本文の呼び出し箇所で、cfg と実行の回数は縛らない（Windows で呼ばれるかは実機の applog で見る）。
 #[test]
 fn the_tab_and_memo_windows_are_set_up_once() {
     assert_eq!(
