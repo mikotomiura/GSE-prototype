@@ -6,7 +6,8 @@
 #   DATA_DIR=… bash run.sh rbag                  土台 R の袋と P-RBAG（Mac か HP Z2）
 #   DATA_DIR=… bash run.sh anchor                袋の書き手の間の標準偏差（λ の目安・記述だけ・Mac か HP Z2）
 #   DATA_DIR=… bash run.sh calibrate-r | rnull | plan-r   土台 R（Mac か HP Z2・出力は repo の外）
-#   DATA_DIR=… bash run.sh report                集計だけを results/summary.json に
+#   DATA_DIR=… bash run.sh plan-r-v2             条件の追記 1（版 2・判断 23）: R の plan-r を予算の上限と削りなしで（plan.json を引き継ぐ）
+#   DATA_DIR=… bash run.sh report               集計だけを results/summary.json に
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,7 +27,7 @@ RUN_ID="${RUN_ID:-$(date +%Y%m%dT%H%M%S)-$$}"
 GSE_GIT_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 GSE_GIT_DIRTY="$(cd "$REPO_ROOT" && git status --porcelain -- experiments/20261130-per-person-power-stage1 | tr '\n' ';')"
 export GSE_GIT_HEAD GSE_GIT_DIRTY
-STAGE="${1:?段を渡す（selftest・calibrate-p・pnull・plan-p・count-holdout・rbag・anchor・calibrate-r・rnull・plan-r・report）}"
+STAGE="${1:?段を渡す（selftest・calibrate-p・pnull・plan-p・count-holdout・rbag・anchor・calibrate-r・rnull・plan-r・plan-r-v2・report）}"
 [ "$(cat "$EXP_DIR/SEED")" = 2026113001 ] || { echo "SEED が条件の値と違う" >&2; exit 1; }
 mkdir -p "$OUT/p"
 "$PY" -I -X utf8 -c "import sys; sys.path.insert(0, sys.argv[1]); import pinned7" "$SC"   # 読み込む先の SHA-256（外れれば止める・パスは引数で渡す〔git-bash のパスの書き換えが効くように〕）
@@ -75,6 +76,7 @@ case "$STAGE" in
   anchor) need_data; "$PY" -I -X utf8 "$SC/anchor.py" "$BAG" "$OUT/anchor.json" "${META[@]}" ;;
   calibrate-r) need_data; mkdir -p "$R_OUT"; "$PY" -I -X utf8 "$SC/run_plan.py" cal R "$R_OUT" "$JOBS" --bag "$BAG"; prov "$OUT/provenance_cal_r.json" ;;
   rnull) need_data; "$PY" -I -X utf8 "$SC/run_plan.py" null-gate R "$R_OUT" "$JOBS" --bag "$BAG"; cp "$R_OUT/null_gate.json" "$OUT/rnull_gate.json"; prov "$OUT/provenance_rnull.json" ;;
+  plan-r-v2) need_data; "$PY" -I -X utf8 "$SC/run_plan_r_v2.py" "$R_OUT" "$JOBS" --bag "$BAG" --run-id "$RUN_ID"; prov "$OUT/provenance_run_r.json" ;;
   plan-r) need_data; "$PY" -I -X utf8 "$SC/run_plan.py" run R "$R_OUT" "$JOBS" --bag "$BAG" --run-id "$RUN_ID"; prov "$OUT/provenance_run_r.json" ;;
   report) "$PY" -I -X utf8 "$SC/run_plan.py" report "$OUT/p" "$R_OUT" "$OUT/summary.json"; prov "$OUT/provenance_report.json" ;;
   *) echo "知らない段: $STAGE" >&2; exit 1 ;;
