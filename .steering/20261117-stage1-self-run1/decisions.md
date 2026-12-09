@@ -128,3 +128,12 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
 - **v0.1.54 のコード**（`release/s1-n3-2-rc`）: 開いている無作為のカードは、答えられるまで次の無作為の問いを `CardOpen` で抑える（`analysis/probe_arbiter.rs`）。期限は無い。終了の `finish_before_end`（`s1_driver.rs`）は、開いている問いのカードを行を書かずに下ろす（テスト `finish_before_end_writes_quit_row_and_drops_probe`）。3 名の版でも同じことが起こりうる。
 - **読み**: 答えの配線は欠けていない（カードは出て、押されなかった）。欠けは 2 つ。(1) 終わりで下ろしたカードに行が無いので、分母の数えが割当と答えの照合に頼る（事前登録 S1-A4 の判断 72 は「回答の行の無い問い」を無回答に数えるとすでに書いている）。(2) 気づかれないカードが何時間も問いを止める。
 - **研究者の選択（AskUserQuestion）**: 3 名に配る前に直す。終了・切り替えで開いていたカードには行を書き、遅れの上限を超えて開いたカードは下ろして次の問いを塞がない。版を上げ、事前登録に書き足す。あわせて、s1・o1 の組み立てで同梱の送り先が `Form_O1/o1_submit.json` と一致しなければ赤にする門を足す（判断 7 の取り違え）。実装は別のタスク（引き継ぎ `.steering/_handoff/next-session-gse-stage1-n3-before-release.md`（本人の Mac の関門の確かめ直し・事前登録の書き足しと統合））。
+
+## 判断 9: 本人の Mac を v0.1.55 に入れ替えた（2026-12-09）
+
+- **版**: v0.1.55（枝 `release/s1-n3-2-rc`・7ab3e05f・タグ v0.1.55・プレリリース。Latest は v0.1.52 のまま）。答えないカードを 10 分で下ろす（`expired`）・終了と一時停止で下ろすカードにも行を書く（`ended`）・送り先の門。同意の版は `s1-n3-2` のままで、印はそのまま効いた（起動時に `consent=true`・同意し直しは無し）。
+- **日時**: v0.1.54 を 08:20:26 UTC に止めた（SIGTERM）。v0.1.55 は 08:20 台に起動したが、実行ファイルが替わったので書類フォルダへのアクセスの許可を待ち、アプリのログを開くところ（`applog::spawn` の `open`）で止まっていた（`sample` で確かめた）。研究者が許可し、記録が始まったのは 13:14:32 UTC（`gse_o1_20261209_131432.ndjson`）。入力監視の付け直しで 13:15:12 UTC に起動し直し、`gse_o1_20261209_131512.ndjson` 以降。**08:20:26〜13:14:32 UTC は記録が無い。** 13:14:32〜13:15:04 UTC はフックが入っていない（13:15:04 に Accessibility で入った）。
+- **関門 1・2 の確かめ直しの対象**: v0.1.55 の分は 13:14:32 UTC 以降（`gse_o1_20261209_131432.ndjson` から）。v0.1.54 の分（06:04:06〜08:20:26 UTC）とは版ごとに分けて数える。
+- **組み立て**: `release/s1-n3-2-rc` のチェックアウトで `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.55 --config <本線>/Form_O1/o1_submit.json`（送り先は O1 の受け口と一致）。1 回目は Release の取得がネットワークの切断で途中で切れ、2 回目は残った途中のファイル（3 割ほどの大きさ）で dmg をマウントできず止まった。キャッシュを消して 3 回目で緑。人ごとのフォルダは台帳と同じ種・開始日・前期 2 日・後期 28 日で `--out ~/.cache/s1-persons-v0155` に作り、段 1 の門は通過 31・未達 0。表の SHA-256 は 0368eeed…ebc44 で、今の表と一致した。
+- **入れ替え**: 旧フォルダは `~/Desktop/S1_実施用_macOS_v0154_self/` に名前を替えて残した。新しいフォルダは `ditto` で写し、署名の検査が通った。初回セットアップは OK。自動起動の plist は `re-pointed`。
+- **入れ替えた後の確かめ**: `gse-app.log` に `STAGE 1 MODE ENABLED`（`consent=true`）・`CGEventTap installed … input_monitoring=true accessibility=true`（13:15:13）・`tray state (initial) -> Measuring`。記録の `app_version` は 0.1.55。`handmark_day` の行は日 20796・`table_sha256` が今の表と一致し、`reveal_count` の項目がある。
