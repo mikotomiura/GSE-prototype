@@ -58,6 +58,31 @@
 
 タブとメモ（4a・4c）は、結論の 1 を直した版でないと確かめられない。
 
+## 実機での確かめ（同日 22:43〜・研究者が G-GEAR の前で）
+
+同じ exe（SHA-256 同じ）・同じ切り離し・同じ表（SHA-256 `8b96de97…` で一致）で起動し直した。起動の直後の applog は前回と同じ（Run は `already handled`・タブとメモは `already exists` で `unavailable`）。起動の後も HKCU の Run は控えと同じ。研究者は同意を押し、目で見た答えを返した。トレイと一時停止は前回と同じ道具で自動で押した。
+
+| 項目 | 結果 |
+|---|---|
+| ポインタ（#3） | **出る。** 実機のマウスで `pointer_bin` 57 行（同意の後の記録）。 |
+| 生存監視 | **誤報なし。** マウスだけの約 3 分を含めて applog の `keyboard hook may be dead` は 0。`starve_window` は 1 行で、起動から約 2 分後（`n_lt30` 1・`sum_lt30_ms` 1000・前回の RDP と同じ形）。マウスだけの区間には出ていない。 |
+| 手跡の背景の絵 | **見えない。** 起動から約 18 分の時点で、研究者の答えは「見えるのは下の光っていない帯だけ」。「しおりを挟む」と「ほかの窓をどける」でデスクトップを出しても絵は見えない。打鍵が少ない（`key` 32 行）ので描かれた量が薄いだけか、描かれていないかは分けていない。 |
+| 止めた 1 枚とアイコン（判断 8） | アイコンは「あり」、操作しても「止まっている」。ただし絵が見えないので、このアイコンが手跡の写しか、デスクトップのアイコンそのものかは分けられない。**判断 8 の確かめにはならない。** |
+| 一時停止の間の表示（#6） | **帯が操作に合わせて光る。** 「すぐ止める」の後（トレイは停止中・記録の行は 0）、マウスとキーで下の帯が光る・変わる。再開した後と見た目の違いは無い（「同じように光る」）。記録は止まるが、表示は止まっていない。設計の意図と合うかは確かめていない。 |
+| 「やめる」の後（結論の 2） | **帯は画面から消えた。** 窓の印は `IsWindowVisible` 真のまま（前回と同じ）。窓は隠れず、中身が消える形と見込む。「描く」で戻した。 |
+| 4 択のカード（#2） | **出た・答えられた。** 12-07 22:43〜12-09 23:10 の連続の起動で、腕を引いたもの 14（`ask` 2）。2 回とも `probe_assignment`・`progress_label`・`realtime_label`（`answered` 真・`skip_reason` none）が揃った。答えるまでの時間は約 154 秒と約 13 秒。研究者の答え: 2 回とも Ctrl＋Alt＋数字で答えた・押したままの数字と F/E/V の案内は両方見えた・作業の窓のフォーカスは奪われなかった。抑えられた機会は 259（多くは `away`）。 |
+| 日の終わりの問い（#7） | `day_question` 2 行（12-08・12-09）。中身は読んでいない。 |
+
+この起動の全区間の行の数（4 本の合計）: `feat` 174,378・`key` 15,379・`pointer_bin` 1,587・`handmark_day` 587・`ime_state` 361・`probe_suppressed` 259・`focus_transition` 245・`ime_shadow` 170・`probe_arm` 14・`probe_invite` 12・`meta` 7・`probe_frame` 3・`shiori` 2・`recording_pause` 2・`realtime_label` 2・`progress_label` 2・`probe_assignment` 2・`day_question` 2・`starve_window` 1・`shiori_memo` 1・`session_meta` 1。applog の `keyboard hook may be dead` は全区間で 0。
+
+終わり方: 12-09 23:10 にトレイの「GSE を終了」を `WM_COMMAND` で押した。プロセスは残らず、記録の 4 本とも最後の行は `session_end`。HKCU の Run の `GSE-O1` の値は起動の前と同じ（Run 全体の書き出しの違いは、Firefox が自分の項目を書き直して並びが変わった 1 件だけ）。本番の `%LOCALAPPDATA%\com.johnd.gse-next` に 12-07 22:00 より後に変わったファイルは無い。一時フォルダと道具は消した。
+
+### 実機の確かめのまとめ
+
+- 実機で閉じたもの: ポインタ・生存監視・4 択のカードと答え方・「やめる」の後に帯が消えること。
+- 残るもの: 結論の 1（タブとメモ）は直した版で。背景の絵が見えなかったので、止めた 1 枚とアイコンの写し（判断 8）は確かめられていない。
+- 新しく見えたもの: 一時停止の間も下の帯が操作に合わせて光る（記録の行は 0）。意図どおりかは Mac 側で設計と照らす。
+
 ## 記録の行の数（参考・全区間・2 本の合計）
 
 `feat` 5,255・`key` 754・`ime_state` 63・`ime_shadow` 31・`focus_transition` 28・`pointer_bin` 25・`handmark_day` 19・`probe_suppressed` 9・`probe_invite` 4・`probe_arm` 3・`recording_pause` 4・`meta` 3・`shiori` 2・`shiori_memo` 1・`probe_frame` 1・`starve_window` 1・`day_question` 0・`progress_label` 0・`realtime_label` 0・`hook_health` 0。
