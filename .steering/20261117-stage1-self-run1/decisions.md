@@ -107,3 +107,15 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
 - **関門 2（手跡の割付）**: `handmark_day` の日ごとの最後の行で、後期の 15 日は `late_first`・表示あり 1 日、`on`・表示あり 7 日、`off`・表示なし 7 日。食い違いは 0 件。SHA の不一致 0、SHA なし 0。
 - **関門 3（負担）**: 研究者は「頼める」と判断した。
 - **12-09 以降の記録**: 研究者の判断で、3 名に配る版に入れ替える。関門 1・2 はその版で、本人の記録で確かめ直す（ADR-052 判断 15）。入れ替えの前に、同意の版（`S1_PROBE_CONSENT_VERSION`）が本人の印と合うかを照らす。
+
+## 判断 7: 本人の Mac を 3 名の版 v0.1.54 に入れ替えた（2026-12-09）
+
+- **入れ替えた日時**: 新しい版の起動は 2026-12-09 06:04:06 UTC（15:04 JST）。段 1 の問いへの同意は 06:05:51 UTC（15:05 JST）で、その時刻にセッションのログが切り替わった（`gse_o1_20261209_060551.ndjson`）。関門 1・2 の確かめ直しは、06:04:06 UTC より後の記録だけに当てる（`gse_o1_20261209_060408.ndjson` から）。旧版（v0.1.49）の最後の行は 12-09 00:33 JST で、その後入れ替えまでアプリは止まっていた。
+- **版**: v0.1.54（枝 `release/s1-n3-2-rc`・`audience=participants`・同意の版 `s1-n3-2`）。入れ替える前の印は `s1-self-trial-1` だった。研究者が画面で同意し直し、印は `s1-n3-2` になった。
+- **研究者の選択（AskUserQuestion）**:
+  - 割付の表は新しく作る。前期は短く: P009・種は新しく引いた・開始 2026-12-09（日 20796）・前期 2 日（`--early-min 2 --early-max 2`）・後期 28 日（後期の初日 20798）。表の SHA-256 は `0368eeedb388d9a2bd1c04386f9ae98bb6d6e0368ec842b52fa10035826ebc44`。種・開始日・SHA は `release/s1-n3-2-rc` のチェックアウトの `dist/_s1_persons/ledger.tsv` にある（研究者の台帳にも写す）。3 名の前期（28〜35 日）で作ると、関門 2 を確かめられるのが 1 か月以上先になるため。
+  - 旧フォルダは名前を替えて残した: `~/Desktop/S1_実施用_macOS_v0149_self/`。回 1・回 2 の入力の表の SHA はここの表を指す。
+  - 記録は同じ `~/Documents/GSE-sessions/` に書く。回 2 の入力は `~/.cache/gse-s1-run2-recs` に写してあるので混ざらない。
+- **組み立て**: `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.54 --config <本線>/Form_O1/o1_submit.json`、続けて `make-s1-person-folder.sh --os macos --pid P009 …`。段 1 の門は通過 30・未達 0。初回セットアップは OK。
+- **送り先の取り違え（3 名に配る前に直すこと）**: 1 回目は `--config` に本線の `g1-submit.json`（2026-08-08・G1 の受け口）を渡して組み立てた。組み立ての自己検査も段 1 の門もすべて緑で、取り違えを止めなかった。O1 の受け口は `Form_O1/o1_submit.json`（`docs/o1-distribution-tag.md` の記述・旧フォルダの `g1-submit.json` と JSON で一致）。1 回目の組み立ては消し、O1 の受け口で組み直した。`make-common-app-zip.sh` は `--config` を省くと `$REPO/g1-submit.json` を既定にする。3 名に配る組み立てでも同じことが起きうるので、O1 の受け口と一致するかを門で確かめる手当てが要る（研究者に聞く）。
+- **入れ替えた後の確かめ**: `gse-app.log` に `STAGE 1 MODE ENABLED`・`stage 1: consent to the questions acknowledged`・`CGEventTap installed … input_monitoring=true accessibility=true`・`tray state (initial) -> Measuring`。実行ファイルが替わったので入力監視の許可が外れ、研究者が付け直した（06:05:35 UTC までフックを作れなかった）。新しい記録に `handmark_day` の行（日 20796・`table_sha256` が新しい表と一致）がある。自動起動の plist は同じパス（フォルダ名が同じ）で、アプリが `re-pointed` と記録した。
