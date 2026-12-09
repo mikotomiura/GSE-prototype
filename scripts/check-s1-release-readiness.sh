@@ -14,13 +14,16 @@
 #       （計画の判断 7）／s1.mode の中身が audience に合う（本人用の配布物を他の参加者向けの門で弾く）／
 #       .bat がプローブを止める環境変数を付けない／gse-next の実体が段 1 と手跡を知っている／
 #       根に手跡の割付の表（handmark_assignment.json）と .sha256 があり、SHA-256 が合う
-#       （表は参加者ごとに置くもので共通の zip には入らない。zip だけを渡すと赤。表を置いたフォルダを渡す）。
+#       （表は参加者ごとに置くもので共通の zip には入らない。zip だけを渡すと赤。表を置いたフォルダを渡す）／
+#       送り先（根の g1-submit.json）が O1 の受け口の設定と JSON で一致する（2026-12-09・G1 の受け口との取り違え）。
+#       基準は --o1-ref。省くと本線のチェックアウト（git の共通ディレクトリの親）の Form_O1/o1_submit.json。値は出さない。
 #
 # 使い方:
 #   bash scripts/check-s1-release-readiness.sh --audience self --dist <Windows の zip> --dist <macOS の zip>
 #     （片方の OS だけを配るときは --os-only windows|macos）
 #   bash scripts/check-s1-release-readiness.sh --audience participants --consent <段 1 の同意文書> --dist …
 #   bash scripts/check-s1-release-readiness.sh --selftest   # 門自身を壊して赤になるか測る
+#   （--o1-ref <O1 の受け口の設定> で送り先の基準を明示できる。既定は本線のチェックアウトの Form_O1/o1_submit.json）
 #
 # 終了コード: 0 = 配ってよい / 1 = まだ配れない / 2 = 引数が不正
 #
@@ -40,6 +43,7 @@ AUDIENCE=""
 CONSENT=""
 DISTS=()
 OS_ONLY=""
+O1_REF=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --selftest) MODE=selftest; shift ;;
@@ -52,6 +56,9 @@ while [ $# -gt 0 ]; do
     --dist)
       [ $# -ge 2 ] || { echo "--dist に値がありません" >&2; exit 2; }
       DISTS+=("$2"); shift 2 ;;
+    --o1-ref)
+      [ $# -ge 2 ] || { echo "--o1-ref に値がありません" >&2; exit 2; }
+      O1_REF="$2"; shift 2 ;;
     # 片方の OS だけを配るときに明示する（既定は Windows と macOS の両方を求める・/cross-review LOW）。
     --os-only)
       [ $# -ge 2 ] || { echo "--os-only に値がありません（windows か macos）" >&2; exit 2; }
@@ -77,6 +84,14 @@ SCRIPT_PATH="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 # --dist・--consent の相対パスは呼び出した場所から解く。
 CALL_DIR="$(pwd)"
 cd "$(dirname "$0")/.." || { echo "リポジトリ直下へ移動できません" >&2; exit 1; }
+# 送り先の基準（O1 の受け口の設定）。git に無く本線のチェックアウトにだけある（2026-12-09）。
+if [ -n "${O1_REF}" ]; then
+  case "${O1_REF}" in /*) O1_REF_ABS="${O1_REF}" ;; *) O1_REF_ABS="${CALL_DIR}/${O1_REF}" ;; esac
+else
+  O1_REF_ABS=""
+  common_="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+    && O1_REF_ABS="$(cd "${common_}/.." && pwd)/Form_O1/o1_submit.json"
+fi
 
 PASS=0; FAIL=0
 ok()    { echo "  ✅ $*"; PASS=$((PASS+1)); }
@@ -135,9 +150,10 @@ PY
 # （`__MACOSX/` は無視する）。⚠️ 例外のときは DONE を出さず ERR を出す。呼び出し側は DONE=1 が無ければ赤にする
 # （2026-11-07 点検 両者一致の HIGH: 途中で落ちると後ろの検査が緑に倒れていた）。
 dist_facts_ () {
-  python3 - "$1" "${DP_WORD}" "${LAUNCHER}" "${SETUP_MAC}" <<'PY'
+  python3 - "$1" "${DP_WORD}" "${LAUNCHER}" "${SETUP_MAC}" "${O1_REF_ABS}" <<'PY'
 import hashlib, json, os, re, stat, sys, unicodedata, zipfile
 p, word = sys.argv[1], sys.argv[2].lower()
+o1_ref = sys.argv[5]
 want_bat = open(sys.argv[3], "rb").read() if os.path.isfile(sys.argv[3]) else None
 want_setup = open(sys.argv[4], "rb").read() if os.path.isfile(sys.argv[4]) else None
 def has_ctl(n):
@@ -285,6 +301,22 @@ try:
     if "gse-next.app/contents/macos/gse-next" in by:
         need += ["gse-next.app/contents/macos/gse-submit", "gse-next.app/contents/resources/resources/pubkey.txt"]
     print("MISSING=" + ",".join(n for n in need if n not in by or by[n][1] == 0))
+    # 送り先が O1 の受け口の設定と JSON で一致するか（2026-12-09）。★ 中身は比べるだけで、値は 1 文字も出さない。
+    # CFG: ok / mismatch / missing（配布物に無い）/ noref（基準が無い）/ unreadable（どちらかが JSON でない）。
+    cfg = by.get("g1-submit.json")
+    if not os.path.isfile(o1_ref):
+        print("CFG=noref")
+    elif cfg is None or cfg[1] == 0 or cfg[1] > HM_MAX:
+        print("CFG=missing")
+    else:
+        try:
+            with cfg[2]() as fh:
+                got_cfg = json.loads(fh.read().decode("utf-8"))
+            with open(o1_ref, "rb") as fh:
+                want_cfg = json.loads(fh.read().decode("utf-8"))
+            print("CFG=%s" % ("ok" if got_cfg == want_cfg else "mismatch"))
+        except ValueError:
+            print("CFG=unreadable")
     # 段 1 の配布物に組み立てが書いたタグ（[2] のタグと照らす・/cross-review 2 巡目 Codex P1）。
     if "s1-release-tag.txt" in root:
         with by["s1-release-tag.txt"][2]() as fh:
@@ -635,6 +667,14 @@ for d in "${DISTS[@]}"; do
     || ok "${label}: eh3.mode が無い"
   [ -z "$(fact_ "${df_}" MISSING)" ] && ok "${label}: 自動送信に要るファイルがそろっている" \
     || ng "${label}: 自動送信に要るファイルが無い: $(fact_ "${df_}" MISSING)"
+  case "$(fact_ "${df_}" CFG)" in
+    ok) ok "${label}: 送り先（g1-submit.json）が O1 の受け口の設定と一致する（値は出さない）" ;;
+    mismatch) ng "${label}: 送り先（g1-submit.json）が O1 の受け口の設定と一致しない（G1 の受け口との取り違えを疑う・値は出さない）" ;;
+    noref) ng "${label}: O1 の受け口の設定が無いので送り先を照らせない（${O1_REF_ABS}・--o1-ref で渡す）" ;;
+    missing) ng "${label}: 送り先（g1-submit.json）が根に無いか、0 バイトか、64 KiB を超える" ;;
+    unreadable) ng "${label}: 送り先か O1 の受け口の設定が JSON として読めない" ;;
+    *) ng "${label}: 送り先を判定できなかった" ;;
+  esac
   [ "$(fact_ "${df_}" WINDOWS)" = 1 ] && seen_win=1
   [ "$(fact_ "${df_}" MACOS)" = 1 ] && seen_mac=1
   rel_tag="$(fact_ "${df_}" REL_TAG)"
@@ -778,13 +818,20 @@ with zipfile.ZipFile('win.zip', 'w') as z:
     git -C "$fix/w" remote add origin "$fix/origin.git"
     git -C "$fix/w" fetch -q origin 2>/dev/null
     make_dist_
+    # 送り先の基準（make_dist_ の g1-submit.json と同じ中身）
+    printf '{}\n' > "$fix/o1ref.json"
     ARGS=(--audience self --dist "${w_dir}" --dist "${m_dir}" --dist "$fix/dist/win.zip")
   }
   commit_ () {
     git -C "$fix/w" add -A > /dev/null 2>&1
     git -C "$fix/w" -c user.email=s@e -c user.name=s commit -qm "$1" > /dev/null 2>&1
   }
-  run_gate_ () { bash "$fix/w/scripts/gate.sh" "${ARGS[@]}" 2>&1; }
+  # ★ 送り先の基準は、場合分けが ARGS を作り直しても付ける（REF_OFF=1 の対照だけ付けない・2026-12-09）
+  gate_args_ () {
+    GA=("${ARGS[@]}")
+    case " ${ARGS[*]} " in *" --o1-ref "*) ;; *) [ "${REF_OFF:-0}" = 1 ] || GA+=(--o1-ref "$fix/o1ref.json") ;; esac
+  }
+  run_gate_ () { gate_args_; bash "$fix/w/scripts/gate.sh" "${GA[@]}" 2>&1; }
   expect_red () {
     local out; out=$(run_gate_)
     if printf '%s\n' "$out" | grep -E '^  ❌' | grep -q -- "$1"; then
@@ -803,7 +850,7 @@ with zipfile.ZipFile('win.zip', 'w') as z:
   }
   expect_rc () {
     local rc
-    bash "$fix/w/scripts/gate.sh" "${ARGS[@]}" > /dev/null 2>&1; rc=$?
+    gate_args_; bash "$fix/w/scripts/gate.sh" "${GA[@]}" > /dev/null 2>&1; rc=$?
     if [ "$rc" -eq "$1" ]; then
       echo "  ✅ 終了コード ${1}: $2"; sp=$((sp+1))
     else
@@ -1219,6 +1266,36 @@ PY2
   git -C "$fix/w" rm -q src-tauri/src/handmark_driver.rs; commit_ "no handmark"; git -C "$fix/w" tag v9.9.9 > /dev/null 2>&1
   git -C "$fix/w" push -q -f origin main v9.9.9 2>/dev/null; git -C "$fix/w" fetch -q origin 2>/dev/null
   expect_red "手跡の実装（handmark_store.rs・handmark_driver.rs）を含まない" "手跡の無いタグ"
+  echo
+  echo "=== selftest 9: 送り先が O1 の受け口か（2026-12-09）==="
+  build; expect_green "送り先（g1-submit.json）が O1 の受け口の設定と一致する" "基準と同じ中身"
+  build; printf '{"endpoint":"g1"}\n' > "${w_dir}/g1-submit.json"
+  expect_red "O1 の受け口の設定と一致しない" "フォルダの送り先を別の設定に替える"
+  build; printf '{"endpoint":"g1"}\n' > "${w_dir}/g1-submit.json"
+  ( cd "$fix/dist" && rm -f win.zip && python3 -c "
+import os, zipfile
+with zipfile.ZipFile('win.zip', 'w') as z:
+    for d, _, fs in os.walk('S1_実施用_Windows'):
+        for f in fs: z.write(os.path.join(d, f))
+" ); ARGS=(--audience self --dist "$fix/dist/win.zip" --os-only windows)
+  expect_red "O1 の受け口の設定と一致しない" "zip の送り先を別の設定に替える"
+  build; printf '{"secret":"SELFTEST-LEAK-%s"}\n' "$$" > "${m_dir}/g1-submit.json"
+  out_="$(run_gate_)"
+  if printf '%s' "${out_}" | grep -q "SELFTEST-LEAK-"; then
+    echo "  ❌ 送り先の不一致の知らせに設定の値が出る"; sf=$((sf+1))
+  else
+    echo "  ✅ 送り先の不一致の知らせに設定の値が出ない"; sp=$((sp+1))
+  fi
+  build; ARGS=(--audience self --dist "${w_dir}" --dist "${m_dir}" --o1-ref "$fix/no-such-ref.json")
+  expect_red "O1 の受け口の設定が無いので送り先を照らせない" "基準のファイルが無い"
+  # 基準を渡さないと本線のチェックアウト（ここでは selftest の作業木）の Form_O1/o1_submit.json を見る
+  build; REF_OFF=1; expect_red "O1 の受け口の設定が無いので送り先を照らせない" "--o1-ref を省き既定の場所に無い"
+  mkdir -p "$fix/w/Form_O1"; cp "$fix/o1ref.json" "$fix/w/Form_O1/o1_submit.json"
+  expect_green "送り先（g1-submit.json）が O1 の受け口の設定と一致する" "--o1-ref を省き既定の場所にある"
+  REF_OFF=0
+  build; printf 'not json\n' > "${w_dir}/g1-submit.json"
+  expect_red "JSON として読めない" "送り先が JSON でない"
+
   # 基準の門（selftest 0）は手跡の検査も含めて全部緑のまま（上の expect_rc 0 で兼ねる）。
 
   echo

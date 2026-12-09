@@ -4,6 +4,10 @@
 #
 # 使い方:
 #   ./make-common-app-zip.sh [--mode g1|o1|s1] [--audience self|participants] [--tag vX.Y.Z] [--config <g1-submit.json>]
+#                            [--o1-ref <O1 の受け口の設定>]
+#   （`--mode o1|s1` では `--config` の中身が O1 の受け口の設定と JSON で一致しなければ止める・2026-12-09。
+#    `--o1-ref` を省くと、本線のチェックアウト（git の共通ディレクトリの親）の `Form_O1/o1_submit.json` と比べる。
+#    この設定は git に無く本線のチェックアウトにだけあるので、無ければ止める）
 #   （`--audience` は `--mode s1` でだけ渡し、s1 では必須。本人用と 3 名向けを黙って取り違えない）
 #   → dist/_common/G1_実施用_macOS.zip   ← ★ Drive に置くのはこれ 1 個
 #     dist/_common/G1_実施用_Windows.zip
@@ -75,9 +79,25 @@ MODE=g1
 S1_AUDIENCE=""
 SELFTEST=0
 SELFTEST_DUMP=0
+O1_REF=""
+CHECK_CONFIG_ONLY=0
 
 die() { echo "[make-common-app-zip] ✗ $*" >&2; exit 1; }
 note() { echo "[make-common-app-zip] $*"; }
+
+# 2 つの JSON の設定が同じ中身か（キーの順・改行の違いは問わない）。★ 値は 1 文字も出さない。
+# 終了コード: 0 = 一致 / 1 = 不一致 / 2 = 読めない
+config_same_json() {
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+try:
+    a = json.load(open(sys.argv[1], encoding="utf-8"))
+    b = json.load(open(sys.argv[2], encoding="utf-8"))
+except Exception:
+    sys.exit(2)
+sys.exit(0 if a == b else 1)
+PY
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -87,6 +107,9 @@ while [ $# -gt 0 ]; do
     --tag)    [ $# -ge 2 ] || die "--tag に値がありません"; TAG="$2"; shift 2 ;;
     --audience) [ $# -ge 2 ] || die "--audience に値がありません（self / participants）"; S1_AUDIENCE="$2"; shift 2 ;;
     --config) [ $# -ge 2 ] || die "--config に値がありません"; CONFIG="$2"; shift 2 ;;
+    --o1-ref) [ $# -ge 2 ] || die "--o1-ref に値がありません"; O1_REF="$2"; shift 2 ;;
+    # ★ selftest が子プロセスとして呼ぶ内部フラグ（送り先の検査〔1・1b〕だけを通して終わる）。
+    --check-config-only) CHECK_CONFIG_ONLY=1; shift ;;
     --selftest) SELFTEST=1; shift ;;
     # ★ selftest が子プロセスとして呼ぶ内部フラグ（同梱ファイルの一覧を出して終わる）。
     --selftest-dump) SELFTEST_DUMP=1; shift ;;
@@ -497,6 +520,45 @@ if [ "$SELFTEST" -eq 1 ]; then
     ng_ "★ 鎖の検査が空回りしている（存在しない語に一致した）:$chain_ctl"
   fi
 
+  # 10. ★ 送り先が O1 の受け口か（2026-12-09・判断 7 の取り違え）。合成の設定で本物の経路（1・1b）を通す。
+  #     ⚠️ 値は実行時に組み立てる（実在の受け口・secret を使わない）。
+  cfgd="$(mktemp -d)"
+  mkcfg_ () { printf '{"endpoint": "https://script.google.com/macros/s/%s/exec", "secret": "%s"}\n' "$2" "$3" > "$cfgd/$1"; }
+  mkcfg_ o1.json "SELFTEST-O1-$$" "$(printf '%s%s' 'selftest-secret-o1-' '0123456789')"
+  mkcfg_ g1.json "SELFTEST-G1-$$" "$(printf '%s%s' 'selftest-secret-g1-' '0123456789')"
+  # 同じ中身でキーの順を変えたもの（中身で比べることの対照）
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); open(sys.argv[2],"w").write(json.dumps(dict(reversed(list(d.items())))))' "$cfgd/o1.json" "$cfgd/o1-reordered.json"
+  for m in o1 s1:participants s1:self; do
+    margs=(--mode "${m%%:*}"); [ "$m" = "${m#*:}" ] || margs+=(--audience "${m#*:}")
+    # ★ 止まっただけでなく、止まった理由が送り先の不一致であることを見る（2026-12-09 に bash 3.2 が
+    #   `$O1_REF）` の全角の括弧を変数名の続きと読んで「未定義」で落ち、この対照を偽って緑にした）
+    o="$(bash "$SELF" "${margs[@]}" --config "$cfgd/g1.json" --o1-ref "$cfgd/o1.json" --check-config-only 2>&1)" && r=0 || r=$?
+    if [ "$r" -ne 0 ] && printf '%s' "$o" | grep -q "O1 の受け口の設定" && printf '%s' "$o" | grep -q "と一致しません"; then
+      ok_ "$m: G1 の送り先で止まる（理由は送り先の不一致）"
+    else
+      ng_ "$m: G1 の送り先で止まらないか、理由が送り先の不一致でない（rc=${r}）"
+    fi
+    if bash "$SELF" "${margs[@]}" --config "$cfgd/o1-reordered.json" --o1-ref "$cfgd/o1.json" --check-config-only > /dev/null 2>&1; then
+      ok_ "$m: O1 の受け口（キーの順が違っても）で通る"
+    else
+      ng_ "$m: O1 の受け口で止まる（陽性対照が通らない）"
+    fi
+    o="$(bash "$SELF" "${margs[@]}" --config "$cfgd/o1.json" --o1-ref "$cfgd/missing.json" --check-config-only 2>&1)" && r=0 || r=$?
+    if [ "$r" -ne 0 ] && printf '%s' "$o" | grep -q "O1 の受け口の設定がありません"; then
+      ok_ "$m: O1 の受け口の設定が無ければ止まる"
+    else
+      ng_ "$m: O1 の受け口の設定が無いのに止まらないか、理由が違う（rc=${r}）"
+    fi
+  done
+  # 止まったときに値を出さない（endpoint の id と secret の断片が出力に無い）
+  leak="$(bash "$SELF" --mode o1 --config "$cfgd/g1.json" --o1-ref "$cfgd/o1.json" --check-config-only 2>&1 || true)"
+  if printf '%s' "$leak" | grep -q -e "SELFTEST-G1-" -e "SELFTEST-O1-" -e "selftest-secret"; then
+    ng_ "送り先の不一致の知らせに設定の値が出る"
+  else
+    ok_ "送り先の不一致の知らせに設定の値が出ない"
+  fi
+  rm -rf "$cfgd"
+
   echo
   echo "  selftest: 通過 $sp 件 / 失敗 $sf 件"
   if [ "$sf" -eq 0 ]; then
@@ -531,6 +593,31 @@ if not (isinstance(sec, str) and len(sec) >= 24):
     sys.exit("[make-common-app-zip] ✗ secret が 24 文字未満です")
 print(f"[make-common-app-zip] 送信先の設定 ✅ (endpoint {len(ep)} 文字 / secret {len(sec)} 文字)")
 PY
+
+# --- 1b. ★ O1・段 1 の送り先が O1 の受け口か（2026-12-09） ---------------------------------
+#   ⚠️ 上の検査は書式しか見ないので、別の場所の G1 の設定（本線のチェックアウトの `g1-submit.json`）を
+#     `--config` に渡すと緑のまま G1 の受け口へ飛ぶ配布物ができた（2026-12-09 に本人の Mac の組み立てで実際に起きた・
+#     `.steering/20261117-stage1-self-run1/decisions.md` 判断 7）。→ O1 の受け口の設定と中身で比べる。
+if [ "$MODE" = o1 ] || [ "$MODE" = s1 ]; then
+  if [ -z "$O1_REF" ]; then
+    common="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+      || die "git の共通ディレクトリが分かりません。--o1-ref に O1 の受け口の設定を渡すこと"
+    O1_REF="$(cd "$common/.." && pwd)/Form_O1/o1_submit.json"
+  fi
+  [ -f "$O1_REF" ] || die "★ O1 の受け口の設定がありません: ${O1_REF}
+    （git に無く本線のチェックアウトにだけある。別の場所なら --o1-ref で渡すこと）"
+  rc=0; config_same_json "$CONFIG" "$O1_REF" || rc=$?
+  case "$rc" in
+    0) note "送信先は O1 の受け口と一致 ✅（値は出さない）" ;;
+    1) die "★ --config の中身が O1 の受け口の設定（${O1_REF}）と一致しません（値は出さない）。
+    ⚠️ G1 の設定（g1-submit.json）を渡していないか確かめること。このまま配ると提出が O1 の受け口に届きません" ;;
+    *) die "★ --config か O1 の受け口の設定を JSON として読めません" ;;
+  esac
+fi
+if [ "$CHECK_CONFIG_ONLY" -eq 1 ]; then
+  note "送信先の検査だけで終わる（selftest 用）"
+  exit 0
+fi
 
 # --- 2. タグに自動送信が入っているか（★ サイズや名前では確かめたことにならない） ----
 # ⚠️★ **「ローカルに無い」と「中身が古い」を混ぜない**（code-reviewer MEDIUM・2026-08-30）。
