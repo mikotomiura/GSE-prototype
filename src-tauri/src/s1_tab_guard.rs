@@ -894,3 +894,35 @@ fn the_windows_tab_reapplies_capture_exclusion_on_every_show() {
         );
     }
 }
+
+/// 起動の setup で、しおりのタブとメモの欄の窓の setup を呼ぶ箇所の数（注釈を除く本文で数える）。
+fn setup_call_counts(lib: &str) -> (usize, usize) {
+    let code = strip_comments(lib);
+    (
+        code.matches("s1_tab_window::setup(").count(),
+        code.matches("s1_memo_window::setup(").count(),
+    )
+}
+
+/// ★ タブとメモの欄の窓の setup は lib.rs でそれぞれ 1 回だけ呼ぶ（2026-12-10）。
+/// 2 回呼ぶと 2 回目が「同じ名前の窓がもうある」で失敗し、`BUILD_FAILED` が立って 1 回目の窓も出ない。
+/// v0.1.54 の Windows で、手跡の塊（macOS か Windows）と `#[cfg(windows)]` の塊の両方が呼び、
+/// タブとメモの欄が一度も出なかった（`.steering/20261210-s1-windows-setup-dup/`・マージ 657b8ba7）。
+/// macOS では片方の塊しかコンパイルされないので、手元の検査では見えない。本文で数えて両 OS で縛る。
+/// ⚠️ 数えるのは本文の呼び出し箇所で、cfg と実行の回数は縛らない（Windows で呼ばれるかは実機の applog で見る）。
+#[test]
+fn the_tab_and_memo_windows_are_set_up_once() {
+    assert_eq!(
+        setup_call_counts(lib_rs()),
+        (1, 1),
+        "lib.rs がタブかメモの欄の窓の setup を 1 回でない数だけ呼ぶ（2 回目で BUILD_FAILED が立つ）"
+    );
+    // 仕込むと赤: 呼び出しを 1 つ足すと 2 になり、注釈の中の呼び出しは数えない。
+    let planted = format!("{}\n    crate::s1_tab_window::setup(app);\n", lib_rs());
+    assert_eq!(setup_call_counts(&planted).0, 2);
+    let commented = format!("{}\n    // crate::s1_memo_window::setup(app);\n", lib_rs());
+    assert_eq!(
+        setup_call_counts(&commented).1,
+        setup_call_counts(lib_rs()).1
+    );
+}

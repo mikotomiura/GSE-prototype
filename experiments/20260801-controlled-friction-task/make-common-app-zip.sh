@@ -531,7 +531,7 @@ if [ "$SELFTEST" -eq 1 ]; then
   for m in o1 s1:participants s1:self; do
     margs=(--mode "${m%%:*}"); [ "$m" = "${m#*:}" ] || margs+=(--audience "${m#*:}")
     # ★ 止まっただけでなく、止まった理由が送り先の不一致であることを見る（2026-12-09 に bash 3.2 が
-    #   `$O1_REF）` の全角の括弧を変数名の続きと読んで「未定義」で落ち、この対照を偽って緑にした）
+    #   変数 O1_REF の直後の全角の括弧を変数名の続きと読んで「未定義」で落ち、この対照を偽って緑にした）
     o="$(bash "$SELF" "${margs[@]}" --config "$cfgd/g1.json" --o1-ref "$cfgd/o1.json" --check-config-only 2>&1)" && r=0 || r=$?
     if [ "$r" -ne 0 ] && printf '%s' "$o" | grep -q "O1 の受け口の設定" && printf '%s' "$o" | grep -q "と一致しません"; then
       ok_ "$m: G1 の送り先で止まる（理由は送り先の不一致）"

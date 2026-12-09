@@ -9219,12 +9219,9 @@ pub fn run() {
                 // しおりのメモの欄（条件 16）。隠したまま作り、挟んだときだけ出す。
                 crate::s1_memo_window::setup(app);
             }
-            // 右の縁のしおりのタブ（Windows・ADR-060 D4）。手跡の窓は macOS だけだが、タブは両 OS に出す。
-            #[cfg(windows)]
-            if crate::s1::is_s1() {
-                crate::s1_tab_window::setup(app);
-                crate::s1_memo_window::setup(app);
-            }
+            // ⚠️ タブとメモの欄の setup は上の塊（macOS か Windows）で 1 回だけ呼ぶ。2 回呼ぶと 2 回目が
+            //   「同じ名前の窓がもうある」で BUILD_FAILED を立て、Windows でタブとメモの欄が出なかった（v0.1.54・
+            //   `s1_tab_guard::the_tab_and_memo_windows_are_set_up_once` が縛る）。
 
             // ★★ 常駐トレイ。⚠️ **窓を閉じると UI ごと消えるのに計測は生きている**という穴を塞ぐ
             //   (`tray.rs` のモジュールコメント参照)。★ 失敗しても起動は止めない
