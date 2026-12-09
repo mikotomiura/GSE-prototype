@@ -1,0 +1,243 @@
+{
+ "combined": {
+  "main": "meets",
+  "overall": "undetermined",
+  "provisional_meets": true,
+  "sensitivity": "undetermined"
+ },
+ "day_gate_passed": true,
+ "days_with_min_windows": 27,
+ "desk": {
+  "desk_version": "hm-desk-3",
+  "inject_stuck": 0.0,
+  "labels": "recorded",
+  "samples": 10,
+  "table_sha256": "e19e51c94f979c4c129bb998cc39ad42ee1f85e681fb205f4d71a8a9639e20da"
+ },
+ "desk_summary": {
+  "excluded": {
+   "away": 47616,
+   "few_feats": 3593,
+   "pause": 1
+  },
+  "label_check": {
+   "checked": 15304,
+   "rate": 0.9913748039728175,
+   "t1_agree": 15172,
+   "windows_by_hmm_version": {
+    "0.5.0": 15304
+   }
+  },
+  "overflow_days": 0,
+  "redactions_given": true,
+  "seed_mismatch_days": 0,
+  "segments": 105,
+  "segments_recorded_t0": 15,
+  "sensitivity": {
+   "days": 1,
+   "few_on_windows": 0,
+   "late_days": 8,
+   "not_visible": 7,
+   "overflow": 0,
+   "redacted": 0,
+   "windows": 1009,
+   "windows_off": 0
+  },
+  "windows": 15304
+ },
+ "n_days": 27,
+ "n_windows": 15304,
+ "newton_nonconverged": 0,
+ "overall": "meets",
+ "seconds": 608.9,
+ "sensitivity": {
+  "day_gate_passed": false,
+  "days_with_min_windows": 1,
+  "n_days": 1,
+  "n_windows": 1009,
+  "overall": "undetermined",
+  "reason": "有効な窓が 20 以上の日が 1 日（8 日未満）",
+  "targets": {}
+ },
+ "t1_all_windows": 1705,
+ "targets": {
+  "T1": {
+   "auc": {
+    "A": 0.6740415702343683,
+    "A2": 0.6801794463395753,
+    "A_time": 0.6791353893113083,
+    "pixel": 0.6706621629968994,
+    "state": 0.6763309292850338,
+    "state_perm": 0.6749664928431792
+   },
+   "ceiling": false,
+   "class_counts": [
+    {
+     "days": 26,
+     "neg_days": 27,
+     "neg_windows": 13359,
+     "windows": 1945
+    }
+   ],
+   "const_folds": {
+    "A": 0,
+    "A2": 0,
+    "A_time": 0,
+    "pixel": 0,
+    "state": 0,
+    "state_perm": 0
+   },
+   "diagnostics": {
+    "A2": 0.006137876105206996,
+    "A_time": 0.005093819076940065,
+    "state_perm": 0.0009249226088109408
+   },
+   "lambda": {
+    "A": [
+     0.0001
+    ],
+    "A2": [
+     0.0001
+    ],
+    "A_time": [
+     0.0001
+    ],
+    "pixel": [
+     0.0001
+    ],
+    "state": [
+     0.0001
+    ],
+    "state_perm": [
+     0.0001
+    ]
+   },
+   "pixel": {
+    "auc_a_lo": 0.6547383936796725,
+    "ceiling": false,
+    "ci90": [
+     -0.014139837846383568,
+     0.006660126667585968
+    ],
+    "diff": -0.003379407237468879,
+    "dropped": 0,
+    "kept": 2000,
+    "verdict": "meets"
+   },
+   "state": {
+    "auc_a_lo": 0.6544161011902219,
+    "ceiling": false,
+    "ci90": [
+     0.0003376389938361091,
+     0.004226095249040434
+    ],
+    "diff": 0.002289359050665518,
+    "dropped": 0,
+    "kept": 2000,
+    "verdict": "meets"
+   },
+   "verdict": "meets"
+  },
+  "T2": {
+   "auc": {
+    "A": 0.7155944740571574,
+    "A2": 0.7237997889939577,
+    "A_time": 0.7201967160284548,
+    "pixel": 0.7175211944382349,
+    "state": 0.7200506807224628,
+    "state_perm": 0.7172129809745654
+   },
+   "ceiling": false,
+   "class_counts": [
+    {
+     "days": 27,
+     "neg_days": 27,
+     "neg_windows": 12228,
+     "windows": 3076
+    },
+    {
+     "days": 27,
+     "neg_days": 27,
+     "neg_windows": 5194,
+     "windows": 10110
+    },
+    {
+     "days": 27,
+     "neg_days": 27,
+     "neg_windows": 13186,
+     "windows": 2118
+    }
+   ],
+   "const_folds": {
+    "A": 0,
+    "A2": 0,
+    "A_time": 0,
+    "pixel": 0,
+    "state": 0,
+    "state_perm": 0
+   },
+   "diagnostics": {
+    "A2": 0.008205314936800323,
+    "A_time": 0.004602241971297438,
+    "state_perm": 0.001618506917408058
+   },
+   "lambda": {
+    "A": [
+     0.0001,
+     0.0001,
+     0.0001
+    ],
+    "A2": [
+     0.0001,
+     0.0001,
+     0.0001
+    ],
+    "A_time": [
+     0.0001,
+     0.001,
+     0.0001
+    ],
+    "pixel": [
+     0.001,
+     0.001,
+     0.0001
+    ],
+    "state": [
+     0.0001,
+     0.0001,
+     0.0001
+    ],
+    "state_perm": [
+     0.0001,
+     0.001,
+     0.0001
+    ]
+   },
+   "pixel": {
+    "auc_a_lo": 0.6959705607090356,
+    "ceiling": false,
+    "ci90": [
+     -0.0035595155113724184,
+     0.006774994205405321
+    ],
+    "diff": 0.0019267203810775513,
+    "dropped": 0,
+    "kept": 2000,
+    "verdict": "meets"
+   },
+   "state": {
+    "auc_a_lo": 0.6958435009452669,
+    "ceiling": false,
+    "ci90": [
+     0.0025164584721970086,
+     0.00614510710643304
+    ],
+    "diff": 0.00445620666530544,
+    "dropped": 0,
+    "kept": 2000,
+    "verdict": "meets"
+   },
+   "verdict": "meets"
+  }
+ }
+}
