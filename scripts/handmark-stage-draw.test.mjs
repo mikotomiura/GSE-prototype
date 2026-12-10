@@ -50,7 +50,8 @@ test("配置は種と大きさだけで決まり、数は固定", () => {
   const w1 = buildWorld(7, 320, 200);
   const w2 = buildWorld(7, 320, 200);
   assert.deepEqual(w1, w2);
-  assert.equal(w1.blades.length, 34 + 44 + 54 + 64 + 74);
+  // 草は描かない(ADR-061 D1): 配置に草の枠を持たない
+  assert.equal("blades" in w1, false);
   assert.equal(w1.motes.length, 140);
   assert.notDeepEqual(buildWorld(8, 320, 200).motes[0], w1.motes[0]);
 });
@@ -58,10 +59,16 @@ test("配置は種と大きさだけで決まり、数は固定", () => {
 test("状態・場・波紋が描画に効き、波紋の経過 1 以上は描かない", () => {
   const zero = makeField();
   const base = draw(SHOWN, zero, []);
-  assert.notDeepEqual(draw({ ...SHOWN, speed: 0.6 }, zero, []), base);
+  assert.notDeepEqual(draw({ ...SHOWN, phase: 20 }, zero, []), base);
   const f = makeField();
-  for (let i = 0; i < CELLS; i++) f.bend[i] = 0.5;
+  for (let i = 0; i < CELLS; i++) f.pullX[i] = 0.02;
   assert.notDeepEqual(draw(SHOWN, f, []), base);
+  // 草は描かない(ADR-061 D1): 草だけが読んでいた値(速さ・不規則さ・倒す量)は描画に効かず、曲線も描かない
+  assert.deepEqual(draw({ ...SHOWN, speed: 0.6, irreg: 1 }, zero, []), base);
+  const bendOnly = makeField();
+  for (let i = 0; i < CELLS; i++) bendOnly.bend[i] = 0.5;
+  assert.deepEqual(draw(SHOWN, bendOnly, []), base);
+  assert.equal(base.filter((l) => l.startsWith("quadraticCurveTo(")).length, 0);
   const withRipple = draw(SHOWN, zero, [{ x: 0.8, y: 0.5, t: 0.3 }]);
   assert.equal(withRipple.filter((l) => l.startsWith("ellipse(")).length, 2);
   assert.deepEqual(draw(SHOWN, zero, [{ x: 0.8, y: 0.5, t: 1 }]), base);
@@ -91,5 +98,6 @@ test("時計・乱数・画面の部品を使わない", () => {
   }
 });
 
-// 2026-11-15 に、切り出す前の HandmarkStage.tsx の描画の行をそのまま写したものと、12 組の入力で命令の列が一致することを確かめた後の値。
-const GOLDEN_SHA = "a071a2655b0a76658ff1ca408a4707abf53543d0f099175e1c3e4c6003e61a16";
+// 2026-11-15 に、切り出す前の HandmarkStage.tsx の描画の行をそのまま写したものと、12 組の入力で命令の列が一致することを確かめた後の値
+// （a071a265…）。2026-12-10 に草を消して意図して更新した（ADR-061 D1・粒の配置の乱数の列も草の分だけ前にずれる）。
+const GOLDEN_SHA = "e11799255147937fe49089dfbdeef4cbaf8e43c99ba6e67fa00b7dde3f773dc0";

@@ -92,7 +92,7 @@ export function rippleAge(s: RippleSlot, now: number): number | null {
   return t >= 0 && t < 1 ? t : null;
 }
 
-/** 場。マスごとの 3 つの値（`i = j * GRID_W + col`）。bend = 草を倒す量・pullX/pullY = 粒を寄せる量（正準の単位）。 */
+/** 場。マスごとの 3 つの値（`i = j * GRID_W + col`）。bend = 草を倒す量（草は描かないので今は読まない・ADR-061 D1）・pullX/pullY = 粒を寄せる量（正準の単位）。 */
 export interface Field {
   readonly bend: Float32Array;
   readonly pullX: Float32Array;

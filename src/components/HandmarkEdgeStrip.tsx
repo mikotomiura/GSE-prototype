@@ -23,7 +23,7 @@ import {
 } from "./handmarkStripFrame";
 import type { Shown } from "./handmarkStripFrame";
 import { fitCanvas } from "./handmarkCanvasFit";
-import { HOLD_EVENT, RETURN_SHOW_MS, acceptsLive, applyOpacity } from "./handmarkHold";
+import { FREEZE_EVENT, HOLD_EVENT, RETURN_SHOW_MS, acceptsLive, applyOpacity } from "./handmarkHold";
 import type { HoldPhase } from "./handmarkHold";
 
 /** 状態を知らせるイベント名(src-tauri/src/handmark_stage.rs の STATE_EVENT)。閉じたときは null。 */
@@ -61,6 +61,15 @@ interface Mote {
 
 function finite(v: number, fallback: number): number {
   return Number.isFinite(v) ? v : fallback;
+}
+
+function shownOfMessage(msg: StageStateMessage): Shown {
+  return {
+    speed: Math.max(0, finite(msg.speed, 0)),
+    irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
+    phase: finite(msg.phase, 0),
+    drift: finite(msg.drift, 0),
+  };
 }
 
 export default function HandmarkEdgeStrip() {
@@ -102,10 +111,12 @@ export default function HandmarkEdgeStrip() {
     let holdPhase: HoldPhase = "none";
     let latestWhileHeld: StageStateMessage | null = null;
     let returnTimer: number | null = null;
+    // 記録の一時停止の止め(ADR-061 D2)。止めている間は描き変えず、届いた状態は latestWhileHeld に覚える。
+    let frozen = false;
     // 止めた 1 枚を描き直す(止めている間に大きさが変わった・見えるようになった・挟んだとき)。
     // ★ 関数の宣言にする(下の resize() が組み立ての途中で呼ぶ。止めていなければ何もしない)。
     function redrawHeld(): void {
-      if (holdPhase === "none" || !strip.active || !visible) return;
+      if ((holdPhase === "none" && !frozen) || !strip.active || !visible) return;
       draw();
     }
     const resize = (): void => {
@@ -199,7 +210,7 @@ export default function HandmarkEdgeStrip() {
     const frame = (): void => {
       timer = null;
       pendingAt = null;
-      if (!strip.active || !visible || holdPhase !== "none") {
+      if (!strip.active || !visible || holdPhase !== "none" || frozen) {
         // 閉じた・全部覆われている間は描かない（見えるようになったら kick で戻る）。
         return;
       }
@@ -224,7 +235,7 @@ export default function HandmarkEdgeStrip() {
     // 状態・近さ・見えるようになったときに、絞っていた描画をすぐ戻す。
     // 最後に描いてから ACTIVE_FRAME_MS は空ける（kickDelayMs）ので、30 回／秒を超えない。
     const kick = (): void => {
-      if (!strip.active || !visible || holdPhase !== "none") return;
+      if (!strip.active || !visible || holdPhase !== "none" || frozen) return;
       const now = performance.now();
       const wait = kickDelayMs(lastDrawAt, timer === null ? null : pendingAt, now);
       if (wait === null) return;
@@ -235,12 +246,27 @@ export default function HandmarkEdgeStrip() {
 
     // 届いた状態を受け取り、今の時刻での見た目の値からその状態へ寄せ始める。null は窓が閉じたこと。
     const onState = (msg: StageStateMessage | null): void => {
-      if (msg !== null && !acceptsLive(holdPhase)) {
+      if (msg !== null && (!acceptsLive(holdPhase) || frozen)) {
+        // 止めの間でも、描く 1 枚をまだ持たない窓(一時停止中に開いた・読み直した)は、届いた状態を置いて
+        // その 1 枚を描く(ADR-061 D2・/cross-review の C1・C4)。
+        if (frozen && !strip.active && acceptsLive(holdPhase)) {
+          const now = performance.now();
+          const placedSeedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
+          if (placedSeedChanged) {
+            buildMotes(msg.layout_seed);
+          }
+          strip = receiveStrip(strip, shownOfMessage(msg), now, placedSeedChanged, msg.span_ms ?? null);
+          shown = strip.shown;
+          fade = fadeAt(fadeSt, now);
+          redrawHeld();
+          return;
+        }
         latestWhileHeld = msg;
         return;
       }
       if (msg === null) {
         holdPhase = "none";
+        frozen = false;
         latestWhileHeld = null;
         clearReturnTimer();
         applyOpacity(canvas, holdPhase);
@@ -261,12 +287,7 @@ export default function HandmarkEdgeStrip() {
         ctx.clearRect(0, 0, W, H);
         return;
       }
-      const next: Shown = {
-        speed: Math.max(0, finite(msg.speed, 0)),
-        irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
-        phase: finite(msg.phase, 0),
-        drift: finite(msg.drift, 0),
-      };
+      const next = shownOfMessage(msg);
       // 種が替わったとき(日が変わった・取り直した)は、寄せずにそのまま置く。
       const seedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
       if (seedChanged) {
@@ -319,6 +340,41 @@ export default function HandmarkEdgeStrip() {
       }, RETURN_SHOW_MS);
     };
 
+    // 一時停止に入った: 予約した描画を取り消し、いま描いてある 1 枚のまま描き変えない(濃さは変えない)。
+    // 解いた: しおりで止めていなければ、覚えた状態へ寄せて描画を戻す。
+    const onFreeze = (on: boolean): void => {
+      if (on === frozen) {
+        return;
+      }
+      frozen = on;
+      if (on) {
+        if (timer !== null) {
+          window.clearTimeout(timer);
+          timer = null;
+        }
+        pendingAt = null;
+        // 止める 1 枚は今の時刻の値（止めた時刻に見えていた値。解いたときの跳びは寄せの残り分まで縮む）。
+        // しおりで止めていれば、その 1 枚のまま。
+        if (holdPhase === "none" && strip.active) {
+          const now = performance.now();
+          strip = drawStrip(strip, now);
+          shown = strip.shown;
+          fade = fadeAt(fadeSt, now);
+        }
+        redrawHeld();
+        return;
+      }
+      if (holdPhase !== "none") {
+        return;
+      }
+      const latest = latestWhileHeld;
+      latestWhileHeld = null;
+      if (latest !== null) {
+        onState(latest);
+      }
+      kick();
+    };
+
     window.addEventListener("resize", resize);
 
     let disposed = false;
@@ -346,6 +402,11 @@ export default function HandmarkEdgeStrip() {
     keep(
       win.listen<StageStateMessage | null>(HOLD_EVENT, (event) => {
         onHold(event.payload);
+      })
+    );
+    keep(
+      win.listen<boolean>(FREEZE_EVENT, (event) => {
+        onFreeze(event.payload === true);
       })
     );
     keep(

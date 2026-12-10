@@ -19,6 +19,9 @@ pub const LABEL: &str = "handmark-stage";
 pub const STATE_EVENT: &str = "handmark-state";
 /// しおり（ADR-059）を知らせるイベント名（`src/components/handmarkHold.ts` の HOLD_EVENT）。
 pub const HOLD_EVENT: &str = "handmark-hold";
+/// 記録の一時停止の止め（ADR-061 D2）を知らせるイベント名（`src/components/handmarkHold.ts` の FREEZE_EVENT）。
+/// `true` は今の 1 枚のまま描き変えない・`false` は解く。背景と帯の両方へ送る。
+pub const FREEZE_EVENT: &str = "handmark-freeze";
 /// 止まりの層（ADR-056）を窓へ配るイベント名（研究者用の設定が入っているときだけ送る・手跡の窓だけ）。
 pub const STOPPED_EVENT: &str = "handmark-stopped";
 /// 跡の場を窓へ配るイベント名（手跡の窓だけ・`emit_to`。ポインタ・ADR-050 D2〜D4）。
@@ -422,6 +425,11 @@ mod imp {
         let _ = app.emit_to(LABEL, HOLD_EVENT, hold);
     }
 
+    /// 記録の一時停止の止め（ADR-061 D2）: `true` は今の 1 枚のまま描き変えない・`false` は解く。
+    pub fn emit_freeze(app: &AppHandle<Wry>, frozen: bool) {
+        let _ = app.emit_to(LABEL, FREEZE_EVENT, frozen);
+    }
+
     /// 止まりの層を手跡の窓だけへ配る（窓を閉じたときは `STATE_EVENT` の `None` で窓の側が消す）。
     pub fn emit_stopped(app: &AppHandle<Wry>, frame: &StoppedFrame) {
         let _ = app.emit_to(LABEL, STOPPED_EVENT, frame);
@@ -475,7 +483,7 @@ mod imp {
 }
 
 #[cfg(any(target_os = "macos", windows))]
-pub use imp::{close, emit_hold, emit_state, emit_stopped, open, setup, status};
+pub use imp::{close, emit_freeze, emit_hold, emit_state, emit_stopped, open, setup, status};
 // 窓へ送る口と画面の大きさは crate の中だけ（呼べるのは `lib.rs` のポインタのスレッドだけ・検査が縛る）。
 #[cfg(any(target_os = "macos", windows))]
 pub(crate) use imp::{emit_ripple, emit_trace, screen_size_pt};

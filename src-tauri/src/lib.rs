@@ -3015,12 +3015,18 @@ fn run_handmark_effects(
                 crate::handmark_edge_strip::emit_hold(app, h);
             }
             #[cfg(any(target_os = "macos", windows))]
+            Effect::Freeze(on) => {
+                crate::handmark_stage::emit_freeze(app, on);
+                crate::handmark_edge_strip::emit_freeze(app, on);
+            }
+            #[cfg(any(target_os = "macos", windows))]
             Effect::Stopped(f) => crate::handmark_stage::emit_stopped(app, &f),
             #[cfg(not(any(target_os = "macos", windows)))]
             Effect::OpenWindow { .. }
             | Effect::CloseWindow
             | Effect::State(_)
             | Effect::Hold(_)
+            | Effect::Freeze(_)
             | Effect::Stopped(_) => {}
             // ほかの窓をどける・戻す(覚えた一覧は OS の層のメモリだけ・記録しない)
             Effect::Reveal(reveal) => {
