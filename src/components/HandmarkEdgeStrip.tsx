@@ -335,6 +335,15 @@ export default function HandmarkEdgeStrip() {
           timer = null;
         }
         pendingAt = null;
+        // 止める 1 枚は今の時刻の値（寄せの途中で止めても、解いたときに跳ばない・開いてすぐ止めても描く）。
+        // しおりで止めていれば、その 1 枚のまま。
+        if (holdPhase === "none" && strip.active) {
+          const now = performance.now();
+          strip = drawStrip(strip, now);
+          shown = strip.shown;
+          fade = fadeAt(fadeSt, now);
+        }
+        redrawHeld();
         return;
       }
       if (holdPhase !== "none") {
