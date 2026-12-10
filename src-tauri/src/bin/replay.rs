@@ -1673,8 +1673,18 @@ fn take_flag(args: &mut Vec<String>, name: &str) -> bool {
 struct ArmRedrawArgs {
     /// `None` = 元の鍵（`--arm-recorded-key`・自己検査用）。`Some((種, 回数))` = 種 `seed..seed+n`。
     seeds: Option<(u64, u64)>,
-    /// 新しく (a) になった機会のカードを開いておく長さ（★ 事前登録の空欄なので既定値を持たない）。
-    new_card_ms: u64,
+    /// 新しく (a) になった機会のカードを開いておく長さの規則（★ 既定値を持たない）。
+    new_card: NewCardArg,
+}
+
+/// 新しく (a) になった機会のカードの長さの規則の引数（S1-K5）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum NewCardArg {
+    /// `--arm-new-card-ms <ms>`: 固定の長さ（自己検査用）。
+    Fixed(u64),
+    /// `--arm-new-card-dist <path>`: 長さの列（JSON の 0 以上の整数の配列）から機会ごとに引く
+    /// （事前登録 S1-K5・2026-12-11 の判断 5: その人の (a) のカードの経験分布から引き直しの種で引く）。
+    Dist(PathBuf),
 }
 
 /// 1 回の呼び出しで引き直す回数の上限（出力の大きさを抑える。多く要るなら種をずらして分けて呼ぶ）。
@@ -1686,7 +1696,8 @@ fn take_arm_redraw(args: &mut Vec<String>) -> Result<Option<ArmRedrawArgs>, Stri
     let redraws = take_value(args, "--arm-redraws")?;
     let recorded = take_flag(args, "--arm-recorded-key");
     let card = take_value(args, "--arm-new-card-ms")?;
-    if seed.is_none() && redraws.is_none() && !recorded && card.is_none() {
+    let dist = take_value(args, "--arm-new-card-dist")?;
+    if seed.is_none() && redraws.is_none() && !recorded && card.is_none() && dist.is_none() {
         return Ok(None);
     }
     let seeds = match (seed, recorded) {
@@ -1695,7 +1706,7 @@ fn take_arm_redraw(args: &mut Vec<String>) -> Result<Option<ArmRedrawArgs>, Stri
         }
         (None, false) => {
             return Err(
-                "--arm-redraws and --arm-new-card-ms require --arm-seed or --arm-recorded-key"
+                "--arm-redraws, --arm-new-card-ms and --arm-new-card-dist require --arm-seed or --arm-recorded-key"
                     .to_string(),
             )
         }
@@ -1727,13 +1738,41 @@ fn take_arm_redraw(args: &mut Vec<String>) -> Result<Option<ArmRedrawArgs>, Stri
         }
     };
     // ★ 新しい (a) のカードの閉じる規則は事前登録の空欄（§6）。既定値で黙って引き直さない
-    let new_card_ms = match card {
-        None => return Err("--arm-seed / --arm-recorded-key require --arm-new-card-ms".to_string()),
-        Some(v) => v
-            .parse::<u64>()
-            .map_err(|_| format!("--arm-new-card-ms must be an unsigned integer, got {v}"))?,
+    let new_card = match (card, dist) {
+        (Some(_), Some(_)) => {
+            return Err(
+                "--arm-new-card-ms and --arm-new-card-dist are mutually exclusive".to_string(),
+            )
+        }
+        (None, None) => {
+            return Err(
+                "--arm-seed / --arm-recorded-key require --arm-new-card-ms or --arm-new-card-dist"
+                    .to_string(),
+            )
+        }
+        (Some(v), None) => NewCardArg::Fixed(
+            v.parse::<u64>()
+                .map_err(|_| format!("--arm-new-card-ms must be an unsigned integer, got {v}"))?,
+        ),
+        (None, Some(p)) => NewCardArg::Dist(PathBuf::from(p)),
     };
-    Ok(Some(ArmRedrawArgs { seeds, new_card_ms }))
+    Ok(Some(ArmRedrawArgs { seeds, new_card }))
+}
+
+/// `--arm-new-card-dist` の長さの列を読む（JSON の 0 以上の整数の配列・空は誤り）。
+fn read_new_card_dist(p: &Path) -> Result<Vec<u64>, String> {
+    let text = std::fs::read_to_string(p)
+        .map_err(|e| format!("--arm-new-card-dist {}: unreadable: {e}", p.display()))?;
+    parse_new_card_dist(&text).map_err(|e| format!("--arm-new-card-dist {}: {e}", p.display()))
+}
+
+fn parse_new_card_dist(text: &str) -> Result<Vec<u64>, String> {
+    let v: Vec<u64> = serde_json::from_str(text)
+        .map_err(|_| "must be a JSON array of unsigned integers (milliseconds)".to_string())?;
+    if v.is_empty() {
+        return Err("must not be empty".to_string());
+    }
+    Ok(v)
 }
 
 /// `name <value>` を取り除き、値を返す。値が無ければ誤り。
@@ -3008,7 +3047,16 @@ fn run_s1_replay(args: &Args, paths: &[PathBuf]) -> Result<serde_json::Value, St
             None => vec![s1_replay::ArmKey::Recorded],
             Some((seed, n)) => (0..n).map(|k| s1_replay::ArmKey::Seed(seed + k)).collect(),
         };
-        let report = s1_replay::redraw_arms(&files, &opts, &keys, r.new_card_ms);
+        let dist: Vec<u64>;
+        let new_card = match &r.new_card {
+            NewCardArg::Fixed(ms) => s1_replay::NewCard::Fixed(*ms),
+            NewCardArg::Dist(p) => {
+                dist = read_new_card_dist(p)?;
+                s1_replay::NewCard::Empirical(&dist)
+            }
+        };
+        let report = s1_replay::redraw_arms(&files, &opts, &keys, new_card)
+            .map_err(|e| format!("arm redraw failed: {e}"))?;
         return serde_json::to_value(&report)
             .map_err(|e| format!("report could not be serialized: {e}"));
     }
@@ -3027,7 +3075,7 @@ fn usage() -> String {
          gse-replay <session.ndjson> --intervention [--json]\n    \
          gse-replay <session.ndjson> --invitation <trigger.json> [--utc-offset-secs <N>]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --probes [--utc-offset-secs <N>] [--day-state <s1_day_state.json>]\n    \
-         gse-replay <s1.ndjson> [s2.ndjson ...] --probes (--arm-seed <u64> [--arm-redraws <n>] | --arm-recorded-key) --arm-new-card-ms <ms> [--utc-offset-secs <N>] [--day-state <s1_day_state.json>]\n    \
+         gse-replay <s1.ndjson> [s2.ndjson ...] --probes (--arm-seed <u64> [--arm-redraws <n>] | --arm-recorded-key) (--arm-new-card-ms <ms> | --arm-new-card-dist <lengths.json>) [--utc-offset-secs <N>] [--day-state <s1_day_state.json>]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --day-questions --utc-offset-secs <N>\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --handmark-windows --utc-offset-secs <N> --handmark-table <t.json> --handmark-table-sha <t.sha256> [--labels recorded|recomputed] [--frames <path>] [--inject-stuck <λ>] [--samples <n>（既定 10）] [--handmark-redactions <redaction_ledger.jsonl>] [--stopped <cfg>（止まりの層・ADR-056） [--stopped-frames <path>] [--stopped-stops <path>] [--stopped-queries <q.ndjson> --stopped-query-frames <path>]]\n    \
          gse-replay <s1.ndjson> [s2.ndjson ...] --calibration [--json]\n    \
@@ -3042,7 +3090,7 @@ fn usage() -> String {
          --segments <path>   .segments.txt を読み込み範囲マッチングでメトリクス算出\n    \
          --intervention      v2 介入ポリシーを反実仮想リプレイし HIR/Precision/Recall/DC/Burden + reason 別分解を算出\n    \
          --probes            段 1 の問いの行を記録から調停器を回し直して照合 (一致・欠け・余り・境目・未照合を JSON で)\n    \
-         --arm-seed <u64>    --probes で腕のくじだけを引き直す (候補の時刻は保つ・S1-K5)。--arm-redraws <n> で種 seed..seed+n、--arm-new-card-ms <ms> 必須 (新しく問うになった機会のカードの開く長さ)\n    \
+         --arm-seed <u64>    --probes で腕のくじだけを引き直す (候補の時刻は保つ・S1-K5)。--arm-redraws <n> で種 seed..seed+n、--arm-new-card-ms <ms> か --arm-new-card-dist <lengths.json> のどちらか必須 (新しく問うになった機会のカードの開く長さ。dist は JSON の整数の配列から鍵と予定の時刻で引く・S1-K5)\n    \
          --arm-recorded-key  --probes で元の鍵のまま引き直しの経路を通す (自己検査・記録の腕の列が出るはず)\n    \
          \x20                   時差が無ければ日の問いと no_ask は未照合。区間の削除をまたぐ記録は一致しない\n    \
          --day-questions     段 1 の日の問いに答えた後、次の現地 4:00 までの押下の数 (--utc-offset-secs 必須)\n    \
@@ -6180,7 +6228,7 @@ mod tests {
             p.arm_redraw,
             Some(ArmRedrawArgs {
                 seeds: Some((100, 50)),
-                new_card_ms: 30_000
+                new_card: NewCardArg::Fixed(30_000)
             })
         );
         let p = parse_args_from(v(&[
@@ -6195,7 +6243,23 @@ mod tests {
             p.arm_redraw,
             Some(ArmRedrawArgs {
                 seeds: None,
-                new_card_ms: 0
+                new_card: NewCardArg::Fixed(0)
+            })
+        );
+        let p = parse_args_from(v(&[
+            "a.ndjson",
+            "--probes",
+            "--arm-seed",
+            "7",
+            "--arm-new-card-dist",
+            "d.json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            p.arm_redraw,
+            Some(ArmRedrawArgs {
+                seeds: Some((7, 1)),
+                new_card: NewCardArg::Dist(PathBuf::from("d.json"))
             })
         );
         for bad in [
@@ -6239,6 +6303,18 @@ mod tests {
                 "--arm-new-card-ms",
                 "5",
             ]),
+            // ★ 長さの規則は 2 つのうち 1 つだけ
+            v(&[
+                "a.ndjson",
+                "--probes",
+                "--arm-seed",
+                "1",
+                "--arm-new-card-ms",
+                "5",
+                "--arm-new-card-dist",
+                "d.json",
+            ]),
+            v(&["a.ndjson", "--probes", "--arm-new-card-dist", "d.json"]),
             v(&[
                 "a.ndjson",
                 "--probes",
@@ -6251,6 +6327,17 @@ mod tests {
             ]),
         ] {
             assert!(parse_args_from(bad.clone()).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn new_card_dist_is_a_nonempty_array_of_unsigned_integers() {
+        assert_eq!(
+            parse_new_card_dist("[0, 13000, 220000]"),
+            Ok(vec![0, 13_000, 220_000])
+        );
+        for bad in ["[]", "[-1]", "[1.5]", "{\"a\": 1}", "", "[1, \"2\"]"] {
+            assert!(parse_new_card_dist(bad).is_err(), "{bad}");
         }
     }
 

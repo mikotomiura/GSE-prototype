@@ -954,6 +954,12 @@ enum Replayed {
         /// 発火の腕（腕を外した設定なら `None`）。
         arm: Option<ArmDraw>,
     },
+    /// 引き直しで記録の閉じた時刻の無いカードを開いた（予定の時刻と、規則で決めた長さ）。照合には使わない。
+    NewCard {
+        stratum: Stratum,
+        key_ms: u64,
+        ms: u64,
+    },
     /// 差し替え（`probe_id` は記録の層化のカード）。
     Supersede {
         probe_id_key: (Stratum, u64),
@@ -998,24 +1004,50 @@ impl ArmKey {
     }
 }
 
+/// 新しく (a) になった機会のカードを開いておく長さの規則（ミリ秒・S1-K5）。★ 既定値を持たない。
+/// 記録で差し替えで閉じたカード（本人の閉じた時刻が無い）にも同じ規則を当てる。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NewCard<'a> {
+    /// 固定の長さ（自己検査用）。
+    Fixed(u64),
+    /// 長さの列（その人の (a) のカードの経験分布・事前登録 S1-K5 の 2026-12-11 の値）から、
+    /// 枠の鍵と機会の予定の時刻で 1 つ引く。★ 空の列は [`redraw_arms`] が拒む。
+    Empirical(&'a [u64]),
+}
+
+impl NewCard<'_> {
+    /// `card_key` は枠ごとの鍵（引き直しなら [`redraw_key`]・元の鍵なら `frame_seed`）、`scheduled_ts` は
+    /// 機会の予定の時刻（位相・発火の遅れに依らない）。同じ鍵と予定の時刻なら同じ長さになる。
+    pub fn length_ms(self, card_key: u64, scheduled_ts: u64) -> u64 {
+        match self {
+            Self::Fixed(ms) => ms,
+            Self::Empirical([]) => 0,
+            Self::Empirical(d) => {
+                let h = mix64(card_key ^ mix64(scheduled_ts ^ 0xCA8D_1E46_0000_0002));
+                d[(h % d.len() as u64) as usize]
+            }
+        }
+    }
+}
+
 /// 腕だけを引き直す再生の設定。
 #[derive(Debug, Clone, Copy)]
-pub struct ArmRedraw {
+pub struct ArmRedraw<'a> {
     pub key: ArmKey,
-    /// 新しく (a) になった機会のカードを開いておく長さ（ミリ秒）。★ 事前登録の空欄（§6）なので既定値を持たない。
-    ///   記録で差し替えで閉じたカード（本人の閉じた時刻が無い）にも同じ規則を当てる。
-    pub new_card_ms: u64,
+    pub card: NewCard<'a>,
+}
+
+/// SplitMix64 の仕上げ。
+fn mix64(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
 }
 
 /// 枠の種と引き直しの種から、その枠の腕の鍵の種を作る（SplitMix64 の仕上げを 2 回）。
 pub fn redraw_key(frame_seed: u64, seed: u64) -> u64 {
-    fn mix(mut z: u64) -> u64 {
-        z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-    mix(frame_seed ^ mix(seed ^ 0x5EED_A2B3_0000_0001))
+    mix64(frame_seed ^ mix64(seed ^ 0x5EED_A2B3_0000_0001))
 }
 
 /// 引き直しの再生が自分で開くプローブのカード。
@@ -1043,12 +1075,12 @@ fn split_due(q: &mut Vec<u64>, now: u64, out: &mut Vec<u64>) {
 ///
 /// 引き直しでは、記録の本物のプローブのカードの区間を使わず、再生の (a) の発火からカードを開く。
 /// 記録でも (a) だったカードは記録の閉じた時刻（差し替えで閉じたものを除く）、それ以外は
-/// `new_card_ms` で閉じ、次の一時停止・次の走行の始まり・入力の終わりで切る。
+/// `card`（[`NewCard`]）の長さで閉じ、次の一時停止・次の走行の始まり・入力の終わりで切る。
 fn run_phase(
     tl: &Timeline,
     opts: &ReplayOptions,
     phase_ms: u64,
-    redraw: Option<&ArmRedraw>,
+    redraw: Option<&ArmRedraw<'_>>,
 ) -> Vec<Replayed> {
     let offset = opts.utc_offset_secs.unwrap_or(0);
     let mut out = Vec::new();
@@ -1057,6 +1089,8 @@ fn run_phase(
     };
     let mut day = Some(DayQuestion::new(opts.day_state.clone().unwrap_or_default()));
     let mut arbiter: Option<Arbiter> = None;
+    // 新しいカードの長さを引く枠ごとの鍵（引き直しの鍵・元の鍵なら frame_seed）
+    let mut card_key: u64 = 0;
     let mut frame_idx: usize = 0;
     let mut active_end: u64 = 0;
     let mut presses_q: Vec<u64> = Vec::new();
@@ -1162,9 +1196,13 @@ fn run_phase(
             arbiter = Some(match redraw.map(|r| r.key) {
                 Some(ArmKey::Seed(seed)) => {
                     let key = redraw_key(a.frame_seed(), seed);
+                    card_key = key;
                     a.with_arm_seed(key)
                 }
-                Some(ArmKey::Recorded) | None => a,
+                Some(ArmKey::Recorded) | None => {
+                    card_key = a.frame_seed();
+                    a
+                }
             });
             active_end = f.end_ms;
             presses_q.retain(|&t| t >= f.frame.anchor_ms);
@@ -1285,10 +1323,21 @@ fn run_phase(
                                 .entry((code(stratum), scheduled_ts))
                                 .or_insert(wall);
                             if let Some(r) = redraw {
-                                let to = recorded_close
+                                let to = match recorded_close
                                     .get(&(code(stratum), scheduled_ts))
                                     .copied()
-                                    .unwrap_or_else(|| redraw_card_end(tl, wall, r.new_card_ms));
+                                {
+                                    Some(to) => to,
+                                    None => {
+                                        let ms = r.card.length_ms(card_key, scheduled_ts);
+                                        out.push(Replayed::NewCard {
+                                            stratum,
+                                            key_ms: scheduled_ts,
+                                            ms,
+                                        });
+                                        redraw_card_end(tl, wall, ms)
+                                    }
+                                };
                                 // ★ 無作為のカードは開いている層化のカードを差し替える（下の `SupersedeOpenStrat`）
                                 dyn_cards.push(DynCard {
                                     from: wall,
@@ -1809,6 +1858,8 @@ fn compare(tl: &Timeline, replayed: &[Replayed]) -> Vec<Raw> {
                 };
                 put(Kind::DayQuestion, key, stab, None, Some(label));
             }
+            // ★ 引き直しだけが出す（照合の `run_phase` には `redraw` が無いので来ない）
+            Replayed::NewCard { .. } => {}
             Replayed::DayEnd { target_day, wall } => {
                 let near = day_end_keys.iter().position(|k| {
                     k.0 == *target_day && k.1.abs_diff(*wall) <= DAY_SHOWN_TOLERANCE_MS
@@ -2232,6 +2283,19 @@ pub struct RedrawDraw {
     pub opportunities: Vec<RedrawOpp>,
     /// 開いているカードで抑止された候補（予定の時刻）。★ 腕で変わりうるのはこの経路だけ。
     pub card_open_suppressed: Vec<RedrawOpp>,
+    /// 長さの列から引いたときだけ: 記録の閉じた時刻の無いカード（新しく (a) になった機会・記録で差し替えで
+    /// 閉じたカード）の予定の時刻と引いた長さ。規則を出力の外から確かめるため。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub new_cards: Option<Vec<NewCardOut>>,
+}
+
+/// 引き直しで開いた、記録の閉じた時刻の無いカード。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewCardOut {
+    pub scheduled_ts: u64,
+    #[serde(serialize_with = "ser_stratum")]
+    pub stratum: Stratum,
+    pub ms: u64,
 }
 
 /// `gse-replay --probes --arm-seed` の出力。
@@ -2247,7 +2311,11 @@ pub struct ArmsRedrawReport {
     pub base_phase_ms: u64,
     /// その位相での照合の `differ`・`missing`・`extra` の数。★ 0 でなければ、引き直しの土台が記録と合っていない。
     pub base_mismatches: usize,
-    pub new_card_ms: u64,
+    /// 固定の長さ（長さの列から引くときは null）。
+    pub new_card_ms: Option<u64>,
+    /// 長さの列から引くときだけ: 列の長さ。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub new_card_dist_len: Option<usize>,
     /// 記録の腕の行（`probe_arm`）。
     pub recorded: Vec<RedrawOpp>,
     pub draws: Vec<RedrawDraw>,
@@ -2260,24 +2328,45 @@ const REDRAW_NOTES: [&str; 3] = [
     "記録の押下・フォーカス・しおり・一時停止・日の問いはそのまま入れる（鋭い帰無の下で腕によらない）",
 ];
 
+const REDRAW_NOTE_DIST: &str = "記録で (a) だったカードは記録の閉じた時刻、新しく (a) になったカードと差し替えで閉じたカードは、長さの列から枠の鍵と機会の予定の時刻で引いた長さで閉じる（new_cards）";
+
 /// 1 つの鍵で、1 つの位相を回した機会の列（層・予定の時刻・腕と経過の量）。予定の時刻・層の順。
 #[cfg(test)]
 fn redraw_decisions(
     tl: &Timeline,
     opts: &ReplayOptions,
     phase_ms: u64,
-    redraw: &ArmRedraw,
+    redraw: &ArmRedraw<'_>,
 ) -> Vec<(Stratum, u64, ArmDraw)> {
     redraw_run(tl, opts, phase_ms, redraw).0
 }
 
-type RedrawRun = (Vec<(Stratum, u64, ArmDraw)>, Vec<(Stratum, u64)>);
+type RedrawRun = (
+    Vec<(Stratum, u64, ArmDraw)>,
+    Vec<(Stratum, u64)>,
+    Vec<NewCardOut>,
+);
 
-fn redraw_run(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64, redraw: &ArmRedraw) -> RedrawRun {
+fn redraw_run(
+    tl: &Timeline,
+    opts: &ReplayOptions,
+    phase_ms: u64,
+    redraw: &ArmRedraw<'_>,
+) -> RedrawRun {
     let mut fires = Vec::new();
     let mut card_open = Vec::new();
+    let mut new_cards = Vec::new();
     for r in run_phase(tl, opts, phase_ms, Some(redraw)) {
         match r {
+            Replayed::NewCard {
+                stratum,
+                key_ms,
+                ms,
+            } => new_cards.push(NewCardOut {
+                scheduled_ts: key_ms,
+                stratum,
+                ms,
+            }),
             Replayed::Decision {
                 stratum,
                 key_ms,
@@ -2297,28 +2386,30 @@ fn redraw_run(tl: &Timeline, opts: &ReplayOptions, phase_ms: u64, redraw: &ArmRe
     fires.dedup_by_key(|x| (x.1, code(x.0)));
     card_open.sort_by_key(|x| (x.1, code(x.0)));
     card_open.dedup();
-    (fires, card_open)
+    new_cards.sort_by_key(|x| (x.scheduled_ts, code(x.stratum)));
+    new_cards.dedup_by_key(|x| (x.scheduled_ts, code(x.stratum)));
+    (fires, card_open, new_cards)
 }
 
 /// `gse-replay --probes --arm-seed`: 照合で選んだ位相で、鍵ごとに腕だけを引き直す。
-/// `files` は `order_inputs` で並べたもの。`new_card_ms` は [`ArmRedraw::new_card_ms`]。
+/// `files` は `order_inputs` で並べたもの。`card` は [`NewCard`]（空の長さの列は誤り）。
 pub fn redraw_arms(
     files: &[InputFile],
     opts: &ReplayOptions,
     keys: &[ArmKey],
-    new_card_ms: u64,
-) -> ArmsRedrawReport {
+    card: NewCard<'_>,
+) -> Result<ArmsRedrawReport> {
+    if matches!(card, NewCard::Empirical(d) if d.is_empty()) {
+        return Err("the new-card length list is empty".to_string());
+    }
+    let empirical = matches!(card, NewCard::Empirical(_));
     let base = replay_probes(files, opts);
     let tl = build_timeline(files);
     let draws = keys
         .iter()
         .map(|&key| {
-            let (fires, card_open) = redraw_run(
-                &tl,
-                opts,
-                base.base_phase_ms,
-                &ArmRedraw { key, new_card_ms },
-            );
+            let (fires, card_open, new_cards) =
+                redraw_run(&tl, opts, base.base_phase_ms, &ArmRedraw { key, card });
             RedrawDraw {
                 key: key.label(),
                 opportunities: fires
@@ -2337,6 +2428,7 @@ pub fn redraw_arms(
                         arm: Arm::Ask,
                     })
                     .collect(),
+                new_cards: empirical.then_some(new_cards),
             }
         })
         .collect();
@@ -2350,7 +2442,7 @@ pub fn redraw_arms(
         })
         .collect();
     recorded.sort_by_key(|o| (o.scheduled_ts, code(o.stratum)));
-    ArmsRedrawReport {
+    Ok(ArmsRedrawReport {
         mode: "arm_redraw",
         replay_version: REPLAY_VERSION,
         arbiter_version: ARBITER_VERSION,
@@ -2359,11 +2451,22 @@ pub fn redraw_arms(
         inputs: base.inputs.clone(),
         base_phase_ms: base.base_phase_ms,
         base_mismatches: base.counts.differ + base.counts.missing + base.counts.extra,
-        new_card_ms,
+        new_card_ms: match card {
+            NewCard::Fixed(ms) => Some(ms),
+            NewCard::Empirical(_) => None,
+        },
+        new_card_dist_len: match card {
+            NewCard::Fixed(_) => None,
+            NewCard::Empirical(d) => Some(d.len()),
+        },
         recorded,
         draws,
-        notes: REDRAW_NOTES.to_vec(),
-    }
+        notes: if empirical {
+            vec![REDRAW_NOTES[0], REDRAW_NOTE_DIST, REDRAW_NOTES[2]]
+        } else {
+            REDRAW_NOTES.to_vec()
+        },
+    })
 }
 
 fn lag_check(tl: &Timeline, raws: &[Raw]) -> LagCheck {
@@ -3778,7 +3881,7 @@ mod tests {
                 r.base_phase_ms,
                 &ArmRedraw {
                     key: ArmKey::Recorded,
-                    new_card_ms: 6_000,
+                    card: NewCard::Fixed(6_000),
                 },
             );
             let mut want: Vec<(Stratum, u64, ArmDraw)> = tl
@@ -3798,7 +3901,7 @@ mod tests {
         let (_, files) = run(&base(), &jst());
         let rec = recorded_opps(&files);
         let keys: Vec<ArmKey> = (1..=20).map(ArmKey::Seed).collect();
-        let rep = redraw_arms(&files, &jst(), &keys, 6_000);
+        let rep = redraw_arms(&files, &jst(), &keys, NewCard::Fixed(6_000)).unwrap();
         assert_eq!(rep.base_mismatches, 0);
         assert_eq!(rep.draws.len(), 20);
         let times = |v: &[(Stratum, u64, Arm)]| v.iter().map(|x| (x.0, x.1)).collect::<Vec<_>>();
@@ -3813,7 +3916,7 @@ mod tests {
         }
         assert!(changed >= 15, "腕が変わらない種が多すぎる: {changed}/20");
         // 同じ種は同じ列（再現できる）
-        let again = redraw_arms(&files, &jst(), &[ArmKey::Seed(7)], 6_000);
+        let again = redraw_arms(&files, &jst(), &[ArmKey::Seed(7)], NewCard::Fixed(6_000)).unwrap();
         assert_eq!(opps_of(&again.draws[0]), opps_of(&rep.draws[6]));
     }
 
@@ -3824,7 +3927,7 @@ mod tests {
         let (_, files) = run(&base(), &jst());
         let rec = recorded_opps(&files);
         let keys: Vec<ArmKey> = (1..=40).map(ArmKey::Seed).collect();
-        let rep = redraw_arms(&files, &jst(), &keys, 10 * MIN);
+        let rep = redraw_arms(&files, &jst(), &keys, NewCard::Fixed(10 * MIN)).unwrap();
         assert!(
             rep.draws.iter().any(|d| !d.card_open_suppressed.is_empty()),
             "開いているカードの抑止がどの種でも起きない"
@@ -3858,7 +3961,7 @@ mod tests {
             "記録に開いているカードの抑止が無い"
         );
         let keys: Vec<ArmKey> = (1..=20).map(ArmKey::Seed).collect();
-        let rep = redraw_arms(&files, &jst(), &keys, 6_000);
+        let rep = redraw_arms(&files, &jst(), &keys, NewCard::Fixed(6_000)).unwrap();
         assert!(
             rep.draws.iter().any(|d| d
                 .opportunities
@@ -3866,6 +3969,102 @@ mod tests {
                 .any(|o| recorded_card_open.contains(&o.scheduled_ts))),
             "記録で抑止された候補が、どの種でも機会にならない"
         );
+    }
+
+    /// 長さの列から引く規則: 同じ鍵と予定の時刻なら同じ長さ・列の値だけ・鍵や時刻で散らばる（S1-K5・12-11）。
+    #[test]
+    fn new_card_length_is_a_pure_draw_from_the_list() {
+        let d = [1_000, 13_000, 47_000, 220_000];
+        let c = NewCard::Empirical(&d);
+        assert_eq!(NewCard::Fixed(6_000).length_ms(1, 2), 6_000);
+        let mut seen = HashSet::new();
+        for key in 0..50u64 {
+            for ts in (0..20u64).map(|k| T0 + k * 7 * MIN) {
+                let x = c.length_ms(key, ts);
+                assert!(d.contains(&x), "{x}");
+                assert_eq!(x, c.length_ms(key, ts));
+                seen.insert(x);
+            }
+        }
+        assert_eq!(seen.len(), d.len(), "列の値がどれも引かれる");
+        // 鍵を変えると同じ機会の長さが変わりうる（鍵ごとに独立に近い）
+        let changed = (0..200u64)
+            .filter(|&k| c.length_ms(k, T0) != c.length_ms(k + 1, T0))
+            .count();
+        assert!(changed > 100, "{changed}");
+        // 同じ鍵（同じ引き直し）の中でも、機会ごとに長さが変わる（予定の時刻で引く）
+        let within = (0..200u64)
+            .filter(|&k| c.length_ms(9, T0 + k * MIN) != c.length_ms(9, T0 + (k + 1) * MIN))
+            .count();
+        assert!(within > 100, "{within}");
+    }
+
+    /// 長さの列から引くと、出力に新しいカード（予定の時刻と長さ）が出て、その長さは外から
+    /// `NewCard::length_ms(redraw_key(frame_seed, 種), 予定の時刻)` で作り直せる。固定の長さでは出ない。
+    #[test]
+    fn redraw_with_a_length_list_reports_reproducible_new_cards() {
+        let (_, files) = run(&base(), &jst());
+        let tl = build_timeline(&files);
+        assert_eq!(tl.frames.len(), 1);
+        let frame_seed = tl.frames[0].frame.frame_seed;
+        let d = [6_000, 30_000, 90_000];
+        let keys: Vec<ArmKey> = (1..=20).map(ArmKey::Seed).collect();
+        let rep = redraw_arms(&files, &jst(), &keys, NewCard::Empirical(&d)).unwrap();
+        assert_eq!(rep.new_card_ms, None);
+        assert_eq!(rep.new_card_dist_len, Some(3));
+        let mut n = 0;
+        for (k, dr) in rep.draws.iter().enumerate() {
+            let cards = dr
+                .new_cards
+                .as_ref()
+                .expect("長さの列なら new_cards が出る");
+            let seed = k as u64 + 1;
+            for c in cards {
+                assert_eq!(
+                    c.ms,
+                    NewCard::Empirical(&d).length_ms(redraw_key(frame_seed, seed), c.scheduled_ts)
+                );
+                // 新しいカードはその引き直しで (a) の機会
+                assert!(dr
+                    .opportunities
+                    .iter()
+                    .any(|o| o.scheduled_ts == c.scheduled_ts && o.arm == Arm::Ask));
+                n += 1;
+            }
+        }
+        assert!(n > 0, "新しいカードがどの種でも出ない");
+        let again = redraw_arms(&files, &jst(), &keys, NewCard::Empirical(&d)).unwrap();
+        assert_eq!(again, rep);
+        let fixed = redraw_arms(&files, &jst(), &keys, NewCard::Fixed(6_000)).unwrap();
+        assert!(fixed.draws.iter().all(|d| d.new_cards.is_none()));
+        assert_eq!(fixed.new_card_dist_len, None);
+        assert_eq!(fixed.new_card_ms, Some(6_000));
+        let j = serde_json::to_string(&fixed).unwrap();
+        assert!(
+            !j.contains("new_cards") && !j.contains("new_card_dist_len"),
+            "{j}"
+        );
+    }
+
+    /// 値が 1 つの列は、同じ値の固定の長さと同じ機会の列を出す（長さの規則だけが差し替わる）。
+    /// 長い値なら開いているカードの抑止が生まれる経路も同じ。空の列は拒む。
+    #[test]
+    fn a_single_value_list_behaves_like_the_fixed_length() {
+        let (_, files) = run(&base(), &jst());
+        let keys: Vec<ArmKey> = (1..=40).map(ArmKey::Seed).collect();
+        for ms in [6_000, 10 * MIN] {
+            let a = redraw_arms(&files, &jst(), &keys, NewCard::Fixed(ms)).unwrap();
+            let b = redraw_arms(&files, &jst(), &keys, NewCard::Empirical(&[ms])).unwrap();
+            for (x, y) in a.draws.iter().zip(&b.draws) {
+                assert_eq!(x.opportunities, y.opportunities);
+                assert_eq!(x.card_open_suppressed, y.card_open_suppressed);
+                assert!(y.new_cards.as_ref().unwrap().iter().all(|c| c.ms == ms));
+            }
+            if ms == 10 * MIN {
+                assert!(b.draws.iter().any(|d| !d.card_open_suppressed.is_empty()));
+            }
+        }
+        assert!(redraw_arms(&files, &jst(), &keys, NewCard::Empirical(&[])).is_err());
     }
 
     #[test]
