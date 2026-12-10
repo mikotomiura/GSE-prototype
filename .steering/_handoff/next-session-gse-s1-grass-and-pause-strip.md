@@ -27,3 +27,4 @@
 - 本人の gse-next（`~/Desktop/S1_実施用_macOS/`）と同意の印 `~/.gse/s1_probe_consent` に触れない。この Mac で候補版を起動しない
 - NDJSON の生ログ・打鍵の時刻列を外部の LLM に送らない。push とタグは研究者に確かめてから・PR は作らない
 - しおりを挟んだまま忘れると問いの機会がまとめて消える（G-GEAR で 88/102 が `bookmark`）。設計どおりなので直さず、3 名の段で抑えの長さを見る候補として残す
+- 候補版の枝を `feature/s1-v050` へ merge しない（版と同意の版の定数 `s1-n3-2` が本人の線に入る。2026-12-10 に一度やって push 前に戻した）。候補版の枝の記録が要るときはファイルだけを `git checkout origin/release/s1-n3-2-rc -- <path>` で写す。merge の向きは feature → 候補版だけ
