@@ -181,6 +181,10 @@ pub enum Effect {
     /// しおり（ADR-059）: `Some` は挟んだ時点の 1 枚で止めて淡くする・`None` は戻す（1 枚を見せてから今へ移る）。
     /// ★ 止めた 1 枚は挟んだ時点の状態だけで決まり、離れていた長さに依らない。ファイルに書かない。
     Hold(Option<StageState>),
+    /// 記録の一時停止の止め（ADR-061 D2）: `true` は背景と帯を今の 1 枚のまま描き変えない（濃さは変えない）・
+    /// `false` は解く。窓を出している間の一時停止の入り・出と、一時停止中に窓を開いたときに 1 回ずつ出す。
+    /// 窓を閉じたときは出さない（窓は閉じる知らせで止めを解く）。ファイルに書かない。
+    Freeze(bool),
 }
 
 /// 出来事の行き先。
@@ -201,6 +205,7 @@ impl Effect {
             | Effect::CloseWindow
             | Effect::State(_)
             | Effect::Hold(_)
+            | Effect::Freeze(_)
             | Effect::Stopped(_)
             | Effect::PointerGate { .. }
             | Effect::Reveal(_) => Destination::Window,
@@ -558,12 +563,19 @@ impl HandmarkDriver {
                     stage_restarted: false,
                 });
                 self.queue_pause(now, true);
+                if self.window_open {
+                    fx.push(Effect::Freeze(true));
+                }
             }
             (false, Some(m)) => {
                 self.paused = None;
                 // 再開で起点を取り直すなら、`new_stage` がこの出来事ごと畳む（門は一時停止の外から始まる）。
                 self.queue_pause(now, false);
                 self.end_pause(fs, m, now, &mut fx);
+                // 止めを解くのは再開の片づけの後（片づけで窓を開き直したときも、開いた窓の止めを解く）
+                if self.window_open {
+                    fx.push(Effect::Freeze(false));
+                }
             }
             _ => {}
         }
@@ -669,6 +681,10 @@ impl HandmarkDriver {
         self.last_tick_ms = now;
         let layout_seed = self.stage.as_ref().map_or(0, |s| s.state().layout_seed);
         fx.push(Effect::OpenWindow { layout_seed });
+        // 一時停止中に開いた窓は、開いた時点の 1 枚で止める（ADR-061 D2）
+        if self.paused.is_some() {
+            fx.push(Effect::Freeze(true));
+        }
         self.push_hold_if_bookmarked(fx);
         self.reset_hold_on_open();
     }
@@ -2412,6 +2428,66 @@ mod tests {
         assert_eq!(vis(&d), (10_000, 9_000));
         let rec = saved(&fs);
         assert_eq!((rec.shown_ms, rec.visible_ms), (10_000, 9_000));
+    }
+
+    fn freezes(fx: &[Effect]) -> Vec<bool> {
+        fx.iter()
+            .filter_map(|e| match e {
+                Effect::Freeze(on) => Some(*on),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// 一時停止の止め（ADR-061 D2）: 窓を出している間の入り・出で 1 回ずつ出し、同じ値の 2 回目・刻みでは出さない。
+    /// 行き先は窓だけ（記録に向かわない）。
+    #[test]
+    fn freeze_follows_the_pause_while_the_window_is_open() {
+        let fs = with_table();
+        let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        assert!(d.is_window_open());
+        let fx = d.on_paused(&fs, true, T0 + 1_000);
+        assert_eq!(freezes(&fx), vec![true]);
+        assert!(fx
+            .iter()
+            .filter(|e| matches!(e, Effect::Freeze(_)))
+            .all(|e| e.destination() == Destination::Window));
+        assert!(freezes(&d.on_paused(&fs, true, T0 + 1_500)).is_empty());
+        let mut now = T0 + 1_000;
+        while now < T0 + 20_000 {
+            now += 250;
+            assert!(freezes(&d.tick(&fs, now, ON_DAY)).is_empty(), "刻みで止めを出した");
+        }
+        assert_eq!(freezes(&d.on_paused(&fs, false, now + 250)), vec![false]);
+        assert!(freezes(&d.on_paused(&fs, false, now + 500)).is_empty());
+    }
+
+    /// 窓を出していない間の一時停止では止めを出さず、一時停止中に窓を開いたら開いた後に止めを出し、再開で解く。
+    #[test]
+    fn a_window_opened_while_paused_is_frozen_and_resume_unfreezes_it() {
+        let fs = with_table();
+        let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
+        let _ = d.turn_off(&fs, T0 + 500);
+        assert!(!d.is_window_open());
+        let p = T0 + 1_000;
+        assert!(freezes(&d.on_paused(&fs, true, p)).is_empty());
+        let fx = d.turn_on(&fs, p + 1_000);
+        assert!(d.is_window_open());
+        let open_at = fx.iter().position(|e| matches!(e, Effect::OpenWindow { .. }));
+        let freeze_at = fx.iter().position(|e| matches!(e, Effect::Freeze(true)));
+        assert!(
+            matches!((open_at, freeze_at), (Some(o), Some(f)) if o < f),
+            "開いた後に止めていない: {fx:?}"
+        );
+        assert_eq!(freezes(&fx), vec![true]);
+        assert_eq!(freezes(&d.on_paused(&fs, false, p + 5_000)), vec![false]);
+        // 対照: 一時停止していなければ開いても止めない
+        let fs2 = with_table();
+        let (mut d2, _) = HandmarkDriver::new(&fs2, true, T0, ON_DAY);
+        let _ = d2.turn_off(&fs2, T0 + 500);
+        let fx2 = d2.turn_on(&fs2, T0 + 2_000);
+        assert!(opened(&fx2));
+        assert!(freezes(&fx2).is_empty());
     }
 
     /// 一時停止中に窓を開いた起点は、検め直し(60 秒)や 5 分の保存で状態ファイルに書かれず、5 分を超えて

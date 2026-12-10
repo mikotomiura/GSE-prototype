@@ -5,6 +5,12 @@
 
 /** Rust の `handmark_stage::HOLD_EVENT`。 */
 export const HOLD_EVENT = "handmark-hold";
+/**
+ * Rust の `handmark_stage::FREEZE_EVENT`（ADR-061 D2・記録の一時停止の止め）。`true` で今の 1 枚のまま描き変えない
+ * （濃さは変えない・届いた状態は最後の 1 つだけ覚え、跡・波紋は捨てる）。`false` で解き、しおりで止めていなければ
+ * 覚えた状態へ寄せる。窓が閉じたら（状態の null）止めも解く。
+ */
+export const FREEZE_EVENT = "handmark-freeze";
 /** 挟んでいる間の濃さ（canvas 全体の不透明度）。 */
 export const HOLD_OPACITY = 0.35;
 /** 濃さを変える長さ（CSS の transition）。 */

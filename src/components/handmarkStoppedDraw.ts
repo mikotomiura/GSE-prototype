@@ -58,7 +58,7 @@ export function stoppedIsInvisible(s: StoppedShown | null): boolean {
   return s === null || s.v <= 0 || s.strength <= 0;
 }
 
-/** 帯: 草と粒の場の下を流れる淡い 1 本の帯。高さ・傾き・反りが ambient で動く。 */
+/** 帯: 粒の場の下を流れる淡い 1 本の帯。高さ・傾き・反りが ambient で動く。 */
 function drawBand(ctx: StageCtx, view: View, s: StoppedShown, alpha: number, calm: number): void {
   const { W, H, S } = view;
   const [a0, a1, a2] = s.ambient;

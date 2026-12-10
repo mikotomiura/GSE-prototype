@@ -1047,8 +1047,8 @@ fn the_stage_emits_only_to_its_own_window() {
     assert_eq!(hits(&format!("{all}\n{src}"), &[all.as_str()]).len(), 1);
 }
 
-/// 窓の側で配列・表を作ってよい名前（名前を決めた固定数の枠: 草・粒・波紋・場の 3 本の配列）。
-const ALLOWED_LISTS: [&str; 6] = ["blades", "motes", "ripples", "bend", "pullX", "pullY"];
+/// 窓の側で配列・表を作ってよい名前（名前を決めた固定数の枠: 粒・波紋・場の 3 本の配列）。草は描かない（ADR-061 D1）。
+const ALLOWED_LISTS: [&str; 5] = ["motes", "ripples", "bend", "pullX", "pullY"];
 const LIST_MAKERS: [&str; 18] = [
     "[]",
     "Array.from",
@@ -1147,7 +1147,7 @@ fn the_window_lists_only_named_slots() {
             );
         }
         // 陽性対照 2: 許した名前の枠なら通る（探し方が過剰でない）
-        let named = format!("const blades = x[];\n{src}");
+        let named = format!("const motes = x[];\n{src}");
         assert!(unnamed_lists(&named).is_empty());
     }
 }
@@ -1487,6 +1487,43 @@ fn ts_str_const(src: &str, name: &str) -> Option<String> {
     let line = src.lines().find(|l| l.trim_start().starts_with(&head))?;
     let rest = &line.trim_start()[head.len()..];
     Some(rest[..rest.find('"')?].to_string())
+}
+
+/// しおりと一時停止の止めのイベント名（ADR-059・ADR-061 D2）: TS（`handmarkHold.ts`）と Rust が一致し、背景と帯の
+/// 窓の両方が止めを聞き、帯の 2 つの実装（macOS と Windows）がどちらも止めを送る。
+#[test]
+fn hold_and_freeze_event_names_match_and_both_windows_listen() {
+    let hold_ts = include_str!("../../src/components/handmarkHold.ts")
+        .lines()
+        .map(|l| l.trim_start().trim_start_matches("export "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    for name in ["HOLD_EVENT", "FREEZE_EVENT"] {
+        assert_eq!(
+            ts_str_const(&hold_ts, name).as_deref(),
+            Some(stage_event(name).as_str()),
+            "{name} が TS と Rust で違う"
+        );
+    }
+    // 陽性対照: 値を変えたら食い違いが見つかる
+    let changed = hold_ts.replace("\"handmark-freeze\"", "\"handmark-freezer\"");
+    assert_ne!(changed, hold_ts);
+    assert_ne!(
+        ts_str_const(&changed, "FREEZE_EVENT").as_deref(),
+        Some(stage_event("FREEZE_EVENT").as_str())
+    );
+    for (n, src) in [
+        ("HandmarkStage.tsx", include_str!("../../src/components/HandmarkStage.tsx")),
+        ("HandmarkEdgeStrip.tsx", include_str!("../../src/components/HandmarkEdgeStrip.tsx")),
+    ] {
+        assert!(body(src).contains("listen<boolean>(FREEZE_EVENT"), "{n} が止めを聞いていない");
+    }
+    let strip = body(STRIP_RS);
+    assert_eq!(
+        strip.matches("crate::handmark_stage::FREEZE_EVENT").count(),
+        2,
+        "帯（macOS と Windows）の emit_freeze の数"
+    );
 }
 
 /// 見張りは、窓の `occlusionState` をそのまま見えているかにせず、画面のロック・ユーザーの切り替え・主画面の

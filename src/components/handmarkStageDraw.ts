@@ -39,15 +39,6 @@ export interface Shown {
   drift: number;
 }
 
-interface Blade {
-  x: number;
-  y: number;
-  h: number;
-  w: number;
-  seed: number;
-  depth: number;
-}
-
 interface Mote {
   /** 初期位置(layout_seed から決まる)。 */
   x0: number;
@@ -57,10 +48,9 @@ interface Mote {
   k: number;
 }
 
-/** 自然世界の要素(数は固定・配置は layout_seed と大きさから)。 */
+/** 自然世界の要素(数は固定・配置は layout_seed と大きさから)。草は描かない(ADR-061 D1)。 */
 export interface World {
   readonly layoutSeed: number;
-  readonly blades: readonly Blade[];
   readonly motes: readonly Mote[];
 }
 
@@ -123,28 +113,11 @@ export function buildWorld(seedIn: number, W: number, H: number): World {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  const blades: Blade[] = [];
-  const rows = 5;
-  for (let r = 0; r < rows; r++) {
-    const depth = r / (rows - 1);
-    const y = H * (0.66 + depth * 0.32);
-    const n = 34 + r * 10;
-    for (let i = 0; i < n; i++) {
-      blades.push({
-        x: ((i + rnd() * 0.9) / n) * W,
-        y: y + (rnd() - 0.5) * H * 0.03,
-        h: H * (0.05 + rnd() * 0.05) * (0.55 + depth * 0.6),
-        w: 0.55 + depth * 0.75,
-        seed: rnd() * 6.28,
-        depth,
-      });
-    }
-  }
   const motes: Mote[] = [];
   for (let i = 0; i < 140; i++) {
     motes.push({ x0: rnd() * W, y0: rnd() * H * 0.9, r: 1 + rnd() * 2.2, seed: rnd() * 6.28, k: 0.5 + rnd() });
   }
-  return { layoutSeed: seedIn, blades, motes };
+  return { layoutSeed: seedIn, motes };
 }
 
 function dualStroke(ctx: StageCtx, width: number, darkA: number, lightA: number): void {
@@ -159,14 +132,13 @@ function dualStroke(ctx: StageCtx, width: number, darkA: number, lightA: number)
   ctx.globalAlpha = 1;
 }
 
-/** 霧・粒・草を描く。`calm` は「動きを減らす」の係数(1 か 0.3)。 */
+/** 霧・粒を描く。`calm` は「動きを減らす」の係数(1 か 0.3)。草は描かない(ADR-061 D1)。 */
 export function drawNature(ctx: StageCtx, world: World, view: View, shown: Shown, field: Field, calm: number): void {
   const { W, H, S } = view;
-  const { speed, irreg, phase } = shown;
+  const { phase } = shown;
   // 「動きを減らす」は基層の漂いと粒の流れを遅くする(係数を掛けるだけ・積まない)。
   const drift = shown.drift * calm;
   const flow = phase * calm;
-  const wind = Math.min(1, speed / FULL_WIND_SPEED);
 
   // 基層の漂い。drift は入力に依らない基層の時間(Rust が決める)。
   const fogEdge = (b: number, x: number, lower: boolean): number => {
@@ -175,10 +147,8 @@ export function drawNature(ctx: StageCtx, world: World, view: View, shown: Shown
       ? a * fbm((x / W) * 1.3 + b * 3.1 + 40, drift * 0.09 + b * 23)
       : a * fbm((x / W) * 1.6 + b * 7.3, drift * 0.105 * (1 + b * 0.2) + b * 11);
   };
-  const baseSway = (seed: number): number => fbm(seed * 13.7, drift * 0.35) * 0.1;
   /** 粒の縦のゆらぎ。drift だけの関数(積み上げない)。 */
   const moteBob = (seed: number): number => fbm(seed * 9.1 + 300, drift * 0.25);
-  const gustAt = (x: number): number => Math.max(0, 1 + 0.9 * irreg * fbm((x / W) * 2.2 + 500, drift * 1.1));
 
   // 霧の帯。基層だけで動き、どの入力でも変わらない。
   const step = Math.max(8, Math.round(10 * S));
@@ -216,19 +186,6 @@ export function drawNature(ctx: StageCtx, world: World, view: View, shown: Shown
     ctx.fillStyle = "rgba(255,255,255,0.7)";
     ctx.fill();
   }
-
-  // 草の群れ。基層の小さな揺れ＋打鍵の風。
-  for (const bl of world.blades) {
-    const sway = baseSway(bl.seed);
-    const gust = wind * gustAt(bl.x) * (0.32 + 0.22 * Math.sin((bl.x / W) * 9 - phase * 3 + bl.depth));
-    // 跡の場: 草 1 本の根元と先の中ほどの正準の位置で読み、倒しに足す。
-    const pushed = sampleField(field, (bl.x / W) * BOX_W, (bl.y - bl.h / 2) / H).bend;
-    const bend = (sway + gust + pushed) * bl.h;
-    ctx.beginPath();
-    ctx.moveTo(bl.x, bl.y);
-    ctx.quadraticCurveTo(bl.x + bend * 0.25, bl.y - bl.h * 0.55, bl.x + bend, bl.y - bl.h + Math.abs(bend) * 0.25);
-    dualStroke(ctx, bl.w * S, 0.14, 0.45 + bl.depth * 0.2);
-  }
 }
 
 /** 波紋。押した点から 2 重の輪が広がり、経過 1 で消える。位置は正準の箱から画面へ戻す。 */
@@ -253,7 +210,7 @@ export function drawRipples(ctx: StageCtx, view: View, ripples: readonly RippleV
   }
 }
 
-/** 1 枚を描く(消してから霧・粒・草・波紋の順)。 */
+/** 1 枚を描く(消してから霧・粒・波紋の順)。 */
 export function drawFrame(
   ctx: StageCtx,
   world: World,

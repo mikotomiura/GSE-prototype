@@ -353,6 +353,11 @@ mod imp {
         let _ = app.emit_to(LABEL, crate::handmark_stage::HOLD_EVENT, hold);
     }
 
+    /// 記録の一時停止の止め（ADR-061 D2）を帯の窓へ配る（背景の窓へ配るのと同じ値）。
+    pub fn emit_freeze(app: &AppHandle<Wry>, frozen: bool) {
+        let _ = app.emit_to(LABEL, crate::handmark_stage::FREEZE_EVENT, frozen);
+    }
+
     /// カーソルの近さ（0〜10）を帯の窓だけへ配る。値は記録・tracing に出さない（ADR-050 D2）。
     pub(crate) fn emit_near(app: &AppHandle<Wry>, near: u8) {
         let _ = app.emit_to(LABEL, NEAR_EVENT, near);
@@ -592,7 +597,7 @@ mod imp {
 }
 
 #[cfg(target_os = "macos")]
-pub use imp::{close, emit_hold, emit_state, open, setup, spot, visible};
+pub use imp::{close, emit_freeze, emit_hold, emit_state, open, setup, spot, visible};
 // 近さを帯の窓へ送る口は crate の中だけ（呼べるのは `lib.rs` のポインタのスレッドだけ・検査が縛る）。
 #[cfg(target_os = "macos")]
 pub(crate) use imp::emit_near;
@@ -907,6 +912,11 @@ mod imp {
         let _ = app.emit_to(LABEL, crate::handmark_stage::HOLD_EVENT, hold);
     }
 
+    /// 記録の一時停止の止め（ADR-061 D2）を帯の窓へ配る（背景の窓へ配るのと同じ値）。
+    pub fn emit_freeze(app: &AppHandle<Wry>, frozen: bool) {
+        let _ = app.emit_to(LABEL, crate::handmark_stage::FREEZE_EVENT, frozen);
+    }
+
     /// カーソルの近さ（0〜10）を帯の窓だけへ配る。値は記録・tracing に出さない（ADR-050 D2）。
     pub(crate) fn emit_near(app: &AppHandle<Wry>, near: u8) {
         let _ = app.emit_to(LABEL, NEAR_EVENT, near);
@@ -1000,7 +1010,7 @@ mod imp {
 #[cfg(windows)]
 pub(crate) use imp::emit_near;
 #[cfg(windows)]
-pub use imp::{close, emit_hold, emit_state, open, setup, spot, visible};
+pub use imp::{close, emit_freeze, emit_hold, emit_state, open, setup, spot, visible};
 
 #[cfg(test)]
 mod tests {
