@@ -1,0 +1,28 @@
+{
+ "_note": "2026-12-11 の値（事前登録の枝 docs/s1-prereg-adr060・作業記録 .steering/20261210-s1-prereg-section6/ 判断 2〜5）。null は記録を待つ値（redraws・delta_k1_ms・delta_k2・n_k は §3 の 10 の模擬の後、epsilon_r・n_r は鏡の机上の道具の後）。redraws が null のままでは analysis.py が止まる。utc_offset_secs は本人の現地（JST）。",
+ "utc_offset_secs": 32400,
+ "window_ms": 180000,
+ "stall_gap_ms": 2000,
+ "work_key_categories": "all",
+ "intervention_margin_ms": [
+  0,
+  2000
+ ],
+ "incomplete_window": {
+  "kind": "explicit",
+  "feat_hole_ms": 60000
+ },
+ "new_card_rule": {
+  "kind": "empirical_random"
+ },
+ "since_press_mid_ms": 30000,
+ "redraws": null,
+ "alpha": 0.05,
+ "delta_k1_ms": null,
+ "delta_k2": null,
+ "n_k": null,
+ "mirror_live_bits": 2,
+ "mirror_live_window_ms": 2000,
+ "epsilon_r": null,
+ "n_r": null
+}

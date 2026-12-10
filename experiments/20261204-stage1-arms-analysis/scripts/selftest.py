@@ -1,10 +1,13 @@
 """解析の script の自己検査（合成のデータ・本人の記録を使わない）。
 
-A. 部品: 結果の量・介入の区間・観測区間・Δ の重み・Wilson・設定の検査・現地の日。
+A. 部品: 結果の量・介入の区間（行の無いカードは窓の終わりで閉じる）・S1-K2 の明示の 4 区間の欠け・
+   Δ の重み・経験分布の取り出し・反転の 1 次式と総当たりの一致・τ ＝ 0 で p と一致・PAVA・日の再標本・
+   S1-K6 の最中／区切り・Wilson・設定の検査・現地の日。
 B. 検定の振る舞い: 合成の機会と結果に、くじと同じ 1/3 ずつの引き直しを当てる。
-   効果なしで p がおよそ一様、効果ありで検出する。
+   効果なしで p がおよそ一様、効果ありで検出する。一定の効果で反転の区間の被覆が 0.90 以上。
 C. 端から端まで（--replay-bin を渡したとき）: 合成の NDJSON を本物の gse-replay で再生し、
-   記録の腕を作り、引き直しの経路（道具 1）を通して検定まで回す。
+   記録の腕を作り、引き直しの経路（道具 1・--arm-new-card-dist）を通して検定まで回す。
+   新しいカードの長さが渡した列の値で、同じ種で 2 回呼べば同じになる。
 
     python3 -I selftest.py [--replay-bin <gse-replay>] [--quick]
 """
@@ -33,13 +36,13 @@ def cfg(**over) -> dict:
     """検査用の設定。★ 値は検査のための仮の値で、事前登録の値ではない。"""
     c = {
         "utc_offset_secs": JST,
-        "hole_gap_ms": 5 * SEC,
         "window_ms": 120 * SEC,
         "stall_gap_ms": 5 * SEC,
         "work_key_categories": "all",
         "intervention_margin_ms": [0, 0],
-        "incomplete_window": "exclude",
+        "incomplete_window": {"kind": "explicit", "feat_hole_ms": 60 * SEC},
         "new_card_rule": {"kind": "fixed_ms", "ms": 20 * SEC},
+        "since_press_mid_ms": 30 * SEC,
         "redraws": 99,
         "alpha": 0.05,
         "delta_k1_ms": None,
@@ -122,22 +125,65 @@ def part_a() -> None:
           "一時停止の後の打鍵は作業の打鍵に数える")
     rec3.pause_on = []
     o = A.Outcomes(rec3, c)
-    check(o.of(t)["first_press_ms"] == 2 * SEC and o.of(T0 + 390 * SEC)["first_press_ms"] == 120 * SEC,
-          "一時停止が無ければファイルの終わりで閉じる")
-    rec3.file_bounds = [(T0, T0 + 200 * SEC), (T0 + 300 * SEC, T0 + 600 * SEC)]
-    check(A.Outcomes(rec3, c).of(T0 + 390 * SEC)["first_press_ms"] == 10 * SEC,
-          "次のファイルの打鍵は落とさない")
+    # ★ 窓の終わり（scheduled_ts ＋ L ＝ t ＋ 120 秒）で閉じる（判断 2）。窓の後の打鍵は作業に数える
+    check(o.of(t)["first_press_ms"] == 2 * SEC and o.of(T0 + 390 * SEC)["first_press_ms"] == 10 * SEC,
+          "一時停止が無ければ、その機会の窓の終わりで閉じる（ファイルの終わりまで延ばさない）")
+    check(any(a == t + 19 * SEC and b == t + 120 * SEC for a, b in o.spans),
+          f"行の無いカードの区間は [t, scheduled_ts ＋ L] {o.spans}")
+    rec3.file_bounds = [(T0, t + 50 * SEC), (t + 300 * SEC, T0 + 600 * SEC)]
+    check(any(a == t + 19 * SEC and b == t + 50 * SEC for a, b in A.Outcomes(rec3, c).spans),
+          "ファイルの終わりが窓の終わりより早ければファイルの終わりで閉じる")
+    rec3.file_bounds = [(T0, T0 + 600 * SEC), (t + 40 * SEC, T0 + 700 * SEC)]
+    check(any(a == t + 19 * SEC and b == t + 40 * SEC for a, b in A.Outcomes(rec3, c).spans),
+          "次の記録の始まりが早ければそこで閉じる")
+    # 腕の行の無いプローブ（確かめ用）も同じ規則（scheduled_ts から窓の終わりまで）
+    rec3b = A.Records(feat_ts=rec.feat_ts, file_bounds=[(T0, T0 + 600 * SEC)])
+    rec3b.assigned = {"Q": (t, "random", False, 0)}
+    check(A.Outcomes(rec3b, c).spans == [(t, t + 120 * SEC)], "腕の行の無いプローブも窓の終わりで閉じる")
     # 作業の打鍵の集合
     rec5 = A.Records(feat_ts=rec.feat_ts, presses=[(t + 2 * SEC, "modifier"),
                                                    (t + 50 * SEC, "alphabetic")])
     y5 = A.Outcomes(rec5, cfg(work_key_categories=["alphabetic"])).of(t)
     check(y5["first_press_ms"] == 50 * SEC, "数えない category")
-    # 観測区間: feat の穴をまたぐ窓は使えない
-    rec6 = A.Records(feat_ts=[*range(T0, T0 + 200 * SEC, SEC), *range(T0 + 210 * SEC, T0 + 600 * SEC, SEC)])
+    # S1-K2 の明示の欠け（判断 3）
+    feat = [*range(T0, T0 + 200 * SEC, SEC), *range(T0 + 210 * SEC, T0 + 600 * SEC, SEC)]
+    rec6 = A.Records(feat_ts=feat)
     o6 = A.Outcomes(rec6, c)
-    check(o6.usable(T0 + 10 * SEC) and not o6.usable(T0 + 150 * SEC)
-          and o6.usable(T0 + 300 * SEC), "観測区間の欠け")
-    check(not o6.usable(T0 + 590 * SEC), "記録の端")
+    check(o6.usable(T0 + 150 * SEC), "feat の 60 秒未満の切れ目では除かない")
+    feat2 = [*range(T0, T0 + 200 * SEC, SEC), *range(T0 + 260 * SEC, T0 + 900 * SEC, SEC)]
+    o7 = A.Outcomes(A.Records(feat_ts=feat2), c)
+    check(o7.missing_kinds(T0 + 150 * SEC) == ["feat_hole"] and o7.usable(T0 + 260 * SEC),
+          f"feat の 60 秒以上の穴 {o7.missing['feat_hole']}")
+    o60 = A.Outcomes(A.Records(feat_ts=[*range(T0, T0 + 200 * SEC, SEC), *range(T0 + 259 * SEC, T0 + 900 * SEC, SEC)]), c)
+    o59 = A.Outcomes(A.Records(feat_ts=[*range(T0, T0 + 200 * SEC, SEC), *range(T0 + 258 * SEC, T0 + 900 * SEC, SEC)]), c)
+    check(not o60.usable(T0 + 150 * SEC) and o59.usable(T0 + 150 * SEC), "ちょうど 60 秒の差は穴・59 秒は穴でない")
+    # 穴 (199 s, 260 s) は開いた区間: 窓が 199 秒で終われば重ならない・260 秒から始まれば重ならない
+    check(o7.usable(T0 + 79 * SEC) and not o7.usable(T0 + 79 * SEC + 1), "穴の端は開いている")
+    check(o7.missing_kinds(T0 + 10 * SEC - 20 * SEC) == ["record_edge"]
+          and o7.missing_kinds(T0 + 800 * SEC) == ["record_edge"], "記録の端（最初の feat の前・最後の後）")
+    check(o7.usable(T0 + 899 * SEC - 120 * SEC) and not o7.usable(T0 + 899 * SEC - 120 * SEC + 1),
+          "最後の feat 行で終わる窓は使える")
+    rec8 = A.Records(feat_ts=list(range(T0, T0 + 900 * SEC, SEC)))
+    rec8.pause_spans = A.on_off_spans([(T0 + 300 * SEC, True), (T0 + 310 * SEC, False)], T0 + 900 * SEC)
+    rec8.hook_dead_spans = A.on_off_spans([(T0 + 600 * SEC, True)], T0 + 700 * SEC)
+    o8 = A.Outcomes(rec8, c)
+    check(o8.missing_kinds(T0 + 250 * SEC) == ["pause"] and o8.usable(T0 + 310 * SEC + 1)
+          and o8.usable(T0 + 180 * SEC - 1), f"一時停止の区間 {rec8.pause_spans}")
+    check(o8.missing_kinds(T0 + 650 * SEC) == ["hook_dead"] and o8.usable(T0 + 701 * SEC)
+          and not o8.usable(T0 + 700 * SEC), f"フックの停止の区間 {rec8.hook_dead_spans}")
+    check(A.on_off_spans([(5, True), (7, True), (9, False), (12, False)], 99) == [(5, 10)],
+          "始まりの重ねは最初を採る")
+    check(A.Outcomes(A.Records(), c).missing_kinds(T0) == ["record_edge"], "feat の無い記録は全部欠け")
+    # 除いた数を区間の種類と腕ごとに数える
+    rec9 = A.Records(feat_ts=feat2)
+    rec9.arms = [{"t": T0 + 150 * SEC, "scheduled_ts": T0 + 150 * SEC, "stratum": "random", "arm": "ask",
+                  "probe_id": None, "_file": 0},
+                 {"t": T0 + 300 * SEC, "scheduled_ts": T0 + 300 * SEC, "stratum": "random", "arm": "none",
+                  "probe_id": None, "_file": 0}]
+    r9 = A.section_k(rec9, c, None)
+    check(r9["excluded_incomplete_window_by_arm"] == {"ask": 1}
+          and r9["excluded_by_missing_kind_and_arm"] == {"feat_hole": {"ask": 1}},
+          f"欠けの数え {r9['excluded_by_missing_kind_and_arm']}")
     # Δ の重み
     units = [("on", "ask", 10.0), ("on", "none", 4.0), ("on", "none", 6.0),
              ("off", "ask", 1.0), ("off", "none", 0.0), ("pre", "ask", 100.0)]
@@ -155,8 +201,8 @@ def part_a() -> None:
     # 鏡
     recm = A.Records()
     recm.mirror = [
-        {"bits": 2, "window_ms": 2000, "correct": True, "skipped": False},
-        {"bits": 2, "window_ms": 2000, "correct": False, "skipped": False},
+        {"bits": 2, "window_ms": 2000, "correct": True, "skipped": False, "t": T0},
+        {"bits": 2, "window_ms": 2000, "correct": False, "skipped": False, "t": T0},
         {"bits": 0, "window_ms": 500, "correct": True, "skipped": False},
         {"bits": 2, "window_ms": 2000, "correct": None, "skipped": False},
         {"bits": 4, "window_ms": 500, "correct": None, "skipped": True},
@@ -170,27 +216,54 @@ def part_a() -> None:
                 {**cfg(), "window_ms": None}, {**cfg(), "stall_gap_ms": 0},
                 {**cfg(), "work_key_categories": ["letters"]},
                 {**cfg(), "new_card_rule": {"kind": "fixed_ms"}},
-                {**cfg(), "incomplete_window": "keep"}, {**cfg(), "surprise": 1}):
+                {**cfg(), "new_card_rule": {"kind": "median_open"}},
+                {**cfg(), "new_card_rule": {"kind": "empirical_random", "ms": 1}},
+                {**cfg(), "incomplete_window": "exclude"},
+                {**cfg(), "incomplete_window": {"kind": "explicit", "feat_hole_ms": 0}},
+                {**cfg(), "incomplete_window": {"kind": "explicit"}},
+                {**cfg(), "hole_gap_ms": 2000},
+                {k: v for k, v in cfg().items() if k != "since_press_mid_ms"},
+                {**cfg(), "since_press_mid_ms": -1}, {**cfg(), "window_ms": 120_500},
+                {**cfg(), "surprise": 1}):
         try:
             A.check_config(bad)
             check(False, f"設定の検査をすり抜けた: {sorted(set(bad) ^ set(cfg()))}")
         except SystemExit:
             pass
-    check(True, "設定の検査（欠け・null・0・知らない値・余分なキー）")
+    check(True, "設定の検査（欠け・null・0・知らない値・余分なキー・消したキー hole_gap_ms と median_open）")
+    check(A.check_config(cfg(new_card_rule={"kind": "empirical_random"}))["new_card_rule"]["kind"]
+          == "empirical_random", "経験分布の規則は通る")
     # 現地の日（4:00 区切り・eh3::local_day と同じ）
     jst_0359 = 1_796_324_340_000  # 2026-12-04 03:59 JST
     check(A.local_day(jst_0359 + MIN, JST) - A.local_day(jst_0359, JST) == 1, "現地の 4:00 区切り")
-    # 新しい (a) のカードの長さの規則
+    # 新しい (a) のカードの長さの経験分布（S1-K5・判断 5）
     recn = A.Records()
-    recn.arms = [{"t": 0, "arm": "ask", "probe_id": p} for p in ("a", "b", "c", "d")]
-    recn.label_ts = {"a": 10, "b": 30, "c": 20, "d": 40}
-    check(A.new_card_ms(recn, {"kind": "median_open"}) == 25, "中央値の規則")
+    recn.arms = [{"t": 100, "arm": "ask", "probe_id": p, "stratum": "random"} for p in ("a", "b", "c", "d")]
+    recn.arms += [{"t": 100, "arm": "ask", "probe_id": "e", "stratum": "low_operation_end"},
+                  {"t": 100, "arm": "invite", "probe_id": "f", "stratum": "random"},
+                  {"t": 100, "arm": "ask", "probe_id": "g", "stratum": "random"},
+                  {"t": 100, "arm": "ask", "probe_id": "h", "stratum": "random"}]
+    recn.label_ts = {"a": 110, "b": 130, "c": 120, "d": 140, "e": 999, "f": 999, "h": 90}
+    check(A.empirical_lengths(recn) == [10, 20, 30, 40],
+          f"経験分布は無作為の層の (a) の閉じたカードだけ（層化・(b)・行なし・負を除く） {A.empirical_lengths(recn)}")
     recn.label_skip = {"d": "superseded"}
-    check(A.new_card_ms(recn, {"kind": "median_open"}) == 20, "差し替えで閉じたカードを中央値から除く")
+    check(A.empirical_lengths(recn) == [10, 20, 30], "差し替えで閉じたカードを除く")
     recn.label_skip = {"d": "ended"}
-    check(A.new_card_ms(recn, {"kind": "median_open"}) == 20, "終了・一時停止で下ろしたカードを中央値から除く")
+    check(A.empirical_lengths(recn) == [10, 20, 30], "終了・一時停止で下ろしたカードを除く")
     recn.label_skip = {"d": "expired"}
-    check(A.new_card_ms(recn, {"kind": "median_open"}) == 25, "期限で下ろしたカードは中央値に数える（対照）")
+    check(A.empirical_lengths(recn) == [10, 20, 30, 40], "期限で下ろしたカードは入れる（対照）")
+    with tempfile.TemporaryDirectory() as wd:
+        args, dist = A.card_args(recn, {"kind": "empirical_random"}, wd)
+        f = Path(args[1])
+        check(args[0] == "--arm-new-card-dist" and json.loads(f.read_text()) == dist
+              and (f.stat().st_mode & 0o777) == 0o600, "経験分布を 0600 の一時ファイルに書いて渡す")
+        try:
+            A.card_args(A.Records(), {"kind": "empirical_random"}, wd)
+            check(False, "空の経験分布を止めない")
+        except SystemExit:
+            check(True, "空の経験分布は止める")
+        check(A.card_args(recn, {"kind": "fixed_ms", "ms": 7}, wd) == (["--arm-new-card-ms", "7"], None),
+              "固定の規則")
     # 元の鍵の再生が記録の腕を再現しなければ、p があっても判定しない
     fake = {"usable_by_day_kind_and_arm": {"none": {"ask": 500, "invite": 500, "none": 500}},
             "arms_reproduced": False,
@@ -224,13 +297,22 @@ def part_a() -> None:
                              {"type": "meta", "session_end": T0 + 300 * SEC + 40}])
         r2 = w("r2.ndjson", [{"type": "meta", "session_start": T0 + 300 * SEC, "o1_install_id": "aaaa"}])
         check(A.analyze([r1, r2], c, None, 1)["install_id_checked"] is True, "ローテートの数 ms の重なりは受ける")
+        # 記録のファイルの間（終了から起動まで）は差の長さによらず記録の端（2026-12-11 の研究者の選択）
+        e1 = w("e1.ndjson", [{"type": "meta", "session_start": T0, "o1_install_id": "aaaa"},
+                             *[{"type": "feat", "t": T0 + x * SEC} for x in range(0, 400)]])
+        e2 = w("e2.ndjson", [{"type": "meta", "session_start": T0 + 430 * SEC, "o1_install_id": "aaaa"},
+                             *[{"type": "feat", "t": T0 + x * SEC} for x in range(439, 900)]])
+        oe = A.Outcomes(A.read_records([e1, e2]), c)
+        check(oe.missing_kinds(T0 + 300 * SEC) == ["record_edge"] and oe.usable(T0 + 279 * SEC)
+              and oe.usable(T0 + 439 * SEC) and not oe.missing["feat_hole"],
+              f"40 秒のファイルの切れ目は記録の端 {oe.missing['record_edge']}")
         # shiori_memo の行を読んで区間にする
         rm = w("rm.ndjson", [{"type": "meta", "session_start": T0, "o1_install_id": "aaaa"},
                              {"type": "shiori_memo", "t": T0 + 40 * SEC, "open_ts": T0 + 10 * SEC,
                               "closed_by": "enter"}])
         recr = A.read_records([rm])
         check(recr.memo == [(T0 + 10 * SEC, T0 + 40 * SEC)]
-              and (T0 + 10 * SEC, T0 + 40 * SEC) in A.intervention_spans(recr, [0, 0]),
+              and (T0 + 10 * SEC, T0 + 40 * SEC) in A.intervention_spans(recr, [0, 0], 120 * SEC),
               "shiori_memo の行を介入の区間に読む")
         for files, what in (([a1, no_start], "session_start の無い記録"),
                             ([a1, a1], "同じ記録の二重"),
@@ -253,7 +335,168 @@ def part_a() -> None:
             check(False, "2 人分の記録を止めない")
         except SystemExit:
             check(True, "2 人分の記録は止める")
-    check(A.new_card_ms(recn, {"kind": "fixed_ms", "ms": 7}) == 7, "固定の規則")
+    part_a_inference(c)
+
+
+def unit_set(rng: random.Random, n: int, tau_ms: float, arms: list[str] | None = None) -> list:
+    """合成の機会（日の種類 3 つ・日ごとに 10 機会）。y ＝ y0 ＋ τ·[腕が ask]。units の形 (種類, 腕, 結果, 時刻)。"""
+    out = []
+    for i in range(n):
+        ts = T0 + (i // 10) * 86_400_000 + (i % 10) * 7 * MIN
+        kind = ("pre", "on", "off")[(i // 10) % 3]
+        arm = arms[i] if arms is not None else rng.choice(["ask", "invite", "none"])
+        y0 = rng.uniform(0, 60 * SEC) + (20 * SEC if kind == "on" else 0)
+        y = y0 + (tau_ms if arm == "ask" else 0.0)
+        out.append((kind, arm, {o: (y if o == "stall_ms" else y0) for o in A.OUTCOMES}, ts, y0))
+    return out
+
+
+def part_a_inference(c: dict) -> None:
+    """反転の区間・日の再標本・PAVA・S1-K6 の部品。"""
+    rng = random.Random(11)
+    base = unit_set(rng, 90, 15 * SEC)
+    obs = [u[:4] for u in base]
+    rmap = {u[3]: u[1] for u in base}
+    draws = []
+    # ★ 引き直しは 99 回（19 回だと p の最小が 0.05 で、α ＝ 0.05 では全点が受け入れられ区間の検査が空振りする・
+    #   /cross-review の Codex）
+    for _ in range(99):
+        d = []
+        for kind, _a, y, ts, _y0 in base:
+            d.append((kind, rng.choice(["ask", "invite", "none"]), y, ts))
+        draws.append(d)
+    e = A.compare(obs, draws, rmap, "ask", "stall_ms", c, "t")
+    # τ ＝ 0 で今の p と一致
+    dys = A.null_deltas(draws, "ask", "stall_ms")
+    drs = [A.weighted_delta([(s, a, 1.0 if rmap[ts] == "ask" else 0.0) for s, a, _, ts in d], "ask")["delta"]
+           for d in draws]
+    check(A.p_tau(0.0, e["delta"], 1.0, dys, drs) == e["p"] == A.p_two_sided(e["delta"], dys),
+          f"τ ＝ 0 の反転の p が今の p と一致 {e['p']}")
+    # 1 次式 ＝ 総当たり（y0 ＝ y − τ r を作って Δ を数え直す）
+    ok = True
+    for tau in (-30 * SEC, -1 * SEC, 0.0, 7 * SEC, 15 * SEC, 44 * SEC):
+        def adj(units):
+            return [(s, a, y["stall_ms"] - tau * (1.0 if rmap[ts] == "ask" else 0.0)) for s, a, y, ts in units]
+        t_obs = A.weighted_delta(adj(obs), "ask")["delta"]
+        brute = (1 + sum(1 for d in draws if abs(A.weighted_delta(adj(d), "ask")["delta"])
+                         >= abs(t_obs) - 1e-9 * max(1.0, abs(t_obs)))) / (1 + len(draws))
+        ok &= abs(brute - A.p_tau(tau, e["delta"], 1.0, dys, drs)) < 1e-12
+    check(ok, "反転の 1 次式が総当たり（y0 を作って数え直す）と一致")
+    iv = e["interval"]
+    check(iv["lo"] is not None and iv["lo"] <= e["delta"] <= iv["hi"] and iv["grid"][0] == -120 * SEC
+          and iv["grid"][2] == SEC and iv["lo"] > -120 * SEC and iv["hi"] < 120 * SEC
+          and not iv["at_grid_edge"], f"反転の区間は点推定を含み格子より狭い・格子は −L〜＋L を 1 秒おき {iv}")
+    # compare の中の D_r（層で絞った記録の腕の写像から作る）を通した区間が、総当たりの区間と一致する
+    acc = []
+    for tau in A.tau_grid("stall_ms", c["window_ms"]):
+        def adj2(units):
+            return [(s, a, y["stall_ms"] - tau * (1.0 if rmap[ts] == "ask" else 0.0)) for s, a, y, ts in units]
+        t_obs = A.weighted_delta(adj2(obs), "ask")["delta"]
+        cnt = sum(1 for d in draws if abs(A.weighted_delta(adj2(d), "ask")["delta"])
+                  >= abs(t_obs) - 1e-9 * max(1.0, abs(t_obs)))
+        if (1 + cnt) / (1 + len(draws)) >= c["alpha"]:
+            acc.append(tau)
+    check(acc and (acc[0], acc[-1]) == (iv["lo"], iv["hi"]), f"compare の区間が総当たりの区間と一致 {acc[:1]}〜{acc[-1:]}")
+    # 飛び飛びの印を計算から出す（p が [1, 0.5, 1]）
+    iv3 = A.invert([0.0, 0.5, 1.0], 0.0, 1.0, [1.0], [2.0], 0.75)
+    check(iv3["noncontiguous"] and iv3["accepted_points"] == 2, f"飛び飛びの印 {iv3}")
+    eb = A.compare(obs, draws, rmap, "invite", "bookmark", c, "t")
+    check(eb["interval"]["grid"] == [-1.0, 1.0, eb["interval"]["grid"][2]]
+          and abs(eb["interval"]["grid"][2] - 0.01) < 1e-12, "しおりの格子は −1〜＋1 を 0.01 おき")
+    check("interval" not in A.compare(obs, draws, rmap, "ask", "intervention_overlap_ms", c, "t"),
+          "感度の量には反転の区間を出さない")
+    # 区間の印: 受け入れた点が飛び飛び・端
+    iv2 = A.invert([-2.0, -1.0, 0.0, 1.0, 2.0], 0.0, 1.0, [0.0], [0.0], 0.5)
+    check(iv2["at_grid_edge"] and not iv2["noncontiguous"], f"格子の端に届いた印 {iv2}")
+    # 定まらない引き直しがあれば p も区間も出さない
+    bad = [*draws, [u for u in draws[0] if u[1] != "ask"]]
+    eb2 = A.compare(obs, bad, rmap, "ask", "stall_ms", c, "t")
+    check(eb2["p"] is None and "interval" not in eb2, "定まらない引き直しがあれば区間を出さない")
+    # 判定: 区間で「δ より小さい」・端と飛び飛びでは言わない
+    fake = {"usable_by_day_kind_and_arm": {"none": {"ask": 500, "invite": 500, "none": 500}},
+            "arms_reproduced": True,
+            "comparisons": {"ask": {"stall_ms": {"delta": 1.0, "p": 0.5, "interval": {
+                "lo": -2000.0, "hi": 3000.0, "noncontiguous": False, "at_grid_edge": False,
+                "grid": [-120000.0, 120000.0, 1000.0]}}},
+                "invite": {"bookmark": {"delta": 0.01, "p": 0.5, "interval": {
+                    "lo": -0.05, "hi": 0.2, "noncontiguous": False, "at_grid_edge": False,
+                    "grid": [-1.0, 1.0, 0.01]}}}}}
+    cj = cfg(n_k=10, delta_k1_ms=5000, delta_k2=0.1)
+    j = A.judge_k(fake, cj)
+    check(j["ask"] == "δ より小さい" and j["invite"] == "判定不能", f"区間による判定 {j}")
+    fake["comparisons"]["ask"]["stall_ms"]["interval"]["at_grid_edge"] = True
+    check(A.judge_k(fake, cj)["ask"].startswith("判定不能（反転の区間が格子の端"), "端に届いたら言わない")
+    fake["comparisons"]["ask"]["stall_ms"]["interval"].update(at_grid_edge=False, noncontiguous=True)
+    check(A.judge_k(fake, cj)["ask"].startswith("判定不能（反転の区間が格子の端"), "飛び飛びなら言わない")
+    fake["comparisons"]["ask"]["stall_ms"]["interval"].update(noncontiguous=False, hi=5000.0)
+    check(A.judge_k(fake, cj)["ask"] == "判定不能", "区間の端が δ ちょうどなら内側と言わない")
+    fake["comparisons"]["ask"]["stall_ms"]["interval"].update(hi=4000.0)
+    check(A.judge_k(fake, cj)["ask"] == "判定不能",
+          "隣の棄却点（上端 ＋ 1 秒）が δ に届くなら内側と言わない（格子の刻みの分を外へ広げる）")
+    # 日ごとの和からの Δ は weighted_delta と同じ
+    rs = random.Random(5)
+    same = True
+    for _ in range(50):
+        sub = [rs.choice(obs) for _ in range(rs.randint(0, 40))]
+        days: dict = {}
+        for s_, a_, y_, ts_ in sub:
+            days.setdefault(A.local_day(ts_, JST), []).append((s_, a_, y_["stall_ms"]))
+        got = A.delta_of_sums([A.day_sums(v, "ask") for v in days.values()])
+        want = A.weighted_delta([(s_, a_, y_["stall_ms"]) for s_, a_, y_, _ in sub], "ask")["delta"]
+        same &= (got is None and want is None) or (got is not None and want is not None
+                                                   and abs(got - want) < 1e-6 * max(1.0, abs(want)))
+    check(same, "日ごとの和からの Δ が weighted_delta と一致（定まらないときも）")
+    # 日の再標本: 決定的・日は現地の日・定まらない再標本を捨てて数える
+    b1 = A.day_bootstrap(obs, "ask", "stall_ms", JST, e["delta"], "x")
+    b2 = A.day_bootstrap(obs, "ask", "stall_ms", JST, e["delta"], "x")
+    check(b1 == b2 and b1["days"] == 9 and b1["valid"] + b1["dropped"] == 500
+          and b1["interval"][0] < e["delta"] < b1["interval"][1], f"日の再標本 {b1}")
+    sd = (b1["interval"][1] - b1["interval"][0]) / 2 / A.Z95
+    check(abs(sd - b1["sd"]) < 1e-9, "正規近似（点 ± 1.96 SD）")
+    one = [u for u in obs if u[3] < T0 + 86_400_000 and u[1] in ("ask", "none")]
+    one += [(k, "none", y, ts + 2 * 86_400_000) for k, a, y, ts in obs[:3]]
+    b3 = A.day_bootstrap(one, "ask", "stall_ms", JST, 0.0, "y")
+    check(b3["dropped"] > 0 and b3["valid"] + b3["dropped"] == 500,
+          f"Δ の定まらない再標本は捨てて数える {b3['dropped']}")
+    check(b3["interval"] is not None and b3["valid"] >= 100, "収束が下限以上なら区間を出す（対照）")
+    keep = A.BOOT_MIN_VALID
+    A.BOOT_MIN_VALID = b3["valid"] + 1
+    try:
+        b4 = A.day_bootstrap(one, "ask", "stall_ms", JST, 0.0, "y")
+    finally:
+        A.BOOT_MIN_VALID = keep
+    check(b4["interval"] is None, "収束した再標本が下限未満なら区間を出さない")
+    oneday = [u for u in obs if A.local_day(u[3], JST) == A.local_day(obs[0][3], JST)]
+    b5 = A.day_bootstrap(oneday, "ask", "stall_ms", JST, 0.0, "w")
+    check(b5["days"] == 1 and b5["interval"] is None, "日が 1 つなら日の再標本の区間を出さない（幅 0 を出さない）")
+    # PAVA
+    check(all(abs(x - y) < 1e-12 for x, y in zip(A.pava([0.5, 0.7, 0.6, 0.9], [1, 1, 1, 1]),
+                                                [0.5, 0.65, 0.65, 0.9])), "PAVA（等しい重み）")
+    f = A.pava([0.8, 0.5], [3, 1])
+    check(abs(f[0] - 0.725) < 1e-12 and f[0] == f[1], f"PAVA（重み） {f}")
+    check(A.pava([0.1, 0.2, 0.3], [5, 1, 2]) == [0.1, 0.2, 0.3], "単調ならそのまま")
+    # S1-K6: 最中／区切り（T 以前の最後の押下・全キー・介入の区間の内外を問わない）
+    recp = A.Records(feat_ts=list(range(T0, T0 + 600 * SEC, SEC)),
+                     presses=[(T0 + 100 * SEC, "modifier"), (T0 + 300 * SEC, "alphabetic")])
+    recp.memo = [(T0 + 99 * SEC, T0 + 101 * SEC)]
+    op = A.Outcomes(recp, c)
+    check(op.since_press_class(T0 + 130 * SEC) == "mid" and op.since_press_class(T0 + 131 * SEC) == "boundary"
+          and op.since_press_class(T0 + 50 * SEC) == "boundary" and op.since_press_class(T0 + 300 * SEC) == "mid",
+          "最中は 30 秒以下・押下なしは区切り・区間の中の押下も数える")
+    # 鏡の日の再標本と曲線
+    recm = A.Records()
+    for d in range(30):
+        for k in range(2):
+            recm.mirror.append({"bits": 2, "window_ms": 2000, "correct": (d + k) % 3 != 0, "skipped": False,
+                                "t": T0 + d * 86_400_000 + k * MIN})
+    recm.mirror.append({"bits": 0, "window_ms": 2000, "correct": True, "skipped": False, "t": T0})
+    rr = A.section_r(recm, c)
+    db = rr["live"]["day_bootstrap"]
+    check(db["days"] == 30 and db["valid"] == 500 and db["interval"][0] < 40 / 60 < db["interval"][1],
+          f"鏡の日の再標本 {db}")
+    cv = rr["curves_by_window"]["2000"]
+    check([x["bits"] for x in cv] == [0, 2] and cv[0]["pava"] == cv[1]["pava"]
+          and abs(cv[0]["pava"] - (1 + 40) / 61) < 1e-12, f"鏡の曲線の PAVA {cv}")
 
 
 # ---------------------------------------------------------------------------
@@ -327,6 +570,22 @@ def part_b(quick: bool) -> None:
                 check(d <= bound, f"{label} {arm}/{o}: p の一様さ KS {d:.3f} ≤ {bound:.3f}")
             elif (arm, o) in A.PRIMARY:
                 check(rate >= 0.8, f"{label} {arm}/{o}: 検出の割合 {rate:.3f}")
+    # 一定の効果 τ0 での反転の区間の被覆（名目 95%・下限 0.90・判断 2 の帰無の形）
+    for tau0 in (0.0, 25 * SEC):
+        cover = 0
+        edge = 0
+        for _ in range(reps):
+            base = unit_set(rng, n_opp, tau0)
+            obs = [u[:4] for u in base]
+            rmap = {u[3]: u[1] for u in base}
+            # 引き直し: 腕だけを 1/3 ずつ引き直し、結果は「y0 ＋ τ0·[記録の腕が ask]」のまま（記録の結果）
+            draws = [[(kd, rng.choice(["ask", "invite", "none"]), y, ts) for kd, _a, y, ts, _ in base]
+                     for _ in range(k)]
+            iv = A.compare(obs, draws, rmap, "ask", "stall_ms", c, "cov")["interval"]
+            cover += 1 if iv["lo"] is not None and iv["lo"] <= tau0 <= iv["hi"] else 0
+            edge += 1 if iv["at_grid_edge"] or iv["noncontiguous"] else 0
+        check(cover / reps >= 0.90, f"反転の区間の被覆 τ0 ＝ {tau0 / SEC:.0f} 秒: {cover / reps:.3f}")
+        check(edge == 0, f"τ0 ＝ {tau0 / SEC:.0f} 秒: 区間が端に届かず連なる（{edge} 回）")
 
 
 # ---------------------------------------------------------------------------
@@ -376,7 +635,7 @@ def part_c(replay_bin: str, quick: bool) -> None:
     reps = 8 if quick else 20
     k = 99
     hours = 10
-    c = cfg(redraws=k, window_ms=150 * SEC, new_card_rule={"kind": "fixed_ms", "ms": 15 * SEC})
+    c = cfg(redraws=k, window_ms=150 * SEC, new_card_rule={"kind": "empirical_random"})
     rng = random.Random(int((Path(__file__).resolve().parents[1] / "SEED").read_text()) + 1)
     with tempfile.TemporaryDirectory(prefix="s1-arms-selftest-") as td:
         tdp = Path(td)
@@ -396,15 +655,28 @@ def part_c(replay_bin: str, quick: bool) -> None:
                                    capture_output=True, text=True, check=True)
                 opps = json.loads(r.stdout)["draws"][0]["opportunities"]
                 # 2. 腕の行を書き、効果を入れる（(a) は窓の頭の 90 秒の押下を消す・(b) はしおりを挟む）
+                #    (a) のカードは割り当てと閉じた行を持つ（経験分布の元）。長さは 0.1〜0.4 秒（作業の打鍵の
+                #    間隔 0.8 秒より短く、効果なしの比べを答える操作の時間で傾けない）
                 extra = []
                 drop: set = set()
-                for o in opps:
+                for i, o in enumerate(opps):
                     ts = o["scheduled_ts"]
+                    pid = f"P{rep}-{i}" if o["arm"] == "ask" else None
                     extra.append((ts + 2 * SEC, json.dumps(
                         {"type": "probe_arm", "t": ts + 2 * SEC, "scheduled_ts": ts,
                          "stratum": o["stratum"], "arm": o["arm"], "p_ask": 1 / 3,
-                         "p_invite": 1 / 3, "p_none": 1 / 3, "probe_id": None,
+                         "p_invite": 1 / 3, "p_none": 1 / 3, "probe_id": pid,
                          "since_press_ms": None, "since_focus_ms": None})))
+                    if pid is not None:
+                        extra.append((ts + 2 * SEC, json.dumps(
+                            {"type": "probe_assignment", "probe_id": pid, "scheduled_ts": ts,
+                             "session_elapsed_ms": ts - start, "stratum": o["stratum"]})))
+                        lt = ts + 2 * SEC + rng.randint(100, 400)
+                        extra.append((lt, json.dumps(
+                            {"type": "realtime_label", "probe_id": pid, "source": "random_probe",
+                             "q1_friction": 3, "q2_progress": 3, "answered": True, "skip_reason": "none",
+                             "latency_ms": lt - ts - 2 * SEC, "analysis_window_start_ms": 0,
+                             "analysis_window_end_ms": 1, "ts": lt})))
                     if effect and o["stratum"] == "random" and o["arm"] == "ask":
                         drop.update(p for p in presses if ts <= p < ts + 90 * SEC)
                     pb = (0.7 if o["arm"] == "invite" else 0.05) if effect else 0.15
@@ -422,6 +694,27 @@ def part_c(replay_bin: str, quick: bool) -> None:
                     check(isinstance(rd, dict) and rd["redraws"] == k
                           and rd["recorded_opportunities"] == len(opps),
                           f"{label}: 引き直しの経路が回る（機会 {len(opps)}）")
+                    n_ask = sum(1 for o in opps if o["stratum"] == "random" and o["arm"] == "ask")
+                    check(rd["new_card_ms"] is None and rd["new_card_dist_len"] == n_ask
+                          and res["new_card_rule"] == {"kind": "empirical_random", "dist_len": n_ask}
+                          and rd["new_cards_total"] > 0 and rd["new_cards_outside_dist"] == 0,
+                          f"{label}: 経験分布で引き直す（列 {n_ask}・新しいカード {rd.get('new_cards_total')}）")
+                    check(res["analysis_version"] == "s1-kr-2" and rd["replay_version"],
+                          "出力に解析の版と再生の版を刻む")
+                    # 同じ種で 2 回呼べば new_cards が同じで、長さはすべて列の値（v2）
+                    dist = A.empirical_lengths(A.read_records([str(f)]))
+                    dp = tdp / "dist.json"
+                    dp.write_text(json.dumps(dist))
+                    outs = []
+                    for _ in range(2):
+                        r3 = subprocess.run([replay_bin, str(f), "--probes", "--utc-offset-secs", str(JST),
+                                             "--arm-seed", "77", "--arm-redraws", "3",
+                                             "--arm-new-card-dist", str(dp)],
+                                            capture_output=True, text=True, check=True)
+                        outs.append([d["new_cards"] for d in json.loads(r3.stdout)["draws"]])
+                    flat = [x["ms"] for d in outs[0] for x in d]
+                    check(outs[0] == outs[1] and flat and set(flat) <= set(dist) and len(set(flat)) > 1,
+                          f"{label}: new_cards は同じ種で同じ・長さは列の値（{len(flat)} 枚）")
                 # ★ 合成の記録は抑止・割り当て・ラベルの行を持たないので、base_mismatches は 0 にならない
                 #   （再生の抑止が記録の欠けに数えられる）。代わりに、書いた腕の行が元の鍵の再生と一致するかを見る
                 r2 = subprocess.run([replay_bin, str(f), "--probes", "--utc-offset-secs", str(JST),
