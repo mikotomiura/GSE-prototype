@@ -7,4 +7,4 @@
 - [x] 候補版の枝に入れ、版 0.1.56・注釈つきタグ v0.1.56（b99a7192）。v0.1.55 は 12-09 に別のセッションが切っていた（カードの期限・送り先の門・重複の直しは無し）ので 0.1.56 にした（研究者の確認 2026-12-10）
 - [x] release の緑。プレリリースにし Latest は v0.1.52 に戻した。exe 12,002,304 B・SHA-256 620e9170…・dmg 11,132,045 B・SHA-256 e33902da…。exe と app の実体: `s1-n3-2` 1・`s1-self-trial-1` 0・`s1-n3-1` 0。版 0.1.56・署名 OK
 - [x] G-GEAR の確かめ直しの引き継ぎ（`release/s1-n3-2-rc` の `.steering/_handoff/next-session-ggear-s1-v0156-recheck.md`・push 済み）
-- [ ] G-GEAR の結果（`verification-windows-v0156.md`）を読む
+- [x] G-GEAR の結果（`verification-windows-v0156.md`）を読む（判断 2）
