@@ -682,12 +682,9 @@ impl HandmarkDriver {
         let layout_seed = self.stage.as_ref().map_or(0, |s| s.state().layout_seed);
         fx.push(Effect::OpenWindow { layout_seed });
         // 一時停止中に開いた窓は、開いた時点の 1 枚で止める（ADR-061 D2）。窓は閉じた後に状態を持たないので、
-        // 止める前に今の状態を 1 つ送る（送らないと、止めの間に届く状態を覚えるだけで再開まで何も描かない・
-        // /cross-review の C1）。
+        // 止めの間に最初に届いた状態を置いて描く（窓の側・/cross-review の C1）。ここで状態は送らない
+        // （鏡は確定の順に 1 回ずつ送る・`new_stage` が初めの状態を積んである）。
         if self.paused.is_some() {
-            if let Some(stage) = self.stage.as_ref() {
-                fx.push(Effect::State(stage.state()));
-            }
             fx.push(Effect::Freeze(true));
         }
         self.push_hold_if_bookmarked(fx);
@@ -2468,7 +2465,11 @@ mod tests {
         let mut now = T0 + 1_000;
         while now < T0 + 20_000 {
             now += 250;
-            assert_eq!(freezes(&d.tick(&fs, now, ON_DAY)), vec![true], "刻みで送り直していない");
+            assert_eq!(
+                freezes(&d.tick(&fs, now, ON_DAY)),
+                vec![true],
+                "刻みで送り直していない"
+            );
         }
         assert_eq!(freezes(&d.on_paused(&fs, false, now + 250)), vec![false]);
         assert!(freezes(&d.on_paused(&fs, false, now + 500)).is_empty());
@@ -2476,31 +2477,48 @@ mod tests {
         let mut now = now + 500;
         while now < T0 + 40_000 {
             now += 250;
-            assert!(freezes(&d.tick(&fs, now, ON_DAY)).is_empty(), "再開の後に止めを出した");
+            assert!(
+                freezes(&d.tick(&fs, now, ON_DAY)).is_empty(),
+                "再開の後に止めを出した"
+            );
         }
     }
 
     /// 窓を出していない間の一時停止では止めを出さず、一時停止中に窓を開いたら開いた後に止めを出し、再開で解く。
     #[test]
     fn a_window_opened_while_paused_is_frozen_and_resume_unfreezes_it() {
-        let fs = with_table();
-        let (mut d, _) = HandmarkDriver::new(&fs, true, T0, ON_DAY);
-        let _ = d.turn_off(&fs, T0 + 500);
-        assert!(!d.is_window_open());
-        let p = T0 + 1_000;
-        assert!(freezes(&d.on_paused(&fs, true, p)).is_empty());
-        let fx = d.turn_on(&fs, p + 1_000);
-        assert!(d.is_window_open());
-        // 開く → 今の状態を 1 つ → 止める の順（窓が描く 1 枚を持ってから止まる・/cross-review の C1）
-        let open_at = fx.iter().position(|e| matches!(e, Effect::OpenWindow { .. }));
-        let state_at = fx.iter().position(|e| matches!(e, Effect::State(_)));
-        let freeze_at = fx.iter().position(|e| matches!(e, Effect::Freeze(true)));
-        assert!(
-            matches!((open_at, state_at, freeze_at), (Some(o), Some(s), Some(f)) if o < s && s < f),
-            "開いて状態を送ってから止めていない: {fx:?}"
-        );
-        assert_eq!(freezes(&fx), vec![true]);
-        assert_eq!(freezes(&d.on_paused(&fs, false, p + 5_000)), vec![false]);
+        // 連続の描き方と、本番の鏡（2 秒の窓が確定したときだけ状態を出す）の両方で
+        for mode in [StageMode::Continuous, LIVE_MODE] {
+            let fs = with_table();
+            let (mut d, _) = HandmarkDriver::new_with_mode(&fs, true, T0, ON_DAY, mode);
+            let _ = d.turn_off(&fs, T0 + 500);
+            assert!(!d.is_window_open());
+            let p = T0 + 1_000;
+            assert!(freezes(&d.on_paused(&fs, true, p)).is_empty());
+            let fx = d.turn_on(&fs, p + 1_000);
+            assert!(d.is_window_open());
+            let open_at = fx
+                .iter()
+                .position(|e| matches!(e, Effect::OpenWindow { .. }));
+            let freeze_at = fx.iter().position(|e| matches!(e, Effect::Freeze(true)));
+            assert!(
+                matches!((open_at, freeze_at), (Some(o), Some(f)) if o < f),
+                "開いた後に止めていない: {fx:?}"
+            );
+            // 止めの間も、窓が描く 1 枚になる状態は刻みで届く（窓は止めの間に最初に届いた状態を置いて描く）
+            let mut got_state = false;
+            let mut now = p + 1_000;
+            while now < p + 4_000 {
+                now += 250;
+                got_state |= d
+                    .tick(&fs, now, ON_DAY)
+                    .iter()
+                    .any(|e| matches!(e, Effect::State(_)));
+            }
+            assert!(got_state, "一時停止中に開いた窓へ状態が届かない");
+            assert_eq!(freezes(&fx), vec![true]);
+            assert_eq!(freezes(&d.on_paused(&fs, false, p + 5_000)), vec![false]);
+        }
         // 対照: 一時停止していなければ開いても止めない
         let fs2 = with_table();
         let (mut d2, _) = HandmarkDriver::new(&fs2, true, T0, ON_DAY);
@@ -2508,8 +2526,6 @@ mod tests {
         let fx2 = d2.turn_on(&fs2, T0 + 2_000);
         assert!(opened(&fx2));
         assert!(freezes(&fx2).is_empty());
-        // 一時停止していないときの開き方は変えない（開いた時点で状態を送らない）
-        assert!(!fx2.iter().any(|e| matches!(e, Effect::State(_))));
     }
 
     /// 一時停止中に窓を開いた起点は、検め直し(60 秒)や 5 分の保存で状態ファイルに書かれず、5 分を超えて

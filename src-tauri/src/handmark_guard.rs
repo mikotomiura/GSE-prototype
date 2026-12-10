@@ -1513,10 +1513,19 @@ fn hold_and_freeze_event_names_match_and_both_windows_listen() {
         Some(stage_event("FREEZE_EVENT").as_str())
     );
     for (n, src) in [
-        ("HandmarkStage.tsx", include_str!("../../src/components/HandmarkStage.tsx")),
-        ("HandmarkEdgeStrip.tsx", include_str!("../../src/components/HandmarkEdgeStrip.tsx")),
+        (
+            "HandmarkStage.tsx",
+            include_str!("../../src/components/HandmarkStage.tsx"),
+        ),
+        (
+            "HandmarkEdgeStrip.tsx",
+            include_str!("../../src/components/HandmarkEdgeStrip.tsx"),
+        ),
     ] {
-        assert!(body(src).contains("listen<boolean>(FREEZE_EVENT"), "{n} が止めを聞いていない");
+        assert!(
+            body(src).contains("listen<boolean>(FREEZE_EVENT"),
+            "{n} が止めを聞いていない"
+        );
     }
     let strip = body(STRIP_RS);
     assert_eq!(

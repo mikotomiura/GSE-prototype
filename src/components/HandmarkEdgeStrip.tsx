@@ -63,6 +63,15 @@ function finite(v: number, fallback: number): number {
   return Number.isFinite(v) ? v : fallback;
 }
 
+function shownOfMessage(msg: StageStateMessage): Shown {
+  return {
+    speed: Math.max(0, finite(msg.speed, 0)),
+    irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
+    phase: finite(msg.phase, 0),
+    drift: finite(msg.drift, 0),
+  };
+}
+
 export default function HandmarkEdgeStrip() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -238,6 +247,20 @@ export default function HandmarkEdgeStrip() {
     // 届いた状態を受け取り、今の時刻での見た目の値からその状態へ寄せ始める。null は窓が閉じたこと。
     const onState = (msg: StageStateMessage | null): void => {
       if (msg !== null && (!acceptsLive(holdPhase) || frozen)) {
+        // 止めの間でも、描く 1 枚をまだ持たない窓(一時停止中に開いた・読み直した)は、届いた状態を置いて
+        // その 1 枚を描く(ADR-061 D2・/cross-review の C1・C4)。
+        if (frozen && !strip.active && acceptsLive(holdPhase)) {
+          const now = performance.now();
+          const placedSeedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
+          if (placedSeedChanged) {
+            buildMotes(msg.layout_seed);
+          }
+          strip = receiveStrip(strip, shownOfMessage(msg), now, placedSeedChanged, msg.span_ms ?? null);
+          shown = strip.shown;
+          fade = fadeAt(fadeSt, now);
+          redrawHeld();
+          return;
+        }
         latestWhileHeld = msg;
         return;
       }
@@ -264,12 +287,7 @@ export default function HandmarkEdgeStrip() {
         ctx.clearRect(0, 0, W, H);
         return;
       }
-      const next: Shown = {
-        speed: Math.max(0, finite(msg.speed, 0)),
-        irreg: Math.max(0, Math.min(1, finite(msg.irreg, 0))),
-        phase: finite(msg.phase, 0),
-        drift: finite(msg.drift, 0),
-      };
+      const next = shownOfMessage(msg);
       // 種が替わったとき(日が変わった・取り直した)は、寄せずにそのまま置く。
       const seedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
       if (seedChanged) {
@@ -335,7 +353,7 @@ export default function HandmarkEdgeStrip() {
           timer = null;
         }
         pendingAt = null;
-        // 止める 1 枚は今の時刻の値（寄せの途中で止めても、解いたときに跳ばない・開いてすぐ止めても描く）。
+        // 止める 1 枚は今の時刻の値（止めた時刻に見えていた値。解いたときの跳びは寄せの残り分まで縮む）。
         // しおりで止めていれば、その 1 枚のまま。
         if (holdPhase === "none" && strip.active) {
           const now = performance.now();

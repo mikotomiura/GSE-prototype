@@ -204,6 +204,19 @@ export default function HandmarkStage() {
         return;
       }
       if (!acceptsLive(phase) || frozen) {
+        // 止めの間でも、描く 1 枚をまだ持たない窓(一時停止中に開いた・読み直した)は、届いた状態を置いて
+        // その 1 枚を描く(ADR-061 D2・/cross-review の C1・C4。鏡は 2 秒ごとにしか状態を出さないので窓の側で拾う)。
+        if (frozen && !active && acceptsLive(phase)) {
+          const placedSeedChanged = Number.isFinite(msg.layout_seed) && msg.layout_seed !== layoutSeed;
+          if (placedSeedChanged) {
+            rebuild(msg.layout_seed);
+          }
+          const placed = receiveStage({ active, from, to, shown, lerpMs }, shownOf(msg), placedSeedChanged, msg.span_ms);
+          ({ active, from, to, shown, lerpMs } = placed);
+          recvAt = performance.now();
+          drawHeld();
+          return;
+        }
         latestWhileHeld = msg;
         return;
       }
