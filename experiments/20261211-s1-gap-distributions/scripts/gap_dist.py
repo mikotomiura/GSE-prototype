@@ -184,7 +184,7 @@ def eligible(d, T):
     iv = interval_of(d["obs_starts"], d["obs"], T)
     if iv is None:
         return None
-    la = last_before(d["act"], T + 1)  # (T−away, T]
+    la = last_before(d["press_all"], T + 1)  # (T−away, T]・押下だけ（条件 G4 の 3'）
     if la is None or T - la >= AWAY_IDLE_MS:
         return None
     if in_any(d["shiori_starts"], d["shiori_iv"], T) or in_any(d["op_starts"], d["op"], T):
