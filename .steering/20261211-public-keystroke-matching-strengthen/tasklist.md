@@ -11,6 +11,10 @@
   - [x] `defense.py --single`・自己検査（分析 9 の合成の出力が前後で同一）
   - [x] /cross-review（直しは notes の「実装で決めたこと（分析 10 の値を見る前）」・変異 7 つ killed）
   - [x] G-GEAR で回した（eb47578a・約 3.6 分）→ Mac で集計を読み design.md に要約（2026-12-12）
+- [ ] 1g. 脅威に合わせた出し方の設計し直し（判断 9・10）: 初案 v1 → /reimagine の v2 → codex-consult → 比較 → 決める値を AskUserQuestion → notes.md に手順 → 台本と自己検査 → /cross-review → G-GEAR（分析 11 以降）
+  - [x] 初案 `design-threat-matched-v1.md`
+  - [x] v2（初案を見せない別のエージェント）・Codex の第二意見・比較 `design-threat-matched-comparison.md`・判断 10
+  - [ ] 残りの決める値（(a) の ε の格子・(b) の攻撃者と有用性）→ notes.md「探索的な分析の手順 その 7」
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
   - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）
