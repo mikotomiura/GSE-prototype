@@ -5,7 +5,8 @@
 <results dir> is experiments/20261012-public-keystroke-matching/results. The script reads main.json,
 main_a4.json and main_a4_without_cpu_writer.json (the KeyTAR rows), main_all.json (the appendix on all writers),
 enja15_main.json and
-exploratory_{unicity,dp,dp_utility_r0,tail,margin,score_band,lambda,scan}.json (aggregates only) and writes one .tex file per table
+exploratory_{unicity,dp,dp_utility_r0,tail,margin,score_band,lambda,scan}.json and, for the release forms that withhold
+the log (analyses 9 and 10), exploratory_defense.json and exploratory_defense_single.json (aggregates only), and writes one .tex file per table
 into <output dir> (sections/generated). The tables are included by the sections; values are never typed by hand.
 Accuracies are printed in percent.
 """
@@ -546,6 +547,110 @@ def stronger_attacker_tables(whole, lam, scan):
     return grid["10"], grid["1000"], best
 
 
+VERDICT_TEX = {"prevented (proof)": "proof", "prevented (measured)": "measured", "not prevented": "not prevented",
+               "undetermined": "undetermined", "pass": "pass", "fail": "fail"}
+EPS9 = ["0.25", "0.5", "1", "2", "4", "8"]
+EPS10 = ["0.5", "1", "2", "4", "6", "8", "12", "16"]
+
+
+def num(x):
+    """A value that the study writes as the string 'inf' when it is undefined."""
+    return math.inf if x == "inf" or x is None else float(x)
+
+
+def dval(d, ci_):
+    if num(d) == math.inf:
+        return "undefined"
+    hi = num(ci_[1])
+    return f"{float(d):.3f} [{float(ci_[0]):.3f}, {'$\\infty$' if hi == math.inf else f'{hi:.3f}'}]"
+
+
+def match_cell(c, n):
+    """The strongest-attacker (M3) multiple of chance and the upper end of its simultaneous interval."""
+    up = c["upper"] * int(n)
+    return f"{c['x']:.2f} ({up:.2f}) {VERDICT_TEX[c['verdict']]}"
+
+
+def defense_checks(d9, d10):
+    for d, name in ((d9, "exploratory_defense.json"), (d10, "exploratory_defense_single.json")):
+        if not all(d["positive_controls"].values()):
+            raise SystemExit(f"{name}: a positive control failed")
+    if d9["parameters"]["bonferroni_cells"] != {"matching": 18, "utility": 12}:
+        raise SystemExit("exploratory_defense.json: unexpected number of cells")
+    if d10["parameters"]["bonferroni_cells"] != {"matching": 240, "utility": 80}:
+        raise SystemExit("exploratory_defense_single.json: unexpected number of cells")
+    if [f"{e:g}" for e in d9["parameters"]["eps"]] != EPS9 or [f"{e:g}" for e in d10["parameters"]["eps"]] != EPS10:
+        raise SystemExit("exploratory_defense*.json: the grid of epsilon differs from the text")
+    if set(d10["samples"]["all"]["measures"]) != {k for k, _ in MEASURES}:
+        raise SystemExit("exploratory_defense_single.json: the measures differ from the text")
+
+
+def defense_writer_table(d9, sample):
+    """Analysis 9: per-writer measures with writer-level DP (L), without noise (M), aggregates only (C)."""
+    S = d9["samples"][sample]
+    mt, ut = S["matching"], S["utility"]["forms"]
+    rows = []
+    for e in EPS9:
+        cells = []
+        for n in ("10", "100", "1000"):
+            c = mt[f"L({e})|{n}"]
+            cells.append(match_cell({"x": c["attackers"]["M3"]["x_chance"], "upper": c["M3_simultaneous_ci"][1],
+                                     "verdict": c["verdict"]}, n))
+        u = ut[f"L({e})"]
+        rows.append(" & ".join([f"Per-writer measures, $\\varepsilon = {e}$"] + cells +
+                               [dval(u["D"], u["D_simultaneous_ci"]), VERDICT_TEX[u["verdict"]]]) + " \\\\")
+    # Without noise the true values identify every writer, so M3 is not run; the text-only attackers are reported,
+    # without and with the score among the released values.
+    cells = [f"{mt[f'M(inf)|{n}']['text_only_strongest']['x_chance']:.1f} / "
+             f"{mt[f'M(inf)|{n}']['text_only_strongest_with_score']['x_chance']:.1f} text only" for n in ("10", "100", "1000")]
+    rows.append(" & ".join(["Per-writer measures, no noise"] + cells + ["0", "(reference)"]) + " \\\\")
+    for e in EPS9:
+        u = ut[f"C({e})"]
+        rows.append(" & ".join([f"Aggregates only, $\\varepsilon = {e}$", "\\multicolumn{3}{c}{no record per writer}",
+                                dval(u["D"], u["D_simultaneous_ci"]), VERDICT_TEX[u["verdict"]]]) + " \\\\")
+    return rows
+
+
+def defense_single_table(d10, sample):
+    """Analysis 10: one measure and the score per writer, a separate release for each of the ten measures."""
+    S = d10["samples"][sample]["measures"]
+    rows = []
+    for e in EPS10:
+        cells = [S[m]["epsilon"][e] for m, _ in MEASURES]
+        row = [f"${e}$"]
+        for n in ("10", "100", "1000"):
+            xs = [c["matching"][n]["x_chance"] for c in cells]
+            vs = [c["matching"][n]["verdict"] for c in cells]
+            counts = ", ".join(f"{vs.count(v)} {VERDICT_TEX[v]}" for v in VERDICT_TEX if vs.count(v))
+            row.append(f"{min(xs):.2f}--{max(xs):.2f} ({counts})")
+        undefined = sum(1 for c in cells if c["U2"] is None)
+        row.append(str(undefined))
+        row.append(str(sum(1 for c in cells if c["utility_verdict"] == "pass")))
+        row.append(str(sum(1 for c in cells if c["both"] == "compatible")))
+        rows.append(" & ".join(row) + " \\\\")
+    return rows
+
+
+def defense_coords(d9, d10):
+    """Coordinates of the figure on release forms that withhold the log: the M3 multiple of chance at N = 1,000 and
+    the difference D of the corrected correlation with the score (undefined when the correction is not defined)."""
+    S9 = d9["samples"]["all"]
+    lines = []
+    for e in EPS9:
+        u = S9["utility"]["forms"][f"L({e})"]
+        lines.append(f"% L({e}): {S9['matching'][f'L({e})|1000']['attackers']['M3']['x_chance']:.4g} "
+                     f"{'undefined' if num(u['D']) == math.inf else format(float(u['D']), '.4f')}")
+    mi = S9["matching"]["M(inf)|1000"]
+    lines.append(f"% M(inf), text only without / with the score: {mi['text_only_strongest']['x_chance']:.4g} "
+                 f"{mi['text_only_strongest_with_score']['x_chance']:.4g} 0")
+    for m, _ in MEASURES:
+        for e in EPS10:
+            c = d10["samples"]["all"]["measures"][m]["epsilon"][e]
+            lines.append(f"% L1 {m} {e}: {c['matching']['1000']['x_chance']:.4g} "
+                         f"{'undefined' if num(c['d']) == math.inf else format(float(c['d']), '.4f')}")
+    return lines
+
+
 def main():
     res, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -600,6 +705,14 @@ def main():
     write(out, "explore-lambda-scan-10.tex", g10)
     write(out, "explore-lambda-scan-1000.tex", g1000)
     write(out, "explore-strongest.tex", best)
+    d9 = json.load(open(os.path.join(res, "exploratory_defense.json"), encoding="utf-8"))
+    d10 = json.load(open(os.path.join(res, "exploratory_defense_single.json"), encoding="utf-8"))
+    defense_checks(d9, d10)
+    write(out, "defense-writer.tex", defense_writer_table(d9, "all"))
+    write(out, "defense-writer-500.tex", defense_writer_table(d9, "main500"))
+    write(out, "defense-single.tex", defense_single_table(d10, "all"))
+    write(out, "defense-single-500.tex", defense_single_table(d10, "main500"))
+    write(out, "defense-coords.tex", defense_coords(d9, d10))
 
 
 if __name__ == "__main__":
