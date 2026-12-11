@@ -922,3 +922,18 @@ metadata（研究者が選んだもの）: Topics は Information leakage, side-
 - study repository（private）に分析 8 と追補の台本・自己検査・集計・英語の手順を足し（6bdce73・9e10f31）、匿名の複製を Force update した。ログインなしの curl で新しい 3 ファイルが study repository とバイト一致、notes.md は伏せた語の行だけ違うことを確かめた。
 - HotCRP #55 の差し替え（研究者の承認・保存の直前にもう一度確かめた）: PDF `keystroke-log-release-matching-submission-20261201.pdf`（SHA-256 `51c09d102b6e…`・640,703 バイト・32 頁・本文 12 頁）と抄録の欄（318 語・1,871 字）。保存後に編集ページを読み直し、PDF のハッシュの先頭 51c09d10・抄録の新しい文・Topics 3 つ・ready for review を確かめた。HotCRP は「Updated submission (changed Submission and Abstract)」と表示した。
 - 研究者の依頼で、Drive の PoPETs フォルダ（1nkCrMZBUQDBghGfQdQsepNDl9oxMADfN）に投稿版 PDF・原稿の LaTeX 一式（038acf7e の git archive）・HotCRP の抄録の文を入れた（サーバーの fileSize が手元と一致）。
+
+## 判断 100: PoPETs #55 は quick reject。申し立てはせず、防御と読みやすさで論文を強める（研究者・AskUserQuestion 1 回・4 問・2026-12-11）
+
+通知（2026-12-11 に研究者が会話に貼った）: "Quick Reject"。quick review committee の 3 人以上と chairs の判断で、PC の査読には回っていない。講評は定型文で、"does not reach the quality standard of PoPETs ... it is difficult to assess the contributions, methodology, clarity, and/or depth of the work" だけ。誤解があれば 24 時間以内にメールで申し立てられる。
+再投稿の規程（cfp27.php を 2026-12-11 に取り直した）: "papers that are rejected from Issue 3 of Volume 2027 may not be resubmitted until Issue 1 of Volume 2028."
+
+講評と自前の記録の照らし（Claude の見立てで、講評は理由を特定していない）: round 6 の編集者 E は「直してから回す」で、新規性の型は知見と脅威の枠組み（方法は無い）、読みやすさは記号と略語 47 種・40 語を超える文 74・否定や限定が 2 つ以上の文 85。差し替えで A〜H の文の直しは入れたが、新しい貢献と読みやすさの根は残っていた。講評の 4 語（貢献・方法・明快さ・深さ）は引き継ぎの「上限を決める 4 つ」の新しい手法・防御が無い／読みやすさと重なる。論文 1〜3 の不採録（新しい寄与が無い・深さが足りない）とも同じ型。
+
+研究者の選択（4 問）:
+1. 申し立てはしない（推奨）。講評に誤読として示せる点が無い。
+2. 防御と読みやすさで強める（推奨）。引き継ぎの案 2（加工の代わりに守れる出し方を設計し、同じ枠＝下限の正答率 × 過程の指標で測る。書き手単位の差分プライバシーは ADR-039 D6 の公開前の関門と一緒に設計）と案 4（§4〜§7 の記号を言葉の名前にし、記号は表と付録へ・脅威の模式図 1 枚）。投稿先は PoPETs に限らず、ジャーナルを含めて調べてから強め方と合わせて決める（研究者の追加の依頼・同日）。PoPETs なら 2028 Issue 1 以降。
+3. プレプリントは改訂版ができてから出す（推奨）。判断 95 の「採否まで待つ」は解けたが、出すのは改訂版。
+4. Dr. Tian には今は知らせない（研究者の選択・推奨と違う）。進め方が具体になってからまとめて知らせる。
+
+次: `.steering/_handoff/next-session-public-keystroke-matching-strengthen.md`。匿名の複製（期限 2027-04-17）は再投稿の版で作り直す。
