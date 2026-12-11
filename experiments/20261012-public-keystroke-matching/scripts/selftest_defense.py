@@ -12,7 +12,12 @@
 (f) M3 on made-up values never beats B(eps, N) (4,000 records, N = 10, eps = 1 and 4, extreme candidates, the true
     position drawn uniformly as in the evaluation, where every writer is the true candidate once);
 (g) a run on the synthetic corpus writes no writer ID and no text, and its verdicts follow the rules.
-Each mutant (DEF_MUTATE=half_noise, const_from_eval, c_sens_g, nanmean, train_scale) must make the test fail.
+Analysis 10 (--single):
+(h) each of the 2 values has -log(alpha) * G = eps / 2; the Bonferroni family covers the 10 measures (240 and 80
+    cells for 8 eps and 3 N); credit_min_axis equals credit_min; M3 on 2 made-up values never beats B(eps, N);
+(i) a --single run on the synthetic corpus writes no writer ID and its verdicts follow the rules.
+Each mutant (DEF_MUTATE=half_noise, const_from_eval, c_sens_g, nanmean, train_scale, per_measure_family) must make the
+test fail.
 
     python -I scripts/selftest_defense.py            # PASS
     python -I scripts/selftest_defense.py --mutants  # every mutant killed
@@ -164,17 +169,79 @@ def test_run():
           and not m_inf.get("text_only_strongest_with_score", {}).get("attacker", "x").endswith("noscore"))
 
 
+def test_single():
+    for eps in D.EPS_SINGLE:
+        check("single eps=%g: rate * G == eps / 2" % eps, abs(D.rate_single(eps) * D.G - eps / 2) < 1e-12)
+    check("single: one family over the 10 measures (240 and 80 cells)", D.single_cells(8, 3) == (240, 80))
+    g = np.random.default_rng(7)
+    d = g.integers(0, 4, (6, 3, 10)).astype(float)
+    check("credit_min_axis equals credit_min", np.allclose(D.credit_min_axis(d[0]), D.credit_min(d[0]))
+          and np.allclose(D.credit_min_axis(d)[2], D.credit_min(d[2])))
+    for eps in (1.0, 4.0):
+        a = D.rate_single(eps)
+        base = np.zeros((10, 2))
+        base[1:] = D.G
+        acc = []
+        for _ in range(4000):
+            t = int(g.integers(0, 10))
+            Qc = np.vstack([base[t], np.delete(base, t, axis=0)])
+            y = base[t] + D.dlap(g, a, 2)
+            acc.append(D.credit_min_axis(np.abs(Qc - y).sum(-1)))
+        se = math.sqrt(D.bound(eps, 10) * (1 - D.bound(eps, 10)) / 4000)
+        check("single: M3 at most B(eps, 10) + 3 SE (eps=%g)" % eps, np.mean(acc) <= D.bound(eps, 10) + 3 * se)
+
+
+def test_run_single():
+    with tempfile.TemporaryDirectory(dir=os.path.join(HERE, "..")) as tmp:
+        out = os.path.join(tmp, ".tmp", "defense_single.json")
+        cmd = [sys.executable, "-I", os.path.join(HERE, "defense.py"), "--source", "synthetic", "--per-prompt", "40",
+               "--per-prompt-sample", "12", "--ns", "10", "--single", "--out", out]
+        r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ))
+        check("synthetic --single run exits 0", r.returncode == 0)
+        if r.returncode:
+            print(r.stdout[-2000:], r.stderr[-2000:])
+            return
+        with open(out, encoding="utf-8") as f:
+            txt = f.read()
+        d = json.loads(txt)
+    check("single: no writer ID in the output", not any(("w%03d" % i) in txt for i in range(200)))
+    check("single: both samples reported", set(d["samples"]) == {"all", "main500"})
+    check("single: cells reported", d["parameters"]["bonferroni_cells"] == {"matching": 80, "utility": 80})
+    ok, n = True, 0
+    for s in d["samples"].values():
+        check("single: all 10 measures reported", sorted(s["measures"]) == sorted(D.utility.METRICS))
+        for mo in s["measures"].values():
+            for e, c in mo["epsilon"].items():
+                eps = float(e)
+                ok &= c["utility_verdict"] == D.util_verdict(None if c["d_simultaneous_ci"] is None else
+                                                             [float(x) for x in c["d_simultaneous_ci"]])
+                cells = []
+                for N, x in c["matching"].items():
+                    ci = None if x["simultaneous_ci"] is None else [float(v) for v in x["simultaneous_ci"]]
+                    ok &= x["verdict"] == D.match_verdict(eps, int(N), ci)
+                    cells.append(x["verdict"])
+                    n += 1
+                mv = ("pass" if all(v.startswith("prevented") for v in cells) else
+                      "fail" if any(v == "not prevented" for v in cells) else "undetermined")
+                ok &= c["matching_verdict"] == mv
+                ok &= c["both"] == ("compatible" if mv == "pass" and c["utility_verdict"] == "pass" else
+                                    "incompatible" if mv == "fail" or c["utility_verdict"] == "fail" else
+                                    "undetermined")
+    check("single: verdicts follow the rules (%d matching cells)" % n, ok and n > 0)
+
+
 def main():
     if "--mutants" in sys.argv:
         bad = 0
-        for m in ("half_noise", "const_from_eval", "c_sens_g", "nanmean", "train_scale"):
+        for m in ("half_noise", "const_from_eval", "c_sens_g", "nanmean", "train_scale", "per_measure_family"):
             r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], capture_output=True, text=True,
                                env=dict(os.environ, DEF_MUTATE=m))
             killed = r.returncode != 0
             print("mutant %s: %s" % (m, "killed" if killed else "SURVIVED"), flush=True)
             bad += not killed
         sys.exit(1 if bad else 0)
-    for t in (test_local, test_central, test_prompt_mean, test_training_scale, test_constants, test_quantize, test_credit, test_bound, test_run):
+    for t in (test_local, test_central, test_prompt_mean, test_training_scale, test_constants, test_quantize, test_credit, test_bound, test_run,
+              test_single, test_run_single):
         t()
     print("PASS" if not FAIL else "FAIL (%d)" % len(FAIL))
     sys.exit(1 if FAIL else 0)

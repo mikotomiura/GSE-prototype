@@ -10,6 +10,10 @@ Only aggregates are written: no writer ID, no per-writer value, no text, no feat
         --main-cache raw/derived/main_cache/33fa95833296d7a5 --compare-main results/main.json \
         --compare-all results/main_all.json --workers 12 --out results/exploratory_defense.json
 
+Exploratory analysis 10 (notes.md, "Exploratory analyses, part 6"; decisions 5 and 6, decided after the results of
+analysis 9): with --single, one measure and the score per writer (2 values), for each of the 10 measures, writer-level
+local eps-DP, attacker M3 and the negative control only; the output is results/exploratory_defense_single.json.
+
 The self-test (scripts/selftest_defense.py) runs it on the synthetic corpus without the cache controls.
 The cache folder is trusted (pickle): point it only at a folder run_main.py wrote.
 """
@@ -57,7 +61,7 @@ PUNCT = set(".,;:!?'\"()-")
 def rng(seed, use, prompt="", writer="", N="", k="", draw=""):
     """As seeds.rng (same formula) for the uses of this analysis, which seeds.USES does not list (seeds.py is in the
     fingerprint of the main cache and is not changed)."""
-    if use not in ("defense", "defense_c"):
+    if use not in ("defense", "defense_c", "defense_single"):
         raise ValueError(use)
     s = f"{seed}:{use}:{prompt}:{writer}:{N}:{k}:{draw}"
     return np.random.default_rng(int.from_bytes(hashlib.sha256(s.encode()).digest()[:8], "big"))
@@ -69,6 +73,24 @@ def rate_local(eps):
     if MUTATE == "half_noise":
         e = 2 * e
     return e / G
+
+
+EPS_SINGLE = [0.5, 1.0, 2.0, 4.0, 6.0, 8.0, 12.0, 16.0]
+N_SINGLE = 2  # one measure + the score
+
+
+def rate_single(eps):
+    """-log(alpha) of each of the 2 values of analysis 10 (eps / 2 each, sensitivity G)."""
+    e = eps / N_SINGLE
+    if MUTATE == "half_noise":
+        e = 2 * e
+    return e / G
+
+
+def single_cells(n_eps, n_N):
+    """Bonferroni cells of analysis 10: one family over the 10 measures (decision 6)."""
+    k = 1 if MUTATE == "per_measure_family" else len(utility.METRICS)
+    return k * n_eps * n_N, k * n_eps
 
 
 def dlap(g, rate, size):
@@ -204,6 +226,13 @@ def credit_min(dist):
     mn = dist.min(axis=1, keepdims=True)
     tie = dist <= mn
     return np.where(tie[:, 0], 1.0 / tie.sum(axis=1), 0.0)
+
+
+def credit_min_axis(dist):
+    """dist (..., N): candidate 0 is true; 1/k when it is among the k minima (over the last axis)."""
+    mn = dist.min(axis=-1, keepdims=True)
+    tie = dist <= mn
+    return np.where(tie[..., 0], 1.0 / tie.sum(axis=-1), 0.0)
 
 
 def credit_max(ll):
@@ -445,6 +474,12 @@ def run(args):
             if rows:
                 nc[(i, N)] = (b, np.array(rows))
 
+    if args.single:
+        return run_single(args, t0, seed, dict(
+            W=W, X=X, S=S, Q=Q, prompts=prompts, prompts_of=prompts_of, ids_of=ids_of, in_sample=in_sample,
+            fold_a=fold_a, fold_b=fold_b, sizes_all=sizes_all, sizes_500=sizes_500, controls=controls,
+            excluded=excluded, filled_count=filled_count, clipped=clipped, Ns=Ns, cand_of=cand_of, nc=nc))
+
     # text-only attackers: models per evaluation fold trained on the other fold
     feats = {"M1": Fall[:, :2], "M2": Fall}
     M10 = len(utility.METRICS)
@@ -660,19 +695,190 @@ def run(args):
               "samples": report, "seconds": round(time.time() - t0)}
     if MUTATE:
         result["mutate"] = MUTATE
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    part = "%s.%d.part" % (args.out, os.getpid())
+    write_json(args.out, result)
+    return result
+
+
+def write_json(path, result):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    part = "%s.%d.part" % (path, os.getpid())
     try:
         with open(part, "w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(run_main._clean(result), indent=1, sort_keys=True) + "\n")
             f.flush()
             os.fsync(f.fileno())
-        os.replace(part, args.out)
+        os.replace(part, path)
     finally:
         if os.path.exists(part):
             os.remove(part)
-    print("wrote", args.out, flush=True)
+    print("wrote", path, flush=True)
+
+# ---------------------------------------------------------------- analysis 10 (--single)
+
+def run_single(args, t0, seed, c):
+    """One measure and the score per writer, each of the 10 measures a separate release (notes, part 6)."""
+    W, X, S, Q, Ns = c["W"], c["X"], c["S"], c["Q"], c["Ns"]
+    prompts, prompts_of, ids_of = c["prompts"], c["prompts_of"], c["ids_of"]
+    M10 = len(utility.METRICS)
+    n_mcells, n_ucells = single_cells(len(EPS_SINGLE), len(Ns))
+
+    def released(i, eps, r):
+        """(10, 2): row m is the release (measure m, score) of writer i; independent noise per measure."""
+        g = rng(seed, "defense_single", prompts_of[i], ids_of[i], "", "", "eps:%s:r%d" % (eps, r))
+        z = dlap(g, rate_single(eps), (M10, N_SINGLE))
+        return np.column_stack([Q[i, :M10], np.full(M10, Q[i, -1])]) + z
+
+    acc = {}  # (eps, N) -> (W, 10); (eps, N, "nc") likewise
+
+    def put(key, i, v):
+        acc.setdefault(key, np.full((W, M10), np.nan))[i] = v
+
+    for eps in EPS_SINGLE:
+        for i in range(W):
+            ys = np.array([released(i, eps, r) for r in range(R_NOISE)], dtype=float)  # (r, 10, 2)
+            for N in Ns:
+                cand = c["cand_of"].get((i, N))
+                if cand is None:
+                    continue
+                Qc = Q[cand].astype(float)  # (D, N, 11)
+                # dist[r, d, m, n] = |q_m - y_m| + |q_s - y_s|
+                dm = np.abs(Qc[None, :, :, :M10] - ys[:, None, None, :, 0])  # (r, D, N, 10)
+                ds = np.abs(Qc[None, :, :, -1:] - ys[:, None, None, :, 1])  # (r, D, N, 10)
+                cr = credit_min_axis(np.moveaxis(dm + ds, 2, -1))  # (r, D, 10)
+                put((eps, N), i, cr.mean(axis=(0, 1)))
+        for (i, N), (b, cand) in c["nc"].items():
+            y = released(b, eps, 0).astype(float)  # (10, 2)
+            Qc = Q[cand].astype(float)
+            dist = np.abs(Qc[:, :, :M10] - y[None, None, :, 0]) + np.abs(Qc[:, :, -1:] - y[None, None, :, 1])
+            put((eps, N, "nc"), i, credit_min_axis(np.moveaxis(dist, 1, -1)).mean(axis=0))
+        print("single eps %s done (%.0f s)" % (eps, time.time() - t0), flush=True)
+
+    report = {}
+    for sname, mask in (("all", np.ones(W, bool)), ("main500", c["in_sample"])):
+        idx = np.where(mask)[0]
+        R, cols = aggregate.resamples(seed, [prompts_of[i] for i in idx], sname)
+        out = {"writers": int(len(idx)), "measures": {}}
+        Xs, Ss, Qs = X[idx], S[idx], Q[idx]
+        pr = np.array([prompts_of[i] for i in idx])
+
+        def per_prompt(fn, rows=None):
+            vals = []
+            for p in prompts:
+                ix = np.where(pr == p)[0] if rows is None else rows[cols[p]]
+                vals.append(fn(ix))
+            return prompt_mean(vals)
+
+        def raw_r(ix):
+            out_ = []
+            for j in range(M10):
+                ok = ~np.isnan(Xs[ix, j])
+                out_.append(pearson(Xs[ix, j][ok], Ss[ix][ok]))
+            return out_
+
+        def clip_r(ix):
+            return [pearson(Qs[ix, j].astype(float), Qs[ix, -1].astype(float)) for j in range(M10)]
+
+        ref = per_prompt(raw_r)
+        boot_ref = np.array([per_prompt(raw_r, R[b]) for b in range(len(R))])
+        clipped_r = per_prompt(clip_r)
+        Y0 = {eps: np.array([released(i, eps, 0) for i in idx], dtype=float) for eps in EPS_SINGLE}  # (n, 10, 2)
+        n_clip = {}
+
+        def l_r(eps, count=False):
+            var = dlap_var(rate_single(eps))
+
+            def fn(ix):
+                res = [corrected(Y0[eps][ix, j, 0], Y0[eps][ix, j, 1], var) for j in range(M10)]
+                if count:
+                    for j, (_, cl) in enumerate(res):
+                        n_clip[(eps, j)] = n_clip.get((eps, j), 0) + int(cl)
+                return [r for r, _ in res]
+            return fn
+
+        def dvec(u, rf):
+            return np.where(np.isnan(u) | (np.sign(u) != np.sign(rf)), np.inf, np.abs(u - rf))
+
+        util = {}
+        for eps in EPS_SINGLE:
+            point = per_prompt(l_r(eps, count=True))
+            Db = np.array([dvec(per_prompt(l_r(eps), R[b]), boot_ref[b]) for b in range(len(R))])  # (B, 10)
+            util[eps] = (point, dvec(point, ref), Db)
+
+        boots = {k: np.array([aggregate._boot_mean(v[idx, j], R) for j in range(M10)]) for k, v in acc.items()}
+        verdicts = {}
+        for j, m in enumerate(utility.METRICS):
+            mo = {"raw_r": float(ref[j]), "clipped_r": float(clipped_r[j]), "epsilon": {}}
+            for eps in EPS_SINGLE:
+                point, d, Db = util[eps]
+                sim_u = ci_level(Db[:, j], n_ucells)
+                cell = {"U2": float(point[j]), "d": float(d[j]), "d_simultaneous_ci": sim_u,
+                        "utility_verdict": util_verdict(sim_u), "corrected_clipped_to_pm1": n_clip.get((eps, j), 0),
+                        "matching": {}}
+                for N in Ns:
+                    if (eps, N) not in acc:
+                        continue
+                    v = acc[(eps, N)][idx, j]
+                    bm = boots[(eps, N)][j]
+                    pt = float(np.nanmean(v))
+                    sim = ci_level(bm, n_mcells)
+                    mc = {"chance": 1.0 / N, "acc": pt, "x_chance": pt * N, "ci": aggregate.ci(bm),
+                          "simultaneous_ci": sim, "bound": bound(eps, N), "verdict": match_verdict(eps, N, sim),
+                          "writers": int(np.sum(~np.isnan(v)))}
+                    if sim is not None and sim[0] > bound(eps, N) and MUTATE != "no_f1":
+                        raise SystemExit("F1: M3 above the DP bound at %s eps=%g N=%d: the mechanism is not eps-DP"
+                                         % (m, eps, N))
+                    if (eps, N, "nc") in acc:
+                        vn = acc[(eps, N, "nc")][idx, j]
+                        if not np.all(np.isnan(vn)):
+                            pn = float(np.nanmean(vn))
+                            mc["negative_control"] = {"acc": pn, "x_chance": pn * N,
+                                                      "ci": aggregate.ci(boots[(eps, N, "nc")][j]),
+                                                      "writers": int(np.sum(~np.isnan(vn)))}
+                    cell["matching"][str(N)] = mc
+                cells = [cell["matching"].get(str(N), {}).get("verdict", "undetermined") for N in Ns]
+                mv = ("pass" if all(x.startswith("prevented") for x in cells) else
+                      "fail" if any(x == "not prevented" for x in cells) else "undetermined")
+                uv = cell["utility_verdict"]
+                cell["matching_verdict"] = mv
+                cell["all_by_proof"] = all(x == "prevented (proof)" for x in cells)
+                cell["both"] = ("compatible" if mv == "pass" and uv == "pass" else
+                                "incompatible" if mv == "fail" or uv == "fail" else "undetermined")
+                verdicts[(m, eps)] = cell
+                mo["epsilon"]["%g" % eps] = cell
+            out["measures"][m] = mo
+        comp = [k for k, v in verdicts.items() if v["both"] == "compatible"]
+        if comp:
+            concl = "compatible for some measure"
+        elif all(v["both"] == "incompatible" for v in verdicts.values()):
+            concl = "one measure and the score are not compatible either (against M3)"
+        else:
+            concl = "cannot be established"
+        out["compatible"] = [{"measure": m, "eps": e, "by_proof": verdicts[(m, e)]["all_by_proof"]} for m, e in comp]
+        out["conclusion"] = concl
+        report[sname] = out
+
+    result = {"seed_file_sha256": run_main._sha(os.path.join(HERE, "..", "SEED")),
+              "config_sha256": run_main._sha(os.path.join(HERE, "..", "config.json")),
+              "code_sha256": run_main._sha(os.path.abspath(__file__)),
+              "source": args.source, "excluded": c["excluded"],
+              "sample_sizes": {"all": c["sizes_all"], "main500": c["sizes_500"]},
+              "folds": [c["fold_a"], c["fold_b"]],
+              "positive_controls": {k: bool(v) for k, v in c["controls"].items()},
+              "parameters": {"eps": EPS_SINGLE, "N": Ns, "grid": G, "values_per_release": N_SINGLE,
+                             "noise_redraws": R_NOISE, "clip_quantiles": [Q_LO, Q_HI], "criterion_x_chance": CRIT,
+                             "utility_margin": MARGIN, "alpha": ALPHA, "bootstrap": aggregate.B,
+                             "bonferroni_cells": {"matching": n_mcells, "utility": n_ucells}},
+              "filled_values": c["filled_count"], "clipped_values": c["clipped"],
+              "note": "exploratory analysis 10 (decided after the results of analysis 9); one measure and the score "
+                      "per writer, each measure a separate release; aggregates only; the noise is a simulation for "
+                      "evaluation, not a deployable implementation; the simultaneous intervals use near-extreme "
+                      "order statistics of 2,000 resamples (conservative)",
+              "samples": report, "seconds": round(time.time() - t0)}
+    if MUTATE:
+        result["mutate"] = MUTATE
+    write_json(args.out, result)
     return result
+
 
 
 def main():
@@ -686,6 +892,7 @@ def main():
     ap.add_argument("--compare-main")
     ap.add_argument("--compare-all")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--single", action="store_true", help="analysis 10: one measure and the score per writer")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.source == "klicke" and not (args.main_cache and args.compare_main and args.compare_all):
