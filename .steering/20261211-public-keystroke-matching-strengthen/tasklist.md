@@ -14,7 +14,10 @@
 - [ ] 1g. 脅威に合わせた出し方の設計し直し（判断 9・10）: 初案 v1 → /reimagine の v2 → codex-consult → 比較 → 決める値を AskUserQuestion → notes.md に手順 → 台本と自己検査 → /cross-review → G-GEAR（分析 11 以降）
   - [x] 初案 `design-threat-matched-v1.md`
   - [x] v2（初案を見せない別のエージェント）・Codex の第二意見・比較 `design-threat-matched-comparison.md`・判断 10
-  - [ ] 残りの決める値（(a) の ε の格子・(b) の攻撃者と有用性）→ notes.md「探索的な分析の手順 その 7」
+  - [x] 残りの決める値（判断 11）→ notes.md「探索的な分析の手順 その 7」（分析 11・12）を計算の前にコミット
+  - [ ] 台本 `defense_v2.py` と自己検査 `selftest_defense_v2.py`（変異つき）
+  - [ ] /cross-review → G-GEAR への引き継ぎ → 集計を読んで design.md へ
+  - [ ] (c) の命題 1〜3 を原稿へ（計算なし・命題 2 は「本文を持つ人が推定できる量」に弱める）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
   - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）
