@@ -63,28 +63,49 @@ def rng(seed, use, prompt="", writer="", N="", k="", draw=""):
     return np.random.default_rng(int.from_bytes(hashlib.sha256(s.encode()).digest()[:8], "big"))
 
 
-def alpha_local(eps):
-    """alpha of the two-sided geometric noise of one of the 11 values (eps / 11 each, sensitivity G)."""
+def rate_local(eps):
+    """-log(alpha) of the two-sided geometric noise of one of the 11 values (eps / 11 each, sensitivity G)."""
     e = eps / N_VALUES
     if MUTATE == "half_noise":
         e = 2 * e
-    return math.exp(-e / G)
+    return e / G
 
 
-def dlap(g, alpha, size):
-    """Two-sided geometric noise: P(Z = z) proportional to alpha ** |z| (Z = G1 - G2, as analysis 2)."""
-    p = 1 - alpha
+def dlap(g, rate, size):
+    """Two-sided geometric noise: P(Z = z) proportional to exp(-rate * |z|) (Z = G1 - G2, as analysis 2);
+    1 - alpha is taken as -expm1(-rate), exact also when rate is near 0 (sensitivity G^2)."""
+    p = -math.expm1(-rate)
     return g.geometric(p, size) - g.geometric(p, size)
 
 
-def dlap_var(alpha):
-    return 2 * alpha / (1 - alpha) ** 2
+def dlap_var(rate):
+    return 2 * math.exp(-rate) / math.expm1(-rate) ** 2
 
 
-def dlap_logpmf_ratio_ok(alpha, eps_value, lo=0, hi=G):
-    """Self-test helper: for neighbouring inputs a, b in [lo, hi] the output probability ratio is at most
-    exp(eps_value): max over outputs of |log P(y|a) - log P(y|b)| = |a - b| * (-log alpha) <= (hi - lo) * (-log alpha)."""
-    return (hi - lo) * (-math.log(alpha)) <= eps_value * (1 + 1e-12)
+def c_rates(eps):
+    """{statistic: -log(alpha)} of the central mechanism: eps / 32 each, sensitivity G for the sums of q and of the
+    score, G^2 for the sums of squares and of products."""
+    e = eps / C_STATS
+    if MUTATE == "half_noise":
+        e = 2 * e
+    g2 = G if MUTATE == "c_sens_g" else G * G
+    return {"sx": e / G, "sxx": e / g2, "sxs": e / g2, "ss": e / G, "sss": e / g2}
+
+
+def prompt_mean(vals):
+    """Mean over the prompts; nan when any prompt is undefined (the measure is then not usable: d = inf)."""
+    a = np.array(vals, dtype=float)
+    if MUTATE == "nanmean":
+        with np.errstate(invalid="ignore"), np.testing.suppress_warnings() as sup:
+            sup.filter(RuntimeWarning)
+            return np.nanmean(a, axis=0)
+    return a.mean(axis=0)
+
+
+def training_q(X, S, consts, f, tr):
+    """The training writers tr of the model for evaluation fold f, quantised with that fold's constants (the
+    scale on which the model is evaluated)."""
+    return quantize(X[tr], S[tr], consts[(1 - f) if MUTATE == "train_scale" else f])[0]
 
 
 def bound(eps, N):
@@ -243,14 +264,9 @@ def corrected(x, s, var):
 def c_release(Q, g, eps):
     """The 32 noisy statistics of one prompt (grid units) and n."""
     x, s = Q[:, :len(utility.METRICS)].astype(float), Q[:, -1].astype(float)
-    e = eps / C_STATS
-    if MUTATE == "half_noise":
-        e = 2 * e
-    out = {}
-    for name, val, sens in (("sx", x.sum(0), G), ("sxx", (x ** 2).sum(0), G * G), ("sxs", (x * s[:, None]).sum(0), G * G)):
-        out[name] = val + dlap(g, math.exp(-e / sens), val.shape)
-    out["ss"] = s.sum() + dlap(g, math.exp(-e / G), ())
-    out["sss"] = (s ** 2).sum() + dlap(g, math.exp(-e / (G * G)), ())
+    rt = c_rates(eps)
+    vals = {"sx": x.sum(0), "sxx": (x ** 2).sum(0), "sxs": (x * s[:, None]).sum(0), "ss": s.sum(), "sss": (s ** 2).sum()}
+    out = {k: v + dlap(g, rt[k], np.shape(v)) for k, v in vals.items()}
     out["n"] = len(Q)
     return out
 
@@ -436,30 +452,32 @@ def run(args):
     def models_for(eps):
         """{(name, version, with_score): (whitened predictions (W, 10), chol per fold)} for eps (None: no noise)."""
         out = {}
-        a = alpha_local(eps) if eps is not None else None
-        var = dlap_var(a) if a is not None else 0.0
-        Ytrain = Q[:, :M10].astype(float).copy()
+        rate = rate_local(eps) if eps is not None else None
+        var = dlap_var(rate) if rate is not None else 0.0
+        noise = np.zeros((W, M10))
         if eps is not None:
             for i in range(W):
                 g = rng(seed, "defense", prompts_of[i], ids_of[i], "", "", "eps:%s:train" % eps)
-                Ytrain[i] += dlap(g, a, M10)
+                noise[i] = dlap(g, rate, M10)
         for name, F in feats.items():
             for with_score in (True, False):
-                Fx = np.column_stack([F, Q[:, -1]]) if with_score else F
                 for version in (("i", "ii") if eps is not None else ("i",)):
                     zpred, chol = np.zeros((W, M10)), {}
                     for f in (0, 1):
                         tr, ev = fold_idx[1 - f], fold_idx[f]
-                        T = Q[tr, :M10].astype(float) if version == "i" else Ytrain[tr]
-                        mdl = TextModel(Fx[tr], T, diag=(name == "M1"))
+                        Qtr = training_q(X, S, consts, f, tr)
+                        T = Qtr[:, :M10].astype(float) + (noise[tr] if version == "ii" else 0.0)
+                        Ftr = np.column_stack([F[tr], Qtr[:, -1]]) if with_score else F[tr]
+                        Fev = np.column_stack([F[ev], Q[ev, -1]]) if with_score else F[ev]
+                        mdl = TextModel(Ftr, T, diag=(name == "M1"))
                         chol[f] = mdl.chol(var if version == "i" else 0.0)
-                        zpred[ev] = whiten(chol[f], mdl.predict(Fx[ev]))
+                        zpred[ev] = whiten(chol[f], mdl.predict(Fev))
                     out[(name, version, with_score)] = (zpred, chol)
         return out
 
     def released(i, eps, r):
         g = rng(seed, "defense", prompts_of[i], ids_of[i], "", "", "eps:%s:r%d" % (eps, r))
-        return Q[i] + dlap(g, alpha_local(eps), N_VALUES)
+        return Q[i] + dlap(g, rate_local(eps), N_VALUES)
 
     # per-writer credits: acc[(form, attacker, N)] = (W,) with nan outside
     acc = {}
@@ -471,7 +489,7 @@ def run(args):
     for eps in eps_list:
         form = "M(inf)" if eps is None else "L(%g)" % eps
         mods = models_for(eps)
-        a = alpha_local(eps) if eps is not None else None
+        rate = rate_local(eps) if eps is not None else None
         for i in range(W):
             ys = (Q[i][None].astype(float) if eps is None else
                   np.array([released(i, eps, r) for r in range(R_NOISE)], dtype=float))  # (r, 11)
@@ -492,7 +510,7 @@ def run(args):
                         ll = -0.5 * ((zc - wy[key][r]) ** 2).sum(-1)
                         if with_score:
                             dz = np.abs(Qc[:, :, -1] - ys[r, -1])
-                            ll = ll + (dz * math.log(a) if a is not None else np.where(dz == 0, 0.0, -np.inf))
+                            ll = ll + (-rate * dz if rate is not None else np.where(dz == 0, 0.0, -np.inf))
                         vals.append(credit_max(ll).mean())
                     put((form, "%s-%s%s" % (name, version, "" if with_score else "-noscore"), N), i, float(np.mean(vals)))
         if eps is not None:
@@ -523,8 +541,13 @@ def run(args):
                 pt = float(np.nanmean(v))
                 cell["attackers"][att] = {"acc": pt, "x_chance": pt * N, "ci": aggregate.ci(bm),
                                           "writers": int(np.sum(~np.isnan(v)))}
-            for label, names in (("text_only_strongest", [a for a in boots if a != "M3" and not a.endswith("noscore")]),
-                                 ("text_only_strongest_noscore", [a for a in boots if a.endswith("noscore")])):
+            with_s = [a for a in boots if a != "M3" and not a.endswith("noscore")]
+            no_s = [a for a in boots if a.endswith("noscore")]
+            # M(inf): the main text-only attacker uses the 10 measures only (notes, implementation choices); the score
+            # version is listed as secondary. L(eps): the score version is the main one.
+            pairs = ((("text_only_strongest", no_s), ("text_only_strongest_with_score", with_s)) if eps is None
+                     else (("text_only_strongest", with_s), ("text_only_strongest_noscore", no_s)))
+            for label, names in pairs:
                 if not names:
                     continue
                 pts = [cell["attackers"][a]["acc"] for a in names]
@@ -550,7 +573,7 @@ def run(args):
             for p in prompts:
                 ix = np.where(pr == p)[0] if rows is None else rows[cols[p]]
                 vals.append(fn(ix))
-            return np.nanmean(np.array(vals, dtype=float), axis=0)
+            return prompt_mean(vals)
 
         def raw_r(ix):
             out_ = []
@@ -566,7 +589,7 @@ def run(args):
         corrected_clipped = {}
 
         def l_r(eps, count=False):
-            var = dlap_var(alpha_local(eps))
+            var = dlap_var(rate_local(eps))
 
             def fn(ix):
                 res = [corrected(Ynoisy[eps][ix, j], Ynoisy[eps][ix, -1], var) for j in range(M10)]

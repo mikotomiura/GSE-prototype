@@ -2,14 +2,17 @@
 (a) the local mechanism: each of the 11 values moves at most G after quantisation and its noise has
     -log(alpha) * G = eps / 11 exactly (probability ratio at most e^(eps/11)); the sampled noise has the variance of the
     two-sided geometric distribution and P(0) / P(1) = 1 / alpha;
-(b) the central mechanism: the sampled noise of a sum has the variance for eps / 32 and sensitivity G;
+(b) the central mechanism: the rates are eps / 32 over sensitivity G (sums) and G^2 (squares and products), and the
+    sampled noise of every statistic has the variance of its rate;
+(b2) the mean over prompts is undefined when one prompt is (no nanmean);
+(b3) the training writers of a fold's text model are quantised with that fold's constants;
 (c) the constants of a fold do not change when the values of that fold change, and do change with the other fold;
 (d) quantisation: ends map to 0 and G, a missing value is filled with the training median;
 (e) M3 credit: 1/k among k ties, 0 when the true candidate is not a minimum;
 (f) M3 on made-up values never beats B(eps, N) (4,000 records, N = 10, eps = 1 and 4, extreme candidates, the true
     position drawn uniformly as in the evaluation, where every writer is the true candidate once);
 (g) a run on the synthetic corpus writes no writer ID and no text, and its verdicts follow the rules.
-Each mutant (DEF_MUTATE=half_noise, const_from_eval) must make the test fail.
+Each mutant (DEF_MUTATE=half_noise, const_from_eval, c_sens_g, nanmean, train_scale) must make the test fail.
 
     python -I scripts/selftest_defense.py            # PASS
     python -I scripts/selftest_defense.py --mutants  # every mutant killed
@@ -38,25 +41,46 @@ def check(name, ok):
 
 def test_local():
     for eps in D.EPS:
-        a = D.alpha_local(eps)
-        check("local eps=%g: -log(alpha) * G == eps / 11" % eps, abs(-math.log(a) * D.G - eps / D.N_VALUES) < 1e-12)
+        check("local eps=%g: rate * G == eps / 11" % eps, abs(D.rate_local(eps) * D.G - eps / D.N_VALUES) < 1e-12)
     g = np.random.default_rng(1)
-    a = D.alpha_local(4.0)
-    z = D.dlap(g, a, 400000)
-    check("local noise variance within 2% of theory", abs(z.var() / D.dlap_var(a) - 1) < 0.02)
-    a2 = math.exp(-1.0)  # a coarse alpha where P(0) / P(1) can be seen
-    z2 = D.dlap(g, a2, 400000)
+    rt = D.rate_local(4.0)
+    z = D.dlap(g, rt, 400000)
+    check("local noise variance within 2% of theory", abs(z.var() / D.dlap_var(rt) - 1) < 0.02)
+    z2 = D.dlap(g, 1.0, 400000)  # a coarse rate where P(0) / P(1) can be seen
     ratio = np.mean(z2 == 0) / np.mean(z2 == 1)
-    check("P(0) / P(1) == 1 / alpha (alpha = e^-1)", abs(ratio * a2 - 1) < 0.03)
+    check("P(0) / P(1) == e^rate (rate = 1)", abs(ratio / math.e - 1) < 0.03)
 
 
 def test_central():
+    eps = 2.0
+    e = eps / D.C_STATS
+    want = {"sx": e / D.G, "sxx": e / D.G ** 2, "sxs": e / D.G ** 2, "ss": e / D.G, "sss": e / D.G ** 2}
+    check("central rates: eps / 32 over G or G^2", D.c_rates(eps) == want)
     g = np.random.default_rng(2)
     Q = np.random.default_rng(3).integers(0, D.G + 1, (50, D.N_VALUES))
-    eps = 2.0
-    sx = np.array([D.c_release(Q, g, eps)["sx"][0] for _ in range(20000)])
-    want = D.dlap_var(math.exp(-(eps / D.C_STATS) / D.G))
-    check("central noise variance of a sum within 3% of theory", abs(sx.var() / want - 1) < 0.03)
+    draws = [D.c_release(Q, g, eps) for _ in range(20000)]
+    for k in want:
+        v = np.array([np.ravel(d[k])[0] for d in draws])
+        check("central noise variance of %s within 3%% of theory" % k, abs(v.var() / D.dlap_var(want[k]) - 1) < 0.03)
+
+
+def test_prompt_mean():
+    m = D.prompt_mean([[0.2, 0.3], [np.nan, 0.5], [0.4, 0.1]])
+    check("mean over prompts: undefined when one prompt is", np.isnan(m[0]) and abs(m[1] - 0.3) < 1e-12)
+    check("undefined measures count as d = inf in the median",
+          D.discrepancy(np.array([np.nan, 0.3, np.nan]), np.array([0.2, 0.3, 0.1])) == np.inf)
+
+
+def test_training_scale():
+    g = np.random.default_rng(6)
+    X = g.normal(size=(80, 10)) + 5
+    X[40:] *= 3
+    S = g.normal(size=80) + 3
+    fold_idx = {0: np.arange(40), 1: np.arange(40, 80)}
+    c = D.fold_constants(X, S, fold_idx)
+    tr = fold_idx[1]
+    check("training writers quantised with the evaluated fold's constants",
+          np.array_equal(D.training_q(X, S, c, 0, tr), D.quantize(X[tr], S[tr], c[0])[0]))
 
 
 def test_constants():
@@ -91,7 +115,7 @@ def test_credit():
 def test_bound():
     g = np.random.default_rng(5)
     for eps in (1.0, 4.0):
-        a = D.alpha_local(eps)
+        a = D.rate_local(eps)
         base = np.zeros((10, D.N_VALUES))
         base[1:] = D.G
         acc = []
@@ -134,19 +158,23 @@ def test_run():
                                              [float(x) for x in v["D_simultaneous_ci"]])
               for v in s["utility"]["forms"].values()))
     check("both samples reported", set(d["samples"]) == {"all", "main500"})
+    m_inf = s["matching"].get("M(inf)|10", {})
+    check("M(inf): the main text-only attacker does not use the score",
+          m_inf.get("text_only_strongest", {}).get("attacker", "").endswith("noscore")
+          and not m_inf.get("text_only_strongest_with_score", {}).get("attacker", "x").endswith("noscore"))
 
 
 def main():
     if "--mutants" in sys.argv:
         bad = 0
-        for m in ("half_noise", "const_from_eval"):
+        for m in ("half_noise", "const_from_eval", "c_sens_g", "nanmean", "train_scale"):
             r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], capture_output=True, text=True,
                                env=dict(os.environ, DEF_MUTATE=m))
             killed = r.returncode != 0
             print("mutant %s: %s" % (m, "killed" if killed else "SURVIVED"), flush=True)
             bad += not killed
         sys.exit(1 if bad else 0)
-    for t in (test_local, test_central, test_constants, test_quantize, test_credit, test_bound, test_run):
+    for t in (test_local, test_central, test_prompt_mean, test_training_scale, test_constants, test_quantize, test_credit, test_bound, test_run):
         t()
     print("PASS" if not FAIL else "FAIL (%d)" % len(FAIL))
     sys.exit(1 if FAIL else 0)
