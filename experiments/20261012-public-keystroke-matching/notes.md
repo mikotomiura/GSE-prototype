@@ -583,6 +583,12 @@ code-reviewer（HIGH なし）・security-checker（CRITICAL・HIGH なし）・
   - Claude のみ: 自己検査が照合の軸の計算を値で確かめていなかった → 計算を `single_credits` に切り出し、指標・引き直し・候補の組のループと一致することを確かめる検査を足した。
   - 却下（限界として記録）: Claude の「族を指標ごとにする変異は、セルの数を返す関数とその写しでしか落ちない」。区間の計算はセルの数をそのまま `ci_level` に渡すだけで、`ci_level` は分析 9 と共通なので、検査は足さない。
 
+#### 実行の記録（分析 10）
+- 自己検査（G-GEAR・本計算の venv `~/.venvs/pkm-main`）: `selftest_defense.py` PASS、`--mutants` で 7 つ（half_noise・const_from_eval・c_sens_g・nanmean・train_scale・per_measure_family・no_noise）とも killed。
+- 分析 10: 2026-12-11 17:20:22〜17:24:01 UTC（約 3.6 分・12 並列・コミット `461d5aed`・主のキャッシュ `raw/derived/main_cache/33fa95833296d7a5`）・終了コード 0。コマンドは引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis10-single.md`）のとおり。ε ごとの `single eps … done` の行の秒（累積）は ε = 0.5・1・2・4・6・8・12・16 で 49・65・82・99・115・132・149・165 秒。止まる条件（陽性対照の FAILED・`degenerate clipping interval`・`F1: M3 above the DP bound`・`non-finite`）はログに無かった。
+- 陽性対照 4 行はすべて ok（標本の大きさと分割が `main.json` と同じ・全員の人数が `main_all.json` と同じ・500 人の R0 の指標が主のキャッシュと一致）。
+- 出力 `results/exploratory_defense_single.json` の SHA-256: `4217cb478c2e707e0759847f52a775356fd08420156f8b11b9726da5904b9702`。構造だけを確かめた（値は見ていない）: 最上位のキーに書き手の一覧は無い（集計・定数の数・指紋・陽性対照・分割・`parameters`・`samples` など）。`samples` は `all` と `main500`、それぞれ `measures` に 10 の指標。`writers` は各セルの下にあり（802 か所）、葉 802 個はすべて整数。`parameters.bonferroni_cells` は `{"matching": 240, "utility": 80}`。配列の長さは最大 8、最大の辞書は 14。分析 9 の出力 `results/exploratory_defense.json` は変えていない。印字は `results/.tmp/`（git の外）。
+
 ## A4 の実行の記録（GPU の設定）
 
 GPU の設定は生成の指紋に入らず、生成の中身を変えない（逸脱ではない）。設定は再起動で戻る。
