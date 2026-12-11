@@ -145,3 +145,12 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
 - **関門 1（v0.1.55・13:14:32 UTC〜）**: 割当 1・`realtime_label` 1（`none` 1）。答えの無い割当 0・割当の無い答え 0・重複 0。`progress_label` 1 は割当と対応。抑制は `low_operation_end/cap` 2・`low_operation_end/gap` 3・`resumption/cap` 2・`resumption/gap` 2。`expired`・`ended` はまだ 0 件（起こる場面がまだ無い）。
 - **関門 2**: `handmark_day` は 1 日分（前期・表示なし）。食い違い 0・SHA の不一致 0・`reveal_count` の無い行 0。on と off がそろうのは 12-12 以降。
 - **読み**: 配線の欠けは見えない。ただし v0.1.55 の量が少なく、`expired`・`ended` が書かれることはまだ確かめられていない。数日の記録の後（関門 2 は 12-12 以降）に同じ台本で数え直す。
+
+## 判断 11: 関門 1・2 の 2 回目の途中の確かめ（2026-12-11 15:24 UTC・12-12 00:24 JST）
+
+- **数え方**: 判断 10 と同じ台本 `~/.cache/gse-s1-gates/count_gates.py`（原本を読むだけ・件数だけ）。対象 9 本（v0.1.54 が 4 本・v0.1.55 が 5 本）、読めない行 0、`debug` の行 0。
+- **関門 1（v0.1.54）**: 判断 10 と同じ（割当 2・答え 2・欠け 0）。
+- **関門 1（v0.1.55・13:14:32 UTC〜・約 2 日）**: 割当 25・`realtime_label` 25（`skip_reason` は `none` 25）。答えの無い割当 0・割当の無い答え 0・重複 0。`progress_label` 25 はどれも割当と対応（重複 0）。抑制は `random/away` 216・`resumption/gap` 92・`low_operation_end/gap` 75・`low_operation_end/cap` 62・`resumption/cap` 44・`low_operation_end/yielded` 14・`random/gap` 8・`resumption/yielded` 3・`random/cap` 2・`random/bookmark` 1・`resumption/bookmark` 1。
+- **`expired`・`ended`**: どちらも 0 件。v0.1.55 は答えないカードを `realtime_label` の `skip_reason` に `expired`/`ended` と書く（`release/s1-n3-2-rc` の `s1_driver.rs` の `Unanswered`）ので台本の `skip:*` で拾える。全部の問いに答えていて、期限切れと終わりで下ろす場面がまだ起きていない。
+- **関門 2**: `handmark_day` は 3 日分。前期（`before`）・表示なし 2 日、後期の初日（`late_first`）・表示あり 1 日。食い違い 0・SHA の不一致 0・`reveal_count` の無い行 0。後期の初日（12-11・日 20798）は 12-12 4:00 JST に締まる前で、最後の行は途中の値。`on`・`off` の日はまだ無い。
+- **読み**: 関門 1 の配線の欠けは見えない。関門 2 は `on` と `off` が少なくとも 1 日ずつ締まるまで確かめ終わらない。数え終わっていないので、v0.1.57 への入れ替えはまだ聞いていない。
