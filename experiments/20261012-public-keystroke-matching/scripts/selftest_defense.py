@@ -14,10 +14,12 @@
 (g) a run on the synthetic corpus writes no writer ID and no text, and its verdicts follow the rules.
 Analysis 10 (--single):
 (h) each of the 2 values has -log(alpha) * G = eps / 2; the Bonferroni family covers the 10 measures (240 and 80
-    cells for 8 eps and 3 N); credit_min_axis equals credit_min; M3 on 2 made-up values never beats B(eps, N);
+    cells for 8 eps and 3 N); credit_min_axis equals credit_min; single_credits equals a plain loop over measures,
+    redraws and draws; M3 on 2 made-up values (10 distinct candidates, so that without noise it would score 1) never
+    beats B(eps, N);
 (i) a --single run on the synthetic corpus writes no writer ID and its verdicts follow the rules.
-Each mutant (DEF_MUTATE=half_noise, const_from_eval, c_sens_g, nanmean, train_scale, per_measure_family) must make the
-test fail.
+Each mutant (DEF_MUTATE=half_noise, const_from_eval, c_sens_g, nanmean, train_scale, per_measure_family, no_noise)
+must make the test fail.
 
     python -I scripts/selftest_defense.py            # PASS
     python -I scripts/selftest_defense.py --mutants  # every mutant killed
@@ -177,10 +179,20 @@ def test_single():
     d = g.integers(0, 4, (6, 3, 10)).astype(float)
     check("credit_min_axis equals credit_min", np.allclose(D.credit_min_axis(d[0]), D.credit_min(d[0]))
           and np.allclose(D.credit_min_axis(d)[2], D.credit_min(d[2])))
+    Qc = g.integers(0, D.G + 1, (3, 7, 11)).astype(float)
+    Qc[:, 1, :] = Qc[:, 0, :]  # a tie with the true candidate
+    ys = g.integers(0, D.G + 1, (4, 10, 2)).astype(float)
+    ys[1] = np.column_stack([Qc[0, 0, :10], np.full(10, Qc[0, 0, -1])])  # an exact hit in one draw
+    want = np.zeros(10)
+    for m in range(10):
+        for r in range(4):
+            for dd in range(3):
+                dist = np.abs(Qc[dd, :, m] - ys[r, m, 0]) + np.abs(Qc[dd, :, -1] - ys[r, m, 1])
+                want[m] += D.credit_min(dist[None])[0] / 12
+    check("single_credits equals a loop over measures, redraws and draws", np.allclose(D.single_credits(Qc, ys), want))
     for eps in (1.0, 4.0):
         a = D.rate_single(eps)
-        base = np.zeros((10, 2))
-        base[1:] = D.G
+        base = np.repeat((np.arange(10) * (D.G // 9))[:, None], 2, axis=1).astype(float)  # 10 distinct candidates
         acc = []
         for _ in range(4000):
             t = int(g.integers(0, 10))
@@ -233,7 +245,8 @@ def test_run_single():
 def main():
     if "--mutants" in sys.argv:
         bad = 0
-        for m in ("half_noise", "const_from_eval", "c_sens_g", "nanmean", "train_scale", "per_measure_family"):
+        for m in ("half_noise", "const_from_eval", "c_sens_g", "nanmean", "train_scale", "per_measure_family",
+                  "no_noise"):
             r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], capture_output=True, text=True,
                                env=dict(os.environ, DEF_MUTATE=m))
             killed = r.returncode != 0

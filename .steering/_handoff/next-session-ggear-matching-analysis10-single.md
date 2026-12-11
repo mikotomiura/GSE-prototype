@@ -10,8 +10,8 @@
 
 ## やること（記録と本文を読み直す・見込み 30 分以内。分析 9 は約 5.3 分）
 
-1. 枝を pull する。手順は `experiments/20261012-public-keystroke-matching/notes.md` の「探索的な分析の手順 その 6」（手順のコミット 12b62a8e）。台本は分析 9 と同じ `scripts/defense.py` に `--single` を足したもの。
-2. 本計算の venv（`~/.venvs/pkm-main`）で自己検査: `python -I scripts/selftest_defense.py` が PASS、`--mutants` で 6 つ（half_noise・const_from_eval・c_sens_g・nanmean・train_scale・per_measure_family）とも killed。
+1. 枝を pull する。手順は `experiments/20261012-public-keystroke-matching/notes.md` の「探索的な分析の手順 その 6」（手順のコミット 12b62a8e・/cross-review の直しは notes の「実装で決めたこと（分析 10 の値を見る前）」）。台本は分析 9 と同じ `scripts/defense.py` に `--single` を足したもの。
+2. 本計算の venv（`~/.venvs/pkm-main`）で自己検査: `python -I scripts/selftest_defense.py` が PASS、`--mutants` で 7 つ（half_noise・const_from_eval・c_sens_g・nanmean・train_scale・per_measure_family・no_noise）とも killed。
 3. 回す（`experiments/20261012-public-keystroke-matching/` で。分析 9 のコマンドに `--single` を足し、出力の名前を変えたもの）:
 
 ```

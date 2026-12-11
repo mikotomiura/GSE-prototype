@@ -97,6 +97,8 @@ def dlap(g, rate, size):
     """Two-sided geometric noise: P(Z = z) proportional to exp(-rate * |z|) (Z = G1 - G2, as analysis 2);
     1 - alpha is taken as -expm1(-rate), exact also when rate is near 0 (sensitivity G^2)."""
     p = -math.expm1(-rate)
+    if MUTATE == "no_noise":
+        return np.zeros(size, dtype=np.int64)
     return g.geometric(p, size) - g.geometric(p, size)
 
 
@@ -233,6 +235,16 @@ def credit_min_axis(dist):
     mn = dist.min(axis=-1, keepdims=True)
     tie = dist <= mn
     return np.where(tie[..., 0], 1.0 / tie.sum(axis=-1), 0.0)
+
+
+def single_credits(Qc, ys):
+    """M3 credit of analysis 10 per measure: Qc (D, N, 11) candidate values (candidate 0 true), ys (r, 10, 2) the
+    released (measure m, score) per redraw; (10,) mean over redraws and draws of the credit with the L1 distance
+    |q_m - y_m| + |q_s - y_s| over the N candidates."""
+    M10 = Qc.shape[-1] - 1
+    dm = np.abs(Qc[None, :, :, :M10] - ys[:, None, None, :, 0])  # (r, D, N, 10)
+    ds = np.abs(Qc[None, :, :, -1:] - ys[:, None, None, :, 1])  # (r, D, N, 10)
+    return credit_min_axis(np.moveaxis(dm + ds, 2, -1)).mean(axis=(0, 1))  # over (r, D, 10, N) -> (10,)
 
 
 def credit_max(ll):
@@ -724,14 +736,16 @@ def run_single(args, t0, seed, c):
 
     def released(i, eps, r):
         """(10, 2): row m is the release (measure m, score) of writer i; independent noise per measure."""
-        g = rng(seed, "defense_single", prompts_of[i], ids_of[i], "", "", "eps:%s:r%d" % (eps, r))
-        z = dlap(g, rate_single(eps), (M10, N_SINGLE))
+        z = np.array([dlap(rng(seed, "defense_single", prompts_of[i], ids_of[i], "", "", "m%d:eps:%s:r%d" % (j, eps, r)),
+                           rate_single(eps), N_SINGLE) for j in range(M10)])
         return np.column_stack([Q[i, :M10], np.full(M10, Q[i, -1])]) + z
 
     acc = {}  # (eps, N) -> (W, 10); (eps, N, "nc") likewise
 
     def put(key, i, v):
-        acc.setdefault(key, np.full((W, M10), np.nan))[i] = v
+        if key not in acc:
+            acc[key] = np.full((W, M10), np.nan)
+        acc[key][i] = v
 
     for eps in EPS_SINGLE:
         for i in range(W):
@@ -740,17 +754,10 @@ def run_single(args, t0, seed, c):
                 cand = c["cand_of"].get((i, N))
                 if cand is None:
                     continue
-                Qc = Q[cand].astype(float)  # (D, N, 11)
-                # dist[r, d, m, n] = |q_m - y_m| + |q_s - y_s|
-                dm = np.abs(Qc[None, :, :, :M10] - ys[:, None, None, :, 0])  # (r, D, N, 10)
-                ds = np.abs(Qc[None, :, :, -1:] - ys[:, None, None, :, 1])  # (r, D, N, 10)
-                cr = credit_min_axis(np.moveaxis(dm + ds, 2, -1))  # (r, D, 10)
-                put((eps, N), i, cr.mean(axis=(0, 1)))
+                put((eps, N), i, single_credits(Q[cand].astype(float), ys))
         for (i, N), (b, cand) in c["nc"].items():
-            y = released(b, eps, 0).astype(float)  # (10, 2)
-            Qc = Q[cand].astype(float)
-            dist = np.abs(Qc[:, :, :M10] - y[None, None, :, 0]) + np.abs(Qc[:, :, -1:] - y[None, None, :, 1])
-            put((eps, N, "nc"), i, credit_min_axis(np.moveaxis(dist, 1, -1)).mean(axis=0))
+            y = released(b, eps, 0).astype(float)  # (10, 2): B's release, scored against A's candidate set
+            put((eps, N, "nc"), i, single_credits(Q[cand].astype(float), y[None]))
         print("single eps %s done (%.0f s)" % (eps, time.time() - t0), flush=True)
 
     report = {}
@@ -878,7 +885,6 @@ def run_single(args, t0, seed, c):
         result["mutate"] = MUTATE
     write_json(args.out, result)
     return result
-
 
 
 def main():
