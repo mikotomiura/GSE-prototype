@@ -1,7 +1,11 @@
 # tasklist
 
-- [x] 0. 投稿先の調べ → JEDM（判断 2）
-- [ ] 1. 防御の設計（判定の基準を先に決める → 手順をコミット → G-GEAR への引き継ぎ）
-- [ ] 2. 読みやすさ（readability.py の前の数 → 直し → 後の数）
-- [ ] 3. 一言の作り直し
-- [ ] 4. attack-me と /cross-review
+- [x] 0. 投稿先の調べ → JEDM（判断 2・venue-survey.md）
+- [x] 1a. 防御の判定の基準と決める値（判断 3）
+- [x] 1b. 分析 9 の手順を計算の前にコミット（2c2a12eb）
+- [x] 1c. 台本と自己検査（ec380235）・/cross-review の直し（21f5f8b2・変異 5 つ killed）
+- [x] 1d. G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis9-defense.md`）
+- [ ] 1e. G-GEAR で回す（研究者が G-GEAR のセッションで）→ Mac で集計を読む
+- [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
+- [ ] 3. 一言の作り直し（分析 9 の結果と客観的な棚卸しから）
+- [ ] 4. attack-me（Codex を含む）と /cross-review
