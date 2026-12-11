@@ -1,0 +1,174 @@
+\section{Releasing measures instead of logs}
+\label{sec:withhold}
+
+% Exploratory analyses 9 and 10 (notes.md, procedures 5 and 6). Both were decided after the main results, and
+% analysis 10 after the results of analysis 9; the procedures and criteria were committed before each computation.
+% Values come from sections/generated/defense-*.tex (make_tables.py); the numbers in the text are read from them.
+
+Every form in Section~\ref{sec:results} releases a log, and every form that keeps the process measures computable was
+matched well above chance. A releasing party could instead withhold the logs and release only what writing research
+computes from them. This section asks whether such a release prevents the link to the texts and still keeps the
+relation between the process measures and the score. Differential privacy is the usual answer to linkage, and
+earlier work on student data expected it to prevent re-identification but to harm analyses of individual
+students~\cite{yacobson2021deidentification}; that expectation was not measured. We measure it here, in the same frame
+as the forms that release a log.
+
+These analyses were not in the preregistration. They were decided after the main results, and the second after the
+results of the first; for each, the procedure and the criteria were committed before it was computed
+(Appendix~\ref{app:withhold}). They do not change the answers of Section~\ref{sec:results}.
+
+\subsection{Three releases without logs}
+\label{sec:withhold:forms}
+
+\paragraph{Per-writer measures.}
+For each writer, the release holds the ten process measures and the score, eleven values, and nothing else. Without
+noise, it is a reference. With noise, each writer's eleven values are rounded to a grid of 1{,}000 steps between
+fixed limits and receive independent discrete Laplace noise~\cite{canonne2020discrete}, with a share
+$\varepsilon/11$ of the budget for each value. Replacing one writer's log by another changes each value by at most one
+grid range, so the release of each writer is $\varepsilon$-differentially private at the level of the writer. We use
+$\varepsilon = 0.25$, $0.5$, $1$, $2$, $4$ and $8$.
+
+\paragraph{One measure and the score.}
+A party that needs a single measure can release only that measure and the score, two values per writer, with
+$\varepsilon/2$ each. With the same $\varepsilon$, the noise is then 5.5 times smaller than with eleven
+values. Each of the ten measures is evaluated as its own release, at $\varepsilon = 0.5$, $1$, $2$, $4$, $6$, $8$, $12$
+and $16$.
+
+\paragraph{Aggregates only.}
+For each prompt, the release holds only the sums from which the correlation of each measure with the score is
+computed, with noise for the same $\varepsilon$. It holds no value per writer, so it cannot be matched to a text, and
+only its utility is evaluated.
+
+The limits of the grid, the values filled in for missing measures and the range of the score come from the writers of
+the other prompts, never from the evaluated writers. In a real release they would be fixed values from outside the
+data. The noise in this study simulates a release for evaluation; it is not an implementation to deploy.
+
+\subsection{How the link and the utility are judged}
+\label{sec:withhold:criteria}
+
+\paragraph{A bound for every attacker.}
+If each of the $N$ candidates is equally likely to be the true one, no attacker against an $\varepsilon$-differentially
+private release of a writer chooses the true candidate with a probability above
+\begin{equation}
+  B(\varepsilon, N) = \frac{e^{\varepsilon}}{e^{\varepsilon} + N - 1}.
+  \label{eq:bound}
+\end{equation}
+The bound holds whatever the attacker knows about the candidates (Appendix~\ref{app:withhold}). For $\varepsilon \le
+0.5$ it is at most twice chance at every $N$ we use.
+
+\paragraph{The strongest attacker.}
+Above that $\varepsilon$, we measure. The attacker knows the true values of every candidate, as if it had computed the
+measures from the candidates' own logs, and chooses the candidate whose values are closest to the released ones. This
+is the best possible choice for this noise, so an attacker that has only the texts cannot do better. We call it the
+attacker that knows every candidate's measures. The candidate sets are those of the main analysis. A negative control
+matches the release of one writer against candidates that do not include that writer and stayed near chance.
+
+\paragraph{Utility.}
+The utility is how well the released values keep the correlation of each measure with the score, the relation that
+studies of writing quality use. Because the noise is known, its effect on the correlation can be corrected. For each
+measure, we compare the corrected correlation with the correlation of the unprocessed measures; the difference, $D$,
+is undefined when the correction cannot be computed (when the noise is larger than the spread of the released values)
+or has the wrong sign. For per-writer measures, $D$ is the median over the ten measures; for one measure, it is that
+measure's difference.
+
+\paragraph{Criteria.}
+The link counts as prevented when the upper end of the interval for the attacker's accuracy is at most twice chance
+($2/N$), or when the bound itself is. The utility counts as kept when the upper end of the interval for $D$ is at most
+0.1, and as lost when its lower end is above 0.1. Otherwise the result is undetermined. A release is compatible with
+both goals at an $\varepsilon$ only if the link is prevented at every $N$ and the utility is kept. The intervals are
+simultaneous over every cell of each analysis. The main sample is all 4{,}992 writers; the 500 writers of the main
+analysis are reported in Appendix~\ref{app:withhold}.
+
+\subsection{Results}
+\label{sec:withhold:results}
+
+\begin{table*}
+  \caption{Per-writer measures (ten measures and the score) and aggregates, all 4{,}992 writers. Matching: the multiple of chance reached by the attacker that knows every candidate's measures, with the upper end of its simultaneous interval in parentheses. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. Without noise (T), the strongest text-only attacker is shown, without / with the score among the released values. Utility: the median difference $D$ of the corrected correlation with the score, with its simultaneous interval, and the verdict; undef.: the correction could not be computed.}
+  \label{tab:withhold-writer}
+  \footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    Release & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Utility $D$ \\
+    \midrule
+    \tabinput{sections/generated/defense-writer.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Per-writer measures.}
+Table~\ref{tab:withhold-writer} gives the result. The link was prevented at every $N$ for $\varepsilon \le 1$, by the
+bound up to $0.5$ and by measurement at $1$. At $\varepsilon = 8$ it was not prevented: the attacker chose the true
+candidate at 2.2, 3.7 and 5.2 times chance. The utility was lost at every $\varepsilon$: even at $\varepsilon = 8$ the
+noise on each value was larger than the spread of the values, so the correction could not be computed for any
+measure. No $\varepsilon$ kept both. Without noise, a text-only attacker matched the ten measures at 4.4 times chance
+among 1{,}000, and 31.2 times with the score.
+
+\paragraph{One measure and the score.}
+Releasing fewer values did not change the answer (Table~\ref{tab:withhold-single}). At $\varepsilon \le 2$ the link
+was prevented or undetermined, never shown to fail, but the correction could not be computed for any of the ten
+measures. From $\varepsilon = 4$ the link was not prevented for any measure. The utility was kept in five cases only, at
+$\varepsilon = 12$ and $16$, where the attacker matched at 13 to 20 times chance among 1{,}000. No measure and no
+$\varepsilon$ kept both. Because the utility at $\varepsilon \le 2$ is undefined rather than shown to be lost within
+its interval, the procedure states the overall result as ``cannot be established'' rather than ``incompatible''.
+
+\begin{table*}
+  \caption{One measure and the score, each of the ten measures a separate release, all 4{,}992 writers. Matching: the
+  range over the ten measures of the multiple of chance reached by the attacker that knows every candidate's measures,
+  with the count of verdicts over the ten measures. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. The last three columns count measures:
+  the correction could not be computed; the utility was kept; both goals were met.}
+  \label{tab:withhold-single}
+  \footnotesize
+  \begin{tabular}{lllllll}
+    \toprule
+    $\varepsilon$ & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Undef. & Kept & Both \\
+    \midrule
+    \tabinput{sections/generated/defense-single.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Aggregates only.}
+Aggregates cannot be matched, but their utility was not shown to be kept either: it was lost at $\varepsilon \le
+0.5$ and undetermined from $\varepsilon = 1$ to $8$. At $\varepsilon = 8$ the median difference was 0.032, with an
+interval up to 0.143. Rounding and clipping alone, without noise, cost 0.027.
+
+\begin{figure}
+  \centering
+  \Description{A scatter plot. The horizontal axis is the multiple of chance at which the strongest attacker matched
+  among 1,000 candidates, on a log scale from 0.8 to 40. The vertical axis is the difference D of the corrected
+  correlation with the score, from 0 to 0.3, with a band at the top for undefined differences. A shaded box at the lower
+  left marks both criteria: at most twice chance and D at most 0.1. All points with a multiple of chance at or below
+  about 2 lie in the undefined band; points with a defined D lie at 3.5 times chance or more. No point lies in the box.}
+  \begin{tikzpicture}
+    \begin{semilogxaxis}[
+      width=0.8\linewidth, height=0.5\linewidth,
+      xmin=0.8, xmax=40, ymin=-0.02, ymax=0.43,
+      xlabel={Attacker that knows every candidate's measures, $N = 1{,}000$, multiple of chance},
+      ylabel={Difference $D$ of the corrected correlation},
+      tick label style={font=\scriptsize}, label style={font=\footnotesize},
+      xtick={1,2,5,10,20}, xticklabels={1,2,5,10,20},
+      ytick={0,0.1,0.2,0.3,0.4}, yticklabels={0,0.1,0.2,0.3,undefined}, axis lines=left,
+    ]
+      \fill[black!10] (axis cs:0.8,-0.02) rectangle (axis cs:2,0.1);
+      \draw[dashed] (axis cs:2,-0.02) -- (axis cs:2,0.43);
+      \draw[dashed] (axis cs:0.8,0.1) -- (axis cs:40,0.1);
+      \input{sections/generated/defense-plot.tex}
+      \node[font=\scriptsize, anchor=south west] at (axis cs:0.82,0.0) {both criteria};
+    \end{semilogxaxis}
+  \end{tikzpicture}
+  \caption{Where the link is prevented, the relation with the score is lost. Squares: per-writer measures with
+  writer-level differential privacy, $\varepsilon = 0.25$ to $8$. Circles: one measure and the score, ten measures at
+  $\varepsilon = 0.5$ to $16$. Triangles: per-writer measures without noise, text-only attacker without and with the
+  score ($D = 0$ by definition). Points are estimates; the verdicts, with simultaneous intervals, are in
+  Tables~\ref{tab:withhold-writer} and~\ref{tab:withhold-single}. Points in the top band have no defined difference.}
+  \label{fig:withhold}
+\end{figure}
+
+\paragraph{What this shows.}
+Figure~\ref{fig:withhold} places every release that withholds the log on the two axes. The releases that prevent the
+link lie in the band where the correlation with the score cannot be recovered, and the releases that keep it lie
+far from chance. In this corpus, no release of values per writer that we tried both prevents the link and keeps the
+measures useful for studies of writing quality, whether it holds eleven values or two. The aggregates escape the link
+by design and may keep their utility, but this sample could not show it. Within its scope, this measures the trade-off
+that \citeN{yacobson2021deidentification} expected: noise strong enough to prevent re-identification left too little
+of the individual signal for the analyses that writing research runs on it.

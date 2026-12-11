@@ -547,8 +547,9 @@ def stronger_attacker_tables(whole, lam, scan):
     return grid["10"], grid["1000"], best
 
 
-VERDICT_TEX = {"prevented (proof)": "proof", "prevented (measured)": "measured", "not prevented": "not prevented",
-               "undetermined": "undetermined", "pass": "pass", "fail": "fail"}
+VERDICT_TEX = {"prevented (proof)": "P", "prevented (measured)": "M", "not prevented": "X",
+               "undetermined": "U", "pass": "kept", "fail": "lost"}
+UTILITY_TEX = {"pass": "kept", "fail": "lost", "undetermined": "undet."}
 EPS9 = ["0.25", "0.5", "1", "2", "4", "8"]
 EPS10 = ["0.5", "1", "2", "4", "6", "8", "12", "16"]
 
@@ -560,7 +561,7 @@ def num(x):
 
 def dval(d, ci_):
     if num(d) == math.inf:
-        return "undefined"
+        return "undef."
     hi = num(ci_[1])
     return f"{float(d):.3f} [{float(ci_[0]):.3f}, {'$\\infty$' if hi == math.inf else f'{hi:.3f}'}]"
 
@@ -597,17 +598,17 @@ def defense_writer_table(d9, sample):
             cells.append(match_cell({"x": c["attackers"]["M3"]["x_chance"], "upper": c["M3_simultaneous_ci"][1],
                                      "verdict": c["verdict"]}, n))
         u = ut[f"L({e})"]
-        rows.append(" & ".join([f"Per-writer measures, $\\varepsilon = {e}$"] + cells +
-                               [dval(u["D"], u["D_simultaneous_ci"]), VERDICT_TEX[u["verdict"]]]) + " \\\\")
+        rows.append(" & ".join([f"Measures, $\\varepsilon = {e}$"] + cells +
+                               [f"{dval(u['D'], u['D_simultaneous_ci'])} {UTILITY_TEX[u['verdict']]}"]) + " \\\\")
     # Without noise the true values identify every writer, so M3 is not run; the text-only attackers are reported,
     # without and with the score among the released values.
     cells = [f"{mt[f'M(inf)|{n}']['text_only_strongest']['x_chance']:.1f} / "
-             f"{mt[f'M(inf)|{n}']['text_only_strongest_with_score']['x_chance']:.1f} text only" for n in ("10", "100", "1000")]
-    rows.append(" & ".join(["Per-writer measures, no noise"] + cells + ["0", "(reference)"]) + " \\\\")
+             f"{mt[f'M(inf)|{n}']['text_only_strongest_with_score']['x_chance']:.1f} T" for n in ("10", "100", "1000")]
+    rows.append(" & ".join(["Measures, no noise"] + cells + ["0 (reference)"]) + " \\\\")
     for e in EPS9:
         u = ut[f"C({e})"]
-        rows.append(" & ".join([f"Aggregates only, $\\varepsilon = {e}$", "\\multicolumn{3}{c}{no record per writer}",
-                                dval(u["D"], u["D_simultaneous_ci"]), VERDICT_TEX[u["verdict"]]]) + " \\\\")
+        rows.append(" & ".join([f"Aggregates, $\\varepsilon = {e}$", "\\multicolumn{3}{c}{no value per writer}",
+                                f"{dval(u['D'], u['D_simultaneous_ci'])} {UTILITY_TEX[u['verdict']]}"]) + " \\\\")
     return rows
 
 
@@ -621,7 +622,7 @@ def defense_single_table(d10, sample):
         for n in ("10", "100", "1000"):
             xs = [c["matching"][n]["x_chance"] for c in cells]
             vs = [c["matching"][n]["verdict"] for c in cells]
-            counts = ", ".join(f"{vs.count(v)} {VERDICT_TEX[v]}" for v in VERDICT_TEX if vs.count(v))
+            counts = " ".join(f"{vs.count(v)}{VERDICT_TEX[v]}" for v in VERDICT_TEX if vs.count(v))
             row.append(f"{min(xs):.2f}--{max(xs):.2f} ({counts})")
         undefined = sum(1 for c in cells if c["U2"] is None)
         row.append(str(undefined))
@@ -649,6 +650,31 @@ def defense_coords(d9, d10):
             lines.append(f"% L1 {m} {e}: {c['matching']['1000']['x_chance']:.4g} "
                          f"{'undefined' if num(c['d']) == math.inf else format(float(c['d']), '.4f')}")
     return lines
+
+
+UNDEFINED_Y = 0.4  # the band of the figure for an undefined difference
+
+
+def defense_plot(d9, d10):
+    """The \\addplot commands of the figure on release forms that withhold the log (input inside the axis)."""
+    S9 = d9["samples"]["all"]
+
+    def y(d):
+        return UNDEFINED_Y if num(d) == math.inf else float(d)
+    l9 = " ".join(f"({S9['matching'][f'L({e})|1000']['attackers']['M3']['x_chance']:.4g},"
+                  f"{y(S9['utility']['forms'][f'L({e})']['D']):.4f})" for e in EPS9)
+    pts = []
+    for m, _ in MEASURES:
+        for e in EPS10:
+            c = d10["samples"]["all"]["measures"][m]["epsilon"][e]
+            pts.append(f"({c['matching']['1000']['x_chance']:.4g},{y(c['d']):.4f})")
+    mi = S9["matching"]["M(inf)|1000"]
+    return [
+        "\\addplot[only marks, mark=o, mark size=1.6pt, black!70] coordinates {" + " ".join(pts) + "};",
+        "\\addplot[only marks, mark=square*, mark size=2pt, black] coordinates {" + l9 + "};",
+        f"\\addplot[only marks, mark=triangle*, mark size=2.4pt, black] coordinates "
+        f"{{({mi['text_only_strongest']['x_chance']:.4g},0) ({mi['text_only_strongest_with_score']['x_chance']:.4g},0)}};",
+    ]
 
 
 def main():
@@ -713,6 +739,7 @@ def main():
     write(out, "defense-single.tex", defense_single_table(d10, "all"))
     write(out, "defense-single-500.tex", defense_single_table(d10, "main500"))
     write(out, "defense-coords.tex", defense_coords(d9, d10))
+    write(out, "defense-plot.tex", defense_plot(d9, d10))
 
 
 if __name__ == "__main__":

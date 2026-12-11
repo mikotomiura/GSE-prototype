@@ -1,0 +1,91 @@
+\section{Releases without logs: procedures}
+\label{app:withhold}
+
+% notes.md, procedures 5 (analysis 9) and 6 (analysis 10), committed before each computation (2c2a12eb, 12b62a8e).
+
+\paragraph{When they were decided.}
+Analysis 9 (per-writer measures and aggregates) was decided after the main results and the earlier exploratory
+analyses; analysis 10 (one measure and the score) after the results of analysis 9, which had shown that the
+correction could not be computed at any $\varepsilon$ with eleven values. The procedure, the values of $\varepsilon$,
+the criteria and the cells of the simultaneous intervals were committed before each computation, with self-tests on
+synthetic data whose mutations (halved noise, constants from the evaluated writers, no noise and others) the tests
+caught.
+
+\paragraph{Measures, limits and missing values.}
+The ten measures are those of Section~\ref{sec:protocol:utility}, computed on R0, except that the variance of the
+production rate is divided by the maximum of the writer's own ten intervals rather than the maximum over the prompt,
+so that no value of another writer enters a writer's release. The limits of each measure are the 5th and 95th
+percentiles of the writers of the other pair of prompts (the split of the main analysis), and the limits of the score
+are its minimum and maximum there; a missing measure is filled with the median of those writers. Each value $x$ is
+clipped to its limits $[L, U]$ and rounded to $q = \mathrm{round}(G (x - L)/(U - L))$ with $G = 1{,}000$.
+
+\paragraph{Noise.}
+With $k$ released values per writer ($k = 11$ or $2$), each value receives independent noise $Z$ with
+$P(Z = z) \propto \alpha^{|z|}$ and $\alpha = \exp(-\varepsilon/(kG))$, and released values are not clipped. Because
+a value moves by at most $G$ when one writer's log is replaced by another, the $k$ values together are
+$\varepsilon$-differentially private. For aggregates, each prompt releases, for every measure, the sums of $q$, of
+$q^2$ and of $q$ times the score's $q$, and the sums of the score's $q$ and $q^2$ (32 sums), each with an equal share
+of $\varepsilon$ and a sensitivity of $G$ for sums of $q$ and $G^2$ for the others. The noise was redrawn five times
+for matching; utility uses the first draw, as a single real release would.
+
+\paragraph{The bound.}
+Let the true candidate be one of $N$ equally likely candidates and let $r$ be the released values. For an
+$\varepsilon$-differentially private release, $P(r \mid c) \le e^{\varepsilon} P(r \mid c')$ for any two candidates
+$c, c'$. The posterior of any candidate is therefore at most $e^{\varepsilon}/(e^{\varepsilon} + N - 1)$, and so is the
+accuracy of any attacker, which gives Equation~\ref{eq:bound}. The bound assumes fixed limits and fill values, as in
+a real release with values from outside the data.
+
+\paragraph{Attackers.}
+The attacker that knows every candidate's measures chooses the candidate whose rounded values have the smallest sum
+of absolute differences from the released values, which maximises the likelihood under this noise; a tie among $k$
+candidates that includes the true one scores $1/k$. The text-only attackers predict the released values from features
+of the candidate texts (the length alone, or the length with word lengths, punctuation, paragraphs and sentences),
+learned on the writers of the other prompts, with and without the candidates' scores; they are reported for the
+release without noise, where the first attacker would be trivially exact. A check stopped the computation if the
+lower end of any interval of the first attacker exceeded the bound; it never did.
+
+\paragraph{Utility.}
+For each measure and prompt, the correlation of the released values with the released score is corrected for the
+known noise variance $\sigma^2 = 2\alpha/(1-\alpha)^2$ of each value:
+$\mathrm{Cov}(\tilde y_m, \tilde y_s)/\sqrt{(\mathrm{Var}\,\tilde y_m - \sigma^2)(\mathrm{Var}\,\tilde y_s -
+\sigma^2)}$, and averaged over the four prompts. The difference from the correlation of the unprocessed measures is
+undefined when a denominator is not positive in any prompt or when the signs differ, and a corrected value outside
+$[-1, 1]$ is clipped (11 cases in analysis 10).
+
+\paragraph{Intervals.}
+Intervals come from 2{,}000 resamples of writers, stratified by prompt, as in the main analysis. Simultaneous intervals
+use a Bonferroni correction over 18 matching cells and 12 utility cells in analysis 9, and over 240 matching cells and
+80 utility cells in analysis 10, where all ten measures form one family. With 2{,}000 resamples, the ends of the
+intervals of analysis 10 rest on near-extreme order statistics and are conservative, which makes undetermined results
+more frequent.
+
+\paragraph{The 500 writers of the main analysis.}
+Tables~\ref{tab:withhold-writer-500} and~\ref{tab:withhold-single-500} repeat the analyses on the 500 writers of the
+main analysis. The overall results are the same: no $\varepsilon$ kept both goals for per-writer measures, and no
+measure and $\varepsilon$ did for one measure and the score; the intervals are wider.
+
+\begin{table*}
+  \caption{As Table~\ref{tab:withhold-writer}, for the 500 writers of the main analysis.}
+  \label{tab:withhold-writer-500}
+  \footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    Release & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Utility $D$ \\
+    \midrule
+    \tabinput{sections/generated/defense-writer-500.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{table*}
+  \caption{As Table~\ref{tab:withhold-single}, for the 500 writers of the main analysis.}
+  \label{tab:withhold-single-500}
+  \footnotesize
+  \begin{tabular}{lllllll}
+    \toprule
+    $\varepsilon$ & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Undef. & Kept & Both \\
+    \midrule
+    \tabinput{sections/generated/defense-single-500.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
