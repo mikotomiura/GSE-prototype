@@ -42,3 +42,9 @@
 分析 10 の結果（design.md・両立する組は 0・台本の結論は「示せない」）を添えて聞いた。2 問とも推奨を選んだ。
 1. C1 を先頭のまま。「書き手ごとの値を出す形は、11 値でも 2 値でも、防げる ε で過程の指標の意味が失われる」を同じ枠で測った新しい結果として置く。集計だけの形は判定不能として残す（他の選択肢: 事前登録の測定を先頭に・手引きを中心に）。
 2. JEDM 版は `papers/keystroke-log-release-matching/manuscript-jedm/` に複製して書き直す。PoPETs の版は手を付けない（他の選択肢: 同じフォルダで main を分ける）。
+
+## 判断 8: 書き直しの途中で私が決めたこと（2026-12-12・研究者に報告する・変えるなら戻す）
+1. 記録を出さない出し方は、構成案の 6.2 ではなく独立の節「Releasing measures instead of logs」（`sections/withhold.tex`・結果の節の後）にした。手順・基準・攻撃者が事前登録の部分と別で、事前登録の外であることを節の冒頭で一度だけ書けるため。手順の詳細は付録 `appendix-withhold.tex`。
+2. 結果の図は構成案の「記録を出す形と出さない形を同じ図に」をやめ、出さない形だけの図（横軸は N = 1,000 の倍率、縦軸は点数との相関の差 D、定まらない点は上の帯）にした。記録を出す形の有用性は R0 との順位相関で、D（点数との相関の差）と物差しが違うため。記録を出す形の図（既存の fig:tradeoff）はそのまま残す。
+3. 題は判断 4 の例のまま「Releasing Keystroke Logs Without Linking Them to Texts: Processing, Differential Privacy and What Writing-Process Research Keeps」。
+4. 引用 Yacobson 2020（LAK20 の Companion）は書誌を一次で確かめられず引かない（2021 の JLA だけ）。

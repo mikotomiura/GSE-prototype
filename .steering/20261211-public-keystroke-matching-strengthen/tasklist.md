@@ -12,5 +12,11 @@
   - [x] /cross-review（直しは notes の「実装で決めたこと（分析 10 の値を見る前）」・変異 7 つ killed）
   - [x] G-GEAR で回した（eb47578a・約 3.6 分）→ Mac で集計を読み design.md に要約（2026-12-12）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
+  - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
+  - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）
+  - [x] 記録を出さない出し方の節と付録・表と図の生成（5fa3ccdd・46faa67f・判断 8）
+  - [x] 題・抄録・序論・関連研究・生成 AI の申告（d5d2f6b9）
+  - [ ] 脅威の節を短く＋模式図 1 枚、記号を言葉の名前に（outline-jedm.md §4）、考察を手引き（C3）に、結論、preprint.tex に withhold を足す、付録へ移す
+  - [ ] readability.py の後の数（withhold.tex は 9 節の外なので別に測る）
 - [ ] 3. 一言の作り直し（分析 9 の結果と客観的な棚卸しから）
 - [ ] 4. attack-me（Codex を含む）と /cross-review
