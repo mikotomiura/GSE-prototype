@@ -1,11 +1,11 @@
-# 次のセッション（Mac）: 照合の論文 —— JEDM 版の本文の書き直しの続き
+# 次のセッション（Mac）: 照合の論文 —— 脅威に合わせた出し方を設計し直す（その後に本文の書き直しの続き）
 
 作成 2026-12-12。worktree `/Users/johnd/GSE-wt-matching-manuscript`・枝 `docs/public-keystroke-matching-manuscript`。前の引き継ぎ（`next-session-public-keystroke-matching-analysis10-read-and-jedm.md`）のやること 1・2 と 3 の前半が済んだので、その続き。
 
 ## 新しいセッションで最初に打ち込む文
 
 ```
-.steering/_handoff/next-session-public-keystroke-matching-jedm-rewrite-body.md を読んで、照合の論文の JEDM 版の本文の書き直しを続けて。
+.steering/_handoff/next-session-public-keystroke-matching-jedm-rewrite-body.md を読んで、照合の論文の記録を出さない出し方を脅威に合わせて設計し直して。
 ```
 
 ## 前提（済んだこと・2026-12-12）
@@ -24,6 +24,13 @@
 2. `manuscript-jedm/sections/introduction.tex` と `withhold.tex`（今の寄与の書き方）。
 
 ## やること
+
+0. **先に設計し直す（判断 9・研究者・2026-12-12）**。書き直しは止める。分析 9・10 は標準的な L 腕・C 腕の基準の形で、判定の攻撃者 M3 が脅威より強く、点数を書き手ごとに出す形と点数との相関という有用性がほぼ両立しない立て方だった。/start-task で新しい steering を作るか今の steering に足すかを決め、/reimagine と codex-consult を使って設計する:
+   - (a) 研究で使う量（課題ごとの指標と点数の相関・回帰係数）を、感度を正しく取った中央の DP で直接出す（C 腕の 32 の和の差し引きをやめる）。有用性の基準は今の D ≤ 0.1 に合わせる。照合は立たないので、書き手単位の DP の保証と、集計に対する成員推定の攻撃を確かめるかを決める。
+   - (b) 書き手ごとに出す形: 点数を出さず、指標から本文で説明できる成分を除いて出す。判定は本文を持つ攻撃者（M1・M2 に加え、学習した本文→指標の予測器）。保証は実測だけになる点を書く。
+   - (c) 本文の関数（点数・長さ）を含む書き手ごとの値が本文を持つ人への鍵になる構造の議論。
+   - 決める値は推奨と理由を添えて AskUserQuestion。手順と基準を計算の前に notes.md にコミット → 台本と自己検査 → /cross-review → G-GEAR（分析 11 以降）。
+   - 結果が来たら C1（序論・抄録・withhold.tex・図）を書き直す。今の withhold.tex は分析 9・10 を「標準的な仕組みの評価」として残す形に直す。
 
 1. 残りの本文: 脅威の節（threat-model.tex・2,533 語）を短くして模式図 1 枚（公開物 ← 照合 → 手元の本文の候補 N 本）、記号を言葉の名前に（outline-jedm.md §4・本文は言葉、記号は表と付録だけ）、考察を公開する側への手引き（C3・判断の表 1 枚と出す前の検査）に、結論。`results.tex` の冒頭の答えの段と考察の冒頭は C1 に触れていないので足す。足すより移す（方法の細部・逸脱・探索 1〜8 は付録へ）。
 2. `preprint.tex` に `withhold` と `appendix-withhold` を足し、題を合わせる。`\citeN` が natbib の版でも通るか確かめる。
