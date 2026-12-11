@@ -39,6 +39,16 @@ their threat models~\cite{powar2023sok}, and attack-based evaluations of synthet
 anonymisation under data protection regulation, between released and original records~\cite{giomi2023anonymeter}. For processed logs of
 writing, the auxiliary information is the text (Section~\ref{sec:threat-model:auxiliary}).
 
+\paragraph{Releasing educational data.}
+Releases of educational data are usually de-identified by removing direct identifiers and, sometimes, by generalising
+the remaining attributes. Evaluations of k-anonymisation for educational data mining measured what it costs the
+accuracy of downstream models, and stated privacy through the definition of $k$ without attacking the released
+data~\cite{stinar2024kanonymization}. Re-identification has been demonstrated: logs of a tutoring system that kept only
+the time and correctness of answers were clustered into classes and linked to public school information, revealing the
+school of a class~\cite{yacobson2021deidentification}. The same work expected that differential privacy would prevent
+re-identification but harm analyses of individual students, without measuring it; Section~\ref{sec:withhold} measures
+this for writing-process data.
+
 \paragraph{Releases of keystroke logs of writing and programming.}
 Earlier work on releasing keystroke data considered an attacker with a labelled sample of the same person's keystrokes
 and the goal of identification (Section~\ref{sec:threat-model:auxiliary}); it does not evaluate matching to texts, and

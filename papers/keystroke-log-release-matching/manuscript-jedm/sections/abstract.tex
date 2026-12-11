@@ -1,18 +1,16 @@
-% The abstract, shared by main.tex (the submission) and preprint.tex (the preprint).
-  Keystroke logs record how a text was written, and corpora of writing processes are released for research. To
-  de-identify such logs, one public release of essay logs masked every letter and digit, with the stated goal of
-  preventing reproduction of the essays. The essays, however, had been collected and scored and existed outside the
-  release. A party that holds them can link a processed log to its text and learn how its writer wrote it, with the
-  pauses, revisions and any score, without a labelled sample of the writer's typing. In a preregistered study on 500
-  writers sampled from a public corpus of 4,992 essays with their logs, we evaluate how well forms of processing
-  prevent this linkage, against attackers that know the processing and choose the true text among $N$ candidates, and
-  what each form costs the process measures of writing research. Applied to this corpus, the masking was defeated: an
-  attacker that rebuilds the final draft chose the true essay among 1,000 for every sampled log, and keeping only the
-  categories of the pressed keys still left 86.7\%. No form we tried that keeps the measures computable brought
-  matching near chance: the lowest, 2.2\% among 1,000 (22 times chance), came from suppressing half of the presses
-  and was reached by the total length alone, and among 10 candidates, as in a class, every such form was matched in
-  57\% or more. With the true text always among the candidates, these are floors set by attackers fixed in advance,
-  not measures of the risk in a real release; an attacker added afterwards that chooses its
-  alignment and penalty on other prompts, as the threat model allows, raised most coarse forms, the quarter suppression from 14.3\% to 62.3\%,
-  but not the half suppression. On Japanese logs typed with an input method,
-  matching without any string chose the true translation in 51.6\% of 76 logs, against 7.9\% by chance.
+% The abstract, shared by main.tex (the submission) and preprint.tex (the preprint). JEDM asks for 100 to 300 words.
+  Keystroke logs record how a text was written, and corpora of writing processes are released for research. A release
+  may hide the text, but the texts usually exist elsewhere: they were collected and scored, or a teacher holds them. A
+  party that holds candidate texts can then link a log to its text and learn how its writer wrote it. We ask whether
+  writing-process data can be released so that they cannot be linked to the texts, and what research keeps when they
+  are. On a public corpus of 4{,}992 essays with their logs, an attacker chose the true text among 10, 100 or 1{,}000
+  candidates. In a preregistered study of 500 writers, processing the logs did not prevent the link. The letter
+  masking of one public release was matched for every sampled log among 1{,}000. Every processed log that kept the
+  process measures computable was matched at 22 times chance or more among 1{,}000. In analyses decided after these
+  results, we withheld the logs and released per-writer measures with writer-level differential privacy. Where the
+  noise prevented the link, the correlation of the measures with the score could not be recovered, with ten measures or
+  with one. The correlation was kept only where the attacker matched at 13 times chance or more. Releasing only
+  aggregates avoids the link, but its utility could not be shown. These are floors set by fixed attackers with the true
+  text among the candidates, not the risk of a real release. For parties that release writing-process data, neither
+  processing nor per-writer noise was enough on its own, and a release can be checked by trying the link before it is
+  made. The code, the registered plan and the aggregate results are available in an anonymised repository.
