@@ -5,7 +5,7 @@
 - [x] 1b. 分析 9 の手順を計算の前にコミット（2c2a12eb）
 - [x] 1c. 台本と自己検査（ec380235）・/cross-review の直し（21f5f8b2・変異 5 つ killed）
 - [x] 1d. G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis9-defense.md`）
-- [ ] 1e. G-GEAR で回す（研究者が G-GEAR のセッションで）→ Mac で集計を読む
+- [x] 1e. G-GEAR で回した（78faf510・約 5.3 分）→ Mac で集計を読み design.md に要約（2026-12-12）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
 - [ ] 3. 一言の作り直し（分析 9 の結果と客観的な棚卸しから）
 - [ ] 4. attack-me（Codex を含む）と /cross-review
