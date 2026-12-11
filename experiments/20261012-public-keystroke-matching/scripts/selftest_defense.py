@@ -1,0 +1,156 @@
+"""Self-test of exploratory analysis 9 (defense.py) without human data or cache:
+(a) the local mechanism: each of the 11 values moves at most G after quantisation and its noise has
+    -log(alpha) * G = eps / 11 exactly (probability ratio at most e^(eps/11)); the sampled noise has the variance of the
+    two-sided geometric distribution and P(0) / P(1) = 1 / alpha;
+(b) the central mechanism: the sampled noise of a sum has the variance for eps / 32 and sensitivity G;
+(c) the constants of a fold do not change when the values of that fold change, and do change with the other fold;
+(d) quantisation: ends map to 0 and G, a missing value is filled with the training median;
+(e) M3 credit: 1/k among k ties, 0 when the true candidate is not a minimum;
+(f) M3 on made-up values never beats B(eps, N) (4,000 records, N = 10, eps = 1 and 4, extreme candidates, the true
+    position drawn uniformly as in the evaluation, where every writer is the true candidate once);
+(g) a run on the synthetic corpus writes no writer ID and no text, and its verdicts follow the rules.
+Each mutant (DEF_MUTATE=half_noise, const_from_eval) must make the test fail.
+
+    python -I scripts/selftest_defense.py            # PASS
+    python -I scripts/selftest_defense.py --mutants  # every mutant killed
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import defense as D  # noqa: E402
+
+FAIL = []
+
+
+def check(name, ok):
+    print("%s: %s" % ("ok  " if ok else "FAIL", name), flush=True)
+    if not ok:
+        FAIL.append(name)
+
+
+def test_local():
+    for eps in D.EPS:
+        a = D.alpha_local(eps)
+        check("local eps=%g: -log(alpha) * G == eps / 11" % eps, abs(-math.log(a) * D.G - eps / D.N_VALUES) < 1e-12)
+    g = np.random.default_rng(1)
+    a = D.alpha_local(4.0)
+    z = D.dlap(g, a, 400000)
+    check("local noise variance within 2% of theory", abs(z.var() / D.dlap_var(a) - 1) < 0.02)
+    a2 = math.exp(-1.0)  # a coarse alpha where P(0) / P(1) can be seen
+    z2 = D.dlap(g, a2, 400000)
+    ratio = np.mean(z2 == 0) / np.mean(z2 == 1)
+    check("P(0) / P(1) == 1 / alpha (alpha = e^-1)", abs(ratio * a2 - 1) < 0.03)
+
+
+def test_central():
+    g = np.random.default_rng(2)
+    Q = np.random.default_rng(3).integers(0, D.G + 1, (50, D.N_VALUES))
+    eps = 2.0
+    sx = np.array([D.c_release(Q, g, eps)["sx"][0] for _ in range(20000)])
+    want = D.dlap_var(math.exp(-(eps / D.C_STATS) / D.G))
+    check("central noise variance of a sum within 3% of theory", abs(sx.var() / want - 1) < 0.03)
+
+
+def test_constants():
+    g = np.random.default_rng(4)
+    X = g.normal(size=(80, 10)) + 5
+    S = g.normal(size=80) + 3
+    fold_idx = {0: np.arange(40), 1: np.arange(40, 80)}
+    c1 = D.fold_constants(X, S, fold_idx)
+    X2, S2 = X.copy(), S.copy()
+    X2[:40] *= 10
+    S2[:40] += 7
+    c2 = D.fold_constants(X2, S2, fold_idx)
+    check("constants of fold 0 unchanged when fold 0 changes", c1[0] == c2[0])
+    check("constants of fold 1 change when fold 0 changes", c1[1] != c2[1])
+
+
+def test_quantize():
+    c = {"L": [0.0] * 10 + [1.0], "U": [10.0] * 10 + [6.0], "fill": [5.0] * 10 + [3.0]}
+    X = np.array([[-1.0] + [0.0] * 9, [np.nan] + [10.0] * 9, [20.0] + [5.0] * 9])
+    S = np.array([1.0, 6.0, 3.5])
+    q, filled = D.quantize(X, S, c)
+    check("quantise: below L -> 0, above U -> G", q[0, 0] == 0 and q[2, 0] == D.G and q[1, 1] == D.G)
+    check("quantise: missing filled with the median", q[1, 0] == D.G // 2 and filled[0] == 1)
+    check("quantise: score scaled on its interval", q[0, -1] == 0 and q[1, -1] == D.G and q[2, -1] == D.G // 2)
+
+
+def test_credit():
+    d = np.array([[1.0, 1.0, 2.0], [0.0, 3.0, 3.0], [2.0, 1.0, 5.0]])
+    check("credit: 1/k among ties, 1 alone, 0 when not a minimum", np.allclose(D.credit_min(d), [0.5, 1.0, 0.0]))
+
+
+def test_bound():
+    g = np.random.default_rng(5)
+    for eps in (1.0, 4.0):
+        a = D.alpha_local(eps)
+        base = np.zeros((10, D.N_VALUES))
+        base[1:] = D.G
+        acc = []
+        for _ in range(4000):
+            t = int(g.integers(0, 10))
+            Qc = np.vstack([base[t], np.delete(base, t, axis=0)])  # the true candidate first, as credit_min expects
+            y = base[t] + D.dlap(g, a, D.N_VALUES)
+            acc.append(D.credit_min(np.abs(Qc - y).sum(-1)[None])[0])
+        se = math.sqrt(D.bound(eps, 10) * (1 - D.bound(eps, 10)) / 4000)
+        check("M3 at most B(eps, 10) + 3 SE (eps=%g)" % eps, np.mean(acc) <= D.bound(eps, 10) + 3 * se)
+
+
+def test_run():
+    with tempfile.TemporaryDirectory(dir=os.path.join(HERE, "..")) as tmp:
+        out = os.path.join(tmp, ".tmp", "defense.json")
+        cmd = [sys.executable, "-I", os.path.join(HERE, "defense.py"), "--source", "synthetic", "--per-prompt", "40",
+               "--per-prompt-sample", "12", "--ns", "10", "--out", out]
+        r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ))
+        check("synthetic run exits 0", r.returncode == 0)
+        if r.returncode:
+            print(r.stdout[-2000:], r.stderr[-2000:])
+            return
+        with open(out, encoding="utf-8") as f:
+            txt = f.read()
+        d = json.loads(txt)
+    check("no writer ID in the output", not any(("w%03d" % i) in txt for i in range(200)))
+    s = d["samples"]["all"]
+    ok = True
+    for k, c in s["matching"].items():
+        if "verdict" not in c:
+            continue
+        eps, N = float(k.split("(")[1].split(")")[0]), int(k.split("|")[-1])
+        ci = c["M3_simultaneous_ci"]
+        want = D.match_verdict(eps, N, ci)
+        ok &= c["verdict"] == want
+        ok &= (c["verdict"] == "prevented (proof)") == (D.bound(eps, N) <= 2.0 / N)
+    check("matching verdicts follow the rule", ok)
+    check("utility verdicts follow the rule",
+          all(v["verdict"] == D.util_verdict(None if v["D_simultaneous_ci"] is None else
+                                             [float(x) for x in v["D_simultaneous_ci"]])
+              for v in s["utility"]["forms"].values()))
+    check("both samples reported", set(d["samples"]) == {"all", "main500"})
+
+
+def main():
+    if "--mutants" in sys.argv:
+        bad = 0
+        for m in ("half_noise", "const_from_eval"):
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], capture_output=True, text=True,
+                               env=dict(os.environ, DEF_MUTATE=m))
+            killed = r.returncode != 0
+            print("mutant %s: %s" % (m, "killed" if killed else "SURVIVED"), flush=True)
+            bad += not killed
+        sys.exit(1 if bad else 0)
+    for t in (test_local, test_central, test_constants, test_quantize, test_credit, test_bound, test_run):
+        t()
+    print("PASS" if not FAIL else "FAIL (%d)" % len(FAIL))
+    sys.exit(1 if FAIL else 0)
+
+
+if __name__ == "__main__":
+    main()
