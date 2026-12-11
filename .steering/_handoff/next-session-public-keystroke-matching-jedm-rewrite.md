@@ -22,7 +22,8 @@
 
 ## やること
 
-0. 分析 9 の結果が push されているかを確かめる（`git fetch` してから `git log origin/docs/public-keystroke-matching-manuscript -- experiments/20261012-public-keystroke-matching/results/exploratory_defense.json`）。無ければ、研究者に G-GEAR で `.steering/_handoff/next-session-ggear-matching-analysis9-defense.md` を回すよう頼み、結果に依らない作業（2・3・4）から始める。G-GEAR で止まっていたら、引き継ぎに書かれた止まり方を Mac で直す。
+0'. **先に分析 10（判断 5）**: 分析 9 は済み（78faf510・要約は design.md・2026-12-12）。指標 1 つと点数だけを書き手単位の DP で出す形を足す。(a) 決める値を推奨つきで AskUserQuestion（10 指標それぞれか・ε の格子・同時区間のセルの数・判定の基準は分析 9 と同じ）、(b) notes.md に「探索的な分析の手順 その 6」を計算の前にコミット、(c) `defense.py` に足す（既存の出力が変わらないことを自己検査で確かめる・変異を足す）、(d) /cross-review、(e) G-GEAR への引き継ぎ（分析 9 は約 5.3 分）。結果が来たら design.md に要約し、構成（outline-jedm.md の C1）を結果に合わせて直す。
+0. （済み）分析 9 の結果が push されているかを確かめる（`git fetch` してから `git log origin/docs/public-keystroke-matching-manuscript -- experiments/20261012-public-keystroke-matching/results/exploratory_defense.json`）。無ければ、研究者に G-GEAR で `.steering/_handoff/next-session-ggear-matching-analysis9-defense.md` を回すよう頼み、結果に依らない作業（2・3・4）から始める。G-GEAR で止まっていたら、引き継ぎに書かれた止まり方を Mac で直す。
 1. 結果を読む: 照合の判定（ε × N）・全体の結論・有用性の D と判定・本文だけの攻撃者・陰性対照。値は design.md に要約し、研究者に結論の向きを報告する（有る・無いのどちらでも結果）。
 2. JEDM の雛形（`2024_08_02_jedm-latex.zip`・submissions のページの Google Drive のリンク）を取り、原稿を移す。PoPETs の版は残す（新しい main を作るか、フォルダを分けるかは書く前に決める）。生成 AI の申告の節（雛形の文）を参考文献の前に置く。
 3. 引用（citation-ssot・採番は全枝の最大を確かめてから。memory「枝をまたぐ文献の採番」）: Stinar et al. 2024（JEDM・10.5281/zenodo.11056083）、Yacobson et al.（2020・2021「De-identification is insufficient to protect student privacy」・未読）、必要なら Khalil & Ebner 2016。本文を読んで（有料なら無料の版を探す）から引く。
