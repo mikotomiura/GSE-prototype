@@ -533,6 +533,12 @@ code-reviewer（HIGH なし）・security-checker（CRITICAL・HIGH なし）・
   - 却下: Codex の「交差の分割では書き手単位の DP にならず、集計の感度が G・G² を超えうる」は、評価する側の書き手を置き換えても定数は動かない（反対側の分割から作る）ので却下し、条件の明記だけ採った。
   - 自己検査 PASS、`--mutants` で 5 つ（half_noise・const_from_eval・c_sens_g・nanmean・train_scale）とも killed。それぞれが狙いの検査で落ちることも個別に確かめた。
 
+#### 実行の記録（分析 9）
+- 自己検査（G-GEAR・本計算の venv `~/.venvs/pkm-main`・Python 3.11.9）: `selftest_defense.py` PASS、`--mutants` で 5 つ（half_noise・const_from_eval・c_sens_g・nanmean・train_scale）とも killed。
+- 分析 9: 2026-12-11 15:25:40〜15:30:55 UTC（約 5.3 分・12 並列・コミット `913e1687`・主のキャッシュ `raw/derived/main_cache/33fa95833296d7a5`）・終了コード 0。コマンドは引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis9-defense.md`）のとおり。ε ごとの所要は M(∞) 56 秒、ε = 0.25・0.5・1・2・4・8 で 92・129・167・204・241・278 秒（ログの `eps … done` の行）。止まる条件（陽性対照の FAILED・`degenerate clipping interval`・`F1: M3 above the DP bound`・`non-finite`）はログに無かった。
+- 陽性対照 4 行はすべて ok（標本の大きさと分割が `main.json` と同じ・全員の人数が `main_all.json` と同じ・500 人の R0 の指標が主のキャッシュと一致）。
+- 出力 `results/exploratory_defense.json` の SHA-256: `9b55203f6b433e9776c4537647685d7cc66ea945ee097939cd0f034bdd870bac`。構造だけを確かめた（値は見ていない）: 最上位のキーは集計・定数の数・指紋・陽性対照・課題の対の分割で、書き手の一覧は無い。`samples` は `all` と `main500`。`writers` の葉 374 個はすべて整数。配列の長さは最大 6、最大の辞書は 33。印字は `results/.tmp/`（git の外）。
+
 ## A4 の実行の記録（GPU の設定）
 
 GPU の設定は生成の指紋に入らず、生成の中身を変えない（逸脱ではない）。設定は再起動で戻る。

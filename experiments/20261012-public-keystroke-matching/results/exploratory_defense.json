@@ -1,0 +1,5454 @@
+{
+ "clipped_values": {
+  "between_word_pause_mean": 498,
+  "deletion_mean_len": 506,
+  "deletion_proportion": 505,
+  "insertion_mean_len": 487,
+  "insertion_proportion": 509,
+  "interval_variance_10": 508,
+  "p_burst_mean_len": 514,
+  "pause_mean_200ms": 512,
+  "r_burst_mean_len": 496,
+  "score": 0,
+  "within_word_pause_mean": 505
+ },
+ "code_sha256": "e20e9e4293e18629493cc1c08994f2344a78d37dbdbc50ee1043d52c56d74b3b",
+ "config_sha256": "afc73eec79a53f4916683f83f2db8911ed9994b2b8988045ad69f28d57a0044a",
+ "excluded": {},
+ "filled_values": {
+  "between_word_pause_mean": 0,
+  "deletion_mean_len": 0,
+  "deletion_proportion": 0,
+  "insertion_mean_len": 201,
+  "insertion_proportion": 0,
+  "interval_variance_10": 0,
+  "p_burst_mean_len": 0,
+  "pause_mean_200ms": 0,
+  "r_burst_mean_len": 0,
+  "within_word_pause_mean": 0
+ },
+ "folds": [
+  [
+   "APPEARANCE",
+   "MATERIALISM"
+  ],
+  [
+   "COMPETITION",
+   "HAPPINESS"
+  ]
+ ],
+ "note": "exploratory analysis 9 (decided after the main results); aggregates only; the noise is a simulation for evaluation, not a deployable implementation",
+ "parameters": {
+  "N": [
+   10,
+   100,
+   1000
+  ],
+  "alpha": 0.05,
+  "bonferroni_cells": {
+   "matching": 18,
+   "utility": 12
+  },
+  "clip_quantiles": [
+   0.05,
+   0.95
+  ],
+  "criterion_x_chance": 2.0,
+  "eps": [
+   0.25,
+   0.5,
+   1.0,
+   2.0,
+   4.0,
+   8.0
+  ],
+  "grid": 1000,
+  "noise_redraws": 5,
+  "utility_margin": 0.1
+ },
+ "positive_controls": {
+  "R0 measures of the sample identical to the main cache": true,
+  "folds as main.json": true,
+  "sample sizes as main.json": true,
+  "writers as main_all.json": true
+ },
+ "sample_sizes": {
+  "all": {
+   "APPEARANCE": 1234,
+   "COMPETITION": 1136,
+   "HAPPINESS": 1329,
+   "MATERIALISM": 1293
+  },
+  "main500": {
+   "APPEARANCE": 125,
+   "COMPETITION": 125,
+   "HAPPINESS": 125,
+   "MATERIALISM": 125
+  }
+ },
+ "samples": {
+  "all": {
+   "conclusion_L": "per-writer measures are not compatible either (against M3)",
+   "epsilon": {
+    "0.25": {
+     "L": "incompatible",
+     "all_by_proof": true,
+     "matching": "pass",
+     "matching_by_N": {
+      "10": "prevented (proof)",
+      "100": "prevented (proof)",
+      "1000": "prevented (proof)"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "0.5": {
+     "L": "incompatible",
+     "all_by_proof": true,
+     "matching": "pass",
+     "matching_by_N": {
+      "10": "prevented (proof)",
+      "100": "prevented (proof)",
+      "1000": "prevented (proof)"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "1": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "pass",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "prevented (measured)",
+      "1000": "prevented (measured)"
+     },
+     "utility_C": "undetermined",
+     "utility_L": "fail"
+    },
+    "2": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "undetermined",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "prevented (measured)",
+      "1000": "undetermined"
+     },
+     "utility_C": "undetermined",
+     "utility_L": "fail"
+    },
+    "4": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "undetermined",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "undetermined",
+      "1000": "undetermined"
+     },
+     "utility_C": "undetermined",
+     "utility_L": "fail"
+    },
+    "8": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "fail",
+     "matching_by_N": {
+      "10": "not prevented",
+      "100": "not prevented",
+      "1000": "not prevented"
+     },
+     "utility_C": "undetermined",
+     "utility_L": "fail"
+    }
+   },
+   "matching": {
+    "L(0.25)|10": {
+     "M3_simultaneous_ci": [
+      0.097709,
+      0.106821
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.101292,
+       "ci": [
+        0.097704,
+        0.104788
+       ],
+       "writers": 4992,
+       "x_chance": 1.012921
+      },
+      "M1-i-noscore": {
+       "acc": 0.100217,
+       "ci": [
+        0.096652,
+        0.103686
+       ],
+       "writers": 4992,
+       "x_chance": 1.002173
+      },
+      "M1-ii": {
+       "acc": 0.099611,
+       "ci": [
+        0.096376,
+        0.102732
+       ],
+       "writers": 4992,
+       "x_chance": 0.996114
+      },
+      "M1-ii-noscore": {
+       "acc": 0.099483,
+       "ci": [
+        0.09634,
+        0.102722
+       ],
+       "writers": 4992,
+       "x_chance": 0.994832
+      },
+      "M2-i": {
+       "acc": 0.101629,
+       "ci": [
+        0.098095,
+        0.105128
+       ],
+       "writers": 4992,
+       "x_chance": 1.016286
+      },
+      "M2-i-noscore": {
+       "acc": 0.100589,
+       "ci": [
+        0.097209,
+        0.103919
+       ],
+       "writers": 4992,
+       "x_chance": 1.005889
+      },
+      "M2-ii": {
+       "acc": 0.098932,
+       "ci": [
+        0.096027,
+        0.101981
+       ],
+       "writers": 4992,
+       "x_chance": 0.989323
+      },
+      "M2-ii-noscore": {
+       "acc": 0.099808,
+       "ci": [
+        0.096781,
+        0.102923
+       ],
+       "writers": 4992,
+       "x_chance": 0.998077
+      },
+      "M3": {
+       "acc": 0.102137,
+       "ci": [
+        0.09924,
+        0.105033
+       ],
+       "writers": 4992,
+       "x_chance": 1.021374
+      }
+     },
+     "bound": 0.124856,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.101629,
+      "attacker": "M2-i",
+      "ci": [
+       0.098882,
+       0.105204
+      ],
+      "x_chance": 1.016286
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.100589,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.098711,
+       0.104201
+      ],
+      "x_chance": 1.005889
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|100": {
+     "M3_simultaneous_ci": [
+      0.009095,
+      0.012044
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.010222,
+       "ci": [
+        0.009002,
+        0.01141
+       ],
+       "writers": 4992,
+       "x_chance": 1.022236
+      },
+      "M1-i-noscore": {
+       "acc": 0.01016,
+       "ci": [
+        0.008862,
+        0.011509
+       ],
+       "writers": 4992,
+       "x_chance": 1.016026
+      },
+      "M1-ii": {
+       "acc": 0.009932,
+       "ci": [
+        0.008822,
+        0.011032
+       ],
+       "writers": 4992,
+       "x_chance": 0.993189
+      },
+      "M1-ii-noscore": {
+       "acc": 0.010276,
+       "ci": [
+        0.009054,
+        0.01151
+       ],
+       "writers": 4992,
+       "x_chance": 1.027644
+      },
+      "M2-i": {
+       "acc": 0.010148,
+       "ci": [
+        0.008988,
+        0.011356
+       ],
+       "writers": 4992,
+       "x_chance": 1.014824
+      },
+      "M2-i-noscore": {
+       "acc": 0.010096,
+       "ci": [
+        0.008908,
+        0.011352
+       ],
+       "writers": 4992,
+       "x_chance": 1.009615
+      },
+      "M2-ii": {
+       "acc": 0.009788,
+       "ci": [
+        0.008796,
+        0.010817
+       ],
+       "writers": 4992,
+       "x_chance": 0.978766
+      },
+      "M2-ii-noscore": {
+       "acc": 0.010533,
+       "ci": [
+        0.009403,
+        0.011621
+       ],
+       "writers": 4992,
+       "x_chance": 1.053285
+      },
+      "M3": {
+       "acc": 0.010545,
+       "ci": [
+        0.009596,
+        0.011533
+       ],
+       "writers": 4992,
+       "x_chance": 1.054487
+      }
+     },
+     "bound": 0.012804,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.010222,
+      "attacker": "M1-i",
+      "ci": [
+       0.009575,
+       0.011504
+      ],
+      "x_chance": 1.022236
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.010533,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.009828,
+       0.011817
+      ],
+      "x_chance": 1.053285
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|1000": {
+     "M3_simultaneous_ci": [
+      0.000481,
+      0.001546
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.000929,
+       "ci": [
+        0.000585,
+        0.001298
+       ],
+       "writers": 4992,
+       "x_chance": 0.929487
+      },
+      "M1-i-noscore": {
+       "acc": 0.00101,
+       "ci": [
+        0.000577,
+        0.001523
+       ],
+       "writers": 4992,
+       "x_chance": 1.009615
+      },
+      "M1-ii": {
+       "acc": 0.000769,
+       "ci": [
+        0.000408,
+        0.001162
+       ],
+       "writers": 4992,
+       "x_chance": 0.769231
+      },
+      "M1-ii-noscore": {
+       "acc": 0.001002,
+       "ci": [
+        0.000577,
+        0.001466
+       ],
+       "writers": 4992,
+       "x_chance": 1.001603
+      },
+      "M2-i": {
+       "acc": 0.000938,
+       "ci": [
+        0.000601,
+        0.001314
+       ],
+       "writers": 4992,
+       "x_chance": 0.9375
+      },
+      "M2-i-noscore": {
+       "acc": 0.000962,
+       "ci": [
+        0.000529,
+        0.001458
+       ],
+       "writers": 4992,
+       "x_chance": 0.961538
+      },
+      "M2-ii": {
+       "acc": 0.00113,
+       "ci": [
+        0.000729,
+        0.001571
+       ],
+       "writers": 4992,
+       "x_chance": 1.129808
+      },
+      "M2-ii-noscore": {
+       "acc": 0.001266,
+       "ci": [
+        0.000841,
+        0.001707
+       ],
+       "writers": 4992,
+       "x_chance": 1.266026
+      },
+      "M3": {
+       "acc": 0.000946,
+       "ci": [
+        0.000601,
+        0.001298
+       ],
+       "writers": 4992,
+       "x_chance": 0.945513
+      }
+     },
+     "bound": 0.001284,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00113,
+      "attacker": "M2-ii",
+      "ci": [
+       0.000857,
+       0.001579
+      ],
+      "x_chance": 1.129808
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.001266,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.000978,
+       0.001739
+      ],
+      "x_chance": 1.266026
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0911,
+       "ci": [
+        0.073196,
+        0.109529
+       ],
+       "writers": 500,
+       "x_chance": 0.911
+      }
+     },
+     "chance": 0.1
+    },
+    "L(0.25)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(0.5)|10": {
+     "M3_simultaneous_ci": [
+      0.104625,
+      0.113359
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.102161,
+       "ci": [
+        0.098445,
+        0.105816
+       ],
+       "writers": 4992,
+       "x_chance": 1.021615
+      },
+      "M1-i-noscore": {
+       "acc": 0.100238,
+       "ci": [
+        0.096559,
+        0.103772
+       ],
+       "writers": 4992,
+       "x_chance": 1.002384
+      },
+      "M1-ii": {
+       "acc": 0.102212,
+       "ci": [
+        0.099024,
+        0.105381
+       ],
+       "writers": 4992,
+       "x_chance": 1.022115
+      },
+      "M1-ii-noscore": {
+       "acc": 0.101582,
+       "ci": [
+        0.098289,
+        0.105121
+       ],
+       "writers": 4992,
+       "x_chance": 1.015815
+      },
+      "M2-i": {
+       "acc": 0.100917,
+       "ci": [
+        0.097407,
+        0.104424
+       ],
+       "writers": 4992,
+       "x_chance": 1.009175
+      },
+      "M2-i-noscore": {
+       "acc": 0.100713,
+       "ci": [
+        0.097304,
+        0.10399
+       ],
+       "writers": 4992,
+       "x_chance": 1.007131
+      },
+      "M2-ii": {
+       "acc": 0.098638,
+       "ci": [
+        0.095745,
+        0.101466
+       ],
+       "writers": 4992,
+       "x_chance": 0.986378
+      },
+      "M2-ii-noscore": {
+       "acc": 0.098954,
+       "ci": [
+        0.096016,
+        0.101845
+       ],
+       "writers": 4992,
+       "x_chance": 0.989543
+      },
+      "M3": {
+       "acc": 0.108842,
+       "ci": [
+        0.105916,
+        0.111886
+       ],
+       "writers": 4992,
+       "x_chance": 1.088421
+      }
+     },
+     "bound": 0.154828,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.102212,
+      "attacker": "M1-ii",
+      "ci": [
+       0.099984,
+       0.106078
+      ],
+      "x_chance": 1.022115
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.101582,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.099122,
+       0.105263
+      ],
+      "x_chance": 1.015815
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|100": {
+     "M3_simultaneous_ci": [
+      0.009634,
+      0.01248
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01027,
+       "ci": [
+        0.009016,
+        0.011585
+       ],
+       "writers": 4992,
+       "x_chance": 1.027043
+      },
+      "M1-i-noscore": {
+       "acc": 0.010266,
+       "ci": [
+        0.008772,
+        0.011699
+       ],
+       "writers": 4992,
+       "x_chance": 1.026643
+      },
+      "M1-ii": {
+       "acc": 0.01028,
+       "ci": [
+        0.009162,
+        0.011417
+       ],
+       "writers": 4992,
+       "x_chance": 1.028045
+      },
+      "M1-ii-noscore": {
+       "acc": 0.010008,
+       "ci": [
+        0.008836,
+        0.011204
+       ],
+       "writers": 4992,
+       "x_chance": 1.000801
+      },
+      "M2-i": {
+       "acc": 0.010178,
+       "ci": [
+        0.008948,
+        0.011454
+       ],
+       "writers": 4992,
+       "x_chance": 1.017829
+      },
+      "M2-i-noscore": {
+       "acc": 0.010028,
+       "ci": [
+        0.008822,
+        0.011305
+       ],
+       "writers": 4992,
+       "x_chance": 1.002804
+      },
+      "M2-ii": {
+       "acc": 0.009962,
+       "ci": [
+        0.008934,
+        0.010962
+       ],
+       "writers": 4992,
+       "x_chance": 0.996194
+      },
+      "M2-ii-noscore": {
+       "acc": 0.009519,
+       "ci": [
+        0.008557,
+        0.010517
+       ],
+       "writers": 4992,
+       "x_chance": 0.951923
+      },
+      "M3": {
+       "acc": 0.011036,
+       "ci": [
+        0.010035,
+        0.012068
+       ],
+       "writers": 4992,
+       "x_chance": 1.103566
+      }
+     },
+     "bound": 0.016381,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01028,
+      "attacker": "M1-ii",
+      "ci": [
+       0.009695,
+       0.011751
+      ],
+      "x_chance": 1.028045
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.010266,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.009399,
+       0.011739
+      ],
+      "x_chance": 1.026643
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|1000": {
+     "M3_simultaneous_ci": [
+      0.000671,
+      0.001899
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.00101,
+       "ci": [
+        0.000609,
+        0.001498
+       ],
+       "writers": 4992,
+       "x_chance": 1.009615
+      },
+      "M1-i-noscore": {
+       "acc": 0.00097,
+       "ci": [
+        0.000441,
+        0.001571
+       ],
+       "writers": 4992,
+       "x_chance": 0.969551
+      },
+      "M1-ii": {
+       "acc": 0.00109,
+       "ci": [
+        0.000673,
+        0.001546
+       ],
+       "writers": 4992,
+       "x_chance": 1.089744
+      },
+      "M1-ii-noscore": {
+       "acc": 0.001018,
+       "ci": [
+        0.000529,
+        0.001603
+       ],
+       "writers": 4992,
+       "x_chance": 1.017628
+      },
+      "M2-i": {
+       "acc": 0.000849,
+       "ci": [
+        0.000497,
+        0.001242
+       ],
+       "writers": 4992,
+       "x_chance": 0.849359
+      },
+      "M2-i-noscore": {
+       "acc": 0.001202,
+       "ci": [
+        0.000697,
+        0.001787
+       ],
+       "writers": 4992,
+       "x_chance": 1.201923
+      },
+      "M2-ii": {
+       "acc": 0.000897,
+       "ci": [
+        0.000545,
+        0.001314
+       ],
+       "writers": 4992,
+       "x_chance": 0.897436
+      },
+      "M2-ii-noscore": {
+       "acc": 0.000865,
+       "ci": [
+        0.000521,
+        0.001266
+       ],
+       "writers": 4992,
+       "x_chance": 0.865385
+      },
+      "M3": {
+       "acc": 0.001218,
+       "ci": [
+        0.000841,
+        0.001643
+       ],
+       "writers": 4992,
+       "x_chance": 1.217949
+      }
+     },
+     "bound": 0.001648,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00109,
+      "attacker": "M1-ii",
+      "ci": [
+       0.000849,
+       0.001611
+      ],
+      "x_chance": 1.089744
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.001202,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.000857,
+       0.001867
+      ],
+      "x_chance": 1.201923
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0958,
+       "ci": [
+        0.078599,
+        0.114228
+       ],
+       "writers": 500,
+       "x_chance": 0.958
+      }
+     },
+     "chance": 0.1
+    },
+    "L(0.5)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(1)|10": {
+     "M3_simultaneous_ci": [
+      0.108666,
+      0.117586
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.10529,
+       "ci": [
+        0.101634,
+        0.108994
+       ],
+       "writers": 4992,
+       "x_chance": 1.052905
+      },
+      "M1-i-noscore": {
+       "acc": 0.101773,
+       "ci": [
+        0.098277,
+        0.105364
+       ],
+       "writers": 4992,
+       "x_chance": 1.017728
+      },
+      "M1-ii": {
+       "acc": 0.100775,
+       "ci": [
+        0.097596,
+        0.103876
+       ],
+       "writers": 4992,
+       "x_chance": 1.007752
+      },
+      "M1-ii-noscore": {
+       "acc": 0.101859,
+       "ci": [
+        0.098667,
+        0.105092
+       ],
+       "writers": 4992,
+       "x_chance": 1.01859
+      },
+      "M2-i": {
+       "acc": 0.105216,
+       "ci": [
+        0.101672,
+        0.108842
+       ],
+       "writers": 4992,
+       "x_chance": 1.052163
+      },
+      "M2-i-noscore": {
+       "acc": 0.10155,
+       "ci": [
+        0.098311,
+        0.104898
+       ],
+       "writers": 4992,
+       "x_chance": 1.015505
+      },
+      "M2-ii": {
+       "acc": 0.101352,
+       "ci": [
+        0.098459,
+        0.104415
+       ],
+       "writers": 4992,
+       "x_chance": 1.013522
+      },
+      "M2-ii-noscore": {
+       "acc": 0.100847,
+       "ci": [
+        0.098046,
+        0.103907
+       ],
+       "writers": 4992,
+       "x_chance": 1.008474
+      },
+      "M3": {
+       "acc": 0.113008,
+       "ci": [
+        0.109951,
+        0.115934
+       ],
+       "writers": 4992,
+       "x_chance": 1.130078
+      }
+     },
+     "bound": 0.231969,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.10529,
+      "attacker": "M1-i",
+      "ci": [
+       0.102055,
+       0.109048
+      ],
+      "x_chance": 1.052905
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.101859,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.099876,
+       0.105789
+      ],
+      "x_chance": 1.01859
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(1)|100": {
+     "M3_simultaneous_ci": [
+      0.010683,
+      0.013966
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.011599,
+       "ci": [
+        0.010278,
+        0.012933
+       ],
+       "writers": 4992,
+       "x_chance": 1.159856
+      },
+      "M1-i-noscore": {
+       "acc": 0.010412,
+       "ci": [
+        0.009163,
+        0.011722
+       ],
+       "writers": 4992,
+       "x_chance": 1.041166
+      },
+      "M1-ii": {
+       "acc": 0.009981,
+       "ci": [
+        0.008935,
+        0.011061
+       ],
+       "writers": 4992,
+       "x_chance": 0.998097
+      },
+      "M1-ii-noscore": {
+       "acc": 0.009981,
+       "ci": [
+        0.008775,
+        0.011158
+       ],
+       "writers": 4992,
+       "x_chance": 0.998097
+      },
+      "M2-i": {
+       "acc": 0.011296,
+       "ci": [
+        0.010026,
+        0.012592
+       ],
+       "writers": 4992,
+       "x_chance": 1.129607
+      },
+      "M2-i-noscore": {
+       "acc": 0.010118,
+       "ci": [
+        0.008962,
+        0.011308
+       ],
+       "writers": 4992,
+       "x_chance": 1.011819
+      },
+      "M2-ii": {
+       "acc": 0.010286,
+       "ci": [
+        0.009255,
+        0.011344
+       ],
+       "writers": 4992,
+       "x_chance": 1.028646
+      },
+      "M2-ii-noscore": {
+       "acc": 0.009726,
+       "ci": [
+        0.008744,
+        0.010779
+       ],
+       "writers": 4992,
+       "x_chance": 0.972556
+      },
+      "M3": {
+       "acc": 0.01231,
+       "ci": [
+        0.011223,
+        0.013393
+       ],
+       "writers": 4992,
+       "x_chance": 1.23097
+      }
+     },
+     "bound": 0.026724,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.011599,
+      "attacker": "M1-i",
+      "ci": [
+       0.010439,
+       0.012933
+      ],
+      "x_chance": 1.159856
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.010412,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.009576,
+       0.011785
+      ],
+      "x_chance": 1.041166
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(1)|1000": {
+     "M3_simultaneous_ci": [
+      0.000679,
+      0.0019
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.001018,
+       "ci": [
+        0.000625,
+        0.00145
+       ],
+       "writers": 4992,
+       "x_chance": 1.017628
+      },
+      "M1-i-noscore": {
+       "acc": 0.000841,
+       "ci": [
+        0.000457,
+        0.001306
+       ],
+       "writers": 4992,
+       "x_chance": 0.841346
+      },
+      "M1-ii": {
+       "acc": 0.000777,
+       "ci": [
+        0.000473,
+        0.001122
+       ],
+       "writers": 4992,
+       "x_chance": 0.777244
+      },
+      "M1-ii-noscore": {
+       "acc": 0.001042,
+       "ci": [
+        0.000601,
+        0.00153
+       ],
+       "writers": 4992,
+       "x_chance": 1.041667
+      },
+      "M2-i": {
+       "acc": 0.001362,
+       "ci": [
+        0.000881,
+        0.001875
+       ],
+       "writers": 4992,
+       "x_chance": 1.362179
+      },
+      "M2-i-noscore": {
+       "acc": 0.001146,
+       "ci": [
+        0.000705,
+        0.001643
+       ],
+       "writers": 4992,
+       "x_chance": 1.145833
+      },
+      "M2-ii": {
+       "acc": 0.001082,
+       "ci": [
+        0.000689,
+        0.001506
+       ],
+       "writers": 4992,
+       "x_chance": 1.081731
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00097,
+       "ci": [
+        0.000585,
+        0.00141
+       ],
+       "writers": 4992,
+       "x_chance": 0.969551
+      },
+      "M3": {
+       "acc": 0.00121,
+       "ci": [
+        0.000825,
+        0.001643
+       ],
+       "writers": 4992,
+       "x_chance": 1.209936
+      }
+     },
+     "bound": 0.002714,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.001362,
+      "attacker": "M2-i",
+      "ci": [
+       0.001001,
+       0.001875
+      ],
+      "x_chance": 1.362179
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.001146,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.000881,
+       0.001675
+      ],
+      "x_chance": 1.145833
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(1)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1101,
+       "ci": [
+        0.090126,
+        0.130466
+       ],
+       "writers": 500,
+       "x_chance": 1.101
+      }
+     },
+     "chance": 0.1
+    },
+    "L(1)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.002,
+       "ci": [
+        0.0,
+        0.00633
+       ],
+       "writers": 500,
+       "x_chance": 2.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(2)|10": {
+     "M3_simultaneous_ci": [
+      0.122103,
+      0.131347
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.106791,
+       "ci": [
+        0.103046,
+        0.110189
+       ],
+       "writers": 4992,
+       "x_chance": 1.067909
+      },
+      "M1-i-noscore": {
+       "acc": 0.105431,
+       "ci": [
+        0.101676,
+        0.109104
+       ],
+       "writers": 4992,
+       "x_chance": 1.054307
+      },
+      "M1-ii": {
+       "acc": 0.10356,
+       "ci": [
+        0.100286,
+        0.106753
+       ],
+       "writers": 4992,
+       "x_chance": 1.035597
+      },
+      "M1-ii-noscore": {
+       "acc": 0.100969,
+       "ci": [
+        0.097584,
+        0.104313
+       ],
+       "writers": 4992,
+       "x_chance": 1.009685
+      },
+      "M2-i": {
+       "acc": 0.106793,
+       "ci": [
+        0.103213,
+        0.110148
+       ],
+       "writers": 4992,
+       "x_chance": 1.067929
+      },
+      "M2-i-noscore": {
+       "acc": 0.104203,
+       "ci": [
+        0.100869,
+        0.107554
+       ],
+       "writers": 4992,
+       "x_chance": 1.042027
+      },
+      "M2-ii": {
+       "acc": 0.100893,
+       "ci": [
+        0.097937,
+        0.103739
+       ],
+       "writers": 4992,
+       "x_chance": 1.008934
+      },
+      "M2-ii-noscore": {
+       "acc": 0.100609,
+       "ci": [
+        0.097596,
+        0.103546
+       ],
+       "writers": 4992,
+       "x_chance": 1.00609
+      },
+      "M3": {
+       "acc": 0.126337,
+       "ci": [
+        0.123314,
+        0.129559
+       ],
+       "writers": 4992,
+       "x_chance": 1.263371
+      }
+     },
+     "bound": 0.450853,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.106793,
+      "attacker": "M2-i",
+      "ci": [
+       0.103415,
+       0.110415
+      ],
+      "x_chance": 1.067929
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.105431,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.101928,
+       0.109104
+      ],
+      "x_chance": 1.054307
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(2)|100": {
+     "M3_simultaneous_ci": [
+      0.012733,
+      0.016223
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.010581,
+       "ci": [
+        0.009363,
+        0.011805
+       ],
+       "writers": 4992,
+       "x_chance": 1.058093
+      },
+      "M1-i-noscore": {
+       "acc": 0.010616,
+       "ci": [
+        0.009391,
+        0.0119
+       ],
+       "writers": 4992,
+       "x_chance": 1.061599
+      },
+      "M1-ii": {
+       "acc": 0.01006,
+       "ci": [
+        0.008994,
+        0.01118
+       ],
+       "writers": 4992,
+       "x_chance": 1.00601
+      },
+      "M1-ii-noscore": {
+       "acc": 0.010575,
+       "ci": [
+        0.009375,
+        0.011789
+       ],
+       "writers": 4992,
+       "x_chance": 1.057492
+      },
+      "M2-i": {
+       "acc": 0.010126,
+       "ci": [
+        0.00905,
+        0.011306
+       ],
+       "writers": 4992,
+       "x_chance": 1.01262
+      },
+      "M2-i-noscore": {
+       "acc": 0.01003,
+       "ci": [
+        0.008886,
+        0.011188
+       ],
+       "writers": 4992,
+       "x_chance": 1.003005
+      },
+      "M2-ii": {
+       "acc": 0.009667,
+       "ci": [
+        0.008664,
+        0.010699
+       ],
+       "writers": 4992,
+       "x_chance": 0.966747
+      },
+      "M2-ii-noscore": {
+       "acc": 0.009892,
+       "ci": [
+        0.00881,
+        0.01096
+       ],
+       "writers": 4992,
+       "x_chance": 0.989183
+      },
+      "M3": {
+       "acc": 0.014378,
+       "ci": [
+        0.013192,
+        0.015638
+       ],
+       "writers": 4992,
+       "x_chance": 1.4378
+      }
+     },
+     "bound": 0.069453,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.010581,
+      "attacker": "M1-i",
+      "ci": [
+       0.009573,
+       0.011813
+      ],
+      "x_chance": 1.058093
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.010616,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.009796,
+       0.012005
+      ],
+      "x_chance": 1.061599
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(2)|1000": {
+     "M3_simultaneous_ci": [
+      0.001185,
+      0.002622
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.001058,
+       "ci": [
+        0.000657,
+        0.001522
+       ],
+       "writers": 4992,
+       "x_chance": 1.057692
+      },
+      "M1-i-noscore": {
+       "acc": 0.001162,
+       "ci": [
+        0.000689,
+        0.001627
+       ],
+       "writers": 4992,
+       "x_chance": 1.161859
+      },
+      "M1-ii": {
+       "acc": 0.000609,
+       "ci": [
+        0.000329,
+        0.000929
+       ],
+       "writers": 4992,
+       "x_chance": 0.608974
+      },
+      "M1-ii-noscore": {
+       "acc": 0.001082,
+       "ci": [
+        0.000641,
+        0.001571
+       ],
+       "writers": 4992,
+       "x_chance": 1.081731
+      },
+      "M2-i": {
+       "acc": 0.000889,
+       "ci": [
+        0.000569,
+        0.001242
+       ],
+       "writers": 4992,
+       "x_chance": 0.889423
+      },
+      "M2-i-noscore": {
+       "acc": 0.001074,
+       "ci": [
+        0.000681,
+        0.001515
+       ],
+       "writers": 4992,
+       "x_chance": 1.073718
+      },
+      "M2-ii": {
+       "acc": 0.001186,
+       "ci": [
+        0.000777,
+        0.001659
+       ],
+       "writers": 4992,
+       "x_chance": 1.185897
+      },
+      "M2-ii-noscore": {
+       "acc": 0.001194,
+       "ci": [
+        0.000777,
+        0.001667
+       ],
+       "writers": 4992,
+       "x_chance": 1.19391
+      },
+      "M3": {
+       "acc": 0.001835,
+       "ci": [
+        0.001362,
+        0.002348
+       ],
+       "writers": 4992,
+       "x_chance": 1.834936
+      }
+     },
+     "bound": 0.007342,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.001186,
+      "attacker": "M2-ii",
+      "ci": [
+       0.000905,
+       0.001667
+      ],
+      "x_chance": 1.185897
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.001194,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.000986,
+       0.001739
+      ],
+      "x_chance": 1.19391
+     },
+     "verdict": "undetermined"
+    },
+    "L(2)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1234,
+       "ci": [
+        0.103816,
+        0.14369
+       ],
+       "writers": 500,
+       "x_chance": 1.234
+      }
+     },
+     "chance": 0.1
+    },
+    "L(2)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(4)|10": {
+     "M3_simultaneous_ci": [
+      0.151025,
+      0.161771
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.114511,
+       "ci": [
+        0.110565,
+        0.118329
+       ],
+       "writers": 4992,
+       "x_chance": 1.145112
+      },
+      "M1-i-noscore": {
+       "acc": 0.107888,
+       "ci": [
+        0.104174,
+        0.111484
+       ],
+       "writers": 4992,
+       "x_chance": 1.078876
+      },
+      "M1-ii": {
+       "acc": 0.110839,
+       "ci": [
+        0.107532,
+        0.113897
+       ],
+       "writers": 4992,
+       "x_chance": 1.108393
+      },
+      "M1-ii-noscore": {
+       "acc": 0.10693,
+       "ci": [
+        0.103491,
+        0.110246
+       ],
+       "writers": 4992,
+       "x_chance": 1.069301
+      },
+      "M2-i": {
+       "acc": 0.115212,
+       "ci": [
+        0.111418,
+        0.118943
+       ],
+       "writers": 4992,
+       "x_chance": 1.152123
+      },
+      "M2-i-noscore": {
+       "acc": 0.109036,
+       "ci": [
+        0.105577,
+        0.112636
+       ],
+       "writers": 4992,
+       "x_chance": 1.090365
+      },
+      "M2-ii": {
+       "acc": 0.108618,
+       "ci": [
+        0.105537,
+        0.111641
+       ],
+       "writers": 4992,
+       "x_chance": 1.086178
+      },
+      "M2-ii-noscore": {
+       "acc": 0.103952,
+       "ci": [
+        0.101065,
+        0.106936
+       ],
+       "writers": 4992,
+       "x_chance": 1.039523
+      },
+      "M3": {
+       "acc": 0.15635,
+       "ci": [
+        0.152904,
+        0.159671
+       ],
+       "writers": 4992,
+       "x_chance": 1.563498
+      }
+     },
+     "bound": 0.858486,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.115212,
+      "attacker": "M2-i",
+      "ci": [
+       0.111486,
+       0.118956
+      ],
+      "x_chance": 1.152123
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.109036,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.105811,
+       0.112644
+      ],
+      "x_chance": 1.090365
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(4)|100": {
+     "M3_simultaneous_ci": [
+      0.019347,
+      0.023709
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.012646,
+       "ci": [
+        0.011298,
+        0.014003
+       ],
+       "writers": 4992,
+       "x_chance": 1.264623
+      },
+      "M1-i-noscore": {
+       "acc": 0.011101,
+       "ci": [
+        0.00973,
+        0.01252
+       ],
+       "writers": 4992,
+       "x_chance": 1.110076
+      },
+      "M1-ii": {
+       "acc": 0.011823,
+       "ci": [
+        0.010653,
+        0.013067
+       ],
+       "writers": 4992,
+       "x_chance": 1.182292
+      },
+      "M1-ii-noscore": {
+       "acc": 0.010927,
+       "ci": [
+        0.009714,
+        0.0122
+       ],
+       "writers": 4992,
+       "x_chance": 1.092748
+      },
+      "M2-i": {
+       "acc": 0.012792,
+       "ci": [
+        0.011458,
+        0.014145
+       ],
+       "writers": 4992,
+       "x_chance": 1.279247
+      },
+      "M2-i-noscore": {
+       "acc": 0.011697,
+       "ci": [
+        0.010434,
+        0.012993
+       ],
+       "writers": 4992,
+       "x_chance": 1.169671
+      },
+      "M2-ii": {
+       "acc": 0.011987,
+       "ci": [
+        0.010841,
+        0.013133
+       ],
+       "writers": 4992,
+       "x_chance": 1.198718
+      },
+      "M2-ii-noscore": {
+       "acc": 0.010992,
+       "ci": [
+        0.009864,
+        0.012048
+       ],
+       "writers": 4992,
+       "x_chance": 1.099159
+      },
+      "M3": {
+       "acc": 0.021372,
+       "ci": [
+        0.019899,
+        0.022846
+       ],
+       "writers": 4992,
+       "x_chance": 2.13722
+      }
+     },
+     "bound": 0.355461,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.012792,
+      "attacker": "M2-i",
+      "ci": [
+       0.011685,
+       0.014231
+      ],
+      "x_chance": 1.279247
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.011697,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.010735,
+       0.013007
+      ],
+      "x_chance": 1.169671
+     },
+     "verdict": "undetermined"
+    },
+    "L(4)|1000": {
+     "M3_simultaneous_ci": [
+      0.001817,
+      0.003627
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.000889,
+       "ci": [
+        0.000513,
+        0.00129
+       ],
+       "writers": 4992,
+       "x_chance": 0.889423
+      },
+      "M1-i-noscore": {
+       "acc": 0.001298,
+       "ci": [
+        0.000753,
+        0.001875
+       ],
+       "writers": 4992,
+       "x_chance": 1.298077
+      },
+      "M1-ii": {
+       "acc": 0.001066,
+       "ci": [
+        0.000641,
+        0.001595
+       ],
+       "writers": 4992,
+       "x_chance": 1.065705
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00109,
+       "ci": [
+        0.000681,
+        0.001538
+       ],
+       "writers": 4992,
+       "x_chance": 1.089744
+      },
+      "M2-i": {
+       "acc": 0.000873,
+       "ci": [
+        0.000553,
+        0.001258
+       ],
+       "writers": 4992,
+       "x_chance": 0.873397
+      },
+      "M2-i-noscore": {
+       "acc": 0.001306,
+       "ci": [
+        0.000833,
+        0.001795
+       ],
+       "writers": 4992,
+       "x_chance": 1.30609
+      },
+      "M2-ii": {
+       "acc": 0.001939,
+       "ci": [
+        0.001442,
+        0.002484
+       ],
+       "writers": 4992,
+       "x_chance": 1.939103
+      },
+      "M2-ii-noscore": {
+       "acc": 0.001146,
+       "ci": [
+        0.000737,
+        0.001563
+       ],
+       "writers": 4992,
+       "x_chance": 1.145833
+      },
+      "M3": {
+       "acc": 0.002676,
+       "ci": [
+        0.002067,
+        0.003309
+       ],
+       "writers": 4992,
+       "x_chance": 2.676282
+      }
+     },
+     "bound": 0.051821,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.001939,
+      "attacker": "M2-ii",
+      "ci": [
+       0.001442,
+       0.002484
+      ],
+      "x_chance": 1.939103
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.001306,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.00105,
+       0.001891
+      ],
+      "x_chance": 1.30609
+     },
+     "verdict": "undetermined"
+    },
+    "L(4)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0977,
+       "ci": [
+        0.081416,
+        0.116952
+       ],
+       "writers": 500,
+       "x_chance": 0.977
+      }
+     },
+     "chance": 0.1
+    },
+    "L(4)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(8)|10": {
+     "M3_simultaneous_ci": [
+      0.214514,
+      0.227412
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.128796,
+       "ci": [
+        0.124843,
+        0.132755
+       ],
+       "writers": 4992,
+       "x_chance": 1.287961
+      },
+      "M1-i-noscore": {
+       "acc": 0.115889,
+       "ci": [
+        0.111999,
+        0.119768
+       ],
+       "writers": 4992,
+       "x_chance": 1.158894
+      },
+      "M1-ii": {
+       "acc": 0.126757,
+       "ci": [
+        0.12301,
+        0.130409
+       ],
+       "writers": 4992,
+       "x_chance": 1.267568
+      },
+      "M1-ii-noscore": {
+       "acc": 0.112301,
+       "ci": [
+        0.108638,
+        0.115699
+       ],
+       "writers": 4992,
+       "x_chance": 1.123007
+      },
+      "M2-i": {
+       "acc": 0.128842,
+       "ci": [
+        0.124907,
+        0.132806
+       ],
+       "writers": 4992,
+       "x_chance": 1.288421
+      },
+      "M2-i-noscore": {
+       "acc": 0.118758,
+       "ci": [
+        0.115087,
+        0.122653
+       ],
+       "writers": 4992,
+       "x_chance": 1.18758
+      },
+      "M2-ii": {
+       "acc": 0.12281,
+       "ci": [
+        0.119398,
+        0.126304
+       ],
+       "writers": 4992,
+       "x_chance": 1.228105
+      },
+      "M2-ii-noscore": {
+       "acc": 0.110895,
+       "ci": [
+        0.107626,
+        0.114023
+       ],
+       "writers": 4992,
+       "x_chance": 1.108954
+      },
+      "M3": {
+       "acc": 0.221332,
+       "ci": [
+        0.217056,
+        0.225503
+       ],
+       "writers": 4992,
+       "x_chance": 2.213321
+      }
+     },
+     "bound": 0.99699,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.128842,
+      "attacker": "M2-i",
+      "ci": [
+       0.125246,
+       0.133049
+      ],
+      "x_chance": 1.288421
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.118758,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.115136,
+       0.122653
+      ],
+      "x_chance": 1.18758
+     },
+     "verdict": "not prevented"
+    },
+    "L(8)|100": {
+     "M3_simultaneous_ci": [
+      0.033985,
+      0.039935
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.015274,
+       "ci": [
+        0.013706,
+        0.016863
+       ],
+       "writers": 4992,
+       "x_chance": 1.527444
+      },
+      "M1-i-noscore": {
+       "acc": 0.012012,
+       "ci": [
+        0.010642,
+        0.013428
+       ],
+       "writers": 4992,
+       "x_chance": 1.201222
+      },
+      "M1-ii": {
+       "acc": 0.014189,
+       "ci": [
+        0.012756,
+        0.015589
+       ],
+       "writers": 4992,
+       "x_chance": 1.41887
+      },
+      "M1-ii-noscore": {
+       "acc": 0.011679,
+       "ci": [
+        0.010375,
+        0.013011
+       ],
+       "writers": 4992,
+       "x_chance": 1.167869
+      },
+      "M2-i": {
+       "acc": 0.015419,
+       "ci": [
+        0.013908,
+        0.016981
+       ],
+       "writers": 4992,
+       "x_chance": 1.541867
+      },
+      "M2-i-noscore": {
+       "acc": 0.012915,
+       "ci": [
+        0.011552,
+        0.014277
+       ],
+       "writers": 4992,
+       "x_chance": 1.291466
+      },
+      "M2-ii": {
+       "acc": 0.013261,
+       "ci": [
+        0.012057,
+        0.014445
+       ],
+       "writers": 4992,
+       "x_chance": 1.326122
+      },
+      "M2-ii-noscore": {
+       "acc": 0.011332,
+       "ci": [
+        0.010176,
+        0.012464
+       ],
+       "writers": 4992,
+       "x_chance": 1.133213
+      },
+      "M3": {
+       "acc": 0.036962,
+       "ci": [
+        0.035003,
+        0.039123
+       ],
+       "writers": 4992,
+       "x_chance": 3.696214
+      }
+     },
+     "bound": 0.967857,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.015419,
+      "attacker": "M2-i",
+      "ci": [
+       0.014018,
+       0.017051
+      ],
+      "x_chance": 1.541867
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.012915,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.011608,
+       0.014293
+      ],
+      "x_chance": 1.291466
+     },
+     "verdict": "not prevented"
+    },
+    "L(8)|1000": {
+     "M3_simultaneous_ci": [
+      0.003902,
+      0.006595
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.001947,
+       "ci": [
+        0.001282,
+        0.002668
+       ],
+       "writers": 4992,
+       "x_chance": 1.947115
+      },
+      "M1-i-noscore": {
+       "acc": 0.000994,
+       "ci": [
+        0.000553,
+        0.001474
+       ],
+       "writers": 4992,
+       "x_chance": 0.99359
+      },
+      "M1-ii": {
+       "acc": 0.001322,
+       "ci": [
+        0.000809,
+        0.001851
+       ],
+       "writers": 4992,
+       "x_chance": 1.322115
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00141,
+       "ci": [
+        0.000921,
+        0.001915
+       ],
+       "writers": 4992,
+       "x_chance": 1.410256
+      },
+      "M2-i": {
+       "acc": 0.002091,
+       "ci": [
+        0.00141,
+        0.002853
+       ],
+       "writers": 4992,
+       "x_chance": 2.091346
+      },
+      "M2-i-noscore": {
+       "acc": 0.001306,
+       "ci": [
+        0.000817,
+        0.001867
+       ],
+       "writers": 4992,
+       "x_chance": 1.30609
+      },
+      "M2-ii": {
+       "acc": 0.00137,
+       "ci": [
+        0.000913,
+        0.001907
+       ],
+       "writers": 4992,
+       "x_chance": 1.370192
+      },
+      "M2-ii-noscore": {
+       "acc": 0.001162,
+       "ci": [
+        0.000737,
+        0.001595
+       ],
+       "writers": 4992,
+       "x_chance": 1.161859
+      },
+      "M3": {
+       "acc": 0.005232,
+       "ci": [
+        0.004391,
+        0.006074
+       ],
+       "writers": 4992,
+       "x_chance": 5.232372
+      }
+     },
+     "bound": 0.748992,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.002091,
+      "attacker": "M2-i",
+      "ci": [
+       0.001498,
+       0.002885
+      ],
+      "x_chance": 2.091346
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.00141,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.001106,
+       0.001964
+      ],
+      "x_chance": 1.410256
+     },
+     "verdict": "not prevented"
+    },
+    "L(8)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1088,
+       "ci": [
+        0.08872,
+        0.129994
+       ],
+       "writers": 500,
+       "x_chance": 1.088
+      }
+     },
+     "chance": 0.1
+    },
+    "L(8)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "M(inf)|10": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.680349,
+       "ci": [
+        0.673417,
+        0.687119
+       ],
+       "writers": 4992,
+       "x_chance": 6.803486
+      },
+      "M1-i-noscore": {
+       "acc": 0.230213,
+       "ci": [
+        0.22236,
+        0.238002
+       ],
+       "writers": 4992,
+       "x_chance": 2.302133
+      },
+      "M2-i": {
+       "acc": 0.696665,
+       "ci": [
+        0.689703,
+        0.703536
+       ],
+       "writers": 4992,
+       "x_chance": 6.966647
+      },
+      "M2-i-noscore": {
+       "acc": 0.26877,
+       "ci": [
+        0.260056,
+        0.277716
+       ],
+       "writers": 4992,
+       "x_chance": 2.6877
+      }
+     },
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.26877,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.260056,
+       0.277716
+      ],
+      "x_chance": 2.6877
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.696665,
+      "attacker": "M2-i",
+      "ci": [
+       0.689703,
+       0.703536
+      ],
+      "x_chance": 6.966647
+     }
+    },
+    "M(inf)|100": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.189538,
+       "ci": [
+        0.181809,
+        0.197356
+       ],
+       "writers": 4992,
+       "x_chance": 18.953826
+      },
+      "M1-i-noscore": {
+       "acc": 0.032232,
+       "ci": [
+        0.028696,
+        0.035988
+       ],
+       "writers": 4992,
+       "x_chance": 3.223157
+      },
+      "M2-i": {
+       "acc": 0.204497,
+       "ci": [
+        0.196603,
+        0.212612
+       ],
+       "writers": 4992,
+       "x_chance": 20.44972
+      },
+      "M2-i-noscore": {
+       "acc": 0.040134,
+       "ci": [
+        0.036208,
+        0.044361
+       ],
+       "writers": 4992,
+       "x_chance": 4.013421
+      }
+     },
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.040134,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.036208,
+       0.044361
+      ],
+      "x_chance": 4.013421
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.204497,
+      "attacker": "M2-i",
+      "ci": [
+       0.196603,
+       0.212612
+      ],
+      "x_chance": 20.44972
+     }
+    },
+    "M(inf)|1000": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.025841,
+       "ci": [
+        0.021834,
+        0.030048
+       ],
+       "writers": 4992,
+       "x_chance": 25.841346
+      },
+      "M1-i-noscore": {
+       "acc": 0.004207,
+       "ci": [
+        0.002644,
+        0.005929
+       ],
+       "writers": 4992,
+       "x_chance": 4.206731
+      },
+      "M2-i": {
+       "acc": 0.03117,
+       "ci": [
+        0.026842,
+        0.035939
+       ],
+       "writers": 4992,
+       "x_chance": 31.169872
+      },
+      "M2-i-noscore": {
+       "acc": 0.004367,
+       "ci": [
+        0.002885,
+        0.006091
+       ],
+       "writers": 4992,
+       "x_chance": 4.366987
+      }
+     },
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.004367,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.003325,
+       0.00629
+      ],
+      "x_chance": 4.366987
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.03117,
+      "attacker": "M2-i",
+      "ci": [
+       0.027003,
+       0.035939
+      ],
+      "x_chance": 31.169872
+     }
+    }
+   },
+   "utility": {
+    "clipped_D": 0.026825,
+    "clipped_r": {
+     "between_word_pause_mean": -0.143441,
+     "deletion_mean_len": 0.125583,
+     "deletion_proportion": 0.038403,
+     "insertion_mean_len": 0.231615,
+     "insertion_proportion": 0.083389,
+     "interval_variance_10": -0.153377,
+     "p_burst_mean_len": 0.369895,
+     "pause_mean_200ms": -0.08703,
+     "r_burst_mean_len": -0.087179,
+     "within_word_pause_mean": -0.321374
+    },
+    "forms": {
+     "C(0.25)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(0.5)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       0.455496,
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": 0.377288,
+       "insertion_mean_len": 0.533339,
+       "insertion_proportion": -0.110669,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": 0.426093,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(1)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       0.084449,
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "undetermined"
+     },
+     "C(2)": {
+      "D": 0.331084,
+      "D_simultaneous_ci": [
+       0.043221,
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": 0.326657,
+       "deletion_mean_len": 0.417839,
+       "deletion_proportion": 0.282157,
+       "insertion_mean_len": 0.392864,
+       "insertion_proportion": 0.099511,
+       "interval_variance_10": 0.033057,
+       "p_burst_mean_len": 0.352163,
+       "pause_mean_200ms": 0.184741,
+       "r_burst_mean_len": 0.061562,
+       "within_word_pause_mean": -0.382837
+      },
+      "verdict": "undetermined"
+     },
+     "C(4)": {
+      "D": 0.108674,
+      "D_simultaneous_ci": [
+       0.025575,
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": -0.160057,
+       "deletion_mean_len": 0.106617,
+       "deletion_proportion": 0.039222,
+       "insertion_mean_len": 0.246461,
+       "insertion_proportion": 0.22722,
+       "interval_variance_10": -0.129321,
+       "p_burst_mean_len": 0.432739,
+       "pause_mean_200ms": -0.255815,
+       "r_burst_mean_len": -0.177075,
+       "within_word_pause_mean": -0.403505
+      },
+      "verdict": "undetermined"
+     },
+     "C(8)": {
+      "D": 0.032083,
+      "D_simultaneous_ci": [
+       0.017879,
+       0.142548
+      ],
+      "U2": {
+       "between_word_pause_mean": -0.136655,
+       "deletion_mean_len": 0.061744,
+       "deletion_proportion": 0.024657,
+       "insertion_mean_len": 0.254849,
+       "insertion_proportion": 0.018045,
+       "interval_variance_10": -0.142255,
+       "p_burst_mean_len": 0.412268,
+       "pause_mean_200ms": -0.045757,
+       "r_burst_mean_len": -0.062411,
+       "within_word_pause_mean": -0.358558
+      },
+      "verdict": "undetermined"
+     },
+     "L(0.25)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 2,
+      "verdict": "fail"
+     },
+     "L(0.5)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 2,
+      "verdict": "fail"
+     },
+     "L(1)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 6,
+      "verdict": "fail"
+     },
+     "L(2)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 3,
+      "verdict": "fail"
+     },
+     "L(4)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 0,
+      "verdict": "fail"
+     },
+     "L(8)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 7,
+      "verdict": "fail"
+     }
+    },
+    "raw_r": {
+     "between_word_pause_mean": -0.119204,
+     "deletion_mean_len": 0.028838,
+     "deletion_proportion": 0.008989,
+     "insertion_mean_len": 0.130722,
+     "insertion_proportion": 0.07978,
+     "interval_variance_10": -0.154964,
+     "p_burst_mean_len": 0.307842,
+     "pause_mean_200ms": -0.077017,
+     "r_burst_mean_len": -0.075465,
+     "within_word_pause_mean": -0.164433
+    }
+   },
+   "writers": 4992
+  },
+  "main500": {
+   "conclusion_L": "per-writer measures are not compatible either (against M3)",
+   "epsilon": {
+    "0.25": {
+     "L": "incompatible",
+     "all_by_proof": true,
+     "matching": "pass",
+     "matching_by_N": {
+      "10": "prevented (proof)",
+      "100": "prevented (proof)",
+      "1000": "prevented (proof)"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "0.5": {
+     "L": "incompatible",
+     "all_by_proof": true,
+     "matching": "pass",
+     "matching_by_N": {
+      "10": "prevented (proof)",
+      "100": "prevented (proof)",
+      "1000": "prevented (proof)"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "1": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "undetermined",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "prevented (measured)",
+      "1000": "undetermined"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "2": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "undetermined",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "prevented (measured)",
+      "1000": "undetermined"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "4": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "undetermined",
+     "matching_by_N": {
+      "10": "prevented (measured)",
+      "100": "undetermined",
+      "1000": "undetermined"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    },
+    "8": {
+     "L": "incompatible",
+     "all_by_proof": false,
+     "matching": "fail",
+     "matching_by_N": {
+      "10": "undetermined",
+      "100": "not prevented",
+      "1000": "undetermined"
+     },
+     "utility_C": "fail",
+     "utility_L": "fail"
+    }
+   },
+   "matching": {
+    "L(0.25)|10": {
+     "M3_simultaneous_ci": [
+      0.08833,
+      0.115818
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.10368,
+       "ci": [
+        0.091119,
+        0.116661
+       ],
+       "writers": 500,
+       "x_chance": 1.0368
+      },
+      "M1-i-noscore": {
+       "acc": 0.09644,
+       "ci": [
+        0.08582,
+        0.107561
+       ],
+       "writers": 500,
+       "x_chance": 0.9644
+      },
+      "M1-ii": {
+       "acc": 0.107,
+       "ci": [
+        0.096917,
+        0.11704
+       ],
+       "writers": 500,
+       "x_chance": 1.07
+      },
+      "M1-ii-noscore": {
+       "acc": 0.1088,
+       "ci": [
+        0.097939,
+        0.11996
+       ],
+       "writers": 500,
+       "x_chance": 1.088
+      },
+      "M2-i": {
+       "acc": 0.1056,
+       "ci": [
+        0.093139,
+        0.118882
+       ],
+       "writers": 500,
+       "x_chance": 1.056
+      },
+      "M2-i-noscore": {
+       "acc": 0.09752,
+       "ci": [
+        0.087757,
+        0.10744
+       ],
+       "writers": 500,
+       "x_chance": 0.9752
+      },
+      "M2-ii": {
+       "acc": 0.09882,
+       "ci": [
+        0.09026,
+        0.107241
+       ],
+       "writers": 500,
+       "x_chance": 0.9882
+      },
+      "M2-ii-noscore": {
+       "acc": 0.09662,
+       "ci": [
+        0.087779,
+        0.1055
+       ],
+       "writers": 500,
+       "x_chance": 0.9662
+      },
+      "M3": {
+       "acc": 0.10234,
+       "ci": [
+        0.093198,
+        0.11189
+       ],
+       "writers": 500,
+       "x_chance": 1.0234
+      }
+     },
+     "bound": 0.124856,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.107,
+      "attacker": "M1-ii",
+      "ci": [
+       0.1001,
+       0.120002
+      ],
+      "x_chance": 1.07
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.1088,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.09868,
+       0.11996
+      ],
+      "x_chance": 1.088
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|100": {
+     "M3_simultaneous_ci": [
+      0.007056,
+      0.015943
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01416,
+       "ci": [
+        0.0094,
+        0.019781
+       ],
+       "writers": 500,
+       "x_chance": 1.416
+      },
+      "M1-i-noscore": {
+       "acc": 0.00786,
+       "ci": [
+        0.00506,
+        0.01104
+       ],
+       "writers": 500,
+       "x_chance": 0.786
+      },
+      "M1-ii": {
+       "acc": 0.01098,
+       "ci": [
+        0.00754,
+        0.014701
+       ],
+       "writers": 500,
+       "x_chance": 1.098
+      },
+      "M1-ii-noscore": {
+       "acc": 0.01208,
+       "ci": [
+        0.00824,
+        0.01608
+       ],
+       "writers": 500,
+       "x_chance": 1.208
+      },
+      "M2-i": {
+       "acc": 0.01356,
+       "ci": [
+        0.0094,
+        0.01854
+       ],
+       "writers": 500,
+       "x_chance": 1.356
+      },
+      "M2-i-noscore": {
+       "acc": 0.00904,
+       "ci": [
+        0.00586,
+        0.01264
+       ],
+       "writers": 500,
+       "x_chance": 0.904
+      },
+      "M2-ii": {
+       "acc": 0.00818,
+       "ci": [
+        0.00562,
+        0.01098
+       ],
+       "writers": 500,
+       "x_chance": 0.818
+      },
+      "M2-ii-noscore": {
+       "acc": 0.0094,
+       "ci": [
+        0.00674,
+        0.01244
+       ],
+       "writers": 500,
+       "x_chance": 0.94
+      },
+      "M3": {
+       "acc": 0.01115,
+       "ci": [
+        0.00808,
+        0.01456
+       ],
+       "writers": 500,
+       "x_chance": 1.115
+      }
+     },
+     "bound": 0.012804,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01416,
+      "attacker": "M1-i",
+      "ci": [
+       0.01032,
+       0.01984
+      ],
+      "x_chance": 1.416
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.01208,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.00882,
+       0.01608
+      ],
+      "x_chance": 1.208
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|1000": {
+     "M3_simultaneous_ci": [
+      0.0,
+      0.00056
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.00144,
+       "ci": [
+        0.00024,
+        0.00296
+       ],
+       "writers": 500,
+       "x_chance": 1.44
+      },
+      "M1-i-noscore": {
+       "acc": 0.00096,
+       "ci": [
+        0.0,
+        0.00224
+       ],
+       "writers": 500,
+       "x_chance": 0.96
+      },
+      "M1-ii": {
+       "acc": 0.0004,
+       "ci": [
+        0.0,
+        0.0012
+       ],
+       "writers": 500,
+       "x_chance": 0.4
+      },
+      "M1-ii-noscore": {
+       "acc": 0.0008,
+       "ci": [
+        0.0,
+        0.0024
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M2-i": {
+       "acc": 0.0016,
+       "ci": [
+        0.00032,
+        0.0032
+       ],
+       "writers": 500,
+       "x_chance": 1.6
+      },
+      "M2-i-noscore": {
+       "acc": 0.00064,
+       "ci": [
+        0.0,
+        0.0016
+       ],
+       "writers": 500,
+       "x_chance": 0.64
+      },
+      "M2-ii": {
+       "acc": 0.00136,
+       "ci": [
+        0.00016,
+        0.00296
+       ],
+       "writers": 500,
+       "x_chance": 1.36
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00104,
+       "ci": [
+        8e-05,
+        0.00232
+       ],
+       "writers": 500,
+       "x_chance": 1.04
+      },
+      "M3": {
+       "acc": 0.00016,
+       "ci": [
+        0.0,
+        0.0004
+       ],
+       "writers": 500,
+       "x_chance": 0.16
+      }
+     },
+     "bound": 0.001284,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.0016,
+      "attacker": "M2-i",
+      "ci": [
+       0.000878,
+       0.00344
+      ],
+      "x_chance": 1.6
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.00104,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.00048,
+       0.0028
+      ],
+      "x_chance": 1.04
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.25)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0911,
+       "ci": [
+        0.074149,
+        0.109402
+       ],
+       "writers": 500,
+       "x_chance": 0.911
+      }
+     },
+     "chance": 0.1
+    },
+    "L(0.25)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(0.5)|10": {
+     "M3_simultaneous_ci": [
+      0.093345,
+      0.12233
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.09974,
+       "ci": [
+        0.088077,
+        0.111741
+       ],
+       "writers": 500,
+       "x_chance": 0.9974
+      },
+      "M1-i-noscore": {
+       "acc": 0.10159,
+       "ci": [
+        0.08917,
+        0.114031
+       ],
+       "writers": 500,
+       "x_chance": 1.0159
+      },
+      "M1-ii": {
+       "acc": 0.09828,
+       "ci": [
+        0.08914,
+        0.108241
+       ],
+       "writers": 500,
+       "x_chance": 0.9828
+      },
+      "M1-ii-noscore": {
+       "acc": 0.1037,
+       "ci": [
+        0.093179,
+        0.116062
+       ],
+       "writers": 500,
+       "x_chance": 1.037
+      },
+      "M2-i": {
+       "acc": 0.0975,
+       "ci": [
+        0.086259,
+        0.10872
+       ],
+       "writers": 500,
+       "x_chance": 0.975
+      },
+      "M2-i-noscore": {
+       "acc": 0.09468,
+       "ci": [
+        0.08368,
+        0.10538
+       ],
+       "writers": 500,
+       "x_chance": 0.9468
+      },
+      "M2-ii": {
+       "acc": 0.09706,
+       "ci": [
+        0.087819,
+        0.107361
+       ],
+       "writers": 500,
+       "x_chance": 0.9706
+      },
+      "M2-ii-noscore": {
+       "acc": 0.1001,
+       "ci": [
+        0.09046,
+        0.1107
+       ],
+       "writers": 500,
+       "x_chance": 1.001
+      },
+      "M3": {
+       "acc": 0.10767,
+       "ci": [
+        0.09785,
+        0.11751
+       ],
+       "writers": 500,
+       "x_chance": 1.0767
+      }
+     },
+     "bound": 0.154828,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.09974,
+      "attacker": "M1-i",
+      "ci": [
+       0.09356,
+       0.112061
+      ],
+      "x_chance": 0.9974
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.1037,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.096779,
+       0.11682
+      ],
+      "x_chance": 1.037
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|100": {
+     "M3_simultaneous_ci": [
+      0.006228,
+      0.015487
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01136,
+       "ci": [
+        0.0068,
+        0.0162
+       ],
+       "writers": 500,
+       "x_chance": 1.136
+      },
+      "M1-i-noscore": {
+       "acc": 0.0094,
+       "ci": [
+        0.00578,
+        0.01336
+       ],
+       "writers": 500,
+       "x_chance": 0.94
+      },
+      "M1-ii": {
+       "acc": 0.0087,
+       "ci": [
+        0.0057,
+        0.012
+       ],
+       "writers": 500,
+       "x_chance": 0.87
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00922,
+       "ci": [
+        0.0062,
+        0.01248
+       ],
+       "writers": 500,
+       "x_chance": 0.922
+      },
+      "M2-i": {
+       "acc": 0.00932,
+       "ci": [
+        0.005599,
+        0.0137
+       ],
+       "writers": 500,
+       "x_chance": 0.932
+      },
+      "M2-i-noscore": {
+       "acc": 0.0077,
+       "ci": [
+        0.00492,
+        0.011
+       ],
+       "writers": 500,
+       "x_chance": 0.77
+      },
+      "M2-ii": {
+       "acc": 0.0092,
+       "ci": [
+        0.00632,
+        0.01258
+       ],
+       "writers": 500,
+       "x_chance": 0.92
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00892,
+       "ci": [
+        0.00614,
+        0.01228
+       ],
+       "writers": 500,
+       "x_chance": 0.892
+      },
+      "M3": {
+       "acc": 0.01061,
+       "ci": [
+        0.00757,
+        0.013811
+       ],
+       "writers": 500,
+       "x_chance": 1.061
+      }
+     },
+     "bound": 0.016381,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01136,
+      "attacker": "M1-i",
+      "ci": [
+       0.0085,
+       0.0162
+      ],
+      "x_chance": 1.136
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.0094,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.00784,
+       0.01374
+      ],
+      "x_chance": 0.94
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|1000": {
+     "M3_simultaneous_ci": [
+      0.0,
+      0.00392
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.00064,
+       "ci": [
+        8e-05,
+        0.0016
+       ],
+       "writers": 500,
+       "x_chance": 0.64
+      },
+      "M1-i-noscore": {
+       "acc": 0.00024,
+       "ci": [
+        0.0,
+        0.00072
+       ],
+       "writers": 500,
+       "x_chance": 0.24
+      },
+      "M1-ii": {
+       "acc": 0.00016,
+       "ci": [
+        0.0,
+        0.00048
+       ],
+       "writers": 500,
+       "x_chance": 0.16
+      },
+      "M1-ii-noscore": {
+       "acc": 0.0004,
+       "ci": [
+        0.0,
+        0.0012
+       ],
+       "writers": 500,
+       "x_chance": 0.4
+      },
+      "M2-i": {
+       "acc": 0.00072,
+       "ci": [
+        8e-05,
+        0.00176
+       ],
+       "writers": 500,
+       "x_chance": 0.72
+      },
+      "M2-i-noscore": {
+       "acc": 0.0008,
+       "ci": [
+        0.0,
+        0.0024
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M2-ii": {
+       "acc": 0.00048,
+       "ci": [
+        0.0,
+        0.00136
+       ],
+       "writers": 500,
+       "x_chance": 0.48
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00056,
+       "ci": [
+        0.0,
+        0.00144
+       ],
+       "writers": 500,
+       "x_chance": 0.56
+      },
+      "M3": {
+       "acc": 0.00136,
+       "ci": [
+        0.00016,
+        0.0028
+       ],
+       "writers": 500,
+       "x_chance": 1.36
+      }
+     },
+     "bound": 0.001648,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00072,
+      "attacker": "M2-i",
+      "ci": [
+       0.00024,
+       0.00192
+      ],
+      "x_chance": 0.72
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.0008,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.00024,
+       0.0024
+      ],
+      "x_chance": 0.8
+     },
+     "verdict": "prevented (proof)"
+    },
+    "L(0.5)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0958,
+       "ci": [
+        0.078898,
+        0.114602
+       ],
+       "writers": 500,
+       "x_chance": 0.958
+      }
+     },
+     "chance": 0.1
+    },
+    "L(0.5)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(1)|10": {
+     "M3_simultaneous_ci": [
+      0.108444,
+      0.136623
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.1055,
+       "ci": [
+        0.09336,
+        0.118201
+       ],
+       "writers": 500,
+       "x_chance": 1.055
+      },
+      "M1-i-noscore": {
+       "acc": 0.10825,
+       "ci": [
+        0.096908,
+        0.12126
+       ],
+       "writers": 500,
+       "x_chance": 1.0825
+      },
+      "M1-ii": {
+       "acc": 0.10394,
+       "ci": [
+        0.094598,
+        0.113423
+       ],
+       "writers": 500,
+       "x_chance": 1.0394
+      },
+      "M1-ii-noscore": {
+       "acc": 0.10699,
+       "ci": [
+        0.096829,
+        0.117591
+       ],
+       "writers": 500,
+       "x_chance": 1.0699
+      },
+      "M2-i": {
+       "acc": 0.10536,
+       "ci": [
+        0.09346,
+        0.11742
+       ],
+       "writers": 500,
+       "x_chance": 1.0536
+      },
+      "M2-i-noscore": {
+       "acc": 0.10428,
+       "ci": [
+        0.09352,
+        0.116001
+       ],
+       "writers": 500,
+       "x_chance": 1.0428
+      },
+      "M2-ii": {
+       "acc": 0.10394,
+       "ci": [
+        0.094914,
+        0.11324
+       ],
+       "writers": 500,
+       "x_chance": 1.0394
+      },
+      "M2-ii-noscore": {
+       "acc": 0.10316,
+       "ci": [
+        0.09398,
+        0.112881
+       ],
+       "writers": 500,
+       "x_chance": 1.0316
+      },
+      "M3": {
+       "acc": 0.12161,
+       "ci": [
+        0.111748,
+        0.131872
+       ],
+       "writers": 500,
+       "x_chance": 1.2161
+      }
+     },
+     "bound": 0.231969,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.1055,
+      "attacker": "M1-i",
+      "ci": [
+       0.099878,
+       0.11882
+      ],
+      "x_chance": 1.055
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.10825,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.101119,
+       0.12146
+      ],
+      "x_chance": 1.0825
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(1)|100": {
+     "M3_simultaneous_ci": [
+      0.007998,
+      0.017621
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01294,
+       "ci": [
+        0.008379,
+        0.018342
+       ],
+       "writers": 500,
+       "x_chance": 1.294
+      },
+      "M1-i-noscore": {
+       "acc": 0.00905,
+       "ci": [
+        0.00612,
+        0.01251
+       ],
+       "writers": 500,
+       "x_chance": 0.905
+      },
+      "M1-ii": {
+       "acc": 0.00829,
+       "ci": [
+        0.00559,
+        0.01126
+       ],
+       "writers": 500,
+       "x_chance": 0.829
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00897,
+       "ci": [
+        0.00645,
+        0.012061
+       ],
+       "writers": 500,
+       "x_chance": 0.897
+      },
+      "M2-i": {
+       "acc": 0.01256,
+       "ci": [
+        0.00814,
+        0.017921
+       ],
+       "writers": 500,
+       "x_chance": 1.256
+      },
+      "M2-i-noscore": {
+       "acc": 0.0089,
+       "ci": [
+        0.00556,
+        0.01262
+       ],
+       "writers": 500,
+       "x_chance": 0.89
+      },
+      "M2-ii": {
+       "acc": 0.0104,
+       "ci": [
+        0.00734,
+        0.0136
+       ],
+       "writers": 500,
+       "x_chance": 1.04
+      },
+      "M2-ii-noscore": {
+       "acc": 0.01092,
+       "ci": [
+        0.00782,
+        0.01454
+       ],
+       "writers": 500,
+       "x_chance": 1.092
+      },
+      "M3": {
+       "acc": 0.01264,
+       "ci": [
+        0.00934,
+        0.01596
+       ],
+       "writers": 500,
+       "x_chance": 1.264
+      }
+     },
+     "bound": 0.026724,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01294,
+      "attacker": "M1-i",
+      "ci": [
+       0.00948,
+       0.01854
+      ],
+      "x_chance": 1.294
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.01092,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.0086,
+       0.014661
+      ],
+      "x_chance": 1.092
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(1)|1000": {
+     "M3_simultaneous_ci": [
+      0.0,
+      0.003618
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.0016,
+       "ci": [
+        0.0,
+        0.0036
+       ],
+       "writers": 500,
+       "x_chance": 1.6
+      },
+      "M1-i-noscore": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      },
+      "M1-ii": {
+       "acc": 0.0012,
+       "ci": [
+        0.00016,
+        0.00264
+       ],
+       "writers": 500,
+       "x_chance": 1.2
+      },
+      "M1-ii-noscore": {
+       "acc": 0.0004,
+       "ci": [
+        0.0,
+        0.0012
+       ],
+       "writers": 500,
+       "x_chance": 0.4
+      },
+      "M2-i": {
+       "acc": 0.00192,
+       "ci": [
+        0.00032,
+        0.004
+       ],
+       "writers": 500,
+       "x_chance": 1.92
+      },
+      "M2-i-noscore": {
+       "acc": 0.00016,
+       "ci": [
+        0.0,
+        0.0004
+       ],
+       "writers": 500,
+       "x_chance": 0.16
+      },
+      "M2-ii": {
+       "acc": 0.00104,
+       "ci": [
+        8e-05,
+        0.0024
+       ],
+       "writers": 500,
+       "x_chance": 1.04
+      },
+      "M2-ii-noscore": {
+       "acc": 0.002,
+       "ci": [
+        0.0004,
+        0.0044
+       ],
+       "writers": 500,
+       "x_chance": 2.0
+      },
+      "M3": {
+       "acc": 0.00136,
+       "ci": [
+        0.00016,
+        0.00296
+       ],
+       "writers": 500,
+       "x_chance": 1.36
+      }
+     },
+     "bound": 0.002714,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00192,
+      "attacker": "M2-i",
+      "ci": [
+       0.00072,
+       0.00408
+      ],
+      "x_chance": 1.92
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.002,
+      "attacker": "M2-ii-noscore",
+      "ci": [
+       0.0004,
+       0.0044
+      ],
+      "x_chance": 2.0
+     },
+     "verdict": "undetermined"
+    },
+    "L(1)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1101,
+       "ci": [
+        0.0899,
+        0.130202
+       ],
+       "writers": 500,
+       "x_chance": 1.101
+      }
+     },
+     "chance": 0.1
+    },
+    "L(1)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.002,
+       "ci": [
+        0.0,
+        0.006
+       ],
+       "writers": 500,
+       "x_chance": 2.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(2)|10": {
+     "M3_simultaneous_ci": [
+      0.105862,
+      0.134768
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.10416,
+       "ci": [
+        0.092338,
+        0.117043
+       ],
+       "writers": 500,
+       "x_chance": 1.0416
+      },
+      "M1-i-noscore": {
+       "acc": 0.10403,
+       "ci": [
+        0.09276,
+        0.1163
+       ],
+       "writers": 500,
+       "x_chance": 1.0403
+      },
+      "M1-ii": {
+       "acc": 0.10006,
+       "ci": [
+        0.08964,
+        0.110923
+       ],
+       "writers": 500,
+       "x_chance": 1.0006
+      },
+      "M1-ii-noscore": {
+       "acc": 0.0963,
+       "ci": [
+        0.085897,
+        0.107283
+       ],
+       "writers": 500,
+       "x_chance": 0.963
+      },
+      "M2-i": {
+       "acc": 0.10384,
+       "ci": [
+        0.092599,
+        0.1161
+       ],
+       "writers": 500,
+       "x_chance": 1.0384
+      },
+      "M2-i-noscore": {
+       "acc": 0.10286,
+       "ci": [
+        0.0927,
+        0.113321
+       ],
+       "writers": 500,
+       "x_chance": 1.0286
+      },
+      "M2-ii": {
+       "acc": 0.09532,
+       "ci": [
+        0.085539,
+        0.10476
+       ],
+       "writers": 500,
+       "x_chance": 0.9532
+      },
+      "M2-ii-noscore": {
+       "acc": 0.09892,
+       "ci": [
+        0.088959,
+        0.108801
+       ],
+       "writers": 500,
+       "x_chance": 0.9892
+      },
+      "M3": {
+       "acc": 0.12106,
+       "ci": [
+        0.111108,
+        0.130733
+       ],
+       "writers": 500,
+       "x_chance": 1.2106
+      }
+     },
+     "bound": 0.450853,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.10416,
+      "attacker": "M1-i",
+      "ci": [
+       0.094679,
+       0.11746
+      ],
+      "x_chance": 1.0416
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.10403,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.096017,
+       0.116431
+      ],
+      "x_chance": 1.0403
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(2)|100": {
+     "M3_simultaneous_ci": [
+      0.00889,
+      0.019618
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01238,
+       "ci": [
+        0.00836,
+        0.017162
+       ],
+       "writers": 500,
+       "x_chance": 1.238
+      },
+      "M1-i-noscore": {
+       "acc": 0.01227,
+       "ci": [
+        0.008639,
+        0.016721
+       ],
+       "writers": 500,
+       "x_chance": 1.227
+      },
+      "M1-ii": {
+       "acc": 0.01092,
+       "ci": [
+        0.00752,
+        0.014701
+       ],
+       "writers": 500,
+       "x_chance": 1.092
+      },
+      "M1-ii-noscore": {
+       "acc": 0.01004,
+       "ci": [
+        0.00652,
+        0.01412
+       ],
+       "writers": 500,
+       "x_chance": 1.004
+      },
+      "M2-i": {
+       "acc": 0.01116,
+       "ci": [
+        0.00748,
+        0.015261
+       ],
+       "writers": 500,
+       "x_chance": 1.116
+      },
+      "M2-i-noscore": {
+       "acc": 0.01018,
+       "ci": [
+        0.00706,
+        0.01388
+       ],
+       "writers": 500,
+       "x_chance": 1.018
+      },
+      "M2-ii": {
+       "acc": 0.00998,
+       "ci": [
+        0.00666,
+        0.01352
+       ],
+       "writers": 500,
+       "x_chance": 0.998
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00906,
+       "ci": [
+        0.00608,
+        0.01242
+       ],
+       "writers": 500,
+       "x_chance": 0.906
+      },
+      "M3": {
+       "acc": 0.01362,
+       "ci": [
+        0.01017,
+        0.01758
+       ],
+       "writers": 500,
+       "x_chance": 1.362
+      }
+     },
+     "bound": 0.069453,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01238,
+      "attacker": "M1-i",
+      "ci": [
+       0.00944,
+       0.017341
+      ],
+      "x_chance": 1.238
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.01227,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.00901,
+       0.016781
+      ],
+      "x_chance": 1.227
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(2)|1000": {
+     "M3_simultaneous_ci": [
+      0.00032,
+      0.005458
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      },
+      "M1-i-noscore": {
+       "acc": 0.00248,
+       "ci": [
+        0.0004,
+        0.00528
+       ],
+       "writers": 500,
+       "x_chance": 2.48
+      },
+      "M1-ii": {
+       "acc": 0.00072,
+       "ci": [
+        0.0,
+        0.002
+       ],
+       "writers": 500,
+       "x_chance": 0.72
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00208,
+       "ci": [
+        8e-05,
+        0.0052
+       ],
+       "writers": 500,
+       "x_chance": 2.08
+      },
+      "M2-i": {
+       "acc": 0.0008,
+       "ci": [
+        0.0,
+        0.002
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M2-i-noscore": {
+       "acc": 0.00144,
+       "ci": [
+        8e-05,
+        0.00328
+       ],
+       "writers": 500,
+       "x_chance": 1.44
+      },
+      "M2-ii": {
+       "acc": 0.00112,
+       "ci": [
+        0.00016,
+        0.00248
+       ],
+       "writers": 500,
+       "x_chance": 1.12
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00144,
+       "ci": [
+        0.00016,
+        0.00296
+       ],
+       "writers": 500,
+       "x_chance": 1.44
+      },
+      "M3": {
+       "acc": 0.00224,
+       "ci": [
+        0.00072,
+        0.004
+       ],
+       "writers": 500,
+       "x_chance": 2.24
+      }
+     },
+     "bound": 0.007342,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00112,
+      "attacker": "M2-ii",
+      "ci": [
+       0.00056,
+       0.002562
+      ],
+      "x_chance": 1.12
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.00248,
+      "attacker": "M1-i-noscore",
+      "ci": [
+       0.0008,
+       0.005442
+      ],
+      "x_chance": 2.48
+     },
+     "verdict": "undetermined"
+    },
+    "L(2)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1234,
+       "ci": [
+        0.102793,
+        0.145801
+       ],
+       "writers": 500,
+       "x_chance": 1.234
+      }
+     },
+     "chance": 0.1
+    },
+    "L(2)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(4)|10": {
+     "M3_simultaneous_ci": [
+      0.150398,
+      0.18671
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.10782,
+       "ci": [
+        0.096097,
+        0.119921
+       ],
+       "writers": 500,
+       "x_chance": 1.0782
+      },
+      "M1-i-noscore": {
+       "acc": 0.10837,
+       "ci": [
+        0.09665,
+        0.12033
+       ],
+       "writers": 500,
+       "x_chance": 1.0837
+      },
+      "M1-ii": {
+       "acc": 0.10678,
+       "ci": [
+        0.09674,
+        0.117182
+       ],
+       "writers": 500,
+       "x_chance": 1.0678
+      },
+      "M1-ii-noscore": {
+       "acc": 0.1116,
+       "ci": [
+        0.100199,
+        0.12322
+       ],
+       "writers": 500,
+       "x_chance": 1.116
+      },
+      "M2-i": {
+       "acc": 0.1095,
+       "ci": [
+        0.09806,
+        0.121361
+       ],
+       "writers": 500,
+       "x_chance": 1.095
+      },
+      "M2-i-noscore": {
+       "acc": 0.10902,
+       "ci": [
+        0.097979,
+        0.120482
+       ],
+       "writers": 500,
+       "x_chance": 1.0902
+      },
+      "M2-ii": {
+       "acc": 0.10448,
+       "ci": [
+        0.09528,
+        0.114182
+       ],
+       "writers": 500,
+       "x_chance": 1.0448
+      },
+      "M2-ii-noscore": {
+       "acc": 0.09894,
+       "ci": [
+        0.090119,
+        0.108741
+       ],
+       "writers": 500,
+       "x_chance": 0.9894
+      },
+      "M3": {
+       "acc": 0.167,
+       "ci": [
+        0.1551,
+        0.180392
+       ],
+       "writers": 500,
+       "x_chance": 1.67
+      }
+     },
+     "bound": 0.858486,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.1095,
+      "attacker": "M2-i",
+      "ci": [
+       0.100839,
+       0.121881
+      ],
+      "x_chance": 1.095
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.1116,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.102739,
+       0.1239
+      ],
+      "x_chance": 1.116
+     },
+     "verdict": "prevented (measured)"
+    },
+    "L(4)|100": {
+     "M3_simultaneous_ci": [
+      0.018455,
+      0.034363
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01236,
+       "ci": [
+        0.00832,
+        0.0169
+       ],
+       "writers": 500,
+       "x_chance": 1.236
+      },
+      "M1-i-noscore": {
+       "acc": 0.01235,
+       "ci": [
+        0.00797,
+        0.01733
+       ],
+       "writers": 500,
+       "x_chance": 1.235
+      },
+      "M1-ii": {
+       "acc": 0.01166,
+       "ci": [
+        0.00784,
+        0.01598
+       ],
+       "writers": 500,
+       "x_chance": 1.166
+      },
+      "M1-ii-noscore": {
+       "acc": 0.01264,
+       "ci": [
+        0.009,
+        0.01678
+       ],
+       "writers": 500,
+       "x_chance": 1.264
+      },
+      "M2-i": {
+       "acc": 0.01192,
+       "ci": [
+        0.0085,
+        0.01574
+       ],
+       "writers": 500,
+       "x_chance": 1.192
+      },
+      "M2-i-noscore": {
+       "acc": 0.01288,
+       "ci": [
+        0.00864,
+        0.017801
+       ],
+       "writers": 500,
+       "x_chance": 1.288
+      },
+      "M2-ii": {
+       "acc": 0.01172,
+       "ci": [
+        0.00818,
+        0.01534
+       ],
+       "writers": 500,
+       "x_chance": 1.172
+      },
+      "M2-ii-noscore": {
+       "acc": 0.01112,
+       "ci": [
+        0.00774,
+        0.01494
+       ],
+       "writers": 500,
+       "x_chance": 1.112
+      },
+      "M3": {
+       "acc": 0.0258,
+       "ci": [
+        0.02039,
+        0.03127
+       ],
+       "writers": 500,
+       "x_chance": 2.58
+      }
+     },
+     "bound": 0.355461,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01236,
+      "attacker": "M1-i",
+      "ci": [
+       0.00978,
+       0.01722
+      ],
+      "x_chance": 1.236
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.01288,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.010399,
+       0.01846
+      ],
+      "x_chance": 1.288
+     },
+     "verdict": "undetermined"
+    },
+    "L(4)|1000": {
+     "M3_simultaneous_ci": [
+      0.000462,
+      0.00512
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.0004,
+       "ci": [
+        0.0,
+        0.0012
+       ],
+       "writers": 500,
+       "x_chance": 0.4
+      },
+      "M1-i-noscore": {
+       "acc": 0.00232,
+       "ci": [
+        0.0,
+        0.005202
+       ],
+       "writers": 500,
+       "x_chance": 2.32
+      },
+      "M1-ii": {
+       "acc": 0.00288,
+       "ci": [
+        0.0004,
+        0.00648
+       ],
+       "writers": 500,
+       "x_chance": 2.88
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00152,
+       "ci": [
+        8e-05,
+        0.00384
+       ],
+       "writers": 500,
+       "x_chance": 1.52
+      },
+      "M2-i": {
+       "acc": 0.0012,
+       "ci": [
+        0.00016,
+        0.00256
+       ],
+       "writers": 500,
+       "x_chance": 1.2
+      },
+      "M2-i-noscore": {
+       "acc": 0.0024,
+       "ci": [
+        0.00064,
+        0.00464
+       ],
+       "writers": 500,
+       "x_chance": 2.4
+      },
+      "M2-ii": {
+       "acc": 0.0008,
+       "ci": [
+        8e-05,
+        0.00184
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M2-ii-noscore": {
+       "acc": 0.0016,
+       "ci": [
+        0.0,
+        0.004
+       ],
+       "writers": 500,
+       "x_chance": 1.6
+      },
+      "M3": {
+       "acc": 0.00224,
+       "ci": [
+        0.00096,
+        0.00384
+       ],
+       "writers": 500,
+       "x_chance": 2.24
+      }
+     },
+     "bound": 0.051821,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00288,
+      "attacker": "M1-ii",
+      "ci": [
+       0.00088,
+       0.00648
+      ],
+      "x_chance": 2.88
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.0024,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.0012,
+       0.00544
+      ],
+      "x_chance": 2.4
+     },
+     "verdict": "undetermined"
+    },
+    "L(4)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0977,
+       "ci": [
+        0.08,
+        0.115551
+       ],
+       "writers": 500,
+       "x_chance": 0.977
+      }
+     },
+     "chance": 0.1
+    },
+    "L(4)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "L(8)|10": {
+     "M3_simultaneous_ci": [
+      0.191307,
+      0.228234
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.12954,
+       "ci": [
+        0.115936,
+        0.1428
+       ],
+       "writers": 500,
+       "x_chance": 1.2954
+      },
+      "M1-i-noscore": {
+       "acc": 0.11512,
+       "ci": [
+        0.103498,
+        0.128001
+       ],
+       "writers": 500,
+       "x_chance": 1.1512
+      },
+      "M1-ii": {
+       "acc": 0.12752,
+       "ci": [
+        0.115798,
+        0.13978
+       ],
+       "writers": 500,
+       "x_chance": 1.2752
+      },
+      "M1-ii-noscore": {
+       "acc": 0.11718,
+       "ci": [
+        0.105039,
+        0.12922
+       ],
+       "writers": 500,
+       "x_chance": 1.1718
+      },
+      "M2-i": {
+       "acc": 0.12742,
+       "ci": [
+        0.11464,
+        0.14012
+       ],
+       "writers": 500,
+       "x_chance": 1.2742
+      },
+      "M2-i-noscore": {
+       "acc": 0.11646,
+       "ci": [
+        0.105178,
+        0.127601
+       ],
+       "writers": 500,
+       "x_chance": 1.1646
+      },
+      "M2-ii": {
+       "acc": 0.11982,
+       "ci": [
+        0.109838,
+        0.13016
+       ],
+       "writers": 500,
+       "x_chance": 1.1982
+      },
+      "M2-ii-noscore": {
+       "acc": 0.10728,
+       "ci": [
+        0.097979,
+        0.116661
+       ],
+       "writers": 500,
+       "x_chance": 1.0728
+      },
+      "M3": {
+       "acc": 0.20989,
+       "ci": [
+        0.19752,
+        0.222631
+       ],
+       "writers": 500,
+       "x_chance": 2.0989
+      }
+     },
+     "bound": 0.99699,
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.12954,
+      "attacker": "M1-i",
+      "ci": [
+       0.11828,
+       0.143364
+      ],
+      "x_chance": 1.2954
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.11718,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.10834,
+       0.130346
+      ],
+      "x_chance": 1.1718
+     },
+     "verdict": "undetermined"
+    },
+    "L(8)|100": {
+     "M3_simultaneous_ci": [
+      0.024989,
+      0.041354
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.01548,
+       "ci": [
+        0.01088,
+        0.02046
+       ],
+       "writers": 500,
+       "x_chance": 1.548
+      },
+      "M1-i-noscore": {
+       "acc": 0.01103,
+       "ci": [
+        0.0073,
+        0.01542
+       ],
+       "writers": 500,
+       "x_chance": 1.103
+      },
+      "M1-ii": {
+       "acc": 0.01624,
+       "ci": [
+        0.012039,
+        0.02092
+       ],
+       "writers": 500,
+       "x_chance": 1.624
+      },
+      "M1-ii-noscore": {
+       "acc": 0.01228,
+       "ci": [
+        0.0083,
+        0.01678
+       ],
+       "writers": 500,
+       "x_chance": 1.228
+      },
+      "M2-i": {
+       "acc": 0.0142,
+       "ci": [
+        0.010379,
+        0.01832
+       ],
+       "writers": 500,
+       "x_chance": 1.42
+      },
+      "M2-i-noscore": {
+       "acc": 0.0116,
+       "ci": [
+        0.00798,
+        0.01574
+       ],
+       "writers": 500,
+       "x_chance": 1.16
+      },
+      "M2-ii": {
+       "acc": 0.01222,
+       "ci": [
+        0.00898,
+        0.01564
+       ],
+       "writers": 500,
+       "x_chance": 1.222
+      },
+      "M2-ii-noscore": {
+       "acc": 0.00824,
+       "ci": [
+        0.00564,
+        0.011141
+       ],
+       "writers": 500,
+       "x_chance": 0.824
+      },
+      "M3": {
+       "acc": 0.0332,
+       "ci": [
+        0.027638,
+        0.03881
+       ],
+       "writers": 500,
+       "x_chance": 3.32
+      }
+     },
+     "bound": 0.967857,
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.01624,
+      "attacker": "M1-ii",
+      "ci": [
+       0.01234,
+       0.02124
+      ],
+      "x_chance": 1.624
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.01228,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.00896,
+       0.01708
+      ],
+      "x_chance": 1.228
+     },
+     "verdict": "not prevented"
+    },
+    "L(8)|1000": {
+     "M3_simultaneous_ci": [
+      0.000986,
+      0.007512
+     ],
+     "attackers": {
+      "M1-i": {
+       "acc": 0.0008,
+       "ci": [
+        0.0,
+        0.002
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M1-i-noscore": {
+       "acc": 0.00088,
+       "ci": [
+        0.0,
+        0.00232
+       ],
+       "writers": 500,
+       "x_chance": 0.88
+      },
+      "M1-ii": {
+       "acc": 0.00128,
+       "ci": [
+        0.0,
+        0.00288
+       ],
+       "writers": 500,
+       "x_chance": 1.28
+      },
+      "M1-ii-noscore": {
+       "acc": 0.00176,
+       "ci": [
+        0.0004,
+        0.00368
+       ],
+       "writers": 500,
+       "x_chance": 1.76
+      },
+      "M2-i": {
+       "acc": 0.00064,
+       "ci": [
+        8e-05,
+        0.0016
+       ],
+       "writers": 500,
+       "x_chance": 0.64
+      },
+      "M2-i-noscore": {
+       "acc": 0.00048,
+       "ci": [
+        0.0,
+        0.00136
+       ],
+       "writers": 500,
+       "x_chance": 0.48
+      },
+      "M2-ii": {
+       "acc": 0.0012,
+       "ci": [
+        0.0,
+        0.0028
+       ],
+       "writers": 500,
+       "x_chance": 1.2
+      },
+      "M2-ii-noscore": {
+       "acc": 0.0008,
+       "ci": [
+        0.0,
+        0.00224
+       ],
+       "writers": 500,
+       "x_chance": 0.8
+      },
+      "M3": {
+       "acc": 0.00376,
+       "ci": [
+        0.00176,
+        0.00608
+       ],
+       "writers": 500,
+       "x_chance": 3.76
+      }
+     },
+     "bound": 0.748992,
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.00128,
+      "attacker": "M1-ii",
+      "ci": [
+       0.00048,
+       0.00304
+      ],
+      "x_chance": 1.28
+     },
+     "text_only_strongest_noscore": {
+      "acc": 0.00176,
+      "attacker": "M1-ii-noscore",
+      "ci": [
+       0.00056,
+       0.00368
+      ],
+      "x_chance": 1.76
+     },
+     "verdict": "undetermined"
+    },
+    "L(8)|negative control|10": {
+     "attackers": {
+      "M3": {
+       "acc": 0.1088,
+       "ci": [
+        0.088398,
+        0.129802
+       ],
+       "writers": 500,
+       "x_chance": 1.088
+      }
+     },
+     "chance": 0.1
+    },
+    "L(8)|negative control|1000": {
+     "attackers": {
+      "M3": {
+       "acc": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "writers": 500,
+       "x_chance": 0.0
+      }
+     },
+     "chance": 0.001
+    },
+    "M(inf)|10": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.6644,
+       "ci": [
+        0.641,
+        0.688203
+       ],
+       "writers": 500,
+       "x_chance": 6.644
+      },
+      "M1-i-noscore": {
+       "acc": 0.2119,
+       "ci": [
+        0.188998,
+        0.236902
+       ],
+       "writers": 500,
+       "x_chance": 2.119
+      },
+      "M2-i": {
+       "acc": 0.6864,
+       "ci": [
+        0.6634,
+        0.708202
+       ],
+       "writers": 500,
+       "x_chance": 6.864
+      },
+      "M2-i-noscore": {
+       "acc": 0.2726,
+       "ci": [
+        0.245298,
+        0.3
+       ],
+       "writers": 500,
+       "x_chance": 2.726
+      }
+     },
+     "chance": 0.1,
+     "text_only_strongest": {
+      "acc": 0.2726,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.245298,
+       0.3
+      ],
+      "x_chance": 2.726
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.6864,
+      "attacker": "M2-i",
+      "ci": [
+       0.663497,
+       0.708202
+      ],
+      "x_chance": 6.864
+     }
+    },
+    "M(inf)|100": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.1801,
+       "ci": [
+        0.156197,
+        0.204202
+       ],
+       "writers": 500,
+       "x_chance": 18.01
+      },
+      "M1-i-noscore": {
+       "acc": 0.0248,
+       "ci": [
+        0.015298,
+        0.0352
+       ],
+       "writers": 500,
+       "x_chance": 2.48
+      },
+      "M2-i": {
+       "acc": 0.2072,
+       "ci": [
+        0.183097,
+        0.231907
+       ],
+       "writers": 500,
+       "x_chance": 20.72
+      },
+      "M2-i-noscore": {
+       "acc": 0.0419,
+       "ci": [
+        0.029598,
+        0.0556
+       ],
+       "writers": 500,
+       "x_chance": 4.19
+      }
+     },
+     "chance": 0.01,
+     "text_only_strongest": {
+      "acc": 0.0419,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.029598,
+       0.0556
+      ],
+      "x_chance": 4.19
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.2072,
+      "attacker": "M2-i",
+      "ci": [
+       0.1832,
+       0.231907
+      ],
+      "x_chance": 20.72
+     }
+    },
+    "M(inf)|1000": {
+     "attackers": {
+      "M1-i": {
+       "acc": 0.0244,
+       "ci": [
+        0.0132,
+        0.0376
+       ],
+       "writers": 500,
+       "x_chance": 24.4
+      },
+      "M1-i-noscore": {
+       "acc": 0.002,
+       "ci": [
+        0.0,
+        0.006
+       ],
+       "writers": 500,
+       "x_chance": 2.0
+      },
+      "M2-i": {
+       "acc": 0.032,
+       "ci": [
+        0.0192,
+        0.0468
+       ],
+       "writers": 500,
+       "x_chance": 32.0
+      },
+      "M2-i-noscore": {
+       "acc": 0.0032,
+       "ci": [
+        0.0004,
+        0.0084
+       ],
+       "writers": 500,
+       "x_chance": 3.2
+      }
+     },
+     "chance": 0.001,
+     "text_only_strongest": {
+      "acc": 0.0032,
+      "attacker": "M2-i-noscore",
+      "ci": [
+       0.0004,
+       0.0084
+      ],
+      "x_chance": 3.2
+     },
+     "text_only_strongest_with_score": {
+      "acc": 0.032,
+      "attacker": "M2-i",
+      "ci": [
+       0.02079,
+       0.0468
+      ],
+      "x_chance": 32.0
+     }
+    }
+   },
+   "utility": {
+    "clipped_D": 0.024053,
+    "clipped_r": {
+     "between_word_pause_mean": -0.096099,
+     "deletion_mean_len": 0.084479,
+     "deletion_proportion": 0.02536,
+     "insertion_mean_len": 0.184408,
+     "insertion_proportion": 0.058147,
+     "interval_variance_10": -0.240117,
+     "p_burst_mean_len": 0.381892,
+     "pause_mean_200ms": -0.094136,
+     "r_burst_mean_len": -0.04702,
+     "within_word_pause_mean": -0.28885
+    },
+    "forms": {
+     "C(0.25)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(0.5)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(1)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(2)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(4)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "C(8)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       0.153419,
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "verdict": "fail"
+     },
+     "L(0.25)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 1,
+      "verdict": "fail"
+     },
+     "L(0.5)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 10,
+      "verdict": "fail"
+     },
+     "L(1)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 1,
+      "verdict": "fail"
+     },
+     "L(2)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 1,
+      "verdict": "fail"
+     },
+     "L(4)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 0,
+      "verdict": "fail"
+     },
+     "L(8)": {
+      "D": "inf",
+      "D_simultaneous_ci": [
+       "inf",
+       "inf"
+      ],
+      "U2": {
+       "between_word_pause_mean": null,
+       "deletion_mean_len": null,
+       "deletion_proportion": null,
+       "insertion_mean_len": null,
+       "insertion_proportion": null,
+       "interval_variance_10": null,
+       "p_burst_mean_len": null,
+       "pause_mean_200ms": null,
+       "r_burst_mean_len": null,
+       "within_word_pause_mean": null
+      },
+      "corrected_clipped_to_pm1": 4,
+      "verdict": "fail"
+     }
+    },
+    "raw_r": {
+     "between_word_pause_mean": -0.096293,
+     "deletion_mean_len": 0.033213,
+     "deletion_proportion": -0.005184,
+     "insertion_mean_len": 0.086419,
+     "insertion_proportion": 0.050725,
+     "interval_variance_10": -0.239328,
+     "p_burst_mean_len": 0.353131,
+     "pause_mean_200ms": -0.074792,
+     "r_burst_mean_len": -0.032032,
+     "within_word_pause_mean": -0.237065
+    }
+   },
+   "writers": 500
+  }
+ },
+ "seconds": 314,
+ "seed_file_sha256": "d766284cd36eea562c99c5268cedd99a4bd2ae5ed9d75cb1bad330633cbbe9ff",
+ "source": "klicke"
+}
