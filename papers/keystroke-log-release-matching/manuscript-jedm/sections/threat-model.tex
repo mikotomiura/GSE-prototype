@@ -1,191 +1,129 @@
 \section{Threat model}
 \label{sec:threat-model}
 
-This section describes how keystroke logs of writing are released (\S\ref{sec:threat-model:releases}), the kind of
-auxiliary information that this study considers (\S\ref{sec:threat-model:auxiliary}) and who holds it
-(\S\ref{sec:threat-model:settings}). It then states the attacker (\S\ref{sec:threat-model:attacker}) and the direction
-in which the assumptions bias the results (\S\ref{sec:threat-model:bias}).
+% Shortened for JEDM on 12 December 2026 (outline-jedm.md, section 4): the settings, the reading of the stated goal and
+% the full list of assumptions moved to Appendix app:threat (appendix-threat.tex) without change of content.
+
+The attacker of this study holds texts, not keystrokes (Figure~\ref{fig:threat}). This section states where such
+texts exist, what the attacker knows and in which direction the assumptions bias the results; the details are in
+Appendix~\ref{app:threat}.
+
+\begin{figure}
+  \centering
+  \Description{A diagram. On the left, a box labelled "Release" holds the records of many writers on one prompt; one
+  record, a processed log or per-writer values, is highlighted. On the right, a box labelled "Holder of texts" holds N
+  candidate texts on the same prompt, one of which is the true text. An arrow from the record to the candidates is
+  labelled "compare with each". Below, an arrow leads to "choose the text that fits best",
+  and then to "learn how its writer wrote it: pauses, revisions, score".}
+  % At most 9 cm wide: the full column in the two-column preprint, less in the one-column JEDM layout.
+  \dimen0=\linewidth \ifdim\dimen0>9cm \dimen0=9cm\fi
+  \resizebox{\dimen0}{!}{%
+  \begin{tikzpicture}[font=\footnotesize, every node/.style={align=center}]
+    \draw (0,0) rectangle (2.8,3.0);
+    \node[anchor=north] at (1.4,2.95) {Release\\(no text)};
+    \foreach \y in {1.75,1.35,0.55,0.15} \draw (0.2,\y) rectangle (2.6,\y+0.3);
+    \node at (1.4,1.05) {$\vdots$};
+    \draw[very thick] (0.2,1.35) rectangle (2.6,1.65);
+    \node[font=\scriptsize] at (1.4,1.5) {released record};
+    \draw (5.4,0) rectangle (8.2,3.0);
+    \node[anchor=north] at (6.8,2.95) {Holder of texts\\($N$, same prompt)};
+    \foreach \y in {1.75,1.35,0.55,0.15} \draw (5.6,\y) rectangle (8.0,\y+0.3);
+    \node at (6.8,1.05) {$\vdots$};
+    \node[font=\scriptsize] at (6.8,1.5) {true text (unknown)};
+    \draw[->, thick] (2.6,1.5) -- node[above] {compare} node[below] {with each} (5.6,1.5);
+    \draw[->, thick] (4.1,1.05) -- (4.1,-0.35);
+    \node[anchor=north] at (4.1,-0.4) {choose the text that fits best $\rightarrow$ learn how\\its writer wrote it:
+      pauses, revisions, any score};
+  \end{tikzpicture}}
+  \caption{The threat. A party that holds $N$ candidate texts on the prompt of a release, the true one among them,
+  compares a released record with each text and chooses one. If it chooses the true text, it links the rest of the
+  record to that text. The study measures how often attackers fixed in advance choose the true text.}
+  \label{fig:threat}
+\end{figure}
 
 \subsection{Releases of keystroke logs}
 \label{sec:threat-model:releases}
 
-\paragraph{A release may hide the text.}
-Keystroke logs of writing are released to support research on the writing process, and a release may hide the text
-and keep the rest of the log. The Kaggle competition ``Linking Writing Processes to Writing Quality'', hosted by Vanderbilt University and
-The Learning Agency Lab, released logs of
-argumentative essays in which, in the words of its data description, ``to prevent reproduction of the essay text, all
-alphanumeric character inputs have been replaced with the `anonymous' character q;\ punctuation and other special
-characters have not been anonymized''~\cite{kaggle2023lwp}. The released columns include the press and release times,
-the activity, the text change, the cursor position and the word count. The releasing party states the goal of the
-processing: the text should not be reproducible from the log. The essays were scored, since the competition asks for
-the score to be predicted, so their texts exist outside the release; the scores of the training essays are released
-with the logs.
-
-\paragraph{The lengths that remain are used.}
-Replacing each letter and digit by \texttt{q} keeps the length of every word. The winning solution of the competition
-began by rebuilding the essay from the masked log (``the first thing I did in this competition is to reconstruct
-sentences from keyboard activities'') and used statistics of the rebuilt text, such as words per sentence and word
-length, to predict the score~\cite{inubushi2024first}. The structure that makes a masked log useful for predicting the
-quality of writing is also the structure that a party holding candidate texts can compare with those texts.
-
-We know of no release of parts of logs; the evaluation covers windows of a log as a choice a releasing party could
-make (Section~\ref{sec:protocol}).
+The Kaggle competition ``Linking Writing Processes to Writing Quality'' released logs of argumentative essays in
+which, in the words of its data description, ``to prevent reproduction of the essay text, all alphanumeric character
+inputs have been replaced with the `anonymous' character q;\ punctuation and other special characters have not been
+anonymized''~\cite{kaggle2023lwp}. The released columns include the press and release times, the activity, the text
+change, the cursor position and the word count. The essays were scored, since the competition asks for the score to be
+predicted, so their texts exist outside the release. Replacing each letter and digit by \texttt{q} keeps the length of
+every word, and the winning solution began by rebuilding the essays from the masked logs and predicted the score from
+statistics of the rebuilt text~\cite{inubushi2024first}. The structure that makes a masked log useful is also the
+structure that a holder of candidate texts can compare with them.
 
 \subsection{Auxiliary information other than labelled keystrokes}
 \label{sec:threat-model:auxiliary}
 
 Earlier work on releasing keystroke data considered an attacker who holds a labelled sample of the same person's
-keystrokes. Keystroke latencies link students across samples, and rounding the latencies in typing profiles reduced
-identification~\cite{leinonen2017preventing}. The paper that released the programming datasets answers the risk of
-identification by timing in the same terms: ``all of these identification techniques require a labeled sample, which
-the regulatory definition of identifiability assumes is not available'', and ``the data is deidentified only as long
-as there is no other labeled sample of a student's keystrokes''~\cite{edwards2023csedm}.
-
-This study considers a different kind of auxiliary information: the texts. Records in a release can be linked to
-outside information that the releasing party did not anticipate (Section~\ref{sec:related}), and for logs of writing
-the most direct such information is the text that was written. If a log were matched to a text whose writer is known, the
-log would from then on also be a labelled sample of that writer's keystrokes; this study does not evaluate such a
-further link, which would use several releases (\S\ref{sec:threat-model:attacker}).
+keystrokes~\cite{leinonen2017preventing}: the paper that released programming datasets states that ``the data is
+deidentified only as long as there is no other labeled sample of a student's keystrokes''~\cite{edwards2023csedm}.
+This study considers a different kind of auxiliary information, the texts, which for logs of writing are the most
+direct outside information there is (Section~\ref{sec:related}). A log matched to a text whose writer is known would
+become a labelled sample of that writer's keystrokes; this study does not evaluate such a further link.
 
 \subsection{Who holds the texts}
 \label{sec:threat-model:settings}
 
-A hidden text can be matched only if it exists somewhere outside the release. Table~\ref{tab:settings} lists the
-settings we consider. They differ in what the holder has, in the direction of the search and in whether the true text
-is always among the candidates (the closed world assumed by the evaluation). The evaluation corresponds directly to the
-first setting.
+A hidden text can be matched only if it exists outside the release. Table~\ref{tab:settings} lists three settings; the
+evaluation corresponds to the first. The texts of scored essays are held by the collecting party and by whoever scored
+them, and texts on the same prompts can be public: KLiCKe, collected on Amazon Mechanical Turk in 2022, was released
+with its texts, logs and human scores (\S\ref{sec:data:corpora}), and the description of the competition data names the
+same platform, kind of prompts and sequence of tasks~\cite{kaggle2023lwp}. Its size on one prompt, about a thousand
+essays, sets our largest candidate set. The authors of KLiCKe told us that the competition data were drawn from the
+corpus before it was released; we did not check which essays the two releases share, and for a shared essay the
+closed-world accuracy does not measure the risk (Appendix~\ref{app:threat}). In a classroom, teachers and classmates
+hold the texts of a class with names, and writing tools now keep the text and the writing process of students in one
+product~\cite{grammarly2026authorship,turnitin2026clarity}. A published essay reverses the search, from one text to many
+logs, and the evaluation does not run that direction.
 
-\begin{table*}
-  \caption{Settings in which texts are held outside a release of processed logs.}
+\begin{table}
+  \caption{Settings in which texts are held outside a release (details in Appendix~\ref{app:threat}).}
   \label{tab:settings}
-  \small
-  \begin{tabular}{>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}}
+  \footnotesize
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}}
     \toprule
-    Setting & Holder has & Direction & Closed world holds when & Newly learned by matching \\
+    Setting & Holder has & The true text is among the candidates when \\
     \midrule
-    Texts on the same prompts & Essays on the prompts of the release: those that were collected and scored, or a
-      public corpus on the same prompts & One log, many texts & The hidden essays are among the held texts & The link
-      between a processed log (its process and score) and a held text; if the texts and logs are already public
-      elsewhere, only which records of two releases correspond \\
-    Classroom & The texts and names of a class, but not the released process (another teacher, a teaching
-      assistant, a classmate) & One log, many texts & The release consists of that class & If a log is matched:
-      the writing process, given for research, of a named student \\
-    Published essay & One text and its writer, found in a class or online & One text, many logs & Rarely: the log need
-      not be in the release (open world) & If the log is found: the writing process and score of a known
-      writer \\
+    Texts on the same prompts & Essays collected and scored, or a public corpus on the same prompts & The hidden essays
+      are among the held texts \\
+    Classroom & The texts and names of a class, not the released process & The release consists of that class \\
+    Published essay & One text and its writer; searches many logs & Rarely: the log need not be in the release \\
     \bottomrule
   \end{tabular}
-\end{table*}
-
-\paragraph{Texts on the same prompts.}
-The texts of the hidden essays were collected and scored, so they are held by the collecting party and by whoever
-scored them. Within the releasing party the texts and logs are already linked; matching matters where the texts are
-held outside it, for example by raters who are not part of it or by anyone to whom the texts are passed later. Apart
-from what the authors of KLiCKe told us (below), we do not know who held the texts of the competition data. In this
-setting the evaluation measures how far a processed log can be linked to its text by a party that holds the texts; it
-does not estimate whether anyone has made such a link. Texts on the
-same prompts can also be public. The KLiCKe corpus, collected on Amazon Mechanical Turk in 2022, was released with its
-texts, keystroke logs and human scores (\S\ref{sec:data:corpora}). Because its texts are public, its logs need no
-protection of the text; it is the data on which we evaluate the processing. The description of the procedure of the
-competition data names the same platform, the same kind of prompts and the same sequence of tasks~\cite{kaggle2023lwp}.
-We take the size of KLiCKe on one prompt, about a thousand essays, as the size of a set of candidate texts on the
-same prompts. The
-closed world holds only if the hidden essays are among the held texts. The authors of the KLiCKe corpus informed us
-(personal communication) that the competition data were drawn from the KLiCKe corpus before it was released; they did
-not say whether all the competition essays, or only some, are in the released corpus, which passed a
-selection~\cite{tian2025klicke}. We did not check this against either release, and we did not examine whether the two
-releases share essays (see the ethical considerations). For a hidden essay that is in the released corpus, a party
-that holds both releases holds the text, and what it can still learn is which records of the two releases correspond, with any column that differs between them, such as a score,
-which it could find by comparing the logs with each other; that link across releases is not used by the attacker of
-this study (Section~\ref{sec:threat-model:attacker}), so the closed-world accuracy does not measure the risk in this
-case.
-
-\paragraph{Classrooms.}
-Teachers, teaching assistants and classmates may hold the texts of a class, with names, without holding the
-writing process. The programming datasets above were collected in a course~\cite{edwards2023csedm}, and writing tools
-now keep the text and the writing process of students in one product~\cite{grammarly2026authorship,turnitin2026clarity}.
-We know of no release of such logs for research with the text processed. If a release contained the logs of one class,
-a holder of that class's texts would hold every candidate; if the release spans many classes, the holder has the
-candidates for only part of it, and the closed world does not hold. A teacher who released the logs is part of the
-releasing party and is not the attacker considered here.
-
-\paragraph{A published essay.}
-An essay may be published by its writer, in a class or online. A party who finds it holds one text and searches a
-release for its log. The search runs in the other direction, and the log may not be in the release at all. The
-evaluation does not run this direction, and its closed-world accuracy is only a guide in this setting: with many logs
-to search and a true log that may be absent, false matches are expected to be more frequent.
+\end{table}
 
 \subsection{Attacker}
 \label{sec:threat-model:attacker}
 
-\paragraph{Knowledge.}
-The attacker holds one processed log and $N$ candidate texts that include the true text, all written on the same
-prompt. The attacker knows the processing procedure and its parameters, following Kerckhoffs's
-principle~\cite{kerckhoffs1883}, and may train on public data of the same kind, that is, logs before processing paired
-with their texts. This follows the recommendation that evaluations of anonymisation consider an attacker who knows the
-technique and its parameters~\cite{hanisch2021survey}. In this study the training data are the writers of the prompts
-that are not being evaluated, and their texts are never candidates. Beyond the processed log and the candidates, the
-attacker does not use the writer's earlier texts, text generated by language models, or links across several releases
-(such as several logs of the same writer). In the taxonomy of Wagner and Eckhoff~\cite{wagner2018metrics}, the
-attacker is passive, external (it is not part of the releasing party) and static, and has prior knowledge (the
-candidate set and the training data). One attacker in this study, the public KeyTAR model~\cite{qiu2026keytar},
-contains a public language model; it is reported as a reference outside this threat model.
+The attacker holds one released record and $N$ candidate texts on the same prompt, the true text among them, with
+$N = 10$ (a class), $100$ (a course) and $1{,}000$ (a public corpus on one prompt). It knows the processing and its
+parameters, following Kerckhoffs's principle~\cite{kerckhoffs1883} and the recommendation to evaluate anonymisation
+against an attacker who knows the technique~\cite{hanisch2021survey}, and it trains on logs paired with their texts
+from the writers of the prompts not being evaluated, whose texts are never candidates. It does not use the writer's
+earlier texts, text generated by language models or links across several releases; in the taxonomy
+of~\cite{wagner2018metrics} it is passive, external and static. One attacker, the public KeyTAR
+model~\cite{qiu2026keytar}, contains a language model and is reported as a reference outside this threat model.
 
-\paragraph{Goals and harms.}
-The main harm is the link: a processed log is linked to its text by a party that holds the text, so that every other
-column of the log (the times, the revision process and, where released, the score) is linked to that text. The
-releasing party stated its goal as preventing the reproduction of the text from the log, and it does not name the
-writers' privacy. A party that holds candidate texts does not need to reproduce a text; it needs only to choose among
-them. We read the stated goal as keeping the text apart from the rest of the log, and this reading is ours; if the
-competition essays were drawn from a corpus to be released later with its texts (Section~\ref{sec:threat-model:settings}),
-the goal may have been meant to hold only until then, which we do not know. Under our reading, a
-form that lets a log be matched to its text does not keep them apart for a party that holds the texts. The evaluation
-measures this link directly, in the setting of texts on the same prompts; the preregistration states harm (a) as learning
-the content of a hidden text and names this link as the quantity that underlies (a) and (b). A further harm, (b), arises where the writer of a text is known, as in the
-classroom and published-essay settings: the log is then linked to a named person. We know of no release in which (b)
-has occurred, and we state it as a consequence that would follow if logs were released in those settings. The study
-does not identify writers.
-
-\paragraph{Size of the candidate set.}
-We use $N = 10$, $100$ and $1{,}000$. The value $1{,}000$ is the size of a public corpus on one prompt; $10$ and
-$100$ are illustrative sizes of a class or a list of submissions and of a year or a course. $N$ gives only the number
-of candidates (\S\ref{sec:threat-model:bias}). For the Japanese translation logs, the
-candidates are translations of the same source text by other translators; this is how the evaluation builds a
-candidate set from that corpus, whose texts are public, and not a setting of its own.
+The harm measured is the link: once a record is linked to its text, every other column (the times, the revisions and,
+where released, the score) is linked to that text. The releasing party stated its goal as preventing the reproduction
+of the text; a holder of candidates needs only to choose among them. We read the goal as keeping the text apart from
+the rest of the log, and this reading is ours (Appendix~\ref{app:threat}). Where the writer of a text is known, a link
+would also tie the log to a named person; we know of no case, and the study does not identify writers.
 
 \subsection{Assumptions and the direction of bias}
 \label{sec:threat-model:bias}
 
-Some assumptions favour the attacker: the true text is always among the candidates (the closed world, examined
-otherwise only as a diagnostic), the attacker knows the prompt of each log, the attacker trains on data collected in the same way as the evaluated logs, in
-windows the attacker knows where the window starts and ends and each decoy contributes a single window rather than
-every position of its text, so that an attacker searching every position would face far more candidates, and the strongest attacker is chosen
-on the evaluated logs, which a real attacker could not do. Others limit it: the attackers within the threat model do
-not use language models, the writer's earlier texts or several releases, because the study measures what the processed
-columns themselves leave; they do not use the released scores, which a holder of scored texts would also hold and
-which would narrow the candidates; each log is matched on its own, not jointly with the other logs of a release, which a one-to-one assignment could
-exploit; the penalty $\lambda$ of the alignment was fixed before the data and not chosen on
-the training prompts, which the threat model would allow (an attacker that does so, reported as an exploration,
-matched far more on most coarse forms, \S\ref{sec:results:forms}); and the attackers on the suppressed and noisy forms do not try to undo the
-processing, for example by estimating the noise from the dependence between neighbouring intervals. The attackers
-available also differ by form: the finer forms admit an attacker that rebuilds the final draft, the coarser ones only
-simpler attackers, so a contrast between forms contains the difference in attackers as well as in columns and leans
-in favour of the coarser forms (\S\ref{sec:protocol:quantities}). This bias can only raise the floor of about 2.2\% that every form computing the measures reached, so that floor is
-conservative; it can make a single coarse form look safer than it is, the weakness of evaluation that
-Section~\ref{sec:related} notes~\cite{hanisch2021survey,hanisch2024false}. The direction of one assumption is unknown: the
-decoys are drawn uniformly from writers on the same prompt, who may be more or less alike than the members of one
-class. On the utility axis, the approximation rules are fixed and simple, so an approximated measure may agree less
-with R0 than a better approximation would.
-
-The attackers always choose a candidate and never declare that no candidate matches. The open-world diagnostic shows
-how well the scores separate true from absent texts, but it does not give the rate of false matches that a holder of a
-single text would face, and the accuracy is not the share of matches that an attacker could recognise as correct. The
-accuracy is an average over writers and draws and can understate the risk for the few writers whose logs are matched
-most easily. The registered distribution of accuracy per writer stops at its 90th percentile; the upper tail, matches
-above a margin of cost and accuracy by score band are reported as exploratory analyses (\S\ref{sec:protocol:exploratory}),
-and results per writer are not published, to protect the writers. Closed-world accuracy is therefore not the size of a
-harm in any of the settings above.
-
-The accuracies are therefore floors for this corpus under these assumptions: they show how often attackers fixed in
-advance linked a log to its text, give no proof of safety and no upper bound, and a processing step that defeats these
-attackers may not defeat a stronger one.
+Some assumptions favour the attacker: the true text is always among the candidates (the closed world), the attacker
+knows the prompt and trains on data collected in the same way, and the strongest attacker is chosen on the evaluated
+logs. Others limit it: the attackers do not use language models, earlier texts, several releases or the released
+scores, match each log on its own, and do not try to undo suppression or noise. The finer forms of release admit an
+attacker that rebuilds the final draft and the coarser ones only simpler attackers, so a contrast between forms leans in
+favour of the coarser ones; this can only raise the floor reached by every form that computes the measures, but it can
+make a single coarse form look safer than it is~\cite{hanisch2021survey,hanisch2024false}. Whether the decoys, drawn
+uniformly from writers on the same prompt, are more or less alike than a class is unknown. The attackers always choose a
+candidate, and the accuracy is an average that can understate the risk for the writers matched most easily. The
+accuracies are therefore floors for this corpus under these assumptions: they give no proof of safety and no upper
+bound, and they are not the size of a harm in any setting. Appendix~\ref{app:threat} lists the assumptions in full.

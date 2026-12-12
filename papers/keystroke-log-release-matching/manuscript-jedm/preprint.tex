@@ -13,6 +13,10 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+% Commands of the JEDM class used by the shared sections: figure descriptions are not printed here, and \citeN is
+% the author-year citation in running text.
+\providecommand{\Description}[1]{}
+\providecommand{\citeN}{\citet}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -70,6 +74,7 @@
 \input{sections/attackers}
 \input{sections/protocol}
 \input{sections/results}
+\input{sections/withhold}
 \input{sections/discussion}
 \input{sections/conclusion}
 
@@ -86,10 +91,12 @@ authors of the KLiCKe corpus for releasing it.
 \bibliography{references}
 
 \appendix
+\input{sections/appendix-threat}
 \input{sections/appendix-checks}
 \input{sections/appendix-enja}
 \input{sections/appendix-attackers}
 \input{sections/appendix-exploratory}
+\input{sections/appendix-withhold}
 \input{sections/appendix-results}
 
 \end{document}
