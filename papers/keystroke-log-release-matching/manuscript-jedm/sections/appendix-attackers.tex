@@ -59,6 +59,17 @@ No attacker targets the lower bound of the next press interval that drags and he
 press times (\S\ref{sec:data:forms}), although it can enter the interval features of A2-b and the segment durations
 of A3 on R7.
 
+\paragraph{Windows.}
+% Moved from Section 5.4 of the main body on 12 December 2026 (attack-me round 1 of the JEDM version, item J); the text
+% is unchanged except that the forms are named by their codes, as elsewhere in the appendices.
+A window is a run of segments of the unprocessed log that contains $k$ non-empty segments; empty segments between them
+are inside the window but not counted. Its rows run from the row after the separator that precedes its first segment
+to the separator that closes its last segment, and include the mouse, navigation and modifier rows in between. Each
+form takes these rows and segments them with its own rule, so every form starts from the same presses. Because the
+ends of a window are word boundaries of the unprocessed log, the attacker knows both ends of the window even in forms
+that hide separators (R3-u) or drop presses (R7). This favours the attacker (\S\ref{sec:threat-model:bias}), and the
+difference between R3 and R3-u in windows may be smaller than it would be for parts of logs released in practice.
+
 \paragraph{The attackers on windows.}
 On windows, A0 counts the window's presses as on full texts and compares the count with the candidate window. A1 and
 A1$'$ are not run, since a part of the process does not determine the final draft. A2 and A2-b align the window's

@@ -190,6 +190,8 @@ measure and $\varepsilon$ did for one measure and the score; the intervals are w
   \end{tabular}
 \end{table*}
 
+% Floats of analyses 9 and 10 are put out before this heading, so that they do not fall between it and its text.
+\clearpage
 \subsection*{Rank correlations with central differential privacy (analysis 11)}
 
 \paragraph{Release.}
@@ -222,7 +224,8 @@ descriptive. For ten measures the single-prompt errors exceed 0.1 in 24, 15 and 
 $0.5$ and $1$, and in none from $\varepsilon = 2$; one measure kept every sign at every $\varepsilon$ and every
 single-prompt error below 0.1.
 
-\begin{table*}
+% Placed at the bottom so that it does not float above the heading of analysis 11 on the same page.
+\begin{table*}[!b]
   \caption{Rank correlations with central differential privacy, per measure and per prompt, all 4{,}992 writers, one
   release per cell. Signs: measures whose released correlation, averaged over the prompts, has the sign of the value
   without noise. Median and largest: the absolute error of the 40 correlations of a measure on one prompt. Above 0.1:

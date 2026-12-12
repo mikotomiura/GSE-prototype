@@ -1,0 +1,48 @@
+\section{Details of the evaluation protocol}
+\label{app:protocol}
+
+% Moved from Sections 6.2, 6.3 and 6.5 of the main body on 12 December 2026 (attack-me round 1 of the JEDM version,
+% item J). The procedure is unchanged; the text is that of the main body before the move, except that the forms are
+% named by their codes, as elsewhere in the appendices.
+
+\paragraph{Intervals and the strongest attacker.}
+Intervals are 95\% percentile bootstrap intervals with writers as units, 2,000 resamples stratified by prompt; cells of
+the same sample use the same resamples. The interval of the strongest attacker takes the maximum over the attackers
+again within each resample, and we report the share of resamples in which each attacker is selected.
+
+\paragraph{Contrasts between forms.}
+The adjacent forms are R1 to R2, which also drops the activity and the text change; R2 to R3, which drops the position
+and the word count together; R3 to R3-u; and R3 to R3-t($w$). The first two change several columns at once. The last
+two change one column, but the available attackers change too. Under R3-u the boundary attacker A2-b replaces A1$'$
+and A2, and the timing attacker A3 uses the combined score. Under R3-t($w$) A3 uses rounding intervals. Attackers that
+do not use times give a difference of zero between R3 and R3-t($w$), so the difference of A3 is also reported. No form
+drops all times; times rounded to one second are the coarsest.
+
+\paragraph{Approximation rules of the process measures.}
+The number of characters is the number of character presses. A deletion is one character per BackSpace or Delete
+press. An insertion is a character press while the cursor of the replayed draft is not at the end. A word boundary is
+a separator press. Counts under press suppression are scaled by $1/(1-p)$. The random processing of substitution,
+permutation and press suppression is applied once per log, and the same processed logs are used for matching and for
+utility; intervals are conditional on this one draw of the processing.
+
+\paragraph{The check against Inputlog.}
+The registered plan included a check of our formulas against the values computed by Inputlog for 50 writers. The corpus
+does not distribute these values, and we did not run Inputlog ourselves, so the check could not be done and our
+formulas are not verified against Inputlog (Appendix~\ref{app:results}).
+
+\paragraph{Negative control.}
+Each log is replaced by the log of another writer of the same prompt, drawn at random, and matched in the same way,
+with the true text unchanged and the decoys drawn from the writers other than these two. This is done for the main
+forms, $N = 10$ and $1{,}000$, full texts and the 500 writers. The attacker is fixed to the one selected for the same
+form and $N$ in the main computation and is not selected again, since the maximum over attackers that are all at chance
+lies above chance. Each adaptive attacker is also reported. Accuracy near $1/N$ is expected.
+
+\paragraph{Open world.}
+For $N = 1{,}000$ on full texts, each draw gives two values for the strongest attacker: its lowest cost over the $N$
+candidates, and its lowest cost over the same candidates without the true text. We pool each kind of value over all
+logs and draws and report the probability that a value of the first kind is lower than a value of the second kind,
+over all pairs (ties count one half). This is an area under the curve. It shows how well the scores separate candidate
+sets that contain the true text from sets that do not; it is not a rate of false matches
+(\S\ref{sec:threat-model:bias}). Since costs grow with the length of a log, the pooled area also contains the
+differences in length between logs and can show less separation than a decision made within each
+log~\cite{narayanan2008robust}. A diagnostic of the position of true windows is in Appendix~\ref{app:attackers}.

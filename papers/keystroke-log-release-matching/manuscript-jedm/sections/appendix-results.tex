@@ -23,6 +23,32 @@ R3-u also drop columns), and R3-t recodes the press times globally. R4 releases 
 recoded globally when $w > 1$. R7 suppresses presses at random, not, as local suppression does, where a combination of
 values is unsafe. R5 and R6 perturb the keys.
 
+\paragraph{What the columns of a release of logs left.}
+% Moved from Section 9.3 of the main body on 12 December 2026 (attack-me round 1 of the JEDM version, item J); the
+% text is unchanged except for the first sentence and the sentence on the size of the candidate set, which stays in the
+% main body.
+These results are material for choosing the columns of a release of logs that is given under terms
+(\S\ref{sec:discussion:takeaways}). \emph{Columns.} Masking letters and digits left
+100\% at $N = 1{,}000$, and the categories of the editing keys alone still left 86.7\%; the lower values came only from
+merging the separators, coarsening the segment values or suppressing presses (\S\ref{sec:results:forms}).
+Differentially private noise on segment counts and intervals, with a budget per count and per interval rather than
+per writer (exploratory), left 77.1\% at $\varepsilon = 1$ and 48.8\% at $\varepsilon = 0.5$, where the pause measures kept
+correlations of 0.21 or less (Appendix~\ref{app:exploratory}). \emph{Coarseness.} Rounding the press times to one second left 86.7\% and lost five of the ten measures. Suppressing a quarter of the
+presses left 14.3\%, with a median correlation of 0.81 (51.2\% with the registered $\lambda = 4$, computed after the
+main results), with attackers that do not model the suppressed presses. Three measures then moved in their correlation
+with the score. Segment values compute no measure. Coarsening them by four or more left the main attackers at the
+total length (with the registered $\lambda = 4$, 4.5\% for four).
+Against the exploratory attackers, only segment values coarsened to eight (2.4\%) and the half suppression (2.2\%)
+stayed low, and merged separators were not tried. Every main form from key categories on
+approximated or dropped the R-burst and insertion measures, and the approximations changed how measures relate to the
+human scores. \emph{Confidence.} Correct matches concentrated where the margin between the best and the second-best candidate was large. This margin is
+the quantity behind the eccentricity of~\cite{narayanan2008robust}. Under the suppression of a quarter, the tenth of
+logs and draws with the largest margin were matched in 57.2\%, against 14.3\% overall (exploratory). \emph{Setting.}
+At $N = 1{,}000$, the few matches on segment values
+coarsened to two and on the half suppression concentrated on a few writers, matched in every draw (exploratory). \emph{Windows.}
+Windows of five segments were matched in 65.8\% of draws at $N = 1{,}000$ on the forms up to key categories, and the
+utility of windows was not evaluated.
+
 \paragraph{Formulas of the process measures.}
 % Moved from Section 6 of the main body on 17 November 2026, without change of procedure.
 The KLiCKe paper gives no operational definition of the ``task maximum'' to which the production rate is related; we
@@ -64,6 +90,12 @@ writer, at its 10th, 50th and 90th percentiles; A2 with $\lambda = 4$ and $16$ (
 Table~\ref{tab:app:lambda-1000}); accuracy
 separately for writers whose rebuilt draft matches the distributed text and writers whose draft does not; and the
 numbers of candidates without an alignment path.
+% The values of A2 with lambda = 4 were moved from Section 7.2 of the main body on 12 December 2026 (attack-me round 1
+% of the JEDM version, item J).
+With $\lambda = 4$ at $N = 1{,}000$ (\S\ref{sec:attackers:alignment}), A2 reached 75.1\%, 36.4\% and 4.5\% on
+R4(1), R4(2) and R4(4), and 75.1\%, 51.2\% and 0.20\% on R7(0.1), R7(0.25) and R7(0.5). The values on R7 were
+computed only after the main results, since the main computation left R7 out of this analysis by a deviation
+(Appendix~\ref{app:checks:deviations}).
 
 \paragraph{Results on the 500 writers.}
 Tables~\ref{tab:app:cells} to~\ref{tab:app:utility} give the cells of the main computation on the 500 writers that

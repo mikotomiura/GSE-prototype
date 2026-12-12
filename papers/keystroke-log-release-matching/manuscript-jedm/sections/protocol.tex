@@ -48,26 +48,20 @@ attacker on these 500 writers. The attackers on all writers after exclusion are 
 For each form, attacker, $N$ and scope we report the accuracy with its 95\% interval and its multiple of $1/N$. We
 also report its gain over the length attacker, with its interval. Accuracy is the share of logs whose true text is chosen, averaged over
 draws and starts. The gain is the difference in accuracy from the attacker that uses only the total length. Intervals are percentile bootstrap intervals with
-writers as units, 2,000 resamples stratified by prompt; cells of the same sample use the same resamples. Two
+writers as units (Appendix~\ref{app:protocol}). Two
 reference points serve different purposes. What processing removes is read from the unprocessed log and from the contrasts between
 forms, as the protection of a release is measured against the unprocessed data~\cite{stadler2022synthetic}. The gain
 over the length attacker is what an attacker obtains beyond the total length that every form leaves.
 
 \paragraph{Strongest attacker.}
-For each form, the strongest attacker is the maximum over the adaptive attackers available on that form. Its interval
-takes the maximum again within each bootstrap resample, and we report the share of resamples in which each attacker is
-selected. It is the maximum over the attackers tried and not an attack that combines all length and timing information;
+For each form, the strongest attacker is the maximum over the adaptive attackers available on that form, taken again
+in each resample. It is the maximum over the attackers tried and not an attack that combines all length and timing information;
 only the timing attacker on merged separators combines the two. KeyTAR is reported separately (Appendix~\ref{app:results}).
 
 \paragraph{Contrasts between forms.}
-We report the difference in the strongest attacker's accuracy, with its interval, for adjacent forms. These are letter masking to key categories, which also drops the activity and the text change. The others are key
-categories to categories only, which drops the position and the word count together; categories only to merged
-separators; and categories only to rounded times. The first two change several columns at once. The last two
-change one column, but the available attackers change too. Under merged separators the boundary attacker replaces the
-replay and segment attackers and the timing attacker uses the combined score. Under rounded times the timing
-attacker uses rounding intervals. These differences therefore contain both the column and the attacker. Attackers that
-do not use times give a difference of zero between categories only and rounded times, so the difference of the timing
-attacker is also reported. No form drops all times; times rounded to one second are the coarsest.
+We report the difference in the strongest attacker's accuracy, with its interval, for adjacent forms. Since the
+available attackers change with the form, a difference contains both the column and the attacker (the pairs are in
+Appendix~\ref{app:protocol}).
 
 \paragraph{Secondary quantities.}
 The rank of the true text, the distribution of accuracy per writer to its 90th percentile and the other secondary
@@ -85,12 +79,8 @@ denominator of the production rate is given in Appendix~\ref{app:results}. Chara
 presses, word boundaries as separator presses and pauses as intervals between presses, in the unprocessed log as well.
 
 Before any data were seen, we fixed whether each measure is computed on each form with the same
-inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or not at all (none). The table is in Appendix~\ref{app:results}, and Table~\ref{tab:main} gives the counts for each form. The
-approximation rules are as follows. The number of characters is the number of character presses. A deletion is one
-character per BackSpace or Delete press. An insertion is a character press while the cursor of the replayed draft is not
-at the end. A word boundary is a separator press. Counts under press suppression are scaled by $1/(1-p)$. The random processing of substitution, permutation and press suppression
-is applied once per log, and the same processed logs are used for matching and for utility; intervals are
-conditional on this one draw of the processing.
+inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or not at all (none). The table and the approximation rules are in Appendices~\ref{app:results} and~\ref{app:protocol}, and
+Table~\ref{tab:main} gives the counts for each form. The same processed logs are used for matching and for utility.
 
 For each measure and form we report the following. First, the Spearman correlation with the value in the unprocessed log. Second, the median and
 the 10th and 90th percentiles of the ratio to that value, leaving out writers whose unprocessed value is zero or
@@ -98,9 +88,8 @@ undefined (with their numbers). Third, the Spearman correlation with the human s
 prompt, with the mean and range over the four prompts, and with bootstrap intervals on the same resamples as the
 matching cells of the same sample.
 
-The registered plan included a check of our formulas against the values computed by Inputlog for 50 writers. The corpus
-does not distribute these values, and we did not run Inputlog ourselves, so the check could not be done and our
-formulas are not verified against Inputlog (Appendix~\ref{app:results}).
+Our formulas are not verified against Inputlog: the registered check on 50 writers could not be done, since the
+corpus does not distribute its values (Appendix~\ref{app:protocol}).
 
 \subsection{Summary table and figure}
 \label{sec:protocol:summary}
@@ -120,22 +109,10 @@ axes are described, against the attackers tried. All cells are given in the appe
 \subsection{Diagnostics}
 \label{sec:protocol:diagnostics}
 
-\paragraph{Negative control.}
-Each log is replaced by the log of another writer of the same prompt, drawn at random, and matched in the same way,
-with the true text unchanged and the decoys drawn from the writers other than these two. This is done for the main
-forms, $N = 10$ and $1{,}000$, full texts and the 500 writers. The attacker is fixed to the one selected for the same
-form and $N$ in the main computation and is not selected again, since the maximum over attackers that are all at chance
-lies above chance. Each adaptive attacker is also reported. Accuracy near $1/N$ is expected.
-
-\paragraph{Open world.}
-For $N = 1{,}000$ on full texts, each draw gives two values for the strongest attacker: its lowest cost over the $N$
-candidates, and its lowest cost over the same candidates without the true text. We pool each kind of value over all
-logs and draws and report the probability that a value of the first kind is lower than a value of the second kind,
-over all pairs (ties count one half). This is an area under the curve. It shows how well the scores separate candidate sets that
-contain the true text from sets that do not; it is not a rate of false matches (\S\ref{sec:threat-model:bias}). Since
-costs grow with the length of a log, the pooled area also contains the differences in length between logs and can show
-less separation than a decision made within each log~\cite{narayanan2008robust}. A
-diagnostic of the position of true windows is in Appendix~\ref{app:attackers}.
+A negative control replaces each log by the log of another writer of the same prompt and matches it in the same way;
+accuracy near $1/N$ is expected. An open-world diagnostic gives, at $N = 1{,}000$, an area under the curve for how well
+the scores separate candidate sets that contain the true text from sets that do not; it is not a rate of false
+matches (\S\ref{sec:threat-model:bias}). Both are specified in Appendix~\ref{app:protocol}.
 
 \subsection{Japanese translation logs}
 \label{sec:protocol:enja}
@@ -156,8 +133,8 @@ sequences, a form with differentially private noise, the upper tail of accuracy 
 cost, accuracy by score band, and three stronger full-text attackers on the coarse forms. These attackers are a grid of
 $\lambda$, an alignment of chunks of the log anywhere in the text, and $\lambda$ chosen on the other pair of prompts. The last three
 were decided after the main results had been seen.
-They are reported as exploratory, are not used to answer the four questions, and
-are given with their procedures in Appendix~\ref{app:exploratory}.
+They are not used to answer the four questions, and
+their procedures are in Appendix~\ref{app:exploratory}.
 
 \subsection{Registration, deviations and reproducibility}
 \label{sec:protocol:registration}
@@ -168,9 +145,5 @@ changed; the registered files, their SHA-256 and how each random choice derives 
 section.
 
 \paragraph{Deviations and predictions.}
-Five deviations are recorded with their times and reasons. Escaped characters are undone when reading, processing
-functions no longer drop a column twice, one writer's KeyTAR chunks were generated on the CPU, and the main computation
-was made to resume. Separately, the main computation left press suppression out of the registered secondary analysis with $\lambda = 4$ and 16, which was
-computed later. None of the first four changed the released columns or a registered value, and the fifth added
-values computed after the main results. In addition, the registered check against Inputlog could not be done (\S\ref{sec:protocol:utility}). Predictions of the strongest attacker's accuracy were registered before any data were acquired. The
-registration states that a miss does not change the conclusions. Both are given in Appendix~\ref{app:checks}.
+Five deviations are recorded with their times and reasons; none changed the released columns or a registered value.
+They and the predictions registered before any data were acquired are given in Appendix~\ref{app:checks}.

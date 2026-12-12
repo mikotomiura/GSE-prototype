@@ -117,17 +117,10 @@ reported in Appendix~\ref{app:results}; the details are in Appendix~\ref{app:att
 \subsection{Attackers on windows}
 \label{sec:attackers:windows}
 
-A window is a run of segments of the unprocessed log that contains $k$ non-empty segments; empty segments between them
-are inside the window but not counted. Its rows run from the row after the separator that precedes its first segment
-to the separator that closes its last segment, and include the mouse, navigation and modifier rows in between. Each
-form takes these rows and segments them with its own rule, so every form starts from the same presses. Because the
-ends of a window are word boundaries of the unprocessed log, the attacker knows both ends of the window even in forms
-that hide separators (merged separators) or drop presses (press suppression). This favours the attacker
-(\S\ref{sec:threat-model:bias}), and the difference between categories only and merged separators in windows may be smaller than it would be for
-parts of logs released in practice.
-
-On windows, the draft and replay attackers are not run, since a part of the process does not determine the final draft; the other
-attackers compare the window with a candidate window, as described in Appendix~\ref{app:attackers}.
+A window is a run of the unprocessed log that contains $k$ non-empty segments and ends at word boundaries. Every
+form processes the same rows, and the attacker knows both ends of the window even in forms that hide separators or drop
+presses, which favours the attacker (\S\ref{sec:threat-model:bias}). The draft and replay attackers are not run on
+windows, since a part of the process does not determine the final draft. The rules are in Appendix~\ref{app:attackers}.
 
 \subsection{Attackers on the Japanese translation logs}
 \label{sec:attackers:enja}

@@ -74,11 +74,9 @@ coarsened by four or eight. Press suppression lowered the strongest
 attacker to 70.2\% [66.0, 74.2], 14.3\% [11.5, 17.4] and 2.2\% [1.4, 3.4] when a tenth, a quarter and half of the presses were dropped. With half, the strongest attacker was the length
 attacker (gain 0.0 [0.0, 1.1]). On all 4,992 writers (Appendix~\ref{app:results}), with
 the main penalty, segment values coarsened by four reached 0.65\% [0.47, 0.87], a gain over the length attacker of
-0.15 points [0.0, 0.40]. On the same writers and with the same penalty, at $N = 10$ the gain on those coarsened by eight had a lower bound above zero. With the lighter penalty $\lambda = 4$, a registered secondary analysis at
-$N = 1{,}000$ (\S\ref{sec:attackers:alignment}), the segment attacker reached 75.1\%, 36.4\% and 4.5\% on segment values
-coarsened by one, two and four. In the same analysis, it reached 75.1\%, 51.2\% and 0.20\% when a tenth, a quarter and half of the presses were
-dropped. These values under suppression were computed only after the main results, since the main computation left
-suppression out of this analysis by a deviation (Appendix~\ref{app:checks:deviations}).
+0.15 points [0.0, 0.40]. On the same writers and with the same penalty, at $N = 10$ the gain on those coarsened by eight had a lower bound above zero. With the lighter registered penalty $\lambda = 4$
+(\S\ref{sec:attackers:alignment}), the segment attacker reached 4.5\% on values coarsened by four and 51.2\% on the
+suppression of a quarter (Appendix~\ref{app:results}).
 
 At $N = 10$, the length attacker alone already chose the true text in 61.6\% of draws. The gains are therefore smaller
 (Table~\ref{tab:main}b). They are 32.0 points on categories only and 3.8 points [2.2, 5.4] on merged separators. None has a lower bound
@@ -86,42 +84,27 @@ above zero on segment values and on suppression of a quarter of the presses or m
 (9.6\% to 11.5\% at $N = 10$, at most 0.34\% at $N = 1{,}000$).
 
 This is the first axis of contribution C1, from the registered main analysis. The forms that keep the key categories
-(key categories, categories only and rounded times) left matching within 14 points of the masking, and the times were not needed by the strongest attacker. Merging
-the separators (36.0\%), coarsening the segment values by two or more (4.4\% or less) and suppressing at least a
-quarter of the presses (14.3\% or less) gave the lowest values at $N = 1{,}000$. On segment values coarsened by four or eight and on the half
-suppression, the gain over the total length had a lower bound of zero. With the registered $\lambda = 4$, though, the
-segment attacker gained on values coarsened by four (4.5\%). These contrasts contain the difference in attackers as well as in columns
+left matching within 14 points of the masking, and the strongest attacker did not need the times. Merging
+the separators, coarsening the segment values by two or more and suppressing at least a
+quarter of the presses gave the lowest values. These contrasts contain the difference in attackers as well as in columns
 (\S\ref{sec:threat-model:bias}).
 
 \emph{A reading against twice chance (not preregistered).} The registration set no pass or fail criterion for
-processed logs. Read against the line that Section~\ref{sec:withhold} uses for releases without logs, where the link
-counts as prevented when the upper end of the interval is at most twice chance ($2/N$), every form that keeps the
-process measures computable was not prevented at $N = 10$ and at $N = 1{,}000$: the lower ends of their intervals lie
-above $2/N$, the nearest at 1.4\% among 1{,}000 against a line of 0.2\% (Table~\ref{tab:main}). The floor of 22 times
-chance among 1{,}000 (half suppression) is reached by the length attacker, which uses only the total length, and every
+processed logs. Section~\ref{sec:withhold} counts the link as prevented for releases without logs when the upper end
+of the interval is at most twice chance ($2/N$). Read against this line, no form that keeps the
+process measures computable prevented the link at $N = 10$ or at $N = 1{,}000$: the lower ends of their intervals lie
+above $2/N$, the nearest at 1.4\% among 1{,}000 against a line of 0.2\% (Table~\ref{tab:main}). The lowest of them
+(half suppression) is reached by the length attacker, which uses only the total length, and every
 form that keeps the measures computable keeps the length of the log, exactly or in proportion. The length attacker
 matched 2.2\% there against 1.8\% on the unprocessed log; we did not examine why. Only segment values coarsened by four and eight, which
-compute none of the measures, reach the line: among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
+compute none of the measures, reach the line. Among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
 among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%).
 
-\emph{Exploration.} Two analyses were decided after these results (Appendix~\ref{app:exploratory}): the segment and replay attackers with
-$\lambda$ from 2 to 16, and the segment attacker aligning chunks of 20 segments anywhere in the text. At $N = 1{,}000$, they raised the
-strongest attacker to 98.5\% [97.4, 99.4] on categories only and uncoarsened segment values. They raised it to
-92.3\% [89.9, 94.5], 48.2\% [43.9, 52.4] and 2.4\% [1.3, 3.6] for segment values coarsened by two, four and eight.
-They raised it to 93.0\% and 62.3\% [58.1, 66.3] when a tenth and a quarter of the presses were dropped. The half suppression
-stayed at the length attacker. These
-variants were selected on the evaluated logs. A third analysis, also decided after these results, removes that
-selection. Under the registered split, one attacker chooses its alignment and $\lambda$ together on the writers of
-the other pair of prompts, and never on the evaluated logs. The threat model lets an attacker learn on the logs of
-these writers paired with their texts (\S\ref{sec:threat-model:attacker}). In both folds, it chose the segment attacker on chunks on the forms up to segment values coarsened by eight and on the
-suppression of a tenth, and the segment attacker on full texts under the stronger suppressions. Its penalty was $\lambda = 2$
-except on segment values coarsened by eight. It reached exactly the
-values above on every form, while on the half suppression it matched 1.0\%, below the total length (intervals conditional on the
-chosen pair). So on segment values coarsened by two and four and on the suppression of a quarter, the low values of
-the main analysis reflected its attackers (differences of 48 to 88 points), not a choice made on the evaluated logs.
-Of the frontier forms, the half suppression stayed at the length attacker and segment values coarsened by eight rose
-by 2.3 points [1.1, 3.4]. At $N = 10$, segment values coarsened by four rose to 78.1\% and by eight to 30.3\%.
-Merged separators were not run against these attackers, and none of these analyses changes the answers to the four questions.
+\emph{Exploration.} Stronger full-text attackers, decided after these results, chose their alignment and penalty on
+the writers of the other pair of prompts (Appendix~\ref{app:exploratory}). At $N = 1{,}000$ they raised the
+strongest attacker to 92.3\% and 48.2\% on segment values coarsened by two and four and to 62.3\% on the suppression
+of a quarter. So the low values of the main analysis on these forms reflected its attackers. The half suppression
+stayed at the length attacker, segment values coarsened by eight rose to 2.4\%, and merged separators were not tried.
 
 \subsection{The cost to the process measures}
 \label{sec:results:utility}
@@ -157,8 +140,8 @@ Merged separators were not run against these attackers, and none of these analys
       \node[font=\scriptsize, anchor=south] at (axis cs:1.37,0.08) {R4(8)};
     \end{semilogxaxis}
   \end{tikzpicture}
-  \caption{Every form that keeps the process measures computable was matched at 22 times chance or more; only forms
-  that compute no measure came closer to chance. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
+  \caption{Every form that keeps the process measures computable was matched far above chance; only forms
+  that compute no measure came closer to it. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
   $\lambda = 8$ (lower left: less matching, fewer measures; 1 on the horizontal axis is chance); the utility axis has no interval, so dominance by a small
   difference rests on the point estimates. Filled: forms that no other form dominates, that is, no other form has a lower or equal
   accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms. Labels: R0, the unprocessed
