@@ -8,7 +8,11 @@ Applied to KLiCKe, the masking of the competition did not prevent linkage at $N 
 the editing keys remained, and every form that computes process measures was linked in 2.2\% [1.4, 3.4] of draws or
 more at $N = 1{,}000$ and 57\% or more at $N = 10$ by attackers fixed in advance (Section~\ref{sec:results}). We measured the accuracy of these attackers on these forms in a closed world;
 the link to named writers (harm (b)), the rate of false matches for a holder of a single text and attackers stronger
-than the exploratory ones remain possible but untested (\S\ref{sec:discussion:limits}).
+than the exploratory ones remain possible but untested (\S\ref{sec:discussion:limits}). Withholding the logs did
+better where the question allowed it: rank correlations of the measures with the score, released per prompt with
+writer-level differential privacy, stayed within 0.1 of their values without noise from $\varepsilon = 0.5$, while no
+release of per-writer values was shown to keep both the link prevented and the measures useful
+(Section~\ref{sec:withhold}, exploratory).
 
 \subsection{What the results do not show}
 \label{sec:discussion:limits}
@@ -30,6 +34,15 @@ R4(2), R4(4) and R7(0.25), the registered full-text attackers were weak: an atta
 the other prompts matched far more, but the lowest penalty tried won almost everywhere, so a lighter one might match
 more still, and its values are floors too (\S\ref{sec:results:forms}).
 
+\paragraph{Releases without logs.}
+The analyses of Section~\ref{sec:withhold} were decided after the main results, and the designed releases after the
+standard mechanisms had failed; their procedures and criteria were committed before they were computed, but they test
+no registered hypothesis. The noise was simulated to evaluate releases, not implemented for deployment. The rank
+correlations were kept with 1{,}136 to 1{,}329 writers per prompt on one corpus; with fewer writers the same budget
+keeps less. The conditional ranks carry no guarantee: they were judged against four attackers, the parameters of the
+publisher's learner were chosen on synthetic data, and an attacker that knows the publisher's estimates can see their
+errors (Appendix~\ref{app:withhold}).
+
 \subsection{Processing and agreements}
 \label{sec:discussion:agreements}
 
@@ -50,10 +63,51 @@ also has to track where the data of a release come from and what else is release
 \subsection{What a releasing party can take away}
 \label{sec:discussion:takeaways}
 
-Where a party holds the texts, processing alone did not remove the link: every form tried that keeps the measures
-computable was linked at 22 times chance or more among 1,000 candidates and in 57\% or more among 10, so a release of
-such logs also needs the choices of Section~\ref{sec:discussion:agreements}, such as whom to release to. The results are
-material for the choices below, and none recommends a form; Appendix~\ref{app:results} maps each
+The choice of a release starts from the question it serves (Table~\ref{tab:takeaways}); none of the results
+recommends a form for every use. \emph{Aggregates.} If the question can be answered by quantities per prompt, such as
+the correlation of each measure with the score, a releasing party can withhold every per-writer value and release the
+quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank
+correlations per prompt stayed within 0.1 of their values without noise from $\varepsilon = 0.5$ with 1{,}136 to 1{,}329
+writers per prompt; with the 125 writers per prompt of the main analysis, they did so only at $\varepsilon = 8$, and a
+single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
+correlations, and not quantities that combine correlated measures, such as regression coefficients, which moved by 0.94
+in the median. \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
+prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score or
+any other value that the holder of the texts can estimate from a text (Proposition~2). Removing the part of the
+measures explained by the text lowered the link to 1.9 times chance among 1{,}000 but left it undetermined and gives no
+guarantee, so per-writer values, like the logs, are better given under the controls of
+Section~\ref{sec:discussion:agreements}: to those who apply for them, under terms. If the same writers are in an
+aggregate release and a per-writer release, the guarantee of the aggregates does not extend to the pair, and the
+per-writer release decides what the writers are exposed to.
+
+\begin{table*}
+  \caption{A choice of release by the question it serves, from the results on KLiCKe. ``Among 1{,}000'': the multiple of
+  chance reached by the strongest attacker tried among 1{,}000 candidates.}
+  \label{tab:takeaways}
+  \footnotesize
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}}
+    \toprule
+    The question needs & Release & What remains & Check before the release \\
+    \midrule
+    Correlations or other quantities per prompt & The quantities with writer-level differential privacy; no value per
+    writer & Rank instead of Pearson correlations; about 1{,}200 writers per prompt for ten correlations at
+    $\varepsilon = 0.5$; regression coefficients not kept & The number of writers per prompt and the noise each
+    quantity receives for its share of $\varepsilon$ \\
+    \addlinespace
+    Each writer's values & Without the score; to applicants, under terms & No release shown to do both; conditional
+    ranks at 1.9 times chance among 1{,}000, undetermined, no guarantee & Try the link with attackers that hold the
+    texts, at the size of the candidate set of the setting \\
+    \addlinespace
+    The logs & To applicants, under terms; processing alone is not enough & 22 times chance or more among 1{,}000 for
+    every form that keeps the measures computable & Try the link with attackers that know the processing; state which
+    measures are approximated \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\emph{Logs.} Where a party holds the texts, processing alone did not remove the link: every form tried that keeps the
+measures computable was linked at 22 times chance or more among 1,000 candidates and in 57\% or more among 10. The
+results below are material for choosing the columns of a release of logs, and Appendix~\ref{app:results} maps each
 form to the techniques of statistical disclosure control~\cite{hundepool2026handbook}. \emph{Columns.} Masking letters and digits left
 100\% at $N = 1{,}000$, and the categories of the editing keys alone still left 86.7\%; the lower values came only from
 merging the separators, coarsening the segment values or suppressing presses (\S\ref{sec:results:forms}).

@@ -5,4 +5,10 @@ Applied to a public corpus, the masking used in one public release of essay logs
 that know the processing linked every sampled log to its essay among 1,000 candidates. No form we tried that keeps the process
 measures of writing research computable brought matching near chance; the floor set by attackers fixed in advance was
 2.2\% among 1,000 candidates and 57\% among 10. Under our reading of the stated goal, hiding the characters did not keep
-the logs apart from texts held elsewhere, and a release of such logs needs more than processing.
+the logs apart from texts held elsewhere, and a release of such logs needs more than processing. Withholding the logs
+did better where the question allowed it (exploratory): the rank correlation of each measure with the score, released
+per prompt with writer-level differential privacy, stayed within 0.1 of its value without noise from
+$\varepsilon = 0.5$ with about 1{,}200 writers per prompt, and leaves no per-writer value to link. No release of
+per-writer values was shown to do both, because what has to be hidden from a holder of the texts is which text the
+values go with, and the score points to it. What writing research aggregates can be released with a guarantee; what it
+needs per writer is better given under controlled access.
