@@ -45,6 +45,6 @@
   - [ ] round 2 の直し（verdict の 4・判断 22。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r2-fixes.md`）
     - [x] 題を過去形に（本稿と preprint・PDF の情報も・eee5d7eb）
     - [x] 引き直しの計算（分析 13）: 手順 f31ba62d → 台本と自己検査 ad3b5936 → /cross-review の直し 053de0ec → Mac で実行 eefdd4cf（G-GEAR は不要・判断 23 の 1）
-    - [ ] 直す順 2〜7: 2・3・4 は済み（23034155・b6941ffc）。残りは 5（移す・まとめる）・6（新しさ・PMC4232968）・7（小さな直し）と測り直し
+    - [x] 直す順 2〜7: 2・3・4（23034155・b6941ffc）、5・6・7 と測り直し（4cc272d8・判断 24）
   - [ ] round 3 を回すか（判定の推移: round 1 major → round 2 major）
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
