@@ -18,7 +18,7 @@
   - [x] 台本 `defense_v2.py` と自己検査 `selftest_defense_v2.py`（変異つき・分位点の学習器の引数は判断 12）
   - [x] /cross-review（直しは notes の「実装で決めたこと（分析 11・12）」の /cross-review の記録・M4+ の自己検査の基準は研究者の判断・変異 6 つ killed）
   - [x] G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis11-12.md`）
-  - [ ] G-GEAR で回す → 集計を読んで design.md へ
+  - [x] G-GEAR で回した（43810780・約 6 分）→ Mac で集計を読み design.md に要約（2026-12-12・A_10 は ε ≥ 0.5 で合格、A_1 は全 ε で合格、P は N = 10 だけ防げて 100・1,000 は判定不能）
   - [ ] (c) の命題 1〜3 を原稿へ（計算なし・命題 2 は「本文を持つ人が推定できる量」に弱める）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
