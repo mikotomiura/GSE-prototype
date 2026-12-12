@@ -47,5 +47,10 @@
     - [x] 引き直しの計算（分析 13）: 手順 f31ba62d → 台本と自己検査 ad3b5936 → /cross-review の直し 053de0ec → Mac で実行 eefdd4cf（G-GEAR は不要・判断 23 の 1）
     - [x] 直す順 2〜7: 2・3・4（23034155・b6941ffc）、5・6・7 と測り直し（4cc272d8・判断 24）
   - [x] round 3 を回すか（回す・判断 25）
-  - [ ] round 3（`attack-me/manuscript-jedm/round-3/`・引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3.md`）
+  - [x] round 3（`attack-me/manuscript-jedm/round-3/`・major〔R1〜R3 は minor・E「直してから回す」〕・判断 26）
+  - [ ] round 3 の直し（verdict の 4・判断 26。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes.md`）
+    - [ ] 分析 14（回帰係数の引き直し・射影だけの基準・ρ の格子）: 手順 → 台本と自己検査 → /cross-review → G-GEAR → Mac で集計を読む
+    - [ ] A・C（抄録の書き分け・確かめの手順の段 2・§9.3 を小節に）
+    - [ ] 直す順 2〜6 と図 2 の参照線
+    - [ ] 測り直し（組版・語数・readability・図表を画像で）と verdict の 6
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
