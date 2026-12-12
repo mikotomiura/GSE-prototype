@@ -22,7 +22,7 @@
 ## やること（残り）
 8. 移す・まとめる: §5.4 の窓の規則・§6.2 のブートストラップ・§6.5・§6.8 の逸脱・§4.1 の確かめ・§7.2 の探索の段・§9.3 の Logs を付録へ。繰り返し（下限の但し書き 6 か所・探索の地位 13 か所・22 倍 8 か所・1,200 人 8 か所）を各 1 か所に（grep で数えてから）。倫理の節を縮める（競技の主催者への通知は書かない事項のまま）。付録の表 24（課題ごとの誤差）が「analysis 11」の小見出しの前に浮いているので位置を直す。移した後に \ref が切れていないか（未定義 0）と、節の番号が変わって本文や verdict の「§」がずれないかを確かめる。
 10. 組んで（誤り 0・未定義 0）、texcount（前は本文 13,078 語・抄録 300 語）と readability.py を測り直し、図表を画像にして自分で見る（図 4 の題を直した頁はまだ画像で見ていない）。直しを verdict の 4 の一覧と照らして verdict.md の末尾に 1 行ずつ（1〜9 の分も・コミットの ID つき）。判定の推移を見て round 2 を回すか研究者に問う（major だったので回すのが既定）。その後 /cross-review（範囲は 4ac2b9af..HEAD の原稿と steering）。
-11. 研究者に AskUserQuestion で問う（推奨と理由を添えて）: (a) 判断 18・19 の報告（変えるなら戻す）、(b) 匿名の repo（anonymous.4open.science・11-17 の版）に分析 9〜12 の手順・台本・集計を入れて Force update するか（判断 97 の手順。外への操作なので研究者の承認が要る。付録 F と open science の節は中身にそれが入る前提で書いた）、(c) round 2 を回すか。
+11. 研究者に AskUserQuestion で問う（推奨と理由を添えて）: (a) 判断 18・19 の報告（変えるなら戻す）、(b) 匿名の repo の更新は 2026-12-12 に研究者が「投稿前に入れる」を選んだ（判断 19 の 7）。直し 8・10 と round 2 の後に、判断 97 の手順（英訳・作業の repo とのバイトの照合・伏せる語の確認・Force update）で分析 9〜12 の手順・台本・集計を入れる。(c) round 2 を回すか。
 
 ## 組み方・守ること
 - 組み方: `cd papers/keystroke-log-release-matching/manuscript-jedm && bash build.sh ~/.cache/jedm-template/2024_08_02_jedm-latex ~/.cache/jedm-build`。表は `python3 -I make_tables.py ../../../experiments/20261012-public-keystroke-matching/results sections/generated`。読みやすさは `python3 -I .steering/20261020-public-keystroke-matching-manuscript/paper-write/readability.py papers/keystroke-log-release-matching/manuscript-jedm`（withhold.tex は BODY の外なので別に測る）。はみ出しの元のファイルは main.log の `sections/*.tex` の開く行と Overfull の行を並べて見る。

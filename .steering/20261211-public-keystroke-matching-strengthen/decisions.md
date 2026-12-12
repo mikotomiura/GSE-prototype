@@ -114,3 +114,4 @@ round 1 は major（R1〜R3 major・E「直してから回す」・Codex major�
 4. 付録 F に作業の repo のコミットの ID と UTC の時刻を書いた。⚠️ 匿名の repo は 11-17 の版で、分析 9〜12 の手順・台本・集計がまだ入っていない（判断 97 の公開の手順で更新が要る。外への操作なので研究者に問う）。
 5. 序論の C2 に「averaged over four prompts」が漏れていたので足した（判断 18 の 2 の漏れ）。
 6. 参考文献の note は作業の記録だけのもの（Checked against …・Bibliographic data from …）を消し、プレプリントの番号と補遺は残した。
+7. 匿名の repo の更新（研究者・AskUserQuestion 1 問・2026-12-12）: 「投稿前に入れる」（推奨）。直し 8・10 と round 2 の後に判断 97 の手順でまとめて入れる（他: いま入れる・入れずに記述を弱める）。
