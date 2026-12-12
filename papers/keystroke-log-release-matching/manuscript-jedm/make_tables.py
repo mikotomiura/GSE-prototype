@@ -567,6 +567,29 @@ def dval(d, ci_):
     return f"{float(d):.3f} [{float(ci_[0]):.3f}, {'$\\infty$' if hi == math.inf else f'{hi:.3f}'}]"
 
 
+def bound_joint(eps, n):
+    """Proposition 1 when the other candidates' writers are in the same release: swapping the true writer with a decoy
+    changes two writers, so the ratio is e^{2 eps} and the bound is e^{2 eps} / (e^{2 eps} + N - 1)."""
+    e2 = math.exp(2 * float(eps))
+    return e2 / (e2 + int(n) - 1)
+
+
+def rejudge(eps, n, verdict, ci_):
+    """The study judged "prevented (proof)" with the bound e^eps / (e^eps + N - 1) (decision 17 of the steering).
+    A cell keeps that verdict only when the bound with the decoys in the same release is also at most 2 / N;
+    otherwise it is judged by the measured simultaneous interval, with the criteria of the study."""
+    if verdict != "prevented (proof)":
+        return verdict
+    crit = 2.0 / int(n)
+    if bound_joint(eps, n) <= crit:
+        return verdict
+    if ci_[1] <= crit:
+        return "prevented (measured)"
+    if ci_[0] > crit:
+        return "not prevented"
+    return "undetermined"
+
+
 def match_cell(c, n):
     """The strongest-attacker (M3) multiple of chance and the upper end of its simultaneous interval."""
     up = c["upper"] * int(n)
@@ -597,7 +620,7 @@ def defense_writer_table(d9, sample):
         for n in ("10", "100", "1000"):
             c = mt[f"L({e})|{n}"]
             cells.append(match_cell({"x": c["attackers"]["M3"]["x_chance"], "upper": c["M3_simultaneous_ci"][1],
-                                     "verdict": c["verdict"]}, n))
+                                     "verdict": rejudge(e, n, c["verdict"], c["M3_simultaneous_ci"])}, n))
         u = ut[f"L({e})"]
         rows.append(" & ".join([f"Measures, $\\varepsilon = {e}$"] + cells +
                                [f"{dval(u['D'], u['D_simultaneous_ci'])} {UTILITY_TEX[u['verdict']]}"]) + " \\\\")
@@ -622,15 +645,25 @@ def defense_single_table(d10, sample):
         row = [f"${e}$"]
         for n in ("10", "100", "1000"):
             xs = [c["matching"][n]["x_chance"] for c in cells]
-            vs = [c["matching"][n]["verdict"] for c in cells]
+            vs = [rejudge(e, n, c["matching"][n]["verdict"], c["matching"][n]["simultaneous_ci"]) for c in cells]
             counts = " ".join(f"{vs.count(v)}{VERDICT_TEX[v]}" for v in VERDICT_TEX if vs.count(v))
             row.append(f"{min(xs):.2f}--{max(xs):.2f} ({counts})")
         undefined = sum(1 for c in cells if c["U2"] is None)
         row.append(str(undefined))
         row.append(str(sum(1 for c in cells if c["utility_verdict"] == "pass")))
-        row.append(str(sum(1 for c in cells if c["both"] == "compatible")))
+        row.append(str(sum(1 for c in cells if both_rejudged(e, c) == "compatible")))
         rows.append(" & ".join(row) + " \\\\")
     return rows
+
+
+def both_rejudged(e, c):
+    """The joint verdict of one cell of analysis 10, with the link rejudged by bound_joint."""
+    vs = [rejudge(e, n, c["matching"][n]["verdict"], c["matching"][n]["simultaneous_ci"]) for n in ("10", "100", "1000")]
+    mv = ("pass" if all(v.startswith("prevented") for v in vs) else
+          "fail" if any(v == "not prevented" for v in vs) else "undetermined")
+    uv = c["utility_verdict"]
+    return ("compatible" if mv == "pass" and uv == "pass" else
+            "incompatible" if mv == "fail" or uv == "fail" else "undetermined")
 
 
 def defense_coords(d9, d10):
@@ -721,6 +754,28 @@ def defense_tau_table(d11):
         rows.append(" & ".join([f"${e}$", tau_cell(a10), f"{worst:.3f}", tau_cell(a1),
                                 f"{UTILITY_TEX[fb[f'A_10({e})']['verdict']]} / "
                                 f"{UTILITY_TEX[fb[f'A_1({e})']['verdict']]}"]) + " \\\\")
+    return rows
+
+
+def tau_detail_cells(S, form):
+    """Analysis 11, per measure and per prompt (notes.md, the recount committed before the values were read): signs kept
+    among the ten measures, median and largest error per prompt and cells above 0.1, largest error per measure."""
+    ref = S["r_tilde_no_noise"]
+    rt = S["forms"][form]["r_tilde"]
+    same = sum(1 for m, _ in MEASURES if math.copysign(1, rt[m]) == math.copysign(1, ref[m]) and ref[m] != 0)
+    errs = sorted(v for p in S["forms"][form]["per_prompt_error"].values() for v in p.values())
+    med = (errs[len(errs) // 2 - 1] + errs[len(errs) // 2]) / 2
+    above = sum(1 for v in errs if v > 0.1)
+    return [f"{same}/10", f"{med:.3f}", f"{errs[-1]:.3f}", f"{above}/{len(errs)}"]
+
+
+def defense_tau_detail(d11):
+    rows = []
+    for e in EPS11:
+        row = [f"${e}$"]
+        for form in (f"A_10({e})", f"A_1({e})"):
+            row += tau_detail_cells(d11["samples"]["all"], form)
+        rows.append(" & ".join(row) + " \\\\")
     return rows
 
 
@@ -833,6 +888,7 @@ def main():
     defense_v2_checks(d11, d12)
     write(out, "defense-tau.tex", defense_tau_table(d11))
     write(out, "defense-tau-plot.tex", defense_tau_plot(d11))
+    write(out, "defense-tau-detail.tex", defense_tau_detail(d11))
     write(out, "defense-pit.tex", defense_pit_table(d12, "all"))
     write(out, "defense-pit-500.tex", defense_pit_table(d12, "main500"))
     write(out, "defense-pit-attackers.tex", defense_pit_attackers(d12, "all"))

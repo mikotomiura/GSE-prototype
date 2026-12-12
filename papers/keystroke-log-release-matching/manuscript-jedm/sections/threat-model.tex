@@ -119,7 +119,8 @@ would also tie the log to a named person; we know of no case, and the study does
 Some assumptions favour the attacker: the true text is always among the candidates (the closed world), the attacker
 knows the prompt and trains on data collected in the same way, and the strongest attacker is chosen on the evaluated
 logs. Others limit it: the attackers do not use language models, earlier texts, several releases or the released
-scores, match each log on its own, and do not try to undo suppression or noise. The finer forms of release admit an attacker that rebuilds the final draft and the coarser ones only simpler
+scores (in Section~\ref{sec:results}; the releases without logs of Section~\ref{sec:withhold} add attackers that use
+the score), match each log on its own, and do not try to undo suppression or noise. The finer forms of release admit an attacker that rebuilds the final draft and the coarser ones only simpler
 attackers, so a contrast between forms leans in favour of the coarser ones. This can only raise the floor reached by
 every form that computes the measures, but it can make a single coarse form look safer than it
 is~\cite{hanisch2021survey,hanisch2024false}. Whether the decoys, drawn

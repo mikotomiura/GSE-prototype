@@ -29,14 +29,20 @@ which $v$ is most likely. What the release has to hide is therefore not the writ
 Three facts follow (proofs in Appendix~\ref{app:withhold}).
 
 \paragraph{Proposition 1 (a bound for every attacker).}
-If, for every released $v$ and every two texts $t$ and $t'$, $p(v \mid t) \le e^{\varepsilon} p(v \mid t')$, then no
-attacker chooses the true candidate with a probability above
+If, for every released $v$ and every two texts $t$ and $t'$, $p(v \mid t) \le e^{\varepsilon} p(v \mid t')$, with
+the released values of the other candidates' writers held fixed, then no attacker chooses the true candidate with a
+probability above
 \begin{equation}
   B(\varepsilon, N) = \frac{e^{\varepsilon}}{e^{\varepsilon} + N - 1}.
   \label{eq:bound}
 \end{equation}
-A release that is $\varepsilon$-differentially private at the level of the writer meets the condition, whatever the
-attacker knows about the candidates. For $\varepsilon \le 0.5$ the bound is at most twice chance at every $N$ we use.
+A release that is $\varepsilon$-differentially private at the level of the writer meets the condition, whatever else
+the attacker knows about the candidates. When the other candidates' writers are in the same release, as in this study,
+two candidates differ in the data of two writers, the ratio is at most $e^{2\varepsilon}$ and the bound is
+$B(2\varepsilon, N)$. This bound is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
+at $\varepsilon = 0.5$ it is 2.32 times chance among 10 and 2.71 among 1{,}000. In this study the limits and fill
+values of a release come from the writers of the other prompts, not from fixed outside values; no writer on the
+candidates' prompt enters them, so the bound holds among the candidates.
 
 \paragraph{Proposition 2 (a value the holder of the texts can estimate).}
 If a released value is correlated with a quantity that the attacker can compute from each text, the value points to
@@ -46,7 +52,8 @@ chance near $|\rho| = 0.36$ (simulated, Appendix~\ref{app:withhold}). Several su
 case: raters or a scoring model assign it from the text, so a holder of the texts can estimate it, even though it is
 not a fixed function of the text. Without noise, adding the score to the ten measures raised a text-only attacker from
 4.4 to 31.2 times chance among 1{,}000 (Section~\ref{sec:withhold:standard}). A release that gives each writer's score
-cannot be kept apart from the texts, and a utility defined by each writer's score asks for the score to be released.
+precisely enough to keep a utility defined by it cannot be kept apart from the texts, and noise strong enough to keep it
+apart removes that utility (Section~\ref{sec:withhold:standard}).
 
 \paragraph{Proposition 3 (independence).}
 If the released values are independent of the text in the population, every attacker is at chance. Independence is a
@@ -70,12 +77,14 @@ computed. The limits and fill values come from the writers of the other prompts.
 release for evaluation; it is not an implementation to deploy.
 
 \paragraph{Judging the link and the utility.}
-Where the bound is at most twice chance, the link is prevented by proof. Elsewhere, we measure
+Where the bound $B(2\varepsilon, N)$ is at most twice chance ($\varepsilon = 0.25$), the link is prevented by proof.
+Elsewhere, we measure
 with an attacker that knows the true measures of every candidate and chooses the candidate whose values are closest to
 the released ones, the best choice for this noise. An attacker that has only the texts cannot do better. The utility is
 how well the released values keep the correlation of each measure with the score, corrected for the known noise and
 compared with the correlation of the unprocessed measures. The difference $D$ is undefined when the correction cannot
-be computed. The link counts as prevented when the upper end of the simultaneous interval for the attacker's accuracy
+be computed; the procedures then set it to infinity, so a $D$ undefined in every resample counts as lost, and one whose
+interval reaches infinity from a finite lower end is undetermined. The link counts as prevented when the upper end of the simultaneous interval for the attacker's accuracy
 is at most twice chance ($2/N$). The utility counts as kept when the upper end of the interval for $D$ is at most 0.1 and
 as lost when its lower end is above 0.1; otherwise the result is undetermined. These criteria hold for every release in
 this section.
@@ -132,7 +141,9 @@ with the score. Replacing one writer changes $\tau$ by at most $4/n$. Discrete L
 $\tau$, with a share $\varepsilon/k$ for each of $k$ released correlations, therefore makes the release $\varepsilon$-differentially
 private at the level of the writer, with no limits or constants from outside the data. Each writer belongs to one
 prompt, so the prompts compose in parallel. We release the ten measures ($k = 10$) or one measure ($k = 1$, each
-measure evaluated as its own release), for $\varepsilon = 0.25$ to $8$. The released $\tau$ is mapped to the scale of a
+measure evaluated as its own release, so its $\varepsilon$ is that of a single release), for $\varepsilon = 0.25$ to
+$8$. Neighbouring datasets differ in one writer; Table~\ref{tab:withhold-dp} in Appendix~\ref{app:withhold} lists the
+sensitivity, share and total of every release. The released $\tau$ is mapped to the scale of a
 Pearson correlation by $\sin(\pi\tau/2)$ and averaged over the four prompts; the utility $D$ is the median over the
 measures of its difference from the same quantity without noise. The release has no value per writer, so it cannot be
 matched to a text; Proposition~1 bounds what it tells about any writer.
@@ -193,21 +204,28 @@ end of at most 0.1.
 \paragraph{Results for the rank correlations.}
 Releasing the ten rank correlations kept the utility from $\varepsilon = 0.5$ (Table~\ref{tab:withhold-tau},
 Figure~\ref{fig:withhold-tau}); at $\varepsilon = 0.25$ it was undetermined. The median hides one measure at
-$\varepsilon = 0.5$: the deletion proportion moved by 0.17. From $\varepsilon = 1$, every measure stayed within 0.05.
+$\varepsilon = 0.5$: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed.
+From $\varepsilon = 1$, every measure stayed within 0.05 and kept its sign. These values are averages over the four
+prompts. On a single prompt the errors are larger: at $\varepsilon = 1$, 6 of the 40 correlations of a measure on a
+prompt moved by more than 0.1 (largest 0.155), and from $\varepsilon = 2$ none did (Appendix~\ref{app:withhold},
+Table~\ref{tab:withhold-tau-detail}). The margin of 0.1, fixed before the computation, is the yardstick of
+Section~\ref{sec:results:utility}, where a measure whose correlation moves by more than 0.1 counts as changed.
 Releasing one measure kept the utility at every $\varepsilon$, with $D = 0.005$ at $\varepsilon = 0.25$. The release
-needs many writers per prompt, because the noise shrinks with $1/n$: with the 125 writers per prompt of the main
+needs many writers per prompt, because the noise shrinks with $1/n$ (about $8.9k/(n\varepsilon)$ on one prompt,
+Appendix~\ref{app:withhold}): with the 125 writers per prompt of the main
 analysis, ten correlations were kept only at $\varepsilon = 8$, and one from $\varepsilon = 0.5$. Two costs remain. The
 release gives rank correlations, not the Pearson correlations of the raw measures. The two differ by 0.056 in the
 median and by up to 0.18 for the measures with heavy tails (deletion length, 0.03 against 0.20), so a study has to use
 the rank correlation. And not every quantity survives the noise. Standardised regression coefficients of the score on
-the ten measures, computed from a noisy matrix of rank correlations, moved by 0.94 in the median. The noise was
-zero-concentrated differential privacy with parameter 0.1 (about $\varepsilon = 2.5$ with $\delta = 10^{-6}$). The
-reason is that the measures are correlated with each other.
+the ten measures, computed from a matrix of rank correlations released with Gaussian noise under zero-concentrated
+differential privacy with parameter 0.1 (about $\varepsilon = 2.5$ with $\delta = 10^{-6}$), moved by 0.94 in the
+median, because the measures are correlated with each other and the regression amplifies the noise.
 
 \begin{table*}
   \caption{Conditional ranks per writer, all 4{,}992 writers. The multiple of chance reached by the strongest of the
   four text-only attackers, with the upper end of its simultaneous interval over the six cells in parentheses, the
-  verdict (M, prevented by measurement; X, not prevented; U, undetermined) and the strongest attacker (M1: a linear
+  verdict (M, below twice chance for the attackers tried, without a guarantee; X, not prevented; U, undetermined) and
+the strongest attacker (M1: a linear
   prediction from the length with independent errors; M2: from seven features with correlated errors; M4: gradient
   boosting). The measures without noise are a reference
   under the same attackers.}
@@ -225,10 +243,12 @@ reason is that the measures are correlated with each other.
 \paragraph{Results for the conditional ranks.}
 The conditional ranks kept the structure among the measures: the median difference of the 45 rank correlations was
 0.005, with an interval up to 0.008. They lowered the link but could not be shown to prevent it beyond a class
-(Table~\ref{tab:withhold-pit}). Among 10 candidates, the strongest attacker matched at 1.31 times chance, prevented by
-measurement. Among 100 and 1{,}000, it matched at 1.71 and 1.88 times chance, with upper ends of 2.09 and 3.51 times
+(Table~\ref{tab:withhold-pit}). Among 10 candidates, the strongest attacker matched at 1.31 times chance, with an
+upper end below twice chance: no link was detected by the attackers tried, which is not a guarantee
+(Proposition~3). Among 100 and 1{,}000, it matched at 1.71 and 1.88 times chance, with upper ends of 2.09 and 3.51 times
 chance, so the link was undetermined. Without the transformation, the same attackers matched the ten measures at 7.45
-times chance among 1{,}000. The strongest attackers were the linear ones; the attacker given the publisher's own
+times chance among 1{,}000. This reference is higher than the 4.4 of Section~\ref{sec:withhold:standard} because these
+attackers model correlated errors and a variance that depends on the text; both are without the score. The strongest attackers were the linear ones; the attacker given the publisher's own
 $\hat F$ reached 1.52 times chance among 1{,}000 and was not the strongest. The ranks still depended a little on the
 text (distance correlation 0.10, against 0.36 to 0.38 for the raw measures; significant at the 5\% level in one of two
 pairs of prompts).
@@ -237,13 +257,14 @@ pairs of prompts).
 \label{sec:withhold:shows}
 
 What worked was to release the quantity that research uses, not values per writer. Rank correlations with the
-score, released per prompt with writer-level differential privacy, kept the utility from $\varepsilon = 0.5$ with
-about 1{,}200 writers per prompt, and from $\varepsilon = 0.25$ for one measure, and left nothing to match to a text.
-Its price is the choice of quantity, rank rather than Pearson correlations, and the number of writers it needs.
+score, released per prompt with writer-level differential privacy, kept every correlation, averaged over the four
+prompts, within 0.05 from $\varepsilon = 1$ with about 1{,}200 writers per prompt, and left nothing to match to a text.
+Its price is the choice of quantity, rank rather than Pearson correlations, the number of writers it needs, and the
+quantities it serves: the correlations themselves survive, a regression computed from them did not.
 Releases of values per writer were not shown to prevent the link among 1{,}000 candidates and keep the measures
 useful. The standard mechanisms lost the utility where they prevented the link. The conditional ranks kept the
 utility and lowered the link from 7.5 to 1.9 times chance, but the interval left it undetermined and the release has
-no guarantee. A study whose question can be answered by aggregates is therefore better served by releasing them with
+no guarantee. A study whose question can be answered by per-prompt rank correlations is therefore better served by releasing them with
 differential privacy than by releasing values per writer. Within its scope, this qualifies the trade-off that
 \citeN{yacobson2021deidentification} expected: noise strong enough to prevent re-identification left too little of
 each writer's signal, but enough of the signal that writing research aggregates.

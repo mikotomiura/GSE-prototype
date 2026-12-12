@@ -1,17 +1,17 @@
 \section{Introduction}
 \label{sec:introduction}
 
-% JEDM version (December 2026). The contributions are ordered C1 (releases without logs, exploratory), C2 (processed
-% logs, preregistered), C3 (guidance), as decided in .steering/20261211-public-keystroke-matching-strengthen/
-% decisions.md, judgements 4 and 7; C1 rewritten after analyses 11 and 12 (judgements 9 to 13).
+% JEDM version (December 2026). The contributions are ordered C1 (processed logs, preregistered), C2 (releases without
+% logs, exploratory), C3 (guidance), in the order of the sections (.steering/20261211-public-keystroke-matching-strengthen/
+% decisions.md, judgement 17, which revised judgements 4, 7 and 15).
 
 Keystroke logs record how a text was written: every press and release, the pauses between them and the revisions.
-Writing research uses them to study the process of writing, public corpora release logs together with their texts and
-scores~\cite{tian2025klicke}, and writing tools now keep the text and the writing process of students in one
-product~\cite{grammarly2026authorship,turnitin2026clarity}. A log also carries the text it produced, so a release that
-de-identifies logs has to hide the text. One public release did this by masking letters and digits: the logs of a
-Kaggle competition on writing quality replaced every letter and digit by \texttt{q}, ``to prevent reproduction of the
-essay text''~\cite{kaggle2023lwp}.
+Educational data mining and writing research use the logs of students' essays to study the process of writing, public
+corpora release logs together with their texts and scores~\cite{tian2025klicke}, and writing tools now keep the text
+and the writing process of students in one product~\cite{grammarly2026authorship,turnitin2026clarity}. A log also
+carries the text it produced, so a release that de-identifies logs has to hide the text. One public release did this by
+masking letters and digits: the logs of a Kaggle competition on writing quality replaced every letter and digit by
+\texttt{q}, ``to prevent reproduction of the essay text''~\cite{kaggle2023lwp}.
 
 The texts of such essays do not disappear when the logs are released. They were collected and scored, and in a
 classroom a teacher holds the texts of a class. A party that holds candidate texts does not need a labelled sample of a
@@ -26,33 +26,36 @@ We ask whether writing-process data can be released so that they cannot be linke
 writing research keeps. We answer for one released record against $N$ candidate texts on the same prompt, with the true
 text always among them, for $N = 10$ (a class), $100$ and $1{,}000$ (a public corpus on one prompt). The data are a
 public corpus whose texts are known (KLiCKe). The utility is measured by ten process measures used with this corpus.
+The preregistered study asked four questions: (1) how far processing protects a log against matching to its text,
+next to chance ($1/N$) and to an attacker that uses only the total length of the log; (2) how this changes with the
+columns kept and with the attacker; (3) how far the process measures can still be computed and agree with their values
+before processing; and (4) how far above chance the same matching is on logs typed with a Japanese input method.
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item[C1] \emph{Releases without logs} (Section~\ref{sec:withhold}). Releasing the quantity that writing research
-    uses, the rank correlation of each measure with the score on each prompt, with writer-level differential privacy,
-    kept the correlations within 0.1 of their values without noise from $\varepsilon = 0.5$ in the median over the
-    measures, and every correlation within 0.05 from $\varepsilon = 1$. This held with about
-    1{,}200 writers per prompt. It leaves nothing per writer to link. Its price is rank rather than Pearson
-    correlations and the number of writers it needs. We explain why releases of per-writer values fall short. What a
-    release has to hide from a party that holds the texts is which text its values go with, so any value the holder
-    can estimate from a text, such as the score, points to it. In one frame for the link and the utility, no
-    per-writer release was shown to do both among 1{,}000 candidates. Per-writer measures with writer-level
-    differential privacy lost the correlation with the score wherever the link was prevented. Per-writer ranks from
-    which the part explained by the text was removed kept the structure among the measures and lowered the link from
-    7.5 to 1.9 times chance, an undetermined result. These analyses were decided after the main results, the last two
-    after the first two had failed, with their procedures and criteria committed before they were computed.
-  \item[C2] \emph{Processed logs} (Section~\ref{sec:results}, preregistered). The letter masking was defeated: an
+  \item[C1] \emph{Processed logs} (Section~\ref{sec:results}, preregistered). The letter masking was defeated: an
   attacker that rebuilds the final draft chose the true essay among 1{,}000 for every sampled log. Every form of processing
   that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more
-  among 10.
+  among 10. The lowest of these values is reached from the total length alone, which every such form keeps.
+  \item[C2] \emph{Releases without logs} (Section~\ref{sec:withhold}, exploratory). Releasing only the rank
+    correlation of each measure with the score on each prompt, with writer-level differential privacy, kept every
+    correlation within 0.05 of its value without noise from $\varepsilon = 1$, with about 1{,}200 writers per prompt,
+    and leaves nothing per writer to link. Its price is rank rather than Pearson correlations, the number of writers it
+    needs, and the quantities it serves: regression coefficients computed from the noisy correlations did not survive.
+    We explain why releases of per-writer values fall short. What a release has to hide from a party that holds the
+    texts is which text its values go with, so a value the holder can estimate from a text, such as the score, points to
+    it. No per-writer release was shown both to prevent the link among 1{,}000 candidates and to keep the measures
+    useful. Per-writer measures with writer-level differential privacy lost the correlation with the score wherever
+    the link was prevented. Per-writer ranks from which the part explained by the text was removed kept the structure
+    among the measures and lowered the link from 7.5 to 1.9 times chance, an undetermined result. These analyses were
+    decided after the main results, the last two after the first two had failed, with their procedures and criteria
+    committed before they were computed.
   \item[C3] \emph{Guidance for releasing parties} (Section~\ref{sec:discussion:takeaways}). A choice by the question a
-    release serves: quantities per prompt with differential privacy where they answer it, no score in a release of
-    per-writer values, and per-writer values and logs only to applicants under terms. The guidance also covers which
-    columns of a log carry the link and a check of a release by trying the link before it is made.
+    release serves: per-prompt rank correlations with differential privacy where they answer it, no score in a release
+    of per-writer values, and per-writer values and logs only to applicants under terms. The guidance also covers which
+    columns of a log carry the link and a procedure for checking a release by trying the link before it is made.
 \end{itemize}
 
 With the true text always among the candidates, the accuracies are floors: they show what attackers fixed in advance
 achieved, not how much a stronger attacker would find or how large the risk is in a real release. The study does not
-identify any writer. Logs typed with a Japanese input method, which keep no string at all, could still be linked in
-51.6\% of the cases, against 7.9\% by chance (Section~\ref{sec:results:enja}).
+identify any writer.

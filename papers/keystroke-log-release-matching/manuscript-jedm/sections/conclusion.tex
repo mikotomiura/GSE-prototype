@@ -5,9 +5,12 @@ Applied to a public corpus, the masking used in one public release of essay logs
 that know the processing linked every sampled log to its essay among 1,000 candidates. No form we tried that keeps the process
 measures of writing research computable brought matching near chance; the floor set by attackers fixed in advance was
 2.2\% among 1,000 candidates and 57\% among 10. Under our reading of the stated goal, hiding the characters did not keep
-the logs apart from texts held elsewhere, and a release of such logs needs more than processing. Withholding the logs did better where the question allowed it (exploratory). The rank correlation of each measure with
-the score, released per prompt with writer-level differential privacy, stayed within 0.1 of its value without noise
-in the median over the measures from $\varepsilon = 0.5$ with about 1{,}200 writers per prompt, and leaves no per-writer value to link. No release of
-per-writer values was shown to do both, because what has to be hidden from a holder of the texts is which text the
-values go with, and the score points to it. What writing research aggregates can be released with a guarantee; what it
-needs per writer is better given under controlled access.
+the logs apart from texts held elsewhere, and a release of such logs needs more than processing. Withholding the logs did better where the question allowed it (exploratory). The rank correlation of each measure
+with the score, released per prompt with writer-level differential privacy, stayed within 0.05 of its value without
+noise, averaged over the four prompts, from $\varepsilon = 1$ with about 1{,}200 writers per prompt, and leaves no
+per-writer value to link; regression coefficients computed from such correlations did not survive the noise. No
+release of per-writer values was shown both to prevent the link among 1{,}000 candidates and to keep the measures
+useful. Part of the reason is that what has to be hidden from a holder of
+the texts is which text the values go with, and the score, which the holder can estimate from a text, points to it.
+Per-prompt rank correlations can be released with a guarantee; what writing research needs per writer is better given
+under controlled access.

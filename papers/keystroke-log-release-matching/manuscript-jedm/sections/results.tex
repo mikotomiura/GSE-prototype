@@ -5,7 +5,8 @@
 % found and why it matters for the claim (outline.md, Claim and contributions). Values come from the aggregate files of
 % the main computation through make_tables.py. KeyTAR (A4) was moved to Appendix E on 29 October 2026;
 % it is not part of the strongest attacker, so no statement on the other forms depends on it.
-Values are for full texts and the 500 writers unless stated otherwise, in percent, with 95\% intervals in brackets;
+Values are for full texts and the 500 writers unless stated otherwise, in percent, with marginal 95\% bootstrap
+intervals in brackets, not corrected for the number of forms;
 no writer met an exclusion criterion. Every attacker at every $N$, the windows and the diagnostics are in
 Appendix~\ref{app:results}.
 
@@ -48,7 +49,7 @@ unprocessed log, as did substitution and permutation (Appendix~\ref{app:results}
 control, the same attacker chose the true text in 0.0\% of draws at $N = 1{,}000$ and 9.9\% at $N = 10$, close to
 $1/N$. So the accuracy comes from the link between each log and its own text. The open-world area was 1.000.
 
-This answers the first question of contribution C2. Under our reading of the stated goal (\S\ref{sec:threat-model:attacker}), on KLiCKe the masking
+This answers the first question of contribution C1. Under our reading of the stated goal (\S\ref{sec:threat-model:attacker}), on KLiCKe the masking
 does not prevent linkage for anyone who holds the essays of the same prompt. The word lengths that the
 masking leaves were enough to pick each essay out of a thousand.
 
@@ -84,13 +85,24 @@ At $N = 10$, the length attacker alone already chose the true text in 61.6\% of 
 above zero on segment values and on suppression of a quarter of the presses or more (\S\ref{sec:protocol:quantities}). The negative control stayed near $1/N$ for every form
 (9.6\% to 11.5\% at $N = 10$, at most 0.34\% at $N = 1{,}000$).
 
-This is the first axis of contribution C2, from the registered main analysis. The forms that keep the key categories
+This is the first axis of contribution C1, from the registered main analysis. The forms that keep the key categories
 (key categories, categories only and rounded times) left matching within 14 points of the masking, and the times were not needed by the strongest attacker. Merging
 the separators (36.0\%), coarsening the segment values by two or more (4.4\% or less) and suppressing at least a
 quarter of the presses (14.3\% or less) gave the lowest values at $N = 1{,}000$. On segment values coarsened by four or eight and on the half
 suppression, the gain over the total length had a lower bound of zero. With the registered $\lambda = 4$, though, the
 segment attacker gained on values coarsened by four (4.5\%). These contrasts contain the difference in attackers as well as in columns
 (\S\ref{sec:threat-model:bias}).
+
+\emph{A reading against twice chance (not preregistered).} The registration set no pass or fail criterion for
+processed logs. Read against the line that Section~\ref{sec:withhold} uses for releases without logs, where the link
+counts as prevented when the upper end of the interval is at most twice chance ($2/N$), every form that keeps the
+process measures computable was not prevented at $N = 10$ and at $N = 1{,}000$: the lower ends of their intervals lie
+above $2/N$, the nearest at 1.4\% among 1{,}000 against a line of 0.2\% (Table~\ref{tab:main}). The floor of 22 times
+chance among 1{,}000 (half suppression) is reached by the length attacker, which uses only the total length, and every
+form that keeps the measures computable keeps the length of the log, exactly or in proportion. The length attacker
+matched 2.2\% there against 1.8\% on the unprocessed log; we did not examine why. Only segment values coarsened by four and eight, which
+compute none of the measures, reach the line: among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
+among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%).
 
 \emph{Exploration.} Two analyses were decided after these results (Appendix~\ref{app:exploratory}): the segment and replay attackers with
 $\lambda$ from 2 to 16, and the segment attacker aligning chunks of 20 segments anywhere in the text. At $N = 1{,}000$, they raised the
@@ -177,7 +189,7 @@ quarter of the presses are dropped
 (Appendix~\ref{app:results}). The utility axis
 measures agreement with the unprocessed values, not whether a measure keeps its relation to the quality of writing.
 
-This is the second axis of contribution C2, read from the forms that no other form dominates. Categories only kept 86.7\% with
+This is the second axis of contribution C1, read from the forms that no other form dominates. Categories only kept 86.7\% with
 five measures as before and a median correlation of 0.92. Suppressing a tenth, a quarter and a half of the presses gave
 70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70. Segment values coarsened by eight gave 0.14\% and no measure. The floor on the forms
 that compute measures was thus 2.2\%, 22 times $1/N$, reached by the total length alone, and at $N = 10$ it was 57.1\%

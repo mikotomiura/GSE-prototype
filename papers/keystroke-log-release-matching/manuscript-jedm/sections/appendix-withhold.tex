@@ -24,8 +24,14 @@ $e^{\varepsilon}/(e^{\varepsilon} + N - 1)$. Any attacker's accuracy is the expe
 chooses, so it is bounded by the same value, Equation~\ref{eq:bound}. A writer-level $\varepsilon$-differentially
 private release has $p(v \mid \ell) \le e^{\varepsilon} p(v \mid \ell')$ for any two logs; $p(v \mid t)$ is a mixture
 of $p(v \mid \ell)$ over the logs that could have produced $t$, so the ratio for two texts is also at most
-$e^{\varepsilon}$. The condition is weaker than differential privacy, because it compares texts rather than logs. The
-bound assumes fixed limits and fill values, as in a real release with values from outside the data.
+$e^{\varepsilon}$. The condition is weaker than differential privacy, because it compares texts rather than logs, and
+it holds the values of the other writers fixed. When the writers of the other candidates are in the same release, the
+hypotheses that the released record goes with $t_j$ or with $t_i$ differ in the data of two writers, so by group
+privacy the ratio is at most $e^{2\varepsilon}$ and the bound is $B(2\varepsilon, N)$. The procedures committed
+before the computation judged a cell as prevented by proof with $B(\varepsilon, N)$; the verdicts reported here use
+$B(2\varepsilon, N)$, and the cells that this changes ($\varepsilon = 0.5$) are judged by their measured intervals with
+the same criteria. The limits and fill values come from the writers of the other prompts; they are not fixed outside
+values, but no writer on the candidates' prompt enters them.
 \emph{Proposition 2.} With equally likely candidates, the best attacker chooses the candidate of largest likelihood.
 Let the attacker's quantities $g_j$ of the candidates be standard normal and the released value
 $v = \rho g_0 + \sqrt{1 - \rho^2}\, e$ for the true candidate, with $e$ standard normal. The likelihood of candidate
@@ -36,6 +42,35 @@ $2 \times 10^{7}$ simulated pairs (standard errors at most 0.008 times chance): 
 1.80, 2.14, 2.51 and 3.52 times chance for $\rho = 0.1$, $0.2$, $0.3$, $0.4$, $0.5$ and $0.7$, and 1.97 for
 $\rho = 0.35$; among 10, 1.12 to 2.17 times chance over the same values. \emph{Proposition 3.} If $v$ is independent
 of the text, $p(v \mid t_j)$ is the same for every candidate, every posterior is $1/N$ and so is every accuracy.
+
+\subsection*{The differentially private releases at a glance}
+Table~\ref{tab:withhold-dp} lists, for each release, what differential privacy is claimed for. Neighbouring datasets
+differ in one writer, whose log (and, where released, score) is replaced by another; the number of writers on each
+prompt is public. The unit is the writer: each writer has one essay, on one prompt, so releases on different prompts
+compose in parallel and the total is the $\varepsilon$ of one prompt. The value of $\varepsilon$ given for a release of
+one measure is that of a single release; a party that releases the ten such releases about the same writers spends
+$10\varepsilon$ by sequential composition, the same as the release of ten measures with a share $\varepsilon/10$ each.
+Releasing anything else about the same writers, such as a second release or the conditional ranks, adds to the total.
+
+\begin{table*}
+  \caption{The differentially private releases. Sensitivity: the largest change of one released quantity when one
+  writer is replaced. Share: the budget of one released quantity. All use pure $\varepsilon$-differential privacy with
+  discrete Laplace noise, except the regression coefficients (Gaussian noise, zero-concentrated differential privacy).}
+  \label{tab:withhold-dp}
+  \footnotesize
+  \begin{tabular}{p{0.24\linewidth}p{0.2\linewidth}p{0.2\linewidth}p{0.24\linewidth}}
+    \toprule
+    Release (analysis) & Quantities per prompt & Sensitivity & Share and total per writer \\
+    \midrule
+    Per-writer measures (9) & 11 values per writer & $G = 1{,}000$ grid steps & $\varepsilon/11$ each; $\varepsilon$ \\
+    One measure and the score (10) & 2 values per writer & $G$ & $\varepsilon/2$ each; $\varepsilon$ per release \\
+    Aggregates (9) & 32 sums & $G$ or $G^2$ & $\varepsilon/32$ each; $\varepsilon$ \\
+    Ten rank correlations (11) & 10 counts behind $\tau$ & $2(n-1)$ & $\varepsilon/10$ each; $\varepsilon$ \\
+    One rank correlation (11) & 1 count & $2(n-1)$ & $\varepsilon$; $\varepsilon$ per release \\
+    Regression coefficients (11) & 55 counts & $L_2$: $\sqrt{55}\cdot 2(n-1)$ & parameter 0.1 or 0.5 (about $\varepsilon = 2.45$ or $5.76$, $\delta = 10^{-6}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
 \subsection*{Standard mechanisms (analyses 9 and 10)}
 
@@ -82,7 +117,7 @@ more frequent.
 
 \paragraph{Detailed results.}
 Tables~\ref{tab:withhold-writer} and~\ref{tab:withhold-single} give the results on all writers. For per-writer
-measures, the link was prevented by the bound up to $\varepsilon = 0.5$ and by measurement at $1$; at
+measures, the link was prevented by the bound at $\varepsilon = 0.25$ and by measurement at $0.5$ and $1$; at
 $\varepsilon = 8$ the attacker chose the true candidate at 2.2, 3.7 and 5.2 times chance among 10, 100 and 1{,}000.
 Without noise, a text-only attacker matched the ten measures at 4.4 times chance among 1{,}000, and 31.2 times with the
 score. For one measure and the score, from $\varepsilon = 4$ the link was not prevented for any measure; because the
@@ -91,7 +126,7 @@ overall result as ``cannot be established'' rather than ``incompatible''. For ag
 median difference was 0.032, with an interval up to 0.143; rounding and clipping alone, without noise, cost 0.027.
 
 \begin{table*}
-  \caption{Per-writer measures (ten measures and the score) and aggregates, all 4{,}992 writers. Matching: the multiple of chance reached by the attacker that knows every candidate's measures, with the upper end of its simultaneous interval in parentheses. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. Without noise (T), the strongest text-only attacker is shown, without / with the score among the released values. Utility: the median difference $D$ of the corrected correlation with the score, with its simultaneous interval, and the verdict; undef.: the correction could not be computed.}
+  \caption{Per-writer measures (ten measures and the score) and aggregates, all 4{,}992 writers. Matching: the multiple of chance reached by the attacker that knows every candidate's measures, with the upper end of its simultaneous interval in parentheses. Verdicts on the link: P, prevented by the bound $B(2\varepsilon, N)$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. Without noise (T), the strongest text-only attacker is shown, without / with the score among the released values. Utility: the median difference $D$ of the corrected correlation with the score, with its simultaneous interval, and the verdict; undef.: the correction could not be computed.}
   \label{tab:withhold-writer}
   \footnotesize
   \begin{tabular}{lllll}
@@ -106,7 +141,7 @@ median difference was 0.032, with an interval up to 0.143; rounding and clipping
 \begin{table*}
   \caption{One measure and the score, each of the ten measures a separate release, all 4{,}992 writers. Matching: the
   range over the ten measures of the multiple of chance reached by the attacker that knows every candidate's measures,
-  with the count of verdicts over the ten measures. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. The last three columns count measures:
+  with the count of verdicts over the ten measures. Verdicts on the link: P, prevented by the bound $B(2\varepsilon, N)$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. The last three columns count measures:
   the correction could not be computed; the utility was kept; both goals were met.}
   \label{tab:withhold-single}
   \footnotesize
@@ -173,6 +208,43 @@ stratified by prompt, with $\tau$ recomputed and the noise redrawn in each, Bonf
 end is above 0.1, and undetermined otherwise. For the 500 writers, the mechanism was applied anew to the 125 writers
 of each prompt. Expected before the computation: ten measures kept from $\varepsilon = 1$, one measure from
 $\varepsilon = 0.25$.
+
+\paragraph{Per measure and per prompt.}
+The verdict uses the median over the measures, averaged over the four prompts. Table~\ref{tab:withhold-tau-detail}
+counts, for the one release of each cell, how many measures kept the sign of their value without noise, and the
+errors of the 40 correlations of a measure on one prompt. This count was committed before the values were read and is
+descriptive. For ten measures the single-prompt errors exceed 0.1 in 24, 15 and 6 of the 40 at $\varepsilon = 0.25$,
+$0.5$ and $1$, and in none from $\varepsilon = 2$; one measure kept every sign at every $\varepsilon$ and every
+single-prompt error below 0.1.
+
+\begin{table*}
+  \caption{Rank correlations with central differential privacy, per measure and per prompt, all 4{,}992 writers, one
+  release per cell. Signs: measures whose released correlation, averaged over the prompts, has the sign of the value
+  without noise. Median and largest: the absolute error of the 40 correlations of a measure on one prompt. Above 0.1:
+  the number of those 40 errors above 0.1.}
+  \label{tab:withhold-tau-detail}
+  \footnotesize
+  \begin{tabular}{lllllllll}
+    \toprule
+    & \multicolumn{4}{l}{Ten measures} & \multicolumn{4}{l}{One measure} \\
+    $\varepsilon$ & Signs & Median & Largest & Above 0.1 & Signs & Median & Largest & Above 0.1 \\
+    \midrule
+    \tabinput{sections/generated/defense-tau-detail.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{How many writers the release needs.}
+With $k$ correlations sharing $\varepsilon$ on a prompt of $n$ writers, the noise on the count has standard deviation
+about $\sqrt{2}\cdot 2(n-1)k/\varepsilon$, so the noise on $\tau$ has about $4\sqrt{2}\,k/(n\varepsilon)$ and, near zero,
+the released correlation about
+\begin{equation*}
+  s \approx \frac{2\sqrt{2}\,\pi\,k}{n\,\varepsilon} \approx \frac{8.9\,k}{n\,\varepsilon}
+\end{equation*}
+on one prompt, divided by $\sqrt{P}$ for the average over $P$ prompts. A standard deviation of 0.05 on one prompt
+needs about $180/\varepsilon$ writers for one correlation ($k = 1$) and $1{,}800/\varepsilon$ for ten ($k = 10$). This is
+an approximation from the mechanism alone; it leaves out the sampling of the writers and the slope of the sine away
+from zero.
 
 \paragraph{Regression coefficients.}
 As a secondary quantity, the $11 \times 11$ matrix of $\tau$ among the ten measures and the score (55 counts) was
