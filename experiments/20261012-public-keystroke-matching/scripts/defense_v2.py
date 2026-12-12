@@ -230,7 +230,7 @@ def tau_sample(seed, V, pr, prompts, R, cols):
                 "d": {m: {"d": float(d[0, j]), "ci": aggregate.ci(d[1:, j])} for j, m in enumerate(utility.METRICS)},
                 "per_prompt_error": {p: dict(zip(utility.METRICS, map(float, np.abs(rt_p[p][0] - rstar_p[p][0]))))
                                      for p in prompts},
-                "clipped_release": n_clip, "clipped_all_resamples": n_clip_all}
+                "clipped_release": n_clip, "clipped_release_and_resamples": n_clip_all}
 
     # secondary: regression coefficients with rho-zCDP on the 55 pair sums (no verdict)
     bstar = np.mean([betas(tau_matrix(S[p] / M(p))) for p in prompts], axis=0)  # (1 + B, 10)
@@ -265,7 +265,12 @@ def run11(args, t0, seed, c):
         print("analysis 11 %s done (%.0f s)" % (sname, time.time() - t0), flush=True)
     params = {"eps": EPS, "forms": ["A_%d" % k for k in TAU_FORMS], "utility_margin": D.MARGIN, "alpha": D.ALPHA,
               "bootstrap": aggregate.B, "bonferroni_cells": {"utility": tau_cells()}, "rho": RHOS, "delta": DELTA,
-              "sensitivity_S": "2(n - 1)", "expected": {k: v for k, v in EXPECTED.items() if k.startswith("A")}}
+              "sensitivity_S": "2(n - 1)",
+              "form_A_1": "10 separate one-measure releases, each eps-DP on its own (evaluated as alternatives; "
+                          "not a joint release of the 10)",
+              "reference_values": "tau_no_noise, r_tilde_no_noise, raw_pearson, missing_values and beta_no_noise "
+                                  "are evaluation references without noise, not part of any release",
+              "expected": {k: v for k, v in EXPECTED.items() if k.startswith("A")}}
     return finish(args, t0, c, params, report,
                   "exploratory analysis 11 (decided after the results of analyses 9 and 10); per-prompt Kendall tau-a "
                   "with writer-level central eps-DP; aggregates only; the noise is a simulation for evaluation, not a "
@@ -468,27 +473,42 @@ def m4_attackers(jobs, feats, seed, workers):
     res = {}  # (jn, m) -> (ok, oof residuals, mean on ev)
     for (jn, m, kind, k, ok, of), (pr_,) in zip(k1, out1):
         Z = jobs[jn][3]
-        cur = res.setdefault((jn, m), {"ok": ok, "r": np.zeros(len(ok)), "mu": None})
+        cur = res.setdefault((jn, m), {"ok": ok, "of": of, "r": np.zeros(len(ok)), "mu": None})
         if kind == "oof":
             cur["r"][of == k] = Z[ok[of == k], m] - pr_
         else:
             cur["mu"] = pr_
+    # the variance head: fitted on all training writers for the evaluated rows, and out of fold (the folds of the
+    # residuals) for the training writers, so that the calibration and the copula do not use in-sample predictions
     r2, k2 = [], []
     for (jn, m), cur in res.items():
         name, fname, tr = jobs[jn][0], jobs[jn][1], jobs[jn][2]
-        r2.append((fname, tr[cur["ok"]], np.log(cur["r"] ** 2 + 1e-12), [jobs[jn][4], tr[cur["ok"]]], "l2", None,
-                   rs_int(seed, "%s:var:m%d" % (name, m))))
-        k2.append((jn, m))
+        ok, of, lr2 = cur["ok"], cur["of"], np.log(cur["r"] ** 2 + 1e-12)
+        r2.append((fname, tr[ok], lr2, [jobs[jn][4]], "l2", None, rs_int(seed, "%s:var:m%d" % (name, m))))
+        k2.append((jn, m, "ev", None))
+        for k in range(CF):
+            r2.append((fname, tr[ok[of != k]], lr2[of != k], [tr[ok[of == k]]], "l2", None,
+                       rs_int(seed, "%s:varoof:m%d:f%d" % (name, m, k))))
+            k2.append((jn, m, "oof", k))
     out2 = fitpred(feats, r2, workers) if MUTATE != "no_hetero" else [None] * len(k2)
+    pvs = {}
+    for (jn, m, kind, k), pv in zip(k2, out2):
+        cur = pvs.setdefault((jn, m), {"ev": None, "tr": np.zeros(len(res[(jn, m)]["ok"]))})
+        if pv is None:
+            cur["ev"] = None
+        elif kind == "ev":
+            cur["ev"] = pv[0]
+        else:
+            cur["tr"][res[(jn, m)]["of"] == k] = pv[0]
     models = {}
-    for (jn, m), pv in zip(k2, out2):
-        cur = res[(jn, m)]
+    for (jn, m), cur in res.items():
         r = cur["r"]
         sd = float(np.sqrt(np.mean(r ** 2)))
-        if pv is None:
+        pv = pvs[(jn, m)]
+        if pv["ev"] is None:
             s_ev, s_tr = np.full(len(jobs[jn][4]), sd), np.full(len(r), sd)
         else:
-            v_ev, v_tr = np.exp(pv[0]), np.exp(pv[1])
+            v_ev, v_tr = np.exp(pv["ev"]), np.exp(pv["tr"])
             cal = float(np.mean(r ** 2 / v_tr))
             s_ev, s_tr = np.sqrt(cal * v_ev), np.sqrt(cal * v_tr)
         floor = 1e-3 * max(sd, 1e-12)
@@ -500,7 +520,12 @@ def m4_attackers(jobs, feats, seed, workers):
     for jn, mdl in models.items():
         C = pairwise_cov(mdl["E"])
         dd = np.sqrt(np.diag(C))
-        out[jn] = (np.column_stack(mdl["mu"]), np.column_stack(mdl["sig"]), psd(C / dd[:, None] / dd[None, :]))
+        dd = np.where(dd > 0, dd, 1.0)  # a constant (perfectly predicted) measure: no division by zero
+        Cn = C / dd[:, None] / dd[None, :]
+        np.fill_diagonal(Cn, 1.0)  # and its row of the copula is independent of the others
+        P = psd(Cn)
+        sd_ = np.sqrt(np.diag(P))
+        out[jn] = (np.column_stack(mdl["mu"]), np.column_stack(mdl["sig"]), P / sd_[:, None] / sd_[None, :])
     return out
 
 
@@ -657,6 +682,13 @@ def pit_match_verdict(N, ci):
     return "undetermined"
 
 
+def matching_overall(verdicts, Ns):
+    """Overall matching verdict of P: pass only if every requested N is prevented (a missing N is undetermined)."""
+    v = [verdicts.get(N, "undetermined") for N in Ns]
+    return ("pass" if v and all(x.startswith("prevented") for x in v) else
+            "fail" if any(x == "not prevented" for x in v) else "undetermined")
+
+
 def pit_cells(n_N):
     """Bonferroni cells of the matching of analysis 12: forms P and X(inf) x N."""
     return 2 * n_N
@@ -688,7 +720,7 @@ def run12(args, t0, seed, c):
         R, cols = aggregate.resamples(seed, list(pr), sname)
         out = {"writers": int(len(idx)), "matching": {}}
         cells = pit_cells(len(Ns))
-        verdicts = {}
+        verdicts = {N: "undetermined" for N in Ns}  # a cell that cannot be evaluated is undetermined (as analysis 9)
         for form, acc in (("P", acc_P), ("X(inf)", acc_X)):
             for N in Ns:
                 atts = {a: acc[(a, N)] for a in ATTACKERS if (a, N) in acc}
@@ -731,8 +763,7 @@ def run12(args, t0, seed, c):
                           "linear_partial_median_abs_diff": float(np.mean(lin_diff)),
                           "spearman_mean_over_prompts": {nm: dict(zip(pair_names, map(float, np.mean(v, axis=0))))
                                                          for nm, v in rho.items()}}
-        mv = ("pass" if verdicts and all(v.startswith("prevented") for v in verdicts.values()) else
-              "fail" if any(v == "not prevented" for v in verdicts.values()) else "undetermined")
+        mv = matching_overall(verdicts, Ns)
         out["matching_verdict_P"] = mv
         out["matching_verdict_P_by_N"] = {str(N): v for N, v in verdicts.items()}
         out["P"] = ("compatible" if mv == "pass" and uv == "pass" else

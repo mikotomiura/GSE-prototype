@@ -16,7 +16,9 @@
   - [x] v2（初案を見せない別のエージェント）・Codex の第二意見・比較 `design-threat-matched-comparison.md`・判断 10
   - [x] 残りの決める値（判断 11）→ notes.md「探索的な分析の手順 その 7」（分析 11・12）を計算の前にコミット
   - [x] 台本 `defense_v2.py` と自己検査 `selftest_defense_v2.py`（変異つき・分位点の学習器の引数は判断 12）
-  - [ ] /cross-review → G-GEAR への引き継ぎ → 集計を読んで design.md へ
+  - [x] /cross-review（直しは notes の「実装で決めたこと（分析 11・12）」の /cross-review の記録・M4+ の自己検査の基準は研究者の判断・変異 6 つ killed）
+  - [x] G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis11-12.md`）
+  - [ ] G-GEAR で回す → 集計を読んで design.md へ
   - [ ] (c) の命題 1〜3 を原稿へ（計算なし・命題 2 は「本文を持つ人が推定できる量」に弱める）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）

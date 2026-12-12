@@ -2,8 +2,9 @@
 Analysis 11:
 (a) sensitivity audit: on synthetic prompts (n = 50 and 200), 1,000 neighbouring pairs (one writer replaced by an
     extreme writer: every value at the maximum, at the minimum, or missing) move no pair sum S by more than 2(n - 1);
-(b) the noise rate times 2(n - 1) is eps / k (probability ratio at most e^(eps/k) over the whole output), and the
-    sampled noise has the variance of the two-sided geometric distribution;
+(b) the noise rate times 2(n - 1) is eps / k, the probability ratio is at most e^(eps/k) over the whole output for
+    shifts up to 2(n - 1), and the sampled noise has the variance and the distribution of |Z| of the two-sided
+    geometric distribution; a constructed neighbour attains 2(n - 1);
 (c) the pair sums from the count matrix equal a plain loop over the expanded resample;
 (d) a missing value adds 0 to S (S equals S without that writer; not filled);
 (e) sin with clipping, the cells (12), the zCDP conversion at known values, the projection to a correlation matrix;
@@ -11,10 +12,13 @@ Analysis 11:
 Analysis 12:
 (g) the u of a cross-fitting fold does not depend on that fold's values (the writer is not in its own F);
 (h) the attacker of a pair does not depend on that pair's released values (it learns on the other pair);
-(i) synthetic 1 (x independent of the text): u is near uniform and every attacker is near chance at N = 10;
+(i) synthetic 1 (x independent of the text): u is near uniform and the interval of M1, M2 and M4 at N = 10
+    contains chance (and the point is within 0.35 of it); M4+ is printed only (it knows the publisher's quantiles);
 (j) synthetic 2 (x linear in the text, SD depending on the text): in X(inf) M4 beats M2, and in P M4 drops;
-(k) spearman_pairs equals the pairwise Spearman; pit at the ends and inside;
-(l) a synthetic run writes no writer ID, no per-writer array, and its verdicts follow the rules.
+(k) spearman_pairs equals the pairwise Spearman; pit at the ends and inside; a requested N without a cell makes the
+    matching verdict undetermined; M4 survives a constant measure;
+(l) a synthetic run writes no writer ID, no per-writer array, no text feature (keys on an allowlist), and its
+    verdicts follow the rules.
 Each mutant (DEF2_MUTATE=half_sens, no_split, fill_missing, in_sample, train_on_eval, no_hetero) must make the test
 fail.
 
@@ -68,6 +72,16 @@ def test_sensitivity():
             worst = max(worst, dS / (2 * (n - 1)))
             ok &= dS <= V.sens_S(n)
     check("sensitivity audit: |dS| <= sens_S(n) over 1,000 neighbouring pairs (worst %.2f of 2(n-1))" % worst, ok)
+    # the worst case by construction: writer j at the minimum of measures a and b (product +1 with every other
+    # writer) is replaced by one at the maximum of a and the minimum of b (product -1): S_ab moves by exactly 2(n - 1)
+    n, a, b = 50, 2, 10
+    Vx = g.normal(size=(n, 11))
+    Vx[0, a], Vx[0, b] = Vx[:, a].min() - 1, Vx[:, b].min() - 1
+    V2 = Vx.copy()
+    V2[0, a] = Vx[:, a].max() + 1
+    dS = abs(S_of(Vx) - S_of(V2))[V.PAIRS.index((a, b))]
+    check("sensitivity: a constructed neighbour moves S by exactly 2(n - 1) and that is within sens_S(n)",
+          dS == 2 * (n - 1) and dS <= V.sens_S(n))
 
 
 def test_rate():
@@ -81,6 +95,24 @@ def test_rate():
     rt = V.tau_rate(1.0, 10, 50)
     z = D.dlap(g, rt, 400000)
     check("noise variance within 2% of theory", abs(z.var() / D.dlap_var(rt) - 1) < 0.02)
+    # the probability ratio over the whole output: P(z) proportional to alpha^|z| with alpha = exp(-rate); for
+    # neighbouring S the outputs differ by a shift of at most 2(n - 1), so max_z P(z) / P(z + shift) <= e^(eps/k)
+    ok = True
+    for n in (50, 1200):
+        for k in (1, 10):
+            for eps in V.EPS:
+                rate, sh = V.tau_rate(eps, k, n), 2 * (n - 1)
+                zz = np.arange(-3 * sh, 3 * sh + 1)
+                for d_ in (1, sh // 2, sh):
+                    ok &= float(np.max(-rate * np.abs(zz) + rate * np.abs(zz + d_))) <= eps / k * (1 + 1e-9)
+    check("noise: log P(z) - log P(z + shift) <= eps / k over the output for shifts up to 2(n - 1)", ok)
+    # the sampler has that distribution: P(|Z| <= t) = 1 - 2 alpha^(t + 1) / (1 + alpha), at the rate of the release
+    al = math.exp(-rt)
+    ts = [int(x) for x in np.quantile(np.abs(z), [0.1, 0.5, 0.9])]
+    got = [float(np.mean(np.abs(z) <= t)) for t in ts]
+    want = [1 - 2 * al ** (t + 1) / (1 + al) for t in ts]
+    check("noise: P(|Z| <= t) of the sampler matches the two-sided geometric at three t (%s vs %s)"
+          % (np.round(got, 4), np.round(want, 4)), all(abs(x - y) < 0.005 for x, y in zip(got, want)))
 
 
 def test_counts():
@@ -221,6 +253,15 @@ def x_chance(acc, att):
     return float(np.nanmean(acc[(att, 10)])) * 10
 
 
+def ci_x_chance(acc, att, B=2000):
+    """95% percentile interval of the multiple of chance at N = 10 (writers resampled)."""
+    v = acc[(att, 10)]
+    v = v[~np.isnan(v)]
+    g = np.random.default_rng(17)
+    m = np.array([v[g.integers(0, len(v), len(v))].mean() for _ in range(B)]) * 10
+    return float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))
+
+
 def test_synthetic_attacks():
     Phi, F7, X, pr, fold_idx, cand = synth(1)
     U, Us, accP, _, accX, pre = V.pit_core(0, X, F7, Phi, pr, fold_idx, cand, {}, 6)
@@ -228,8 +269,17 @@ def test_synthetic_attacks():
     check("synthetic 1: u near uniform (deciles within 0.05 of 0.1: %s)" % np.round(hist, 3),
           np.abs(hist - 0.1).max() < 0.05)
     near = {a: round(x_chance(accP, a), 2) for a in V.ATTACKERS}
-    check("synthetic 1: every attacker on P near chance at N = 10 (%s)" % near,
-          all(abs(v - 1) < 0.35 for v in near.values()))
+    # M4+ knows the publisher's cross-fitted quantiles; their estimation error differs between writers, so it can beat
+    # chance even when x is independent of the text (a property of the release, measured by the main run, not a leak
+    # of the implementation: the cross-fitting and attacker checks cover that). The interval check is for M1, M2, M4
+    # and M4+ is printed only (researcher, 2026-12-12; notes.md).
+    cis = {a: tuple(round(x, 2) for x in ci_x_chance(accP, a)) for a in V.ATTACKERS}
+    print("     synthetic 1: M4+ on P %.2f x chance, interval %s (reported, not checked)" % (near["M4+"], cis["M4+"]))
+    blind = ("M1", "M2", "M4")
+    check("synthetic 1: the interval of M1, M2, M4 on P at N = 10 contains 1 (%s)" % {a: cis[a] for a in blind},
+          all(cis[a][0] <= 1 <= cis[a][1] for a in blind))
+    check("synthetic 1: the points of M1, M2, M4 on P within 0.35 of chance (stricter than the procedure; %s)"
+          % {a: near[a] for a in blind}, all(abs(near[a] - 1) < 0.35 for a in blind))
     Phi, F7, X, pr, fold_idx, cand = synth(2)
     U, Us, accP, _, accX, pre = V.pit_core(0, X, F7, Phi, pr, fold_idx, cand, {}, 6)
     xs = {a: round(x_chance(accX, a), 2) for a in V.ATTACKERS}
@@ -253,6 +303,22 @@ def test_small12():
     check("pit with tied quantiles stays in [0, 1] and increases",
           0 <= V.pit(5, np.full(19, 5.0), 0, 10) <= 1 and V.pit(4, np.full(19, 5.0), 0, 10) < V.pit(6, np.full(19, 5.0), 0, 10))
     check("matching cells: 2 forms x 3 N = 6", V.pit_cells(3) == 6)
+    pv = "prevented (measured)"
+    check("matching verdict: a requested N without a cell is undetermined, not pass",
+          V.matching_overall({10: pv, 100: pv}, [10, 100, 1000]) == "undetermined"
+          and V.matching_overall({10: pv, 100: pv, 1000: pv}, [10, 100, 1000]) == "pass"
+          and V.matching_overall({10: pv, 100: "not prevented"}, [10, 100, 1000]) == "fail")
+
+
+def test_m4_constant():
+    """A constant (perfectly predicted) measure does not break M4 (no division by zero in the copula)."""
+    g = np.random.default_rng(18)
+    F = g.normal(size=(120, 5))
+    Z = np.column_stack([F[:, 0] + g.normal(size=120), np.zeros(120)])
+    tr, ev = np.arange(80), np.arange(80, 120)
+    out = V.m4_attackers([("t:f0", "phi", tr, Z[tr], ev)], {"phi": F}, 0, 1)[0]
+    check("M4 with a constant measure: finite means, SDs and copula",
+          all(np.isfinite(a).all() for a in out) and np.allclose(np.diag(out[2]), 1, atol=1e-5))
 
 
 def test_run12():
@@ -261,6 +327,13 @@ def test_run12():
         return
     check("12: no writer ID in the output", not any(("w%03d" % i) in txt for i in range(200)))
     check("12: no per-writer array (longest list %d)" % longest_list(d), longest_list(d) <= 20)
+    top = {"seed_file_sha256", "config_sha256", "code_sha256", "code_sha256_defense", "source", "analysis", "excluded",
+           "sample_sizes", "folds", "positive_controls", "parameters", "note", "samples", "seconds", "preprocessing",
+           "missing_values", "mutate"}
+    pre_keys = {"one_minus_r2", "distance_correlation", "u_decile_shares"}
+    check("12: no text feature in the output (top-level and preprocessing keys on an allowlist)",
+          set(d) <= top and set(d["preprocessing"]) == pre_keys
+          and all(set(v) == {"u", "x_gauss_rank"} for v in d["preprocessing"]["distance_correlation"].values()))
     ok = True
     for s in d["samples"].values():
         verd = {}
@@ -273,8 +346,9 @@ def test_run12():
                 verd[N] = c["verdict"]
         u = s["utility"]
         ok &= u["verdict"] == D.util_verdict(None if u["D_b_ci"] is None else [float(x) for x in u["D_b_ci"]])
-        mv = ("pass" if all(v.startswith("prevented") for v in verd.values()) else
-              "fail" if any(v == "not prevented" for v in verd.values()) else "undetermined")
+        vs = [verd.get(N, "undetermined") for N in d["parameters"]["N"]]
+        mv = ("pass" if vs and all(v.startswith("prevented") for v in vs) else
+              "fail" if any(v == "not prevented" for v in vs) else "undetermined")
         ok &= s["matching_verdict_P"] == mv and s["P"] == (
             "compatible" if mv == "pass" and u["verdict"] == "pass" else
             "incompatible" if mv == "fail" or u["verdict"] == "fail" else "undetermined")
@@ -293,7 +367,8 @@ def main():
             print("mutant %s: %s %s" % (m, "killed" if killed else "SURVIVED", fails[:3]), flush=True)
             bad += not killed
         sys.exit(1 if bad else 0)
-    for t in (test_sensitivity, test_rate, test_counts, test_missing, test_small, test_small12, test_crossfit,
+    for t in (test_sensitivity, test_rate, test_counts, test_missing, test_small, test_small12, test_m4_constant,
+              test_crossfit,
               test_attacker_rows, test_synthetic_attacks, test_run11, test_run12):
         t()
     print("PASS" if not FAIL else "FAIL (%d)" % len(FAIL))
