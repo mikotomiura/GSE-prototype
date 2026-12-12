@@ -694,6 +694,14 @@ code-reviewer（HIGH なし）・security-checker（CRITICAL・HIGH なし）・
 
 直した後の自己検査（Mac・`~/.venvs/pkm-main`）: `selftest_defense_v2.py` PASS（37 項目・約 3 分）。合成 1 の P は M1・M2・M4 が 0.93・0.90・1.04 倍（区間はどれも 1 を含む）、M4+ は 1.33 倍（印字のみ）。合成 2 は X(∞) で 3.04・3.35・4.63・4.62 倍、P で 1.91・2.12・2.16・2.46 倍。`--mutants` で 6 つとも killed（約 18 分）: half_sens（感度の監査・作った組・率）、no_split（率・確率の比の全域）、fill_missing（感度の監査で 1.06 倍・数え上げ・欠け）、in_sample（交差の当てはめ）、train_on_eval（攻撃者の学習の対・合成 1 の M4 が 4.36 倍）、no_hetero（合成 2 の M4 と M2 の比べ）。
 
+### 実行の記録（分析 11・12）
+- 自己検査（G-GEAR・本計算の venv `~/.venvs/pkm-main`・Python 3.11.9・コミット `d0c31a15`）: `selftest_defense_v2.py` PASS（37 項目・約 2.7 分）。合成の値は Mac と同じ（合成 1 の M4+ は P で 1.33 倍・区間 1.13〜1.55・印字のみ。合成 2 は X(∞) で 3.04・3.35・4.63・4.62 倍、P で 1.91・2.12・2.16・2.46 倍）。`--mutants` で 6 つ（half_sens・no_split・fill_missing・in_sample・train_on_eval・no_hetero）とも killed。
+- 分析 11: 2026-12-12 06:04:41〜06:05:40 UTC（約 1 分・12 並列・コミット `d0c31a15`・主のキャッシュ `raw/derived/main_cache/33fa95833296d7a5`）・終了コード 0。コマンドは引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis11-12.md`）のとおり。`analysis 11 all done (50 s)`・`analysis 11 main500 done (58 s)`。止まる条件（陽性対照の FAILED・`a resample crosses prompts`・`non-finite`・例外）はログに無かった。
+- 分析 12: 2026-12-12 06:05:59〜06:11:14 UTC（約 5.3 分・12 並列・同じコミットとキャッシュ）・終了コード 0。`analysis 12 per-writer work done (260 s)`・`analysis 12 all done (299 s)`・`analysis 12 main500 done (313 s)`。見込み（1〜数時間）より大幅に短かった。止まる条件はログに無かった。
+- 陽性対照 4 行はどちらもすべて ok（標本の大きさと分割が `main.json` と同じ・全員の人数が `main_all.json` と同じ・500 人の R0 の指標が主のキャッシュと一致）。
+- 出力の SHA-256: `results/exploratory_defense_tau.json`（分析 11）`92332fc3bcf3192361bb7e841de3b6d896c610bf5f1bd0f752e36e16101927bf`、`results/exploratory_defense_pit.json`（分析 12）`a9c24e04c2ed487fbbcce85a2b82cd33348f9a9fa460f571f1ad8f542280ddaa`。
+- 構造だけを確かめた（値は見ていない）: どちらも最上位のキーに書き手の一覧は無い（`excluded` は空の辞書）。`samples` は `all` と `main500`。分析 11 は各 `forms` に 12 のセル（`A_10(…)`・`A_1(…)` × ε = 0.25・0.5・1・2・4・8）、`parameters.bonferroni_cells` は `{"utility": 12}`、配列の長さは最大 6。分析 12 は各 `matching` に `P|10`・`P|100`・`P|1000`・`X(inf)|10`・`X(inf)|100`・`X(inf)|1000`、`parameters.bonferroni_cells` は `{"matching": 6, "utility": 1}`、最上位に `preprocessing` と `missing_values` があり、`preprocessing` のキーは `one_minus_r2`・`distance_correlation`・`u_decile_shares` だけ、配列の長さは最大 19。分析 9・10 の出力は変えていない。印字は `results/.tmp/`（git の外）。
+
 ## A4 の実行の記録（GPU の設定）
 
 GPU の設定は生成の指紋に入らず、生成の中身を変えない（逸脱ではない）。設定は再起動で戻る。
