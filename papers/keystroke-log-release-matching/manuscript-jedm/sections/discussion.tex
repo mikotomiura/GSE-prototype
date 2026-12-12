@@ -9,7 +9,7 @@ the editing keys remained. Every form that computes process measures was linked 
 at $N = 1{,}000$ and 57\% or more at $N = 10$ by attackers fixed in advance (Section~\ref{sec:results}). We measured the accuracy of these attackers on these forms in a closed world. The link to named writers (harm (b)),
 the rate of false matches for a holder of a single text and attackers stronger than the exploratory ones remain
 possible but untested (\S\ref{sec:discussion:limits}). Withholding the logs did better where the question allowed it: rank correlations of the measures with the score,
-released per prompt with writer-level differential privacy, stayed within 0.1 of their values without noise from
+released per prompt with writer-level differential privacy, stayed within 0.1 of their values without noise in the median from
 $\varepsilon = 0.5$ (Section~\ref{sec:withhold}, exploratory). In the same analyses, no release of per-writer values
 was shown to keep both the link prevented and the measures useful.
 
@@ -63,7 +63,7 @@ also has to track where the data of a release come from and what else is release
 The choice of a release starts from the question it serves (Table~\ref{tab:takeaways}); none of the results
 recommends a form for every use. \emph{Aggregates.} If the question can be answered by quantities per prompt, such as
 the correlation of each measure with the score, a releasing party can withhold every per-writer value and release the
-quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank correlations per prompt stayed within 0.1 of their values without noise from $\varepsilon = 0.5$
+quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank correlations per prompt stayed within 0.1 of their values without noise in the median from $\varepsilon = 0.5$
 with 1{,}136 to 1{,}329 writers per prompt. With the 125 writers per prompt of the main analysis, they did so only at
 $\varepsilon = 8$, and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
 correlations, and not quantities that combine correlated measures, such as regression coefficients, which moved by 0.94
