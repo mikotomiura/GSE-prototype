@@ -1,20 +1,20 @@
 % The abstract, shared by main.tex (the submission) and preprint.tex (the preprint). JEDM asks for 100 to 300 words.
-  Educational data mining studies how people write from keystroke logs, and essay corpora with logs are
-  released for research. A release may hide the text, but the essays exist
-  elsewhere, scored or held by teachers. A party holding candidate texts can link a log to its text and
+  Essay corpora with keystroke logs are released for educational data mining research on writing. A release may hide the text, but the essays exist
+  elsewhere, held by teachers. A party holding candidate texts can link a log to its text and
   learn how it was written. We ask whether writing-process data can be released without this link, and what
   research keeps. On a public corpus of 4{,}992 essays, an attacker
-  chose the true text among 10, 100 or 1{,}000 candidates. In a preregistered study of 500 writers, processing the logs
-  did not prevent the link. The letter masking of one public release was matched for every sampled log. Every form of
-  processing we tried that kept the process measures computable was matched at 22 times chance or more among 1{,}000, a floor
-  reached from the length alone. Analyses decided after these results withheld the logs. Releasing only the
+  chose the true text among up to 1{,}000 candidates. In a preregistered study of 500 writers, one public release's
+  letter masking was matched for every log, and every form of processing we tried that kept the process
+  measures computable was matched at 14 times chance or more among 1{,}000 (lower ends), a floor
+  reached from the length alone. Against a line of twice chance set afterwards, none prevented the link.
+  Exploratory analyses withheld the logs. Releasing only the
   rank correlation of each measure with the score on each prompt, with writer-level differential privacy (budget
-  $\varepsilon$), kept the ten correlations, averaged over four prompts, within a median difference of 0.020
-  (simultaneous upper end 0.050) of their noiseless values at $\varepsilon = 1$, with about 1{,}200 writers per prompt,
-  and leaves no per-writer value to link. Regression coefficients computed from the noisy correlations did not survive.
-  No release of per-writer values was shown both to prevent the link among
+  $\varepsilon$), kept the ten correlations, averaged over four prompts, within a median difference of 0.020 of their
+  noiseless values at $\varepsilon = 1$, with about 1{,}200 writers per prompt (all ten within 0.1 in 93\% of
+  releases), leaving nothing per writer to link. Regression coefficients, from a separate zero-concentrated
+  release ($\delta = 10^{-6}$) judged without a criterion, moved far.
+  No per-writer release we tried was shown both to prevent the link among
   1{,}000 and to keep the measures useful. These are floors from fixed attackers, not the risk of a real release. For
-  releasing parties, processing was not enough, per-prompt rank correlations can be released with a guarantee where prompts have enough
-  writers, and a
-  release can be checked beforehand by trying the link.
+  releasing parties: processing was not enough; per-prompt rank correlations can be released with a guarantee given
+  enough writers; and trying the link beforehand tests a release but can miss the link.
   Code, the registered plan and aggregates are in an anonymised repository.

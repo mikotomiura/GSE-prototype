@@ -797,9 +797,13 @@ def defense_tau_detail(d11):
     return rows
 
 
+# Analysis 12 has no guarantee, so its verdicts are written as words (attack-me round 3, E and H).
+PIT_VERDICT_TEX = {"prevented (measured)": "not detected", "not prevented": "linked", "undetermined": "undetermined"}
+
+
 def pit_cell(c):
     s = c["strongest"]
-    return f"{s['x_chance']:.2f} ({s['simultaneous_ci'][1] / c['chance']:.2f}) {VERDICT_TEX[c['verdict']]}, {ATTACKER12_TEX[s['attacker']]}"
+    return f"{s['x_chance']:.2f} ({s['simultaneous_ci'][1] / c['chance']:.2f}) {PIT_VERDICT_TEX[c['verdict']]}, {ATTACKER12_TEX[s['attacker']]}"
 
 
 def defense_pit_table(d12, sample):

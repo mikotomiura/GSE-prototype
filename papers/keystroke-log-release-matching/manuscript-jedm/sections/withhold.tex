@@ -43,23 +43,25 @@ the attacker knows about the candidates, as long as each candidate is equally li
 candidates' writers are in the same release, as in this study, two candidates differ in the data of two writers, the
 ratio is at most $e^{2\varepsilon}$ and the bound is $B(2\varepsilon, N)$. The criteria committed before the
 computation used $B(\varepsilon, N)$; the verdicts use $B(2\varepsilon, N)$, and the cells this changes are judged
-by their measured intervals (Appendix~\ref{app:withhold}). This bound is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
+by their measured intervals (Appendix~\ref{app:withhold}). The bound $B(2\varepsilon, N)$ is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
 at $\varepsilon = 0.5$ it is 2.32 times chance among 10 and 2.71 among 1{,}000. In this study the limits and fill
 values of a release come from the writers of the other prompts, not from fixed outside values; no writer on the
 candidates' prompt enters them, so the bound holds among the candidates. It says nothing about the writers of the
 other prompts whose values set the limits.
 
 \paragraph{Proposition 2 (a value the holder of the texts can estimate).}
-If a released value is correlated with a quantity that the attacker can compute from each text, the value points to
-the text. When the two are bivariate normal with correlation $\rho$, the accuracy of the best attacker depends only on
-$\rho$ and $N$. Among 1{,}000 candidates it is 1.8, 2.5 and 3.5 times chance for $\rho = 0.3$, $0.5$ and $0.7$, and twice
-chance near $|\rho| = 0.36$ (simulated, Appendix~\ref{app:withhold}). Several such values can point to the text
+If a released value and a quantity that the attacker can compute from each text are bivariate normal with
+correlation $\rho$, the accuracy of the best attacker depends only on $\rho$ and $N$ (Appendix~\ref{app:withhold}).
+Simulated among 1{,}000 candidates, it is 1.8, 2.5 and 3.5 times chance for $\rho = 0.3$, $0.5$ and $0.7$, and twice
+chance near $|\rho| = 0.36$.
+
+Outside the normal case we have no proof, but the same reading fits what we measured. Several such values can point to the text
 together, as the measures and the score did. The score is the clearest
 case: raters or a scoring model assign it from the text, so a holder of the texts can estimate it, even though it is
 not a fixed function of the text. Without noise, adding the score to the ten measures raised a text-only attacker from
 4.4 to 31.2 times chance among 1{,}000 (Section~\ref{sec:withhold:standard}). In the mechanisms we tried, a release that gave each writer's score
-precisely enough to keep a utility defined by it was not kept apart from the texts, and noise strong enough to keep it
-apart removed that utility (Section~\ref{sec:withhold:standard}).
+precisely enough to keep a utility defined by it was not kept apart from the texts, and under noise strong enough to
+keep it apart, that utility could not be determined (Section~\ref{sec:withhold:standard}).
 
 \paragraph{Proposition 3 (independence).}
 If the released values are independent of the text in the population, every attacker is at chance. Independence is a
@@ -86,11 +88,14 @@ release for evaluation; it is not an implementation to deploy.
 Where the bound $B(2\varepsilon, N)$ is at most twice chance ($\varepsilon = 0.25$), the link is prevented by proof.
 Elsewhere, we measure
 with an attacker that knows the true measures of every candidate and chooses the candidate whose values are closest to
-the released ones, the best choice for this noise. An attacker that has only the texts cannot do better. The utility is
+the released ones, the best choice for this noise among attackers that match one record at a time. An attacker that
+has only the texts knows less and cannot do better than it. The utility is
 how well the released values keep the correlation of each measure with the score, corrected for the known noise and
 compared with the correlation of the unprocessed measures; the difference $D$ is undefined when the correction cannot
 be computed (Appendix~\ref{app:withhold}). The link counts as prevented when the upper end of the simultaneous interval (one that covers every cell of a table at once at the stated level) for the attacker's accuracy
-is at most twice chance ($2/N$). The utility counts as kept when the upper end of the interval for $D$ is at most 0.1 and
+is at most twice chance ($2/N$), as not prevented when the lower end is above $2/N$, and as undetermined otherwise.
+Twice chance is what the bound of Proposition~1 allows near $\varepsilon = 0.35$, so a release measured below it
+does about as well against these attackers as one proved private at that budget. The utility counts as kept when the upper end of the interval for $D$ is at most 0.1 and
 as lost when its lower end is above 0.1; otherwise the result is undetermined. These criteria hold for every release in
 this section.
 
@@ -118,7 +123,8 @@ this section.
       \node[font=\scriptsize, anchor=south west] at (axis cs:0.82,0.0) {both criteria};
     \end{semilogxaxis}
   \end{tikzpicture}
-  \caption{Standard mechanisms: where the link is prevented, the relation with the score is lost. Squares: per-writer
+  \caption{Standard mechanisms: no release both prevented the link and kept the relation with the score; where the
+  link was prevented, whether the relation was kept could not be determined. Squares: per-writer
   measures with writer-level differential privacy, $\varepsilon = 0.25$ to $8$. Circles: one measure and the score, ten
   measures at $\varepsilon = 0.5$ to $16$. Triangles: per-writer measures without noise, text-only attacker without and
   with the score ($D = 0$ by definition). Points are estimates; the verdicts, with simultaneous intervals, are in
@@ -167,7 +173,7 @@ that no writer's own value enters the model applied to that writer. It holds no 
 guarantee. It is judged against four attackers that hold the candidate texts and know the method, learned on the other
 pair of prompts. The first two are linear predictions of the ranks from the length with independent errors, or from seven
 features of length and punctuation with correlated errors. The third is gradient boosting with a variance that depends
-on the text, and the fourth is the same with the publisher's own $\hat F$ applied to each candidate, the worst case. The strongest of the four counts, with the
+on the text, and the fourth is the same with the publisher's own $\hat F$ applied to each candidate, which knows the publisher's model but is not shown to be the strongest. The strongest of the four counts, with the
 criteria of Section~\ref{sec:withhold:standard}. The utility is whether the 45 rank correlations among the ten
 measures are kept: the median absolute difference from the ranks under the best possible $\hat F$ must have an upper
 end of at most 0.1.
@@ -233,15 +239,16 @@ Appendix~\ref{app:withhold}): with the 125 writers per prompt of the main
 analysis, ten correlations were kept only at $\varepsilon = 8$, and one from $\varepsilon = 0.5$. Two costs remain. The
 release gives rank correlations, not the Pearson correlations of the raw measures. The two differ by 0.056 in the
 median and by up to 0.18 for the measures with heavy tails (deletion length, 0.03 against 0.20), so a study has to use
-the rank correlation. And not every quantity survives the noise: standardised regression coefficients of the score on
-the ten measures, computed from a noisy matrix of rank correlations at about $\varepsilon = 2.5$, moved by 0.94 in the
-median, because the measures are correlated with each other and the regression amplifies the noise
+the rank correlation. Regression coefficients were not judged: standardised coefficients of the score on the ten measures,
+computed from a separate release of all 55 rank correlations under a weaker guarantee (zero-concentrated, $\delta =
+10^{-6}$, about $\varepsilon = 2.5$), moved by 0.94 in the median in one draw, and we set no criterion for them
 (Appendix~\ref{app:withhold}).
 
 \begin{table*}
   \caption{Conditional ranks per writer, all 4{,}992 writers. The multiple of chance reached by the strongest of the
   four text-only attackers, with the upper end of its simultaneous interval over the six cells in parentheses, the
-  verdict (M, below twice chance for the attackers tried, without a guarantee; X, not prevented; U, undetermined) and
+  verdict (not detected: upper end at most twice chance for the attackers tried, without a guarantee; linked: lower end
+above twice chance; undetermined: otherwise) and
 the strongest attacker (H1: a linear
   prediction from the length with independent errors; H2: from seven features with correlated errors; H3: gradient
   boosting). The measures without noise are a reference
@@ -273,8 +280,8 @@ text (Appendix~\ref{app:withhold}).
 \label{sec:withhold:shows}
 
 Releasing the quantity that research uses did better than releasing values per writer. Per-prompt rank
-correlations with differential privacy kept the utility from $\varepsilon = 0.5$ with about 1{,}200 writers per
-prompt, while no release of values per writer we tried was shown both to prevent the link among 1{,}000 candidates and
+correlations with differential privacy kept the utility from $\varepsilon = 1$ with about 1{,}200 writers per
+prompt (at $\varepsilon = 0.5$ the median was kept but one measure changed sign), while no release of values per writer we tried was shown both to prevent the link among 1{,}000 candidates and
 to keep the measures useful; the conditional ranks came closest, undetermined and without a guarantee. Within its
 scope, this qualifies the trade-off that \citeN{yacobson2021deidentification} expected: noise strong enough to prevent
-the link left too little of each writer's signal, but enough of the signal that writing research aggregates.
+the link left the utility of each writer's values undetermined, but kept the signal that writing research aggregates.

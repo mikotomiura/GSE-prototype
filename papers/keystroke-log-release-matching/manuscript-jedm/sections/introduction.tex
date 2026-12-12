@@ -25,7 +25,8 @@ have measured what it costs analyses but not whether the data can still be linke
 We ask whether writing-process data can be released so that they cannot be linked to the texts, and, if so, what
 writing research keeps. We answer for one released record against $N$ candidate texts on the same prompt, with the true
 text always among them, for $N = 10$ (a class), $100$ and $1{,}000$ (a public corpus on one prompt). The data are a
-public corpus whose texts are known (KLiCKe). The utility is measured by ten process measures used with this corpus.
+public corpus whose texts are known (KLiCKe). Its writers are adults recruited online, not students, writing on
+prompts derived from the SAT; we read it as a stand-in for released essays of students. The utility is measured by ten process measures used with this corpus.
 The preregistered study asked four questions: (1) how far processing protects a log against matching to its text,
 next to chance ($1/N$) and to an attacker that uses only the total length of the log; (2) how this changes with the
 columns kept and with the attacker; (3) how far the process measures can still be computed and agree with their values
@@ -35,21 +36,23 @@ before processing; and (4) how far above chance the same matching is on logs typ
 \begin{itemize}
   \item[C1] \emph{Processed logs} (Section~\ref{sec:results}, preregistered). The letter masking was defeated: an
   attacker that rebuilds the final draft chose the true essay among 1{,}000 for every sampled log. Every form of processing
-  that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more
-  among 10. The lowest of these values is reached from the total length alone, which every such form keeps.
+  that kept the process measures computable was matched at 14 times chance or more among 1{,}000 (lower ends of the
+  intervals), and in 57\% or more among 10. The lowest of these values is reached from the total length alone, which every such form keeps.
   \item[C2] \emph{Releases without logs} (Section~\ref{sec:withhold}, exploratory). Releasing only the rank correlation
     of each measure with the score on each prompt, with writer-level differential privacy (replacing one writer's data
-    changes the probability of any release by at most a factor $e^{\varepsilon}$), kept the ten correlations within a
-    median difference of 0.020 (simultaneous upper end 0.050) at $\varepsilon = 1$ with about 1{,}200 writers per
-    prompt; with 125, only at $\varepsilon = 8$. On a single prompt, errors above 0.1 remained in about half of the
-    draws at $\varepsilon = 2$, and regression coefficients computed from the noisy correlations did not survive. No
+    changes the probability of any release by at most a factor $e^{\varepsilon}$), kept the ten correlations, averaged
+    over four prompts, within a median difference of 0.020 at $\varepsilon = 1$ with about 1{,}200 writers per
+    prompt; with 125, only at $\varepsilon = 8$. The rank correlation differs from the Pearson correlation of the raw
+    measures (by 0.056 in the median). On a single prompt, errors above 0.1 remained in about half of the
+    draws at $\varepsilon = 2$. Regression coefficients, from a separate release under a weaker guarantee, were
+    reported without a criterion. No
     per-writer release we tried was shown both to prevent the link among 1{,}000 candidates and to keep the measures
     useful, in part because a value the holder can estimate from a text points to it: adding the score raised a
     text-only attacker from 4.4 to 31.2 times chance.
   \item[C3] \emph{Guidance for releasing parties} (Section~\ref{sec:discussion:takeaways}). A choice by the question a
     release serves: per-prompt rank correlations with differential privacy where they answer it, no score in a release
     of per-writer values, and per-writer values and logs only to applicants under terms. The guidance also covers which
-    columns of a log carry the link and a procedure for checking a release by trying the link before it is made.
+    columns of a log carry the link and a procedure for checking a release by trying the link before it is made (Section~\ref{sec:discussion:check}).
 \end{itemize}
 
 The accuracies are floors set by attackers fixed in advance, not the risk of a real release
