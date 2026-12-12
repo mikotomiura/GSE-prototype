@@ -38,8 +38,10 @@ before processing; and (4) how far above chance the same matching is on logs typ
   that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more
   among 10. The lowest of these values is reached from the total length alone, which every such form keeps.
   \item[C2] \emph{Releases without logs} (Section~\ref{sec:withhold}, exploratory). Releasing only the rank
-    correlation of each measure with the score on each prompt, with writer-level differential privacy, kept every
-    correlation within 0.05 of its value without noise from $\varepsilon = 1$, with about 1{,}200 writers per prompt,
+    correlation of each measure with the score on each prompt, with writer-level differential privacy (noise set so
+    that adding or removing one writer changes the probability of any release by at most a factor $e^{\varepsilon}$;
+    a smaller budget $\varepsilon$ means more noise), kept every
+    correlation, averaged over four prompts, within 0.05 of its value without noise from $\varepsilon = 1$, with about 1{,}200 writers per prompt,
     and leaves nothing per writer to link. Its price is rank rather than Pearson correlations, the number of writers it
     needs, and the quantities it serves: regression coefficients computed from the noisy correlations did not survive.
     We explain why releases of per-writer values fall short. What a release has to hide from a party that holds the

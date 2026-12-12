@@ -46,6 +46,19 @@ def form_tex(f):
     return f.replace("(1000)", "(1{,}000)")
 
 
+# Words for the forms and attackers in the main table, as named in the tables of forms and attackers (round 1 of the
+# pre-review asked for names instead of codes in the main text).
+FORM_WORD = {"R0": "Unprocessed", "R1": "Letter masking", "R2": "Key categories", "R3": "Categories only",
+             "R3-u": "Merged separators", "R3-t": "Rounded times", "R4": "Segment values", "R7": "Press suppression"}
+ATTACKER_WORD = {"A0": "Length", "A1": "Draft", "A1p": "Replay", "A2": "Segment", "A2b": "Boundary",
+                 "A3": "Timing", "A3-mean": "Timing (mean)", "A3-sum": "Timing (sum)"}
+
+
+def form_word_tex(f):
+    """The form's name in words followed by its code, e.g. 'Letter masking (R1)'."""
+    return f"{FORM_WORD[f.split('(')[0]]} ({form_tex(f)})"
+
+
 def pct(x):
     """A proportion in percent: two decimals below 1%, one decimal otherwise."""
     v = 100.0 * x
@@ -79,8 +92,9 @@ def a3_key(m, f, a, n):
     raise SystemExit(f"A3 on R3-u at N = {n} equals neither A3-mean nor A3-sum")
 
 
-def attacker(v, m=None, f=None, n=None):
-    name = ATTACKER_TEX[a3_key(m, f, v["attacker"], n) if m else v["attacker"]]
+def attacker(v, m=None, f=None, n=None, words=False):
+    key = a3_key(m, f, v["attacker"], n) if m else v["attacker"]
+    name = ATTACKER_WORD[key] if words else ATTACKER_TEX[key]
     share = v["share_selected"][v["attacker"]]
     if share < 0.995:
         name += f" ({100 * share:.0f})"
@@ -107,8 +121,9 @@ def main_table(m, n, with_utility):
     for f in forms:
         v = s[f"full|{f}|{n}"]
         a0 = c[f"full|{f}|A0|{n}"]["acc"]
-        name = "R3-t($w$), all $w$" if (not with_utility and f == "R3-t(10)" and len(forms) < len(MAIN_FORMS)) else form_tex(f)
-        row = [name, pct(a0), f"{pct(v['acc'])} {ci(v['ci'])}", attacker(v, m, f, n), times(v["x_chance"]),
+        name = "Rounded times (R3-t($w$), all $w$)" if (not with_utility and f == "R3-t(10)" and len(forms) < len(MAIN_FORMS)) \
+            else form_word_tex(f)
+        row = [name, pct(a0), f"{pct(v['acc'])} {ci(v['ci'])}", attacker(v, m, f, n, words=True), times(v["x_chance"]),
                f"{pct(v['uplift_over_A0'])} {ci(v['uplift_ci'])}"]
         if with_utility:
             u = uf[f]

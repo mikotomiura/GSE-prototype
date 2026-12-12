@@ -12,7 +12,7 @@ Appendix~\ref{app:results}.
 
 \begin{table*}
   \caption{The strongest attacker on full texts, 500 writers. Length: accuracy of the length attacker. Strongest:
-  accuracy of the best attacker within the threat model with its interval; the selected attacker is given with the percentage of
+  accuracy of the best attacker within the threat model with its interval; the selected attacker (by its name in Table~\ref{tab:attackers}) is given with the percentage of
   resamples in which it was selected when this is below 100. $\times 1/N$: the accuracy as a multiple of chance.
   Gain: the difference from the length attacker in percentage points. Forms and attackers are named in Tables~\ref{tab:forms}
   and~\ref{tab:attackers}. Measures: the numbers of the ten process measures computed with
@@ -20,7 +20,7 @@ Appendix~\ref{app:results}.
   correlation with the unprocessed values (a measure not computed counts as zero). The measures do not depend on $N$. At 100\% the
   bootstrap interval is degenerate and does not show the uncertainty.}
   \label{tab:main}
-  \small
+  \scriptsize
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{lrlrrlrr}
     \toprule
@@ -161,7 +161,9 @@ Merged separators were not run against these attackers, and none of these analys
   that compute no measure came closer to chance. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
   $\lambda = 8$ (lower left: less matching, fewer measures; 1 on the horizontal axis is chance); the utility axis has no interval, so dominance by a small
   difference rests on the point estimates. Filled: forms that no other form dominates, that is, no other form has a lower or equal
-  accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms.}
+  accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms. Labels: R0, the unprocessed
+  log; R1, letter masking; R2, key categories; R3, categories only; R3-u, merged separators; R3-t($w$), press times
+  rounded to $w$ ms; R4($w$), segment values coarsened by $w$; R7($p$), a share $p$ of the presses suppressed.}
   \label{fig:tradeoff}
 \end{figure}
 

@@ -123,3 +123,30 @@ text in 61.6\% of draws on the forms that keep it exactly. At $N = 1{,}000$, the
 coarsened to two and on the half suppression concentrated on a few writers, matched in every draw (exploratory). \emph{Windows.}
 Windows of five segments were matched in 65.8\% of draws at $N = 1{,}000$ on the forms up to key categories, and the
 utility of windows was not evaluated.
+
+\paragraph{A check before a release of per-writer values or logs.}
+The last column of Table~\ref{tab:takeaways} can be carried out in five steps.
+(1)~Set the number of candidates $N$ from the setting: the texts a party could hold, such as a class, a cohort or a
+public corpus of the same task.
+(2)~Run at least the length attacker, which compares the total length alone, an attacker that aligns the word
+lengths that the release leaves, and one that is fitted on other prompts after the release's own processing
+(\S\ref{sec:attackers:list}).
+(3)~Count the link as not detected only if the upper end of the simultaneous interval for the strongest of them is at
+most twice chance, $2/N$.
+(4)~Report $N$, the attackers, the accuracy of each with its interval, and the measures that the processing approximates.
+(5)~Read a pass as a failure of these attackers, not as a proof that the release is safe: a stronger attacker or
+other auxiliary information may still link it.
+
+\subsection{Returning to educational data mining}
+\label{sec:discussion:edm}
+
+Evaluations of de-identification in educational data mining have mostly measured what it costs analyses: the
+accuracy of models after $k$-anonymisation~\cite{stinar2024kanonymization} or after differential privacy for learning
+analytics~\cite{gursoy2017privacy}, with privacy stated by the definition. Where an attack was tried, auxiliary
+information that the releasing party had not considered linked the release to its source~\cite{yacobson2021deidentification}.
+Our results add both sides on one dataset. For logs of writing, the text that a student wrote is the auxiliary
+information, and it is held by teachers, classmates and the organisers of the task. Withholding the logs and
+releasing statistics with a privacy guarantee, which that work expected to cost analyses of individual
+students~\cite{yacobson2021deidentification}, kept rank correlations per prompt with about 1{,}200 writers and did not keep
+per-writer values. We suggest that releases of process data in education report an attack with the auxiliary
+information of their setting next to the utility they keep.

@@ -69,7 +69,7 @@ the part explained by the text has been removed, without the score (Proposition~
 
 \paragraph{Releases.}
 \emph{Per-writer measures}: each writer's ten process measures and score, eleven values, rounded to a grid of 1{,}000
-steps between fixed limits. Each value receives independent discrete Laplace noise~\cite{canonne2020discrete}, with a share
+steps between fixed limits. Each value receives independent discrete Laplace noise, the integer counterpart of the Laplace noise of differential privacy, whose spread grows as the budget shrinks~\cite{canonne2020discrete}, with a share
 $\varepsilon/11$ of the budget, for $\varepsilon = 0.25$ to $8$. \emph{One measure and the score}: two
 values per writer with $\varepsilon/2$ each, each of the ten measures a separate release, for $\varepsilon = 0.5$ to
 $16$. \emph{Aggregates}: for each prompt, the noisy sums from which the correlation of each measure with the score is
@@ -84,7 +84,7 @@ the released ones, the best choice for this noise. An attacker that has only the
 how well the released values keep the correlation of each measure with the score, corrected for the known noise and
 compared with the correlation of the unprocessed measures. The difference $D$ is undefined when the correction cannot
 be computed; the procedures then set it to infinity, so a $D$ undefined in every resample counts as lost, and one whose
-interval reaches infinity from a finite lower end is undetermined. The link counts as prevented when the upper end of the simultaneous interval for the attacker's accuracy
+interval reaches infinity from a finite lower end is undetermined. The link counts as prevented when the upper end of the simultaneous interval (one that covers every cell of a table at once at the stated level) for the attacker's accuracy
 is at most twice chance ($2/N$). The utility counts as kept when the upper end of the interval for $D$ is at most 0.1 and
 as lost when its lower end is above 0.1; otherwise the result is undetermined. These criteria hold for every release in
 this section.
@@ -150,7 +150,7 @@ matched to a text; Proposition~1 bounds what it tells about any writer.
 
 \paragraph{Conditional ranks per writer.}
 For a party that needs values per writer, the release holds, for each writer and each of the ten measures, the rank of
-the writer's value among writers whose texts look alike. The rank is $u = \hat F(x \mid \text{text})$, the conditional distribution
+the writer's value among writers whose texts look alike. The rank is $u = \hat F(x \mid \text{text})$, where $\hat F$ is the publisher's estimate of the conditional distribution
 function of the measure given 23 features of the text (length, word and sentence lengths, vocabulary, punctuation and
 the prompt), learned by quantile gradient boosting with cross-fitting. It holds no score and no noise, and has no
 guarantee. It is judged against four attackers that hold the candidate texts and know the method, learned on the other
@@ -196,8 +196,10 @@ end of at most 0.1.
       \input{sections/generated/defense-tau-plot.tex}
     \end{semilogxaxis}
   \end{tikzpicture}
-  \caption{Rank correlations with central differential privacy, all writers. Filled squares: ten measures; circles:
-  one measure. Bars: simultaneous intervals. The utility is kept where the bar ends below the dashed line at 0.1.}
+  \caption{Ten rank correlations released per prompt with central differential privacy kept their relation with the
+  score from $\varepsilon = 0.5$, and one correlation alone at every $\varepsilon$; all 4{,}992 writers, median over the
+  measures of the difference from the values without noise. Filled squares: ten measures; circles: one measure. Bars:
+  simultaneous intervals. The utility is kept where the bar ends below the dashed line at 0.1.}
   \label{fig:withhold-tau}
 \end{figure}
 

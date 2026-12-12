@@ -24,7 +24,7 @@ of authentication~\cite{vassallo2017privacy}. Rounding the latencies in typing p
 students~\cite{leinonen2017preventing}. A survey of anonymisation for behavioural biometric data lists such techniques, against identification and for
 protecting what is typed. None of those it lists for keystrokes is evaluated by matching to texts. It notes that
 ``most anonymization techniques are only evaluated rudimentarily with the assumption of a weak attacker''~\cite{hanisch2021survey}. An evaluation methodology for biometric
-anonymisation in this venue showed for faces and gait that assuming a weak adversary grossly overestimates the protection,
+anonymisation showed for faces and gait that assuming a weak adversary grossly overestimates the protection,
 and proposed an adversary aware of the anonymisation~\cite{hanisch2024false}; our attackers know the processing in this
 sense. Our forms are our own definitions after these names.
 
@@ -49,9 +49,21 @@ school of a class~\cite{yacobson2021deidentification}. The same work expected th
 re-identification but harm analyses of individual students, without measuring it; Section~\ref{sec:withhold} measures
 this for writing-process data.
 
+\paragraph{Statistics under differential privacy.}
+Differential privacy (DP) bounds how much any one person's record can change what is released, at a cost set by a
+privacy budget~$\varepsilon$ (Section~\ref{sec:withhold}). Releasing statistics rather than records under DP is
+established. Learning analytics on grade records compared $\varepsilon$-DP queries and
+classifiers with $k$-anonymised data, and measured accuracy against the privacy parameter~\cite{gursoy2017privacy}. A
+sharing interface for social science data lets the depositor release means, histograms and low-dimensional
+regressions under DP and divide one budget among them~\cite{gaboardi2016psi}. Algorithms for a single regression
+slope were compared on datasets of tens to hundreds of records, ``a particularly challenging regime for differential
+privacy''~\cite{alabi2022simple}. These works measure utility; none measures, on the same data, what an attacker who
+holds the texts gains from releasing processed records instead. We use standard mechanisms, and what is
+new in Section~\ref{sec:withhold} is that measurement for writing-process data.
+
 \paragraph{Releases of keystroke logs of writing and programming.}
 Earlier work on releasing keystroke data considered an attacker with a labelled sample of the same person's keystrokes
-and the goal of identification (Section~\ref{sec:threat-model:auxiliary}). It it does not evaluate matching to texts, and
+and the goal of identification (Section~\ref{sec:threat-model:auxiliary}). It does not evaluate matching to texts, and
 we do not claim that no work considers texts. Public corpora of writing processes with their texts, such as KLiCKe~\cite{tian2025klicke}
 and ENJA15~\cite{carl2016lrec}, make such an evaluation possible, because the true text of every log is known.
 
