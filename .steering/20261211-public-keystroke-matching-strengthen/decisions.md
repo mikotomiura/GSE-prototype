@@ -84,3 +84,8 @@
 
 ## 判断 15: C1 は前向きな結果を先に（研究者・AskUserQuestion・2026-12-12）
 研究者の問い「割りかし良い結果ではなかった？」に、集計の形（分析 11）は保証つきで有用性を保つ両立した形で、両立を示せなかったのは書き手ごとの形だけと答えた。推奨の「前向きな結果を先に」を選んだ（他の選択肢: 今の順のまま・題も変える）。抄録・序論の C1・節 8 の「What this shows」で、集計の形を先頭に置き、書き手ごとの形の結果をその理由として後ろに回した。探索的であること、量の選び替え、人数の条件は同じ段落に残した。題は変えていない。
+
+## 判断 16: 題を「照合を先に」にする（研究者・AskUserQuestion・2026-12-12）
+初案を渡さない別のエージェント（Opus）に資産を棚卸しさせ、数字を一次で確かめてから聞いた。強い資産は事前登録の 2 つ（伏せ字が 1,000 本の中で全件破れた・指標を保つ加工はどの形も偶然の 22 倍以上）と、脅威が本文を持つ人であること。集計の順位相関を DP で出す形は保証つきの前向きな結果だが探索的。本稿の題 "Releasing Keystroke Logs Without Linking Them to Texts: Processing, Differential Privacy and What Writing-Process Research Keeps" はログを照合されずに出せたように読め（防げたのは集計）、preprint は PoPETs 版の題のままだった。推奨の "Linking Released Keystroke Logs to Texts Held by Others: Processing Does Not Prevent It, and What Can Be Released Instead" を選んだ（他の選択肢: 今の題を直す "Releasing Writing-Process Data When Others Hold the Texts: …"・PoPETs 版の題に戻す）。本稿と preprint の両方をこの題にした。
+同じ棚卸しの指摘で、抄録・序論の「Every processed log … 22 times chance」を「Every form of processing」に、順位相関の「within 0.1」に「in the median」を添えた（1347ac3c・言い回しの正確さの直しで判断ではない）。
+

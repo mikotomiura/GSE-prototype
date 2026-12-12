@@ -49,6 +49,11 @@ the process) and the premise of the attack (the texts are held by others), and i
 The preregistration's title was "How far do processing steps applied to public keystroke logs protect against
 matching logs to texts?".
 
+For JEDM (12 December 2026) the title became "Linking Released Keystroke Logs to Texts Held by Others: Processing Does
+Not Prevent It, and What Can Be Released Instead", after the results. It names the preregistered result first (processed
+logs were linked), keeps the premise of the attack, and points to the exploratory releases without logs without naming
+differential privacy, so that they do not read as equal to the preregistered result.
+
 ## Venue requirements to be met
 
 Proceedings on Privacy Enhancing Technologies 2027, submission template of 2027: at most 12 pages for the main body;
