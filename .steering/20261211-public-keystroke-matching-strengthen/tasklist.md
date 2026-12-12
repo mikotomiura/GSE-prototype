@@ -40,5 +40,6 @@
     - [x] 5〜7・9（d1acfa98・62db7add・判断 19）
     - [x] 8（dd636a87・判断 20）
     - [x] 10 の前半: 組版・語数・readability・図表を画像で見た・verdict の 6 に直しの記録
-  - [ ] 判定の推移を見て round 2 を回すか決める
+  - [x] 判定の推移を見て round 2 を回すか決める（回す・判断 21）
+  - [ ] round 2（`attack-me/manuscript-jedm/round-2/`）
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
