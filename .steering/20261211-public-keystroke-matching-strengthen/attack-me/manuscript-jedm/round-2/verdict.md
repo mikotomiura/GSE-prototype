@@ -49,3 +49,10 @@
 
 ## 5. 研究者に問うこと
 A の見出しの数の扱い（新しい計算をするか）、題の一般化（E が major）、直す一覧（2〜7）の承認。
+
+## 6. 直しの記録（2026-12-12・判断 22・23）
+- 1（研究者の判断）: 題を過去形に（eee5d7eb）。分析 13 を足した（手順 f31ba62d・台本 ad3b5936・/cross-review の直し 053de0ec・実行 eefdd4cf）。
+- 2（A・B・監査 1-A・2-C・2-E・R2 N7）: 抄録・C2・§8.3・§8.4・§9.3・表 7・結論を中央値 D と同時区間（ε = 1 で 0.020 [0.006, 0.050]）と分析 13 の割合（全 10 指標が 0.05 以内は ε = 1 で 21%・ε = 2 で 92%）に揃えた。課題ごとの誤差は「ε = 2 で約半分・ε = 4 でほぼ常に」。10 の 1 指標の公開は 10ε を表 7 と §8.3 に（23034155）。図 4 の題は未（直し 7 と一緒に）。
+- 3（C・Codex・F・R3）: 序論の DP を置き換えの隣接に、命題 1 に一様な事前と B(2ε) への変更、他の課題の書き手への保証なし、τ_a と sin の理由（23034155）。分析 10 の区間は「名目より狭い」（b6941ffc）。
+- 4（E・G・監査 2-A・2-B・2-D・2-F・2-G・3-B）: "Every form we tried"・"We explain why" を消して「一因」・"any other value" を Proposition 2 の強さの文に・"or other quantities" を消す・re-identification を the link に・§9.4 "was not shown to keep"・§9 冒頭に exploratory・抄録の回帰を「雑音つきの相関から計算した」・students を people に（23034155）。
+- 5〜7: 未（引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r2-fixes-part2.md`）。
