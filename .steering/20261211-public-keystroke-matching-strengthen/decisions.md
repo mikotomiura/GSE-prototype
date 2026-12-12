@@ -207,3 +207,11 @@ round 4 は major（E「直してから回す」・Codex major。記録は `atta
 - メインが差分を読んで戻した・直したもの: 呼び名 "releases without logs"（付録の題・考察の見出し・結果の節で使う）を 4 か所で言い換えていたので戻した。結果の「no form prevented the link at N = 10 or at N = 1,000」を「every form ... failed to prevent」にした所は、"or" が「どちらかで」と読めるので "both at ... and at" にした。考察の「demographic file was not acquired」を「we lacked」にした所は、取らないと決めた経緯が消えるので「we did not acquire」に戻した。表 5 の題で「not detected」だけに付いていた「without a guarantee」を「No verdict here is a guarantee」と全判定に広げていたので、「short of a guarantee」で元の範囲に戻した。図 3 の題の「lacking the score and given it」を「with and without the score」に戻した。
 - 結果: 否定や限定が 2 つ以上の文は本文 64 → 6（残りは見出しや箇条の印が前の文とつながって 1 文に数えられたもの 4、引用の原文 1、ENJA15 の 2 文の数え違い 1）。抄録 2 → 0・300 語のまま。40 語超 20 → 21。節 8 は 16 → 0。
 - 組版: 誤り 0・未定義 0・はみ出し 12（前と同じ）・76 頁。埋め込み（展開した stream 120 本を含む）に名前・GSE・Y5R7N・PTEX・/Users・/private・ORCID が無い。登録の URL は伏せたまま、匿名の複製の URL だけ。図 2・図 3・表 5 の頁を画像で見た。
+
+## 判断 35: OJS への登録（下書き 1594・研究者の承認・AskUserQuestion 2 回・2026-12-13）
+- 区分は Articles（推奨）。EDM 2027 Journal Track（区切り 12-15・1-15・05-15 までの採択で Adelaide の EDM 2027 で発表・匿名が必須・現地かどうかと参加費は未掲載）は選ばなかった。理由: 渡航と参加費の負担があり、条件もまだ分からない。
+- 研究者の承認（チャット）の後、チェックリストとプライバシーの同意に印を付け、Begin Submission を押した → 下書き 1594。
+- 入れたもの: 題（逐語）・キーワード 6（原稿と同じ）・抄録（LaTeX なしの版。ブラウザの値の SHA-256 の先頭 d76df445 が abstract-plain.txt と一致・299 語）・PDF を Article Text（サーバーから取り直した SHA-256 の先頭 2ad0fd98・451,593 バイトが手元と一致）・カバーレターを Comments for the Editor に 6 段落。参考文献の欄は任意なので空。著者は既存のアカウントのまま（Independent Researcher・ORCID 未連携）。
+- Manuscript evaluation（JEDM が PDF を OpenRouter 経由で Azure 上の OpenAI のモデルに送り 7 観点で採点・講評は編集者と査読者に見える）は頼まない（推奨）。
+- この OJS は校正刷りを作らない（上げた PDF がそのまま渡る）。著作権の同意と Submit は、研究者が確認画面と PDF を見てから知らせる（研究者の選択）。
+- 材料: ~/.cache/jedm-submission/（PDF・欄の案・抄録）。
