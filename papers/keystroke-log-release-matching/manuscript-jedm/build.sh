@@ -3,6 +3,9 @@
 #
 #   bash build.sh <template-dir> <out-dir> [<author-file>]
 #
+# Two PDFs are written: the article (main.pdf) and the supplementary material with the appendices (supplement.pdf),
+# each reading the labels of the other.
+#
 # <template-dir> is the directory 2024_08_02_jedm-latex of the JEDM LaTeX package (it holds jedm.cls and
 # acmtrans.bst); see BUILD.md for where to obtain it. The template is not part
 # of this directory. <out-dir> receives main.pdf and the logs; it must lie outside the directory of the article.
@@ -58,7 +61,15 @@ case "$here" in
     exit 2 ;;
 esac
 
-job=main
+# The output directory is passed to TeX (for the labels of the other file), so it is checked in the same way.
+case "$out" in
+  *[%#{}~\\\ ]*)
+    echo "build.sh: the output directory may not contain % # { } ~ \\ or a space" >&2
+    exit 2 ;;
+esac
+
+suffix=
+authordef=
 if [ -n "$authors" ]; then
   authors=$(realpath "$authors")
   repo=$(git -C "$here" rev-parse --show-toplevel 2>/dev/null || echo "$root")
@@ -71,40 +82,52 @@ if [ -n "$authors" ]; then
       echo "build.sh: the path of the author file may not contain % # { } ~ \\ or a space" >&2
       exit 2 ;;
   esac
-  job=main-authors
-  source_tex="\\def\\authorfile{$authors}\\input{$here/main.tex}"
-else
-  source_tex="\\input{$here/main.tex}"
+  suffix=-authors
+  authordef="\\def\\authorfile{$authors}"
 fi
-# Keep the local paths of included files (such as the licence logo of the template) out of the PDF: pdfTeX writes
-# them as PTEX.FileName, which would show the build directory in the anonymous version.
-source_tex="\\pdfsuppressptexinfo=-1 $source_tex"
+mainjob=main$suffix
+suppjob=supplement$suffix
 
+# latex <job> <file>: one pass. Keep the local paths of included files (such as the licence logo of the template) out
+# of the PDF: pdfTeX writes them as PTEX.FileName, which would show the build directory in the anonymous version.
 latex() {
+  local job=$1 file=$2
+  local src="\\pdfsuppressptexinfo=-1 $authordef\\def\\mainaux{$out/$mainjob}\\def\\supplementaux{$out/$suppjob}\\input{$here/$file}"
   if ! pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error -jobname="$job" -output-directory="$out" \
-      "$source_tex" > "$out/$job.run.log"; then
+      "$src" > "$out/$job.run.log"; then
     echo "build.sh: pdflatex failed; see $out/$job.run.log" >&2
     exit 1
   fi
 }
-
-# One pass to write the citations, BibTeX, and two passes for the references and cross-references. BibTeX exits with
-# 1 when it only warns; the warnings are counted below.
-cd "$here"
-latex
-(cd "$out" && bibtex "$job" > "$job.bibtex.log") || [ $? -eq 1 ] || {
-  echo "build.sh: bibtex failed; see $out/$job.blg" >&2
-  exit 1
+bib() {
+  (cd "$out" && bibtex "$1" > "$1.bibtex.log") || [ $? -eq 1 ] || {
+    echo "build.sh: bibtex failed; see $out/$1.blg" >&2
+    exit 1
+  }
 }
-latex
-latex
 
-log="$out/$job.log"
-echo "$job: $(grep -c '^!' "$log" || true) errors, $(grep -c 'LaTeX Warning: Reference' "$log" || true) undefined references, $(grep -c 'Warning: Citation' "$log" || true) undefined citations, $(grep -c '^Overfull' "$log" || true) overfull boxes"
-echo "bibtex: $(grep -c '^Warning--' "$out/$job.blg" || true) warnings"
+# One pass of each to write the citations and labels, BibTeX for each, then alternating passes so that each file
+# reads the final labels of the other. BibTeX exits with 1 when it only warns; the warnings are counted below.
+cd "$here"
+rm -f "$out/$mainjob.aux" "$out/$suppjob.aux"
+latex "$mainjob" main.tex
+latex "$suppjob" supplement.tex
+bib "$mainjob"
+bib "$suppjob"
+for _ in 1 2; do
+  latex "$mainjob" main.tex
+  latex "$suppjob" supplement.tex
+done
 
-# The PDF must not carry local paths (PTEX.FileName or the directories of the build), which would identify the
+for job in "$mainjob" "$suppjob"; do
+  log="$out/$job.log"
+  echo "$job: $(grep -c '^!' "$log" || true) errors, $(grep -c 'LaTeX Warning: Reference' "$log" || true) undefined references, $(grep -c 'Warning: Citation' "$log" || true) undefined citations, $(grep -c '^Overfull' "$log" || true) overfull boxes"
+  echo "bibtex ($job): $(grep -c '^Warning--' "$out/$job.blg" || true) warnings"
+done
+
+# The PDFs must not carry local paths (PTEX.FileName or the directories of the build), which would identify the
 # authors in the anonymous version. Compressed streams are expanded before searching.
+for job in "$mainjob" "$suppjob"; do
 python3 -I - "$out/$job.pdf" "$here" "$template" "$out" <<'PY' || exit 1
 import re, sys, zlib
 pdf, *dirs = sys.argv[1:]
@@ -118,7 +141,8 @@ for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S):
 needles = [b"PTEX.FileName", b"PTEX.InfoDict"] + [d.encode() for d in dirs]
 found = sorted({n.decode() for n in needles for p in parts if n in p})
 if found:
-    print("build.sh: the PDF holds local information: " + ", ".join(found), file=sys.stderr)
+    print("build.sh: " + pdf.rsplit("/", 1)[-1] + " holds local information: " + ", ".join(found), file=sys.stderr)
     sys.exit(1)
-print("pdf: no local paths")
+print("pdf (" + pdf.rsplit("/", 1)[-1] + "): no local paths")
 PY
+done

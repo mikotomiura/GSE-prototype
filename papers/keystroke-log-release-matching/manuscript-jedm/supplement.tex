@@ -1,0 +1,54 @@
+% Supplementary material for the JEDM manuscript: the appendices (sections/appendix-*.tex), built as a separate,
+% anonymous PDF with the same class and BibTeX style as main.tex. build.sh defines \mainaux, the path of main.aux
+% without the extension, so that references to the sections, tables and figures of the main text resolve; it also
+% passes \authorfile for the version with the authors' names. Tables and figures are numbered S1, S2, ... so that they
+% are not confused with those of the main text.
+\documentclass[notitlepage,12pt]{jedm}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{url}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\ifdefined\mainaux\externaldocument{\mainaux}[main.pdf]\fi
+\hypersetup{pdftitle={Supplementary Material: Linking Released Keystroke Logs to Texts Held by Others}}
+\makeatletter
+\newcommand{\tabinput}[1]{\@@input #1 }
+\makeatother
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{document}
+
+\title{Supplementary Material}
+\date{}
+
+\ifdefined\authorfile
+\input{\authorfile}
+\else
+\author{Anonymous}
+\fi
+
+\maketitle
+
+\noindent This file holds Appendices~A to~H of the article ``Linking Released Keystroke Logs to Texts Held by Others:
+Processing Did Not Prevent It, and What Can Be Released Instead''. References to sections, tables and figures without the
+prefix S are to the main text.
+
+\appendix
+\input{sections/appendix-threat}
+\input{sections/appendix-checks}
+\input{sections/appendix-enja}
+\input{sections/appendix-attackers}
+\input{sections/appendix-protocol}
+\input{sections/appendix-exploratory}
+\input{sections/appendix-withhold}
+\input{sections/appendix-results}
+
+\bibliographystyle{acmtrans}
+\bibliography{references}
+
+\end{document}

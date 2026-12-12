@@ -18,15 +18,18 @@ A TeX distribution with pdfLaTeX and BibTeX is needed. The build was checked wit
 
     bash build.sh <path to 2024_08_02_jedm-latex> <output directory>
 
-The script writes `main.pdf` and the logs to the output directory, which must lie outside the directory of the
-article. LaTeX runs without shell escape. The script ends by printing the number of errors, undefined references,
+The script writes two PDFs and their logs to the output directory, which must lie outside the directory of the
+article: `main.pdf`, the article, and `supplement.pdf`, the supplementary material that holds Appendices A to H
+(`supplement.tex`). Each reads the labels of the other (package `xr-hyper`), so references between them carry the
+numbers of the other file; tables and figures of the supplement are numbered S1, S2, ... . LaTeX runs without shell escape. The script ends by printing the number of errors, undefined references,
 undefined citations and overfull boxes, and the number of BibTeX warnings. References to sections that are not
 written yet are reported as undefined.
 
 The manuscript is anonymous for review. To build a version with the authors' names, give a third argument, a file
 that holds the author block (one `\author{...}` in the form of the JEDM instructions: name, affiliation, city and
 e-mail separated by `\\`), kept outside the repository. Its path may not contain the characters
-`% # { } ~ \` or a space. This version is written as `main-authors.pdf`, so that it does not replace `main.pdf`:
+`% # { } ~ \` or a space. This version is written as `main-authors.pdf` and `supplement-authors.pdf`, so that it does not replace the
+anonymous files:
 
     bash build.sh <path to 2024_08_02_jedm-latex> <output directory> <author file>
 
