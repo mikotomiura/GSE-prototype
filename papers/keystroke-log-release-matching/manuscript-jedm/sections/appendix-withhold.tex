@@ -14,12 +14,15 @@ second design and a second opinion before the values were fixed. For each analys
 $\varepsilon$, the criteria and the cells of the simultaneous intervals were committed before it was computed, with
 self-tests on synthetic data whose mutations (halved sensitivity, a budget not split, filled missing values, fitting
 without cross-fitting, attackers trained on the evaluated writers and others) the tests caught. The parameters of the
-publisher's quantile boosting in analysis 12 were chosen on synthetic data before any value of the corpus was seen.
+publisher's quantile boosting in analysis 12 were chosen on synthetic data before analysis 12 was run on the corpus;
+the results of analyses 9 and 10 on the corpus had been seen.
 The commits of the authors' working repository give the order (times in UTC): the procedure of analysis 9 at
 05:27 on 11 December 2026 (\texttt{2c2a12eb}), its run from 15:25 to 15:31 (results \texttt{78faf510}); the procedure of
 analysis 10 at 16:19 (\texttt{12b62a8e}), its run from 17:20 to 17:24 (\texttt{eb47578a}); the procedure of analyses 11
 and 12 at 18:45 (\texttt{a2292510}), their run from 06:04 to 06:11 on 12 December (\texttt{43810780}); and the count of
-the errors per measure and prompt of analysis 11 at 07:50 (\texttt{d0eb82f1}), before its values were read.
+the errors per measure and prompt of analysis 11 at 07:50 (\texttt{d0eb82f1}), after its run but before its values
+were read; the procedure of analysis 13 at 08:53 (\texttt{f31ba62d}), and its run and summary at 09:00
+(\texttt{eefdd4cf}).
 
 \paragraph{Proofs of the propositions.}
 \emph{Proposition 1.} Let the candidates be equally likely and let $v$ be released. The posterior of candidate $j$ is
@@ -111,7 +114,8 @@ known noise variance $\sigma^2 = 2\alpha/(1-\alpha)^2$ of each value:
 $\mathrm{Cov}(\tilde y_m, \tilde y_s)/\sqrt{(\mathrm{Var}\,\tilde y_m - \sigma^2)(\mathrm{Var}\,\tilde y_s -
 \sigma^2)}$, and averaged over the four prompts. The difference from the correlation of the unprocessed measures is
 undefined when a denominator is not positive in any prompt or when the signs differ, and a corrected value outside
-$[-1, 1]$ is clipped (11 cases in analysis 10).
+$[-1, 1]$ is clipped (11 cases in analysis 10). The procedures set an undefined $D$ to infinity, so a $D$ undefined in
+every resample counts as lost, and one whose interval reaches infinity from a finite lower end is undetermined.
 
 \paragraph{Intervals.}
 Intervals come from 2{,}000 resamples of writers, stratified by prompt, as in the main analysis. Simultaneous intervals
@@ -313,11 +317,12 @@ missing (201 writers, insertion length).
 
 \paragraph{Attackers.}
 The attackers are trained on the other pair of prompts, with the same mechanism applied there, and choose the
-candidate of largest likelihood of the released ranks, on the candidate sets of the main analysis. M1 predicts
+candidate of largest likelihood of the released ranks, on the candidate sets of the main analysis. (The procedures
+and the code call H1, H2, H3 and H3$^{+}$ M1, M2, M4 and M4$^{+}$; here the letter M is a verdict.) H1 predicts
 $z = \Phi^{-1}(u)$ linearly from the two length features (the logarithms of the numbers of letters and digits and of words) with
-independent normal errors; M2 from the first seven features with the covariance of the residuals. M4 predicts $z$ from the 23 features by gradient boosting, with a second model
-for the logarithm of the squared residual (out-of-fold) and a Gaussian copula for the dependence among measures. M4$^{+}$
-adds to M4's features the $19 \times 10$ quantiles predicted by the publisher's own $\hat F$ for each candidate. The
+independent normal errors; H2 from the first seven features with the covariance of the residuals. H3 predicts $z$ from the 23 features by gradient boosting, with a second model
+for the logarithm of the squared residual (out-of-fold) and a Gaussian copula for the dependence among measures. H3$^{+}$
+adds to H3's features the $19 \times 10$ quantiles predicted by the publisher's own $\hat F$ for each candidate. The
 strongest attacker is the maximum within each resample. The reference without transformation applies the same four
 attackers to the raw measures mapped to normal scores. A negative control applies the strongest attacker to candidate
 sets that do not contain the writer.
@@ -328,21 +333,24 @@ $u^{*}$, the ranks under a $\hat F$ fitted on all writers of the pair without cr
 median absolute difference, averaged over prompts, with a 95\% percentile interval (one utility cell). Matching uses
 simultaneous intervals over six cells (two releases, three values of $N$). Resampling writers can only enlarge
 absolute differences, so the point estimate of $D_b$ (0.005) lies just below its interval (0.005 to 0.008), the
-conservative direction. Expected before the computation: prevented against M1 and M2, undetermined among 1{,}000 with
-M4 and M4$^{+}$.
+conservative direction. Expected before the computation: prevented against H1 and H2, undetermined among 1{,}000 with
+H3 and H3$^{+}$.
 
 \paragraph{Leakage of the publisher's transformation.}
-On synthetic data where the measures are independent of the text, M4$^{+}$ matched at 1.33 times chance among 10
+On synthetic data where the measures are independent of the text, H3$^{+}$ matched at 1.33 times chance among 10
 (interval 1.13 to 1.55), while the other attackers stayed at chance. The errors of the cross-fitted $\hat F$ differ
 between writers, and an attacker that knows $\hat F$ sees them. This is a limit of the conditional ranks, not a leak of
-the implementation. In the corpus, M4$^{+}$ was not the strongest attacker (Table~\ref{tab:withhold-pit-attackers}).
+the implementation. In the corpus, H3$^{+}$ was not the strongest attacker (Table~\ref{tab:withhold-pit-attackers}).
 
 \paragraph{Further results.}
 The shares of $u$ in the lowest and highest tenths were 0.13 and 0.12 to 0.13 (0.10 for uniform ranks), as on the
 synthetic data used to choose the parameters. One minus the cross-fitted $R^2$ of each measure on the features was 0.87
 to 0.88 for the P-burst length and 0.98 to 1.13 for the others, so the text explains little of any single measure,
-yet the ten together were matched at 7.45 times chance among 1{,}000 without transformation. The negative control
-matched at 1.19 times chance among 10 (interval 1.00 to 1.40), the level of M1 on the conditional ranks. For the 500
+yet the ten together were matched at 7.45 times chance among 1{,}000 without transformation. The ranks still
+depended a little on the text: the distance correlation, a measure of dependence that is zero only for independent
+variables, between the ten ranks and the 23 features was 0.10, against 0.36 to 0.38 for the raw measures, and a
+permutation test of independence (200 permutations) rejected it at the 5\% level in one of the two pairs of prompts. The negative control
+matched at 1.19 times chance among 10 (interval 1.00 to 1.40), the level of H1 on the conditional ranks. For the 500
 writers, the verdicts were the same (Table~\ref{tab:withhold-pit-500}); their transformation and attackers are those
 fitted on all writers, and $D_b$ was 0.014 (0.018 to 0.026).
 

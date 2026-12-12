@@ -729,6 +729,8 @@ def defense_plot(d9, d10):
 
 EPS11 = ["0.25", "0.5", "1", "2", "4", "8"]
 ATTACKERS12 = ["M1", "M2", "M4", "M4+"]
+# The names in the text (H for a holder of the texts): the letter M is the verdict "prevented by measurement".
+ATTACKER12_TEX = {"M1": "H1", "M2": "H2", "M4": "H3", "M4+": "H3$^{+}$"}
 
 
 def eps_key(e):
@@ -797,7 +799,7 @@ def defense_tau_detail(d11):
 
 def pit_cell(c):
     s = c["strongest"]
-    return f"{s['x_chance']:.2f} ({s['simultaneous_ci'][1] / c['chance']:.2f}) {VERDICT_TEX[c['verdict']]}, {s['attacker']}"
+    return f"{s['x_chance']:.2f} ({s['simultaneous_ci'][1] / c['chance']:.2f}) {VERDICT_TEX[c['verdict']]}, {ATTACKER12_TEX[s['attacker']]}"
 
 
 def defense_pit_table(d12, sample):
@@ -816,7 +818,7 @@ def defense_pit_attackers(d12, sample):
     for form, label in (("P", "Conditional ranks"), ("X(inf)", "Measures, no noise")):
         for a in ATTACKERS12:
             cells = [f"{mt[f'{form}|{n}']['attackers'][a]['x_chance']:.2f}" for n in ("10", "100", "1000")]
-            rows.append(" & ".join([label, a.replace("M4+", "M4$^{+}$")] + cells) + " \\\\")
+            rows.append(" & ".join([label, ATTACKER12_TEX[a]] + cells) + " \\\\")
     return rows
 
 

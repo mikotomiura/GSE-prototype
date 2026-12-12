@@ -37,21 +37,15 @@ before processing; and (4) how far above chance the same matching is on logs typ
   attacker that rebuilds the final draft chose the true essay among 1{,}000 for every sampled log. Every form of processing
   that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more
   among 10. The lowest of these values is reached from the total length alone, which every such form keeps.
-  \item[C2] \emph{Releases without logs} (Section~\ref{sec:withhold}, exploratory). A release that is safe against a
-    party holding the texts needs no value per writer and many writers per prompt. Releasing only the rank correlation
-    of each measure with the score on each prompt, with writer-level differential privacy (noise set so that replacing
-    one writer's data changes the probability of any release by at most a factor $e^{\varepsilon}$), kept the ten
-    correlations, averaged over four prompts, within a median difference of 0.020 (simultaneous upper end 0.050) of their
-    values without noise at $\varepsilon = 1$ with about 1{,}200 writers per prompt; with 125 writers per prompt the
-    utility was kept only at $\varepsilon = 8$. Drawn again, one release kept all ten within 0.05 in 21\% of draws at
-    $\varepsilon = 1$ and 92\% at $\varepsilon = 2$; on a single prompt, some correlations moved by more than 0.1 up to
-    $\varepsilon = 2$. Its price is rank rather than Pearson correlations, and
-    regression coefficients computed from the noisy correlations did not survive. Releases of per-writer values fall
-    short in part because a value the holder can estimate from a text points to it: adding the score to the ten
-    measures raised a text-only attacker from 4.4 to 31.2 times chance among 1{,}000. No per-writer release we tried
-    was shown both to prevent the link among 1{,}000 candidates and to keep the measures useful. Per-writer ranks from
-    which the part explained by the text was removed lowered the link from 7.5 to 1.9 times chance, an undetermined
-    result.
+  \item[C2] \emph{Releases without logs} (Section~\ref{sec:withhold}, exploratory). Releasing only the rank correlation
+    of each measure with the score on each prompt, with writer-level differential privacy (replacing one writer's data
+    changes the probability of any release by at most a factor $e^{\varepsilon}$), kept the ten correlations within a
+    median difference of 0.020 (simultaneous upper end 0.050) at $\varepsilon = 1$ with about 1{,}200 writers per
+    prompt; with 125, only at $\varepsilon = 8$. On a single prompt, errors above 0.1 remained in about half of the
+    draws at $\varepsilon = 2$, and regression coefficients computed from the noisy correlations did not survive. No
+    per-writer release we tried was shown both to prevent the link among 1{,}000 candidates and to keep the measures
+    useful, in part because a value the holder can estimate from a text points to it: adding the score raised a
+    text-only attacker from 4.4 to 31.2 times chance.
   \item[C3] \emph{Guidance for releasing parties} (Section~\ref{sec:discussion:takeaways}). A choice by the question a
     release serves: per-prompt rank correlations with differential privacy where they answer it, no score in a release
     of per-writer values, and per-writer values and logs only to applicants under terms. The guidance also covers which

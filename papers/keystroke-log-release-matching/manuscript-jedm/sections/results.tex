@@ -91,20 +91,24 @@ quarter of the presses gave the lowest values. These contrasts contain the diffe
 
 \emph{A reading against twice chance (not preregistered).} The registration set no pass or fail criterion for
 processed logs. Section~\ref{sec:withhold} counts the link as prevented for releases without logs when the upper end
-of the interval is at most twice chance ($2/N$). Read against this line, no form that keeps the
+of the interval is at most twice chance ($2/N$). Read against this line with the marginal intervals of
+Table~\ref{tab:main} (not simultaneous) and for the preregistered attackers, no form that keeps the
 process measures computable prevented the link at $N = 10$ or at $N = 1{,}000$: the lower ends of their intervals lie
 above $2/N$, the nearest at 1.4\% among 1{,}000 against a line of 0.2\% (Table~\ref{tab:main}). The lowest of them
 (half suppression) is reached by the length attacker, which uses only the total length, and every
 form that keeps the measures computable keeps the length of the log, exactly or in proportion. The length attacker
 matched 2.2\% there against 1.8\% on the unprocessed log; we did not examine why. Only segment values coarsened by four and eight, which
 compute none of the measures, reach the line. Among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
-among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%).
+among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%), but not against the stronger
+attackers explored below (30.3\%).
 
 \emph{Exploration.} Stronger full-text attackers, decided after these results, chose their alignment and penalty on
 the writers of the other pair of prompts (Appendix~\ref{app:exploratory}). At $N = 1{,}000$ they raised the
 strongest attacker to 92.3\% and 48.2\% on segment values coarsened by two and four and to 62.3\% on the suppression
 of a quarter. So the low values of the main analysis on these forms reflected its attackers. The half suppression
 stayed at the length attacker, segment values coarsened by eight rose to 2.4\%, and merged separators were not tried.
+Noise with differential privacy on the segment counts and intervals, with a budget per count and per interval rather
+than per writer, still left 48.8\% at $\varepsilon = 0.5$ (Appendix~\ref{app:results}).
 
 \subsection{The cost to the process measures}
 \label{sec:results:utility}
@@ -177,7 +181,7 @@ measures agreement with the unprocessed values, not whether a measure keeps its 
 This is the second axis of contribution C1, read from the forms that no other form dominates. Categories only kept 86.7\% with
 five measures as before and a median correlation of 0.92. Suppressing a tenth, a quarter and a half of the presses gave
 70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70. Segment values coarsened by eight gave 0.14\% and no measure. The floor on the forms
-that compute measures was thus 2.2\%, 22 times $1/N$, reached by the total length alone, and at $N = 10$ it was 57.1\%
+that compute measures was thus 2.2\%, 22 times $1/N$ (lower end 14 times), reached by the total length alone, and at $N = 10$ it was 57.1\%
 (Table~\ref{tab:main}b). The median correlation is ours, over ten measures with a measure not computed counted as zero
 (\S\ref{sec:protocol:summary}). Every
 main form from key categories on computed the R-burst length and the two insertion measures at mean correlations over the prompts

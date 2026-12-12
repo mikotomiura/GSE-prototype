@@ -57,7 +57,9 @@ classifiers with $k$-anonymised data, and measured accuracy against the privacy 
 sharing interface for social science data lets the depositor release means, histograms and low-dimensional
 regressions under DP and divide one budget among them~\cite{gaboardi2016psi}. Algorithms for a single regression
 slope were compared on datasets of tens to hundreds of records, ``a particularly challenging regime for differential
-privacy''~\cite{alabi2022simple}. These works measure utility; none measures, on the same data, what an attacker who
+privacy''~\cite{alabi2022simple}. DPCopula estimated a matrix of Kendall's rank correlations with record-level
+differential privacy, to synthesise data from it, and measured its utility on census data~\cite{li2014dpcopula}; we
+release the per-prompt rank correlations themselves. These works measure utility; none measures, on the same data, what an attacker who
 holds the texts gains from releasing processed records instead. We use standard mechanisms, and what is
 new in Section~\ref{sec:withhold} is that measurement for writing-process data.
 
@@ -73,4 +75,7 @@ release and of alternative processing. The evaluation uses attacks that match lo
 form costs the process measures of writing research. In the searches described in the open science section, we found no such evaluation. For de-identification, the
 lesson is that processing which keeps the structure of a log keeps the lengths of its words, which act as
 quasi-identifiers once the auxiliary information is the text, much as packet lengths identify spoken
-phrases~\cite{wright2008spotme}.
+phrases~\cite{wright2008spotme}. For releases without logs, what is new is the measurement against the same holder of
+the texts (exploratory): per-prompt rank correlations with differential privacy kept their utility with about
+1{,}200 writers per prompt but with 125 only at $\varepsilon = 8$, and adding the score to per-writer measures raised a text-only attacker
+from 4.4 to 31.2 times chance among 1{,}000.

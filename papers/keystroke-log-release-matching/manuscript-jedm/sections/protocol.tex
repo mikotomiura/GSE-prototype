@@ -8,18 +8,20 @@ the true text among $N$ candidates, and how far the process measures can still b
 candidate sets are built (\S\ref{sec:protocol:candidates}), what is reported for matching
 (\S\ref{sec:protocol:quantities}) and for the process measures (\S\ref{sec:protocol:utility}), and how the two are
 summarised (\S\ref{sec:protocol:summary}). It then covers the diagnostics (\S\ref{sec:protocol:diagnostics}), the Japanese translation
-logs (\S\ref{sec:protocol:enja}), the analyses that are not part of the preregistration
-(\S\ref{sec:protocol:exploratory}) and how the registered plan relates to what was run
-(\S\ref{sec:protocol:registration}). No pass or fail criterion is set: $k$, $N$ and the levels of processing are
+logs (\S\ref{sec:protocol:enja}) and the analyses that are not part of the preregistration
+(\S\ref{sec:protocol:exploratory}). No pass or fail criterion is set: $k$, $N$ and the levels of processing are
 settings of the experiment, not thresholds.
 
 \paragraph{Status of the analyses.}
 The threat model, the forms, the attackers, their parameters and the analyses of Sections~\ref{sec:threat-model}
 to~\ref{sec:protocol} were fixed in the preregistration of this study before any data were acquired. What the authors of
 KLiCKe told us about the competition data (\S\ref{sec:threat-model:settings}) was learned afterwards. The
-exceptions are the deviations listed in Appendix~\ref{app:checks:deviations} and the eight analyses of
-\S\ref{sec:protocol:exploratory}, which are labelled as exploratory wherever they are reported. These sections
-motivate and state the registered plan and do not change it.
+exceptions are the deviations listed in Appendix~\ref{app:checks:deviations}, the eight analyses of
+\S\ref{sec:protocol:exploratory} and the five analyses of releases without logs in Section~\ref{sec:withhold}
+(analyses 9 to 13), which are labelled as exploratory wherever they are reported. These sections
+motivate and state the registered plan and do not change it. The registered files, their SHA-256 and the derivation
+of each seed are given in the open science section; no registered value was changed, and the five deviations and the
+predictions registered before any data were acquired are given in Appendix~\ref{app:checks}.
 
 \subsection{Candidates, scope and samples}
 \label{sec:protocol:candidates}
@@ -72,7 +74,7 @@ quantities are listed and reported in Appendix~\ref{app:results}.
 
 A form that defeats matching may also defeat the research the release was for. We measure this with the ten process
 measures of the KLiCKe paper~\cite{tian2025klicke}. These are mean P-burst length (bursts ended by a pause over 2\,s), mean
-R-burst length, mean pause (intervals over 200\,ms), mean within-word and between-word pauses, mean deletion length,
+R-burst length (bursts ended by a revision or by such a pause), mean pause (intervals over 200\,ms), mean within-word and between-word pauses, mean deletion length,
 deletion proportion, mean insertion length, insertion proportion, and the variance of the production rate over ten equal
 intervals. This last measure is named as in that paper and computed as a standard deviation, below. The definitions follow that paper and are computed with our own formulas, the same code for every form. The
 denominator of the production rate is given in Appendix~\ref{app:results}. Characters are counted as character
@@ -80,7 +82,8 @@ presses, word boundaries as separator presses and pauses as intervals between pr
 
 Before any data were seen, we fixed whether each measure is computed on each form with the same
 inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or not at all (none). The table and the approximation rules are in Appendices~\ref{app:results} and~\ref{app:protocol}, and
-Table~\ref{tab:main} gives the counts for each form. The same processed logs are used for matching and for utility.
+Table~\ref{tab:main} gives the counts for each form. A form \emph{keeps the measures computable} when at least one
+measure is ok or approx on it. The same processed logs are used for matching and for utility.
 
 For each measure and form we report the following. First, the Spearman correlation with the value in the unprocessed log. Second, the median and
 the 10th and 90th percentiles of the ratio to that value, leaving out writers whose unprocessed value is zero or
@@ -128,22 +131,5 @@ and its intervals are expected to be wide.
 \subsection{Exploratory analyses not in the preregistration}
 \label{sec:protocol:exploratory}
 
-Eight analyses were added after the preregistration was fixed and are not part of it. They are the uniqueness of word-length
-sequences, a form with differentially private noise, the upper tail of accuracy per writer, matches above a margin of
-cost, accuracy by score band, and three stronger full-text attackers on the coarse forms. These attackers are a grid of
-$\lambda$, an alignment of chunks of the log anywhere in the text, and $\lambda$ chosen on the other pair of prompts. The last three
-were decided after the main results had been seen.
-They are not used to answer the four questions, and
-their procedures are in Appendix~\ref{app:exploratory}.
-
-\subsection{Registration, deviations and reproducibility}
-\label{sec:protocol:registration}
-
-\paragraph{Registration.}
-The plan, its parameters and its seed were registered before any data were acquired, and no registered value was
-changed; the registered files, their SHA-256 and how each random choice derives its seed are given in the open science
-section.
-
-\paragraph{Deviations and predictions.}
-Five deviations are recorded with their times and reasons; none changed the released columns or a registered value.
-They and the predictions registered before any data were acquired are given in Appendix~\ref{app:checks}.
+Eight analyses were added after the preregistration was fixed and aim to strengthen the attackers. They are not used to
+answer the four questions; Appendix~\ref{app:exploratory} lists them with their procedures and when each was decided.
