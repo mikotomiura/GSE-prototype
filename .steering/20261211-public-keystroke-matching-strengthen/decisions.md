@@ -128,3 +128,10 @@ round 1 は major（R1〜R3 major・E「直してから回す」・Codex major�
 1. round 2 を回す（他: 回さず /cross-review へ）。理由: major の後の既定。J・I・F が直ったかを初見の査読者と Codex で確かめる。Codex には既知の未決（競技の主催者への通知・R1 の最悪の場合の移設なし・回帰の DP の代替なし）を添える。
 2. 判断 18〜20 はこのまま（他: 一部を戻す）。
 3. 匿名の repo の更新は round 2 と /cross-review の後（他: いま入れる）。Force update の前に改めて確かめる。
+
+## 判断 22: attack-me round 2（JEDM 版）の対応（研究者・AskUserQuestion 1 回・3 問・2026-12-12）
+round 2 は major（R1〜R3 major・E「直してから回す（直しは軽い）」・Codex major。記録は `attack-me/manuscript-jedm/round-2/verdict.md`）。major の多くは round 1 の直しから出た。3 問とも推奨を選んだ。
+1. 見出しの数（verdict の A）: 書き換え＋引き直しの計算（他: 書き換えだけ）。抄録・序論・§8.4・結論の見出しを、コミットした判定（10 指標の中央値 D と同時区間。ε = 1 で 0.020 [0.006, 0.050]）に書き換える。加えて探索の補いとして、雑音を多数回引き直したときに全 10 指標（と 1 指標の各公開）が 0.05・0.1 以内に入る割合を ε ごと・全書き手と 500 人で数える。手順は計算の前に notes.md にコミットし、台本と自己検査・/cross-review の後に G-GEAR で回す（Mac は集計の JSON だけを読む）。
+2. 題を過去形に: "Linking Released Keystroke Logs to Texts Held by Others: Processing Did Not Prevent It, and What Can Be Released Instead"（他: 範囲を題に入れる・このまま）。判断 16・17 の「題はこのまま」を改める。preprint も同じ題に。
+3. verdict の直す順 2〜7 を全部承認（他: 一部だけ）。表 4 の行を減らす案は事前登録の主表なので見送る。
+- 監査役の 3-C は context-B の私の書き誤り（分析 11 は集計の形で、書き手ごとの形ではない）。原稿は正しい。

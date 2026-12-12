@@ -41,5 +41,10 @@
     - [x] 8（dd636a87・判断 20）
     - [x] 10 の前半: 組版・語数・readability・図表を画像で見た・verdict の 6 に直しの記録
   - [x] 判定の推移を見て round 2 を回すか決める（回す・判断 21）
-  - [ ] round 2（`attack-me/manuscript-jedm/round-2/`）
+  - [x] round 2（`attack-me/manuscript-jedm/round-2/`・major・判断 22）
+  - [ ] round 2 の直し（verdict の 4・判断 22。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r2-fixes.md`）
+    - [ ] 題を過去形に（本稿と preprint）
+    - [ ] 引き直しの計算（分析 13）: 手順を notes.md にコミット → 台本と自己検査 → /cross-review → G-GEAR → Mac で集計を読む
+    - [ ] 直す順 2〜7（見出しの書き換えは分析 13 の値を待たずに中央値 D で）
+  - [ ] round 3 を回すか（判定の推移: round 1 major → round 2 major）
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
