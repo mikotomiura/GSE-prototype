@@ -4,10 +4,10 @@
 % What this part is meant to establish and what is measured. What was found and why it matters are written in
 % Section 7 after the results.
 The question for each release form is how far it keeps a log apart from its text and what it costs research. This
-section fixes the forms (\S\ref{sec:data:forms}) and the data on which they are measured (\S\ref{sec:data:corpora}):
-for each form, the evaluation measures the accuracy of matching by attackers that know the form
-(Sections~\ref{sec:attackers} and~\ref{sec:protocol}) and how far ten process measures of writing research can still
-be computed (\S\ref{sec:protocol:utility}).
+section fixes the forms (\S\ref{sec:data:forms}) and the data on which they are measured (\S\ref{sec:data:corpora}).
+For each form, the evaluation measures the accuracy of matching by attackers that know the form
+(Sections~\ref{sec:attackers} and~\ref{sec:protocol}). It also measures how far ten process measures of writing
+research can still be computed (\S\ref{sec:protocol:utility}).
 
 \subsection{Corpora and model}
 \label{sec:data:corpora}
@@ -25,7 +25,7 @@ science section), and its demographic file was not acquired (see the ethical con
 Writers are excluded if their log, text or score is missing, or if their text has fewer than 50 words (runs of letters
 and digits). No writer met a criterion, and all 4,992 writers remain.
 Each log is trimmed to its active writing window, from the first key press to the last event that changes the text in
-the unprocessed log; a releasing party would apply such trimming before processing, and the corpus authors also remove
+the unprocessed log. A releasing party would apply such trimming before processing. The corpus authors also remove
 inactivity at the start and end~\cite{tian2025klicke}. The four prompts are split with a fixed seed into two pairs.
 Attackers that need training are trained on the writers of one pair and evaluated on the writers of the other, and then
 the roles are swapped. Every writer is thus evaluated once, and no writer or text of an evaluated prompt is used for
@@ -44,8 +44,8 @@ We also run the public KeyTAR model~\cite{qiu2026keytar} as a reference outside 
 
 \paragraph{Checks after acquisition.}
 The registered checks, which report counts only, led to one deviation, undoing escaped characters
-(Appendix~\ref{app:checks}); the final draft rebuilt from the unprocessed log then matches the distributed text for
-97.0\% of the writers, and accuracy is also reported for the others.
+(Appendix~\ref{app:checks}). The final draft rebuilt from the unprocessed log then matches the distributed text for
+97.0\% of the writers. Accuracy is also reported for the others.
 
 \subsection{Release forms}
 \label{sec:data:forms}
@@ -89,7 +89,7 @@ text.
 
 \paragraph{What the coarser forms keep.}
 Categories only, merged separators, rounded times and press suppression release the event number, the press time and
-the category of the pressed key, and nothing else. Release times and hold times are dropped because they carry the duration of a drag or of a held key, and the
+the category of the pressed key, and nothing else. Release times and hold times are dropped because they carry the duration of a drag or of a held key. The
 released key is dropped because a released key that differs from the pressed key could reveal the order of releases.
 Columns that the table does not list, such as the pause time distributed with KLiCKe, are dropped in every form except
 the unprocessed log, and no form keeps a column derived from times. Rounded times differ from categories only in their

@@ -4,7 +4,7 @@
 % What this part is meant to establish and what is measured. What was found and why it matters are written in
 % Section 7 after the results.
 The attackers are meant to show what a party that holds candidate texts and knows the processing can do with what a
-form leaves; what is measured is the accuracy of each attacker, and of the strongest one, on each form
+form leaves. What is measured is the accuracy of each attacker, and of the strongest one, on each form
 (Section~\ref{sec:protocol}). Each attacker compares what a form leaves of a log with each candidate text and chooses
 the candidate that fits best. Most of them compare sequences of segment values, which roughly correspond to word
 lengths (\S\ref{sec:attackers:segments}), through a common alignment (\S\ref{sec:attackers:alignment}). All attackers
@@ -37,8 +37,8 @@ is
 \[
   \Bigl|\sum \text{record values} - \sum \text{text values}\Bigr| + \lambda\,(i - 1 + j - 1),
 \]
-with $\lambda = 8$, a value fixed in earlier prototypes and not tuned on these data or on the training prompts;
-$\lambda = 4$ and $16$ are reported as a registered secondary analysis. In full-text matching both
+with $\lambda = 8$, a value fixed in earlier prototypes and not tuned on these data or on the training prompts.
+The values $\lambda = 4$ and $16$ are reported as a registered secondary analysis. In full-text matching both
 sequences are used to their ends; in window matching the whole window is used and the text may end early. Under
 press suppression the groups are extended to absorb merged segments (Appendix~\ref{app:attackers}). A candidate
 with no path has infinite cost and is never chosen; if every candidate has infinite cost, all candidates tie. The
@@ -95,8 +95,8 @@ draft with those of each candidate over the full text and choose the candidate w
 
 \paragraph{Segment and boundary.}
 The segment attacker aligns the record segments directly with the candidate's word lengths. In merged separators the
-separators are merged into ``char'', so the boundary attacker first estimates them: a logistic regression, trained on
-the training logs processed in the same way,
+separators are merged into ``char'', so the boundary attacker first estimates them. For this it uses a logistic
+regression, trained on the training logs processed in the same way. The regression
 predicts from the intervals before and after each ``char'' press, and from the neighbouring intervals, whether the
 press is a space, punctuation or Enter.
 
@@ -105,8 +105,8 @@ From the training logs, the timing attacker estimates the distribution of the lo
 consecutive characters. For each record segment without a BackSpace, the intervals are scored under the character pairs
 of the candidate word that the segment alignment assigns to it, and the candidate with the highest summed log-likelihood is
 chosen. Under rounded times the likelihood of a rounded interval is that of its rounding interval. Under merged
-separators, where segments are not visible, it combines a timing term over the replayed draft with a length term, in two versions (a sum and a mean per
-term), and the better, the mean, is reported. Under press suppression it scores the duration of each segment against the candidate's
+separators, where segments are not visible, it combines a timing term over the replayed draft with a length term. It has
+two versions (a sum and a mean per term). The better version, the mean, is reported. Under press suppression it scores the duration of each segment against the candidate's
 character count. The details are in Appendix~\ref{app:attackers}.
 
 \paragraph{KeyTAR, a reference outside the threat model.}
@@ -132,7 +132,7 @@ attackers compare the window with a candidate window, as described in Appendix~\
 \subsection{Attackers on the Japanese translation logs}
 \label{sec:attackers:enja}
 
-In a translation, segments are split at the Japanese comma and full stop and at line breaks, and the value of a
+In a translation, segments are split at the Japanese comma and full stop and at line breaks. The value of a
 segment is the standard number of keystrokes needed to type its reading with an input method. In a log, a letter press
 adds 1, a BackSpace press subtracts 1, and a commit that contains punctuation closes the segment. Only the length and segment
-attackers are run on these logs, as on KLiCKe; neither reads a string, and the unprocessed log is only a reference (Appendix~\ref{app:enja}).
+attackers are run on these logs, as on KLiCKe. Neither reads a string, and the unprocessed log is only a reference (Appendix~\ref{app:enja}).

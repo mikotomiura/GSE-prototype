@@ -5,14 +5,13 @@
 % written before them, from the preregistration ("What is not concluded") and Section 3.5.
 
 Applied to KLiCKe, the masking of the competition did not prevent linkage at $N = 1{,}000$, because the lengths and
-the editing keys remained, and every form that computes process measures was linked in 2.2\% [1.4, 3.4] of draws or
-more at $N = 1{,}000$ and 57\% or more at $N = 10$ by attackers fixed in advance (Section~\ref{sec:results}). We measured the accuracy of these attackers on these forms in a closed world;
-the link to named writers (harm (b)), the rate of false matches for a holder of a single text and attackers stronger
-than the exploratory ones remain possible but untested (\S\ref{sec:discussion:limits}). Withholding the logs did
-better where the question allowed it: rank correlations of the measures with the score, released per prompt with
-writer-level differential privacy, stayed within 0.1 of their values without noise from $\varepsilon = 0.5$, while no
-release of per-writer values was shown to keep both the link prevented and the measures useful
-(Section~\ref{sec:withhold}, exploratory).
+the editing keys remained. Every form that computes process measures was linked in 2.2\% [1.4, 3.4] of draws or more
+at $N = 1{,}000$ and 57\% or more at $N = 10$ by attackers fixed in advance (Section~\ref{sec:results}). We measured the accuracy of these attackers on these forms in a closed world. The link to named writers (harm (b)),
+the rate of false matches for a holder of a single text and attackers stronger than the exploratory ones remain
+possible but untested (\S\ref{sec:discussion:limits}). Withholding the logs did better where the question allowed it: rank correlations of the measures with the score,
+released per prompt with writer-level differential privacy, stayed within 0.1 of their values without noise from
+$\varepsilon = 0.5$ (Section~\ref{sec:withhold}, exploratory). In the same analyses, no release of per-writer values
+was shown to keep both the link prevented and the measures useful.
 
 \subsection{What the results do not show}
 \label{sec:discussion:limits}
@@ -26,13 +25,12 @@ tried (\S\ref{sec:protocol:quantities}).
 We claim no difference by writer attributes, since the demographic file was not acquired, and we do not describe matching
 as identification of writers. The results on KLiCKe are not generalised to other tasks (a limit of 30 minutes,
 argumentative essays, crowdsourced writers) or to logs that did not pass the selection of the KLiCKe release, such as
-logs with much pasting~\cite{tian2025klicke}. The results on ENJA15 are not generalised to Japanese free writing or to
-logs of input methods in general, and differences from KLiCKe are not attributed to language or input method, since
-the task, the input and the language differ at once. The utility axis covers only what
-Section~\ref{sec:protocol:summary} states, with formulas not verified against Inputlog (\S\ref{sec:protocol:utility}). KeyTAR, run with the defaults of its artifact (Appendix~\ref{app:attackers}), is a reference, not a bound. On
-segment values coarsened by two and four and on the suppression of a quarter of the presses, the registered full-text attackers were weak: an attacker that chose its alignment and penalty on
-the other prompts matched far more, but the lowest penalty tried won almost everywhere, so a lighter one might match
-more still, and its values are floors too (\S\ref{sec:results:forms}).
+logs with much pasting~\cite{tian2025klicke}. The results on ENJA15 are not generalised to Japanese free writing or to logs of input methods in general. Differences
+from KLiCKe are not attributed to language or input method, since the task, the input and the language differ at once. The utility axis covers only what
+Section~\ref{sec:protocol:summary} states, with formulas not verified against Inputlog (\S\ref{sec:protocol:utility}). KeyTAR, run with the defaults of its artifact (Appendix~\ref{app:attackers}), is a reference, not a bound. On segment values coarsened by two and four and on the suppression of a quarter of the presses, the registered
+full-text attackers were weak. An attacker that chose its alignment and penalty on the other prompts matched far more.
+But the lowest penalty tried won almost everywhere, so a lighter one might match more still, and its values are floors
+too (\S\ref{sec:results:forms}).
 
 \paragraph{Releases without logs.}
 The analyses of Section~\ref{sec:withhold} were decided after the main results, and the designed releases after the
@@ -52,12 +50,11 @@ de-anonymize the data'' and forbid creating a dataset with information that iden
 students~\cite{datashop2012terms}. In the rules of the competition and on the data page we found no clause on
 recovering the texts or identifying the writers~\cite{kaggle2023lwp}. Terms do not change
 what a log reveals to a party that ignores them; but they define who may use a release and for what, and they can be combined with any of the
-forms evaluated here. Processing and terms are also not the only choice: a releasing party can give the process
-measures instead of the logs, or give the logs only to those who apply for them, since what to release depends on who
-asks and for what purpose~\cite{borgman2018open}. Whatever the form, a
-later release of the same texts gives any party the candidates, and if it also releases logs of their writing, as KLiCKe may have done
-for the competition data (Section~\ref{sec:threat-model:settings}), the records of the two releases may be linked to
-each other. A releasing party therefore
+forms evaluated here. Processing and terms are also not the only choice. A releasing party can give the process measures instead of the
+logs, or give the logs only to those who apply for them, since what to release depends on who asks and for what
+purpose~\cite{borgman2018open}. Whatever the form, a later release of the same texts gives any party the candidates. If it also releases logs of their
+writing, as KLiCKe may have done for the competition data (Section~\ref{sec:threat-model:settings}), the records of
+the two releases may be linked to each other. A releasing party therefore
 also has to track where the data of a release come from and what else is released from the same source.
 
 \subsection{What a releasing party can take away}
@@ -66,17 +63,15 @@ also has to track where the data of a release come from and what else is release
 The choice of a release starts from the question it serves (Table~\ref{tab:takeaways}); none of the results
 recommends a form for every use. \emph{Aggregates.} If the question can be answered by quantities per prompt, such as
 the correlation of each measure with the score, a releasing party can withhold every per-writer value and release the
-quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank
-correlations per prompt stayed within 0.1 of their values without noise from $\varepsilon = 0.5$ with 1{,}136 to 1{,}329
-writers per prompt; with the 125 writers per prompt of the main analysis, they did so only at $\varepsilon = 8$, and a
-single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
+quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank correlations per prompt stayed within 0.1 of their values without noise from $\varepsilon = 0.5$
+with 1{,}136 to 1{,}329 writers per prompt. With the 125 writers per prompt of the main analysis, they did so only at
+$\varepsilon = 8$, and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
 correlations, and not quantities that combine correlated measures, such as regression coefficients, which moved by 0.94
 in the median. \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
 prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score or
-any other value that the holder of the texts can estimate from a text (Proposition~2). Removing the part of the
-measures explained by the text lowered the link to 1.9 times chance among 1{,}000 but left it undetermined and gives no
-guarantee, so per-writer values, like the logs, are better given under the controls of
-Section~\ref{sec:discussion:agreements}: to those who apply for them, under terms. If the same writers are in an
+any other value that the holder of the texts can estimate from a text (Proposition~2). Removing the part of the measures explained by the text lowered the link to 1.9 times chance among 1{,}000. This left
+the link undetermined and gives no guarantee, so per-writer values, like the logs, are better given under the controls
+of Section~\ref{sec:discussion:agreements}: to those who apply for them, under terms. If the same writers are in an
 aggregate release and a per-writer release, the guarantee of the aggregates does not extend to the pair, and the
 per-writer release decides what the writers are exposed to.
 
@@ -113,19 +108,18 @@ form to the techniques of statistical disclosure control~\cite{hundepool2026hand
 merging the separators, coarsening the segment values or suppressing presses (\S\ref{sec:results:forms}).
 Differentially private noise on segment counts and intervals, with a budget per count and per interval rather than
 per writer (exploratory), left 77.1\% at $\varepsilon = 1$ and 48.8\% at $\varepsilon = 0.5$, where the pause measures kept
-correlations of 0.21 or less (Appendix~\ref{app:exploratory}). \emph{Coarseness.} Rounding the press times to one second left
-86.7\% and lost five of the ten measures; suppressing a quarter of the presses left 14.3\%, with a median correlation
-of 0.81 (51.2\% with the registered $\lambda = 4$, computed after the main results), with attackers that do not model the suppressed presses, and
-three measures then moved in their correlation with the score; segment values compute no measure, and coarsening them
-by four or more left the main attackers at the total length (with the registered $\lambda = 4$, 4.5\% for four).
+correlations of 0.21 or less (Appendix~\ref{app:exploratory}). \emph{Coarseness.} Rounding the press times to one second left 86.7\% and lost five of the ten measures. Suppressing a quarter of the
+presses left 14.3\%, with a median correlation of 0.81 (51.2\% with the registered $\lambda = 4$, computed after the
+main results), with attackers that do not model the suppressed presses. Three measures then moved in their correlation
+with the score. Segment values compute no measure. Coarsening them by four or more left the main attackers at the
+total length (with the registered $\lambda = 4$, 4.5\% for four).
 Against the exploratory attackers, only segment values coarsened to eight (2.4\%) and the half suppression (2.2\%)
 stayed low, and merged separators were not tried. Every main form from key categories on
 approximated or dropped the R-burst and insertion measures, and the approximations changed how measures relate to the
-human scores, so a release would need to state which measures are approximated. \emph{Confidence.} Correct matches
-concentrated where the margin between the best and the second-best candidate was large, the quantity behind the
-eccentricity of~\cite{narayanan2008robust}: under the suppression of a quarter, the tenth of logs and draws with the largest margin were
-matched in 57.2\%, against 14.3\% overall (exploratory). \emph{Setting.} The size of the candidate set changes the choice: at $N = 10$, as in a class, the total
-length alone chose the true text in 61.6\% of draws on the forms that keep it exactly; at $N = 1{,}000$, the few
-matches on segment values coarsened to two and on the half suppression concentrated on a few writers, matched in every draw (exploratory). \emph{Windows.}
+human scores, so a release would need to state which measures are approximated. \emph{Confidence.} Correct matches concentrated where the margin between the best and the second-best candidate was large. This margin is
+the quantity behind the eccentricity of~\cite{narayanan2008robust}. Under the suppression of a quarter, the tenth of
+logs and draws with the largest margin were matched in 57.2\%, against 14.3\% overall (exploratory). \emph{Setting.} The size of the candidate set changes the choice. At $N = 10$, as in a class, the total length alone chose the true
+text in 61.6\% of draws on the forms that keep it exactly. At $N = 1{,}000$, the few matches on segment values
+coarsened to two and on the half suppression concentrated on a few writers, matched in every draw (exploratory). \emph{Windows.}
 Windows of five segments were matched in 65.8\% of draws at $N = 1{,}000$ on the forms up to key categories, and the
 utility of windows was not evaluated.

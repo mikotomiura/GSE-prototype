@@ -21,10 +21,9 @@ and the processing is chosen by the party that releases it.
 The processing steps evaluated here are not new. Substitution, permutation and suppression of keystrokes have been
 proposed to protect what is typed in behavioural authentication on smartphones, and were evaluated by the error rates
 of authentication~\cite{vassallo2017privacy}. Rounding the latencies in typing profiles reduced the identification of
-students~\cite{leinonen2017preventing}. A survey of anonymisation for behavioural biometric data lists such
-techniques, against identification and for protecting what is typed, and none of those it lists for keystrokes is
-evaluated by matching to texts; it notes that ``most anonymization techniques are only evaluated rudimentarily with
-the assumption of a weak attacker''~\cite{hanisch2021survey}. An evaluation methodology for biometric
+students~\cite{leinonen2017preventing}. A survey of anonymisation for behavioural biometric data lists such techniques, against identification and for
+protecting what is typed. None of those it lists for keystrokes is evaluated by matching to texts. It notes that
+``most anonymization techniques are only evaluated rudimentarily with the assumption of a weak attacker''~\cite{hanisch2021survey}. An evaluation methodology for biometric
 anonymisation in this venue showed for faces and gait that assuming a weak adversary grossly overestimates the protection,
 and proposed an adversary aware of the anonymisation~\cite{hanisch2024false}; our attackers know the processing in this
 sense. Our forms are our own definitions after these names.
@@ -33,9 +32,10 @@ sense. Our forms are our own definitions after these names.
 Records in a release can be linked through auxiliary information that the releasing party did not
 anticipate~\cite{narayanan2008robust}. The share of records that a few known points single out decreases only slowly
 as a dataset grows~\cite{farzanehfar2021risk}, and whether uniqueness in a sample indicates the likelihood of a
-correct re-identification in the population is disputed~\cite{sanchez2016comment,rocher2019estimating}. A systematisation
-of linkage attacks expresses identification and information gain on a dataset's subjects as data linkage and orders
-their threat models~\cite{powar2023sok}, and attack-based evaluations of synthetic data measure linkability, one of the three risks of
+correct re-identification in the population is disputed~\cite{sanchez2016comment,rocher2019estimating}. A systematisation of linkage attacks expresses identification and information gain on a dataset's subjects as data
+linkage and orders their threat models~\cite{powar2023sok}.
+Attack-based evaluations of synthetic data measure
+linkability, one of the three risks of
 anonymisation under data protection regulation, between released and original records~\cite{giomi2023anonymeter}. For processed logs of
 writing, the auxiliary information is the text (Section~\ref{sec:threat-model:auxiliary}).
 
@@ -51,14 +51,14 @@ this for writing-process data.
 
 \paragraph{Releases of keystroke logs of writing and programming.}
 Earlier work on releasing keystroke data considered an attacker with a labelled sample of the same person's keystrokes
-and the goal of identification (Section~\ref{sec:threat-model:auxiliary}); it does not evaluate matching to texts, and
+and the goal of identification (Section~\ref{sec:threat-model:auxiliary}). It it does not evaluate matching to texts, and
 we do not claim that no work considers texts. Public corpora of writing processes with their texts, such as KLiCKe~\cite{tian2025klicke}
 and ENJA15~\cite{carl2016lrec}, make such an evaluation possible, because the true text of every log is known.
 
 \paragraph{What is new.}
-What is new is the evaluation, on public keystroke data whose texts are known, of the masking used in one public release and
-of alternative processing, by attacks that match logs to texts, together with what each form costs the process measures
-of writing research. In the searches described in the open science section, we found no such evaluation. For de-identification, the
+What is new is the evaluation, on public keystroke data whose texts are known, of the masking used in one public
+release and of alternative processing. The evaluation uses attacks that match logs to texts, together with what each
+form costs the process measures of writing research. In the searches described in the open science section, we found no such evaluation. For de-identification, the
 lesson is that processing which keeps the structure of a log keeps the lengths of its words, which act as
 quasi-identifiers once the auxiliary information is the text, much as packet lengths identify spoken
 phrases~\cite{wright2008spotme}.

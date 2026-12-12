@@ -30,6 +30,7 @@
   - [x] 脅威の節を短く＋模式図 1 枚・全文は付録 A へ・preprint.tex に withhold と付録を足す・年の無い引用 4 件（54d6f19a）
   - [x] 記号を言葉の名前に（data・attackers・protocol・results・discussion の地の文。表の列は記号のまま）・結果の「This is contribution C1」を C2 に直した
   - [x] readability.py の後の数（withhold.tex は別に測った・design.md）
-  - [ ] 40 語超の文と否定や限定の重なりを減らす（目標 30 以下・40 以下）
+  - [x] 40 語超の文を分ける（80 → 4・目標 30 以下）
+  - [ ] 否定や限定の重なりを減らす（82 → 68・目標 40 以下）
 - [ ] 3. 一言の作り直し（分析 9 の結果と客観的な棚卸しから）
 - [ ] 4. attack-me（Codex を含む）と /cross-review
