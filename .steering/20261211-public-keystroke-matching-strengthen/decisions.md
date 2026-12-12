@@ -89,3 +89,10 @@
 初案を渡さない別のエージェント（Opus）に資産を棚卸しさせ、数字を一次で確かめてから聞いた。強い資産は事前登録の 2 つ（伏せ字が 1,000 本の中で全件破れた・指標を保つ加工はどの形も偶然の 22 倍以上）と、脅威が本文を持つ人であること。集計の順位相関を DP で出す形は保証つきの前向きな結果だが探索的。本稿の題 "Releasing Keystroke Logs Without Linking Them to Texts: Processing, Differential Privacy and What Writing-Process Research Keeps" はログを照合されずに出せたように読め（防げたのは集計）、preprint は PoPETs 版の題のままだった。推奨の "Linking Released Keystroke Logs to Texts Held by Others: Processing Does Not Prevent It, and What Can Be Released Instead" を選んだ（他の選択肢: 今の題を直す "Releasing Writing-Process Data When Others Hold the Texts: …"・PoPETs 版の題に戻す）。本稿と preprint の両方をこの題にした。
 同じ棚卸しの指摘で、抄録・序論の「Every processed log … 22 times chance」を「Every form of processing」に、順位相関の「within 0.1」に「in the median」を添えた（1347ac3c・言い回しの正確さの直しで判断ではない）。
 
+
+## 判断 17: attack-me round 1（JEDM 版）の対応（研究者・AskUserQuestion 1 回・4 問・2026-12-12）
+round 1 は major（R1〜R3 major・E「直してから回す」・Codex major・偽陽性 0。記録は `attack-me/manuscript-jedm/round-1/verdict.md`）。4 問とも推奨を選んだ。
+1. 題と抄録の判定（verdict の A）: 題は判断 16 のまま。§7 の主表に 2/N の線（同時区間の上端）を「事前登録の外の読み」として当て、抄録で「22 倍は総文字数だけの攻撃者で届く床で、指標を計算できる形には総文字数が必ず残る」と 1 句で書く（他: 題を問いの形に・抄録だけ直す）。
+2. 寄与の順（B）: 判断 15 を改め、C2（事前登録）→ C1（記録を出さない出し方）→ C3 の順にする。序論の寄与・抄録を節の順に合わせ、前向きな結果は C1 の段落の先頭に残す（判断 15 の趣旨は保つ）。理由: 4/4 の査読者が指摘し、JEDM では別の論文がデスクで不採録だった（他: 順は残して見出しに exploratory・今のまま）。
+3. 命題 1（F）: 本文に「他の書き手の記録を固定」の前提と、囮が同じ公開物にいる場合の上限 e^{2ε}/(e^{2ε}+N−1) を併記し、表と図の P を後者で判定し直す（集計の JSON の値で。照合の再計算は要らない）。上下限・補完値が他の課題の書き手から取った値で外部の固定値でないことも本文に 1 句（他: 前提を書くだけ）。見込み: e^{2ε} では P は ε = 0.25 だけ（ε = 0.5 は N = 10 で 2.32 倍、N = 1,000 で 2.71 倍が上限になり 2 倍を超える）、ε = 0.5 のセルは測った値で M。
+4. 直す一覧（verdict の 4 の 2〜9）を全部承認（軽い数え直し〔指標ごとの符号の保存・課題ごとの誤差〕と n 対 ε の式を含む）（他: 計算なしの直しだけ・一部だけ）。

@@ -34,3 +34,7 @@
   - [ ] 否定や限定の重なりを減らす（82 → 68・目標 40 以下）
 - [x] 3. 一言の作り直し（棚卸しは初案を渡さない Opus・題は判断 16）
 - [ ] 4. attack-me（Codex を含む）と /cross-review
+  - [x] round 1（major・判断 17・`attack-me/manuscript-jedm/round-1/`）
+  - [ ] round 1 の直し（verdict の 4・判断 17）
+  - [ ] 判定の推移を見て round 2 を回すか決める
+  - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
