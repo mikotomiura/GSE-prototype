@@ -235,11 +235,14 @@ pairs of prompts).
 \subsection{What this shows}
 \label{sec:withhold:shows}
 
-In this corpus, no release of values per writer that we tried was shown to prevent the link among 1{,}000 candidates
-and to keep the measures useful: the standard mechanisms lost the utility where they prevented the link, and the
-conditional ranks kept the utility but stayed undetermined at 1.9 times chance. What did work was to release the
-quantity that research uses, not values per writer. Rank correlations with the score, released per prompt with
-writer-level differential privacy, kept the utility from $\varepsilon = 0.5$ with about 1{,}200 writers per prompt and left nothing to match to a text. Its price is the choice of quantity, rank rather than Pearson correlations, and the
-number of writers it needs. Within its scope, this qualifies the trade-off that
+What worked was to release the quantity that research uses, not values per writer. Rank correlations with the
+score, released per prompt with writer-level differential privacy, kept the utility from $\varepsilon = 0.5$ with
+about 1{,}200 writers per prompt, and from $\varepsilon = 0.25$ for one measure, and left nothing to match to a text.
+Its price is the choice of quantity, rank rather than Pearson correlations, and the number of writers it needs.
+Releases of values per writer were not shown to prevent the link among 1{,}000 candidates and keep the measures
+useful: the standard mechanisms lost the utility where they prevented the link, and the conditional ranks kept the
+utility and lowered the link from 7.5 to 1.9 times chance, but the interval left it undetermined and the release has
+no guarantee. A study whose question can be answered by aggregates is therefore better served by releasing them with
+differential privacy than by releasing values per writer. Within its scope, this qualifies the trade-off that
 \citeN{yacobson2021deidentification} expected: noise strong enough to prevent re-identification left too little of
 each writer's signal, but enough of the signal that writing research aggregates.

@@ -29,18 +29,18 @@ public corpus whose texts are known (KLiCKe). The utility is measured by ten pro
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item[C1] \emph{Releases without logs} (Section~\ref{sec:withhold}). We state what a release has to hide from a
-  party that holds the texts: which text its values go with, so that any value the holder can estimate from a text,
-  such as the score, points to it. We then evaluate four releases that withhold the logs, in one frame for the link
-  and the utility. No release of per-writer values was shown both to prevent the link among 1{,}000 candidates and to
-  keep the measures useful: per-writer measures with writer-level differential privacy lost the correlation with the
+  \item[C1] \emph{Releases without logs} (Section~\ref{sec:withhold}). Releasing the quantity that writing research
+  uses, the rank correlation of each measure with the score on each prompt, with writer-level differential privacy,
+  kept the correlations within 0.1 of their values without noise from $\varepsilon = 0.5$, with about 1{,}200 writers
+  per prompt, and leaves nothing per writer to link; its price is rank rather than Pearson correlations and the number
+  of writers it needs. We explain why releases of per-writer values fall short: what a release has to hide from a
+  party that holds the texts is which text its values go with, so any value the holder can estimate from a text, such
+  as the score, points to it. In one frame for the link and the utility, no per-writer release was shown to do both
+  among 1{,}000 candidates: per-writer measures with writer-level differential privacy lost the correlation with the
   score wherever the link was prevented, and per-writer ranks from which the part explained by the text was removed
-  kept the structure among the measures but were matched at 1.9 times chance, an undetermined result. Releasing the
-  rank correlations of the measures with the score on each prompt, with writer-level differential privacy, kept them
-  within 0.1 of their values without noise from $\varepsilon = 0.5$, with about 1{,}200 writers per prompt; it leaves
-  nothing per writer to link, at the price of using rank rather than Pearson correlations. These analyses were
-  decided after the main results, the last two after the first two had failed, with their procedures and criteria
-  committed before they were computed.
+  kept the structure among the measures and lowered the link from 7.5 to 1.9 times chance, an undetermined result.
+  These analyses were decided after the main results, the last two after the first two had failed, with their
+  procedures and criteria committed before they were computed.
   \item[C2] \emph{Processed logs} (Section~\ref{sec:results}, preregistered). The letter masking was defeated: an
   attacker that rebuilds the final draft chose the true essay among 1{,}000 for every sampled log. Every processed log
   that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more
