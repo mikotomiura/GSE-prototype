@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 TAU = os.path.join(HERE, "..", "results", "exploratory_defense_tau.json")
 MUTANTS = {"half_sens": "DEF2_MUTATE", "no_split": "DEF2_MUTATE", "reuse_r0": "REDRAW_MUTATE"}
+EXPECT = {"half_sens": "positive control", "no_split": "positive control", "reuse_r0": "redraw tags differ from r0"}
 
 
 def tests():
@@ -64,6 +65,22 @@ def tests():
     s1 = RD.summarise(rt_p, rstar_p, rstar, np.zeros(4, int), 1)
     w = s1["within_per_measure"]["0.05"]
     check("A_1 measure 0 within 0.05 = 1/2, others 1", w["values"][0] == 0.5 and w["min"] == 0.5 and w["median"] == 1.0)
+    # errors that cancel between prompts: +x on A, -x on B gives d = 0 but per-prompt errors x
+    rt_c = {"A": np.zeros((4, 10)), "B": np.zeros((4, 10))}
+    rt_c["A"][:, 1] = 0.3
+    rt_c["B"][:, 1] = -0.3
+    sc = RD.summarise(rt_c, rstar_p, rstar, np.array([1, 0, 2, 0]), 10)
+    check("cancelling errors: all within 0.05 = 1, cells over 0.1 = 2 in every redraw",
+          sc["all_within"]["0.05"] == 1.0 and sc["prompt_cells_over_0.1"]["median"] == 2
+          and sc["prompt_cells_over_0.1"]["share_zero"] == 0.0 and sc["clipped_total"] == 3)
+    # quantiles: max_d over redraws 0, 0.04, 0.08, 0.2 -> median 0.06, q95 by numpy's linear rule
+    check("A_10 max_d median and q95", abs(s10["max_d"]["median"] - 0.06) < 1e-12
+          and abs(s10["max_d"]["q95"] - np.quantile(off, 0.95)) < 1e-12)
+    zs = s1["prompt_cells_over_0.1_zero_share"]
+    check("A_1 q95 of measure 0 and zero share (measure 0: 3/4)",
+          abs(s1["d_q95_per_measure"]["values"][0] - np.quantile(off, 0.95)) < 1e-12
+          and s1["d_q95_per_measure"]["max"] == s1["d_q95_per_measure"]["values"][0]
+          and zs["values"][0] == 0.75 and zs["min"] == 0.75 and zs["median"] == 1.0)
     # the noise-free reference rebuilt from tau and n: S is an integer, tau = S / M
     n = 120
     S = 1234
@@ -122,14 +139,19 @@ def tests():
 
 def main():
     if "--mutants" in sys.argv:
+        base = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], capture_output=True, text=True)
+        if base.returncode:
+            print("the unmutated self-test does not pass; mutants not run")
+            sys.exit(1)
         survived = []
         for m, var in MUTANTS.items():
             env = dict(os.environ, **{var: m})
             r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)], env=env, capture_output=True,
                                text=True)
             failed = [l[5:] for l in r.stdout.splitlines() if l.startswith("FAIL ")]
-            print("%-10s %s  %s" % (m, "killed" if r.returncode else "SURVIVED", "; ".join(failed)[:300]))
-            if not r.returncode:
+            hit = any(EXPECT[m] in f for f in failed)
+            print("%-10s %s  %s" % (m, "killed" if r.returncode and hit else "SURVIVED", "; ".join(failed)[:300]))
+            if not (r.returncode and hit):
                 survived.append(m)
         sys.exit(1 if survived else 0)
     fails = tests()

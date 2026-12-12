@@ -112,6 +112,8 @@ def summarise(rt_p, rstar_p, rstar, clipped, k):
     rt = np.mean([rt_p[p] for p in prompts], axis=0)  # (R, 10)
     d = np.abs(rt - rstar)
     e = np.stack([np.abs(rt_p[p] - rstar_p[p]) for p in prompts], axis=1)  # (R, 4, 10)
+    if k not in (1, len(rstar)):
+        raise ValueError("k = %d: only the forms A_10 and A_1" % k)
     if k == len(rstar):
         mx, Dm = d.max(axis=1), np.median(d, axis=1)
         over = (e > 0.1).sum(axis=(1, 2))
@@ -139,6 +141,8 @@ def main():
     ap.add_argument("--r", type=int, default=R)
     ap.add_argument("--no-sha-check", action="store_true", help="self-test only (synthetic input)")
     a = ap.parse_args()
+    if not a.no_sha_check and (MUTATE or V2.MUTATE):
+        raise SystemExit("a mutant is set (REDRAW_MUTATE / DEF2_MUTATE): only the self-test may run it")
     t0 = time.time()
     tsha = sha256(a.tau)
     if not a.no_sha_check and tsha != TAU_SHA256:
@@ -165,6 +169,7 @@ def main():
         print("analysis 13 %s done (%.0f s)" % (sname, time.time() - t0), flush=True)
     result = {"analysis": 13, "redraws": a.r, "limits": list(LIMITS), "input_sha256": tsha,
               "code_sha256": sha256(os.path.abspath(__file__)), "code_sha256_defense_v2": sha256(V2.__file__),
+              "code_sha256_defense": sha256(V2.D.__file__), "code_sha256_seeds": sha256(seeds.__file__),
               "seed_file_sha256": run_main._sha(os.path.join(HERE, "..", "SEED")),
               "measures": metrics, "positive_control": "the analysis 11 release (r0) rebuilt and equal to the JSON",
               "note": "exploratory analysis 13 (decided after the results of analysis 11); the noise of analysis 11 drawn "
