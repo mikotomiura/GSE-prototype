@@ -8,7 +8,7 @@ the true text among $N$ candidates, and how far the process measures can still b
 candidate sets are built (\S\ref{sec:protocol:candidates}), what is reported for matching
 (\S\ref{sec:protocol:quantities}) and for the process measures (\S\ref{sec:protocol:utility}), and how the two are
 summarised (\S\ref{sec:protocol:summary}). It then covers the diagnostics (\S\ref{sec:protocol:diagnostics}) and the analyses that are not part of the preregistration
-(\S\ref{sec:protocol:exploratory}). No pass or fail criterion is set: $k$, $N$ and the levels of processing are
+(\S\ref{sec:protocol:exploratory}). Pass or fail criteria are absent: $k$, $N$ and the levels of processing are
 settings of the experiment, not thresholds.
 
 \paragraph{Status of the analyses.}
@@ -18,8 +18,8 @@ KLiCKe told us about the competition data (\S\ref{sec:threat-model:settings}) wa
 exceptions are the deviations listed in Appendix~\ref{app:checks:deviations}, the eight analyses of
 \S\ref{sec:protocol:exploratory} and the six analyses of releases without logs in Section~\ref{sec:withhold}
 (analyses 9 to 14), which are labelled as exploratory wherever they are reported. These sections
-motivate and state the registered plan and do not change it. The registered files, their SHA-256 and the derivation
-of each seed are given in the open science section; no registered value was changed, and the five deviations and the
+motivate and state the registered plan and leave it as it was. The registered files, their SHA-256 and the derivation
+of each seed are given in the open science section. Every registered value stayed unchanged. The five deviations and the
 predictions registered before any data were acquired are given in Appendix~\ref{app:checks}.
 
 \subsection{Candidates, scope and samples}
@@ -27,10 +27,10 @@ predictions registered before any data were acquired are given in Appendix~\ref{
 
 \paragraph{Full texts.}
 For each log, the true text is the distributed text of its writer. The $N - 1$ decoys are drawn uniformly without
-replacement from the distributed texts of all other writers of the same prompt after exclusion. Because attackers are
+replacement from the distributed texts of all other writers of the same prompt who remain once the exclusions are applied. Because attackers are
 trained on the other two prompts, no text of a training writer is a candidate. We use $N = 10$, $100$ and $1{,}000$,
 with 20 draws of the decoys per log for $N = 10$ and $100$ and 5 draws for $N = 1{,}000$. If the true text is among
-$m$ candidates that tie, the log counts $1/m$. A prompt with fewer than $N$ writers after exclusion has no cell for
+$m$ candidates that tie, the log counts $1/m$. A prompt with fewer than $N$ writers left once the exclusions are applied has no cell for
 that $N$.
 
 \paragraph{Windows.}
@@ -56,8 +56,8 @@ over the length attacker is what an attacker obtains beyond the total length tha
 
 \paragraph{Strongest attacker.}
 For each form, the strongest attacker is the maximum over the adaptive attackers available on that form, taken again
-in each resample. It is the maximum over the attackers tried and not an attack that combines all length and timing information;
-only the timing attacker on merged separators combines the two. KeyTAR is reported separately (Appendix~\ref{app:results}).
+in each resample. It is the maximum over the attackers tried rather than an attack that combines all length and timing information.
+Only the timing attacker on merged separators combines the two. KeyTAR is reported separately (Appendix~\ref{app:results}).
 
 \paragraph{Contrasts between forms.}
 We report the difference in the strongest attacker's accuracy, with its interval, for adjacent forms. Since the
@@ -80,7 +80,7 @@ denominator of the production rate is given in Appendix~\ref{app:results}. Chara
 presses, word boundaries as separator presses and pauses as intervals between presses, in the unprocessed log as well.
 
 Before any data were seen, we fixed whether each measure is computed on each form with the same
-inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or not at all (none). The table and the approximation rules are in Appendices~\ref{app:results} and~\ref{app:protocol}, and
+inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or left uncomputed (none). The table and the approximation rules are in Appendices~\ref{app:results} and~\ref{app:protocol}, and
 Table~\ref{tab:main} gives the counts for each form. A form \emph{keeps the measures computable} when at least one
 measure is ok or approx on it. The same processed logs are used for matching and for utility.
 
@@ -90,8 +90,8 @@ undefined (with their numbers). Third, the Spearman correlation with the human s
 prompt, with the mean and range over the four prompts, and with bootstrap intervals on the same resamples as the
 matching cells of the same sample.
 
-Our formulas are not verified against Inputlog: the registered check on 50 writers could not be done, since the
-corpus does not distribute its values (Appendix~\ref{app:protocol}).
+Our formulas remain unverified against Inputlog. The registered check on 50 writers was impossible, since the
+corpus withholds its values (Appendix~\ref{app:protocol}).
 
 \subsection{Summary table and figure}
 \label{sec:protocol:summary}
@@ -104,19 +104,19 @@ and not computed, and the median Spearman correlation with the unprocessed value
 1{,}000$ on full texts, the strongest attacker's multiple of $1/N$ against the median Spearman correlation with the unprocessed values over
 the ten measures. In this median, a measure that is not computed counts as zero and an approximated measure counts with
 its approximate value. Segment values compute none of the measures and therefore sit at zero. The utility axis is the agreement of
-our own formulas with their values in the unprocessed log, for these ten measures only. It does not cover measures not yet defined or
-the prediction of scores, and it depends on how the measures are aggregated. The forms that are not dominated on both
-axes (no other form has a lower or equal accuracy and a higher or equal correlation, one of them strictly) are described, against the attackers tried. All cells are given in the appendix, and no cell is selected for being favourable.
+our own formulas with their values in the unprocessed log, for these ten measures only. It leaves out measures that are yet to be defined and
+the prediction of scores, and it depends on how the measures are aggregated. A form is dominated on both
+axes when another form has a lower or equal accuracy and a higher or equal correlation, one of them strictly. The undominated forms are described, against the attackers tried. All cells are given in the appendix, and no cell is selected for being favourable.
 
 \subsection{Diagnostics}
 \label{sec:protocol:diagnostics}
 
 A negative control replaces each log by the log of another writer of the same prompt and matches it in the same way;
 accuracy near $1/N$ is expected. An open-world diagnostic gives, at $N = 1{,}000$, an area under the curve for how well
-the scores separate candidate sets that contain the true text from sets that do not; it is not a rate of false
+the scores separate candidate sets that contain the true text from sets that lack it; it is not a rate of false
 matches (\S\ref{sec:threat-model:bias}). Both are specified in Appendix~\ref{app:protocol}.
 
-\subsection{Exploratory analyses not in the preregistration}
+\subsection{Exploratory analyses outside the preregistration}
 \label{sec:protocol:exploratory}
 
 Eight analyses were added after the preregistration was fixed and aim to strengthen the attackers. They are not used to

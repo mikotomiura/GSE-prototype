@@ -6,8 +6,8 @@
 % the main computation through make_tables.py. KeyTAR (A4) was moved to Appendix E on 29 October 2026;
 % it is not part of the strongest attacker, so no statement on the other forms depends on it.
 Values are for full texts and the 500 writers unless stated otherwise, in percent, with marginal 95\% bootstrap
-intervals in brackets, not corrected for the number of forms;
-no writer met an exclusion criterion. Every attacker at every $N$, the windows and the diagnostics are in
+intervals in brackets. The intervals are uncorrected for the number of forms.
+No writer met an exclusion criterion. Every attacker at every $N$, the windows and the diagnostics are in
 Appendix~\ref{app:results}.
 
 \begin{table*}
@@ -16,8 +16,8 @@ Appendix~\ref{app:results}.
   resamples in which it was selected when this is below 100. $\times 1/N$: the accuracy as a multiple of chance.
   Gain: the difference from the length attacker in percentage points. Forms and attackers are named in Tables~\ref{tab:forms}
   and~\ref{tab:attackers}. Measures: the numbers of the ten process measures computed with
-  the same inputs as in the unprocessed log, approximated and not computed; $\rho$: the median over the ten measures of the Spearman
-  correlation with the unprocessed values (a measure not computed counts as zero). The measures do not depend on $N$. At 100\% the
+  the same inputs as in the unprocessed log, approximated, and left uncomputed; $\rho$: the median over the ten measures of the Spearman
+  correlation with the unprocessed values (an uncomputed measure counts as zero). The measures do not depend on $N$. At 100\% the
   bootstrap interval is degenerate and does not show the uncertainty.}
   \label{tab:main}
   \scriptsize
@@ -61,14 +61,14 @@ This part asks which columns carry the link, measured by the contrasts between a
 draft attacker rebuilt the draft from the categories and the position and reached 98.6\% [97.4, 99.6] at $N = 1{,}000$ (difference 1.4
 points [0.4, 2.6]). Dropping the position and the word count as well (categories only) cost the strongest attacker 11.9
 points [9.1, 15.1]. Even so, the replay attacker, which reads only the category column, still chose the true text
-in 86.7\% [83.5, 89.5] of draws (867 times $1/N$). Rounding the press times did not change the strongest attacker for
-any rounding, since the replay attacker does not use times. The timing attacker fell from 47.1\% on categories only to 42.6\%, 40.7\% and 5.4\% with
+in 86.7\% [83.5, 89.5] of draws (867 times $1/N$). Rounding the press times left the strongest attacker unchanged at
+every rounding, since the replay attacker ignores times. The timing attacker fell from 47.1\% on categories only to 42.6\%, 40.7\% and 5.4\% with
 times rounded to 10, 100 and 1{,}000\,ms (differences 4.5 [2.4, 6.9], 6.4 [3.2, 9.8] and 41.7 [37.2, 46.1] points).
 
 Merging the separators into one category lowered the strongest attacker by 50.7 points [46.0, 55.1], to
 36.0\% [31.9, 40.2], by the timing attacker with its mean timing term. There the length attacker counts all characters, separators
-included, and reached 19.2\% by itself, so the gain over it is 16.8 points [13.6, 20.1]. Releasing only the segment
-values kept the segment attacker at its value on categories only (40.5\% [36.1, 44.8]). It fell to 4.4\%
+included, and reached 19.2\% by itself, so the gain over it is 16.8 points [13.6, 20.1]. When just the segment
+values were released, the segment attacker stayed at its value on categories only (40.5\% [36.1, 44.8]). It fell to 4.4\%
 [2.8, 6.3] when the values were coarsened by two. No attacker was above the length attacker when they were
 coarsened by four or eight. Press suppression lowered the strongest
 attacker to 70.2\% [66.0, 74.2], 14.3\% [11.5, 17.4] and 2.2\% [1.4, 3.4] when a tenth, a quarter and half of the presses were dropped. With half, the strongest attacker was the length
@@ -86,15 +86,15 @@ the separators, coarsening the segment values by two or more and suppressing at 
 quarter of the presses gave the lowest values. These contrasts contain the difference in attackers as well as in columns
 (\S\ref{sec:threat-model:bias}).
 
-\emph{A reading against twice chance (not preregistered).} The registration set no pass or fail criterion for
+\emph{A reading against twice chance, set outside the registration.} The registration set no pass or fail criterion for
 processed logs. Section~\ref{sec:withhold} counts the link as prevented for releases without logs when the upper end
 of the interval is at most twice chance ($2/N$). Read against this line with the marginal intervals of
-Table~\ref{tab:main} (not simultaneous) and for the preregistered attackers, no form that keeps the
-process measures computable prevented the link at $N = 10$ or at $N = 1{,}000$: the lower ends of their intervals lie
+Table~\ref{tab:main} (pointwise rather than simultaneous) and for the preregistered attackers, every form that keeps the
+process measures computable failed to prevent the link both at $N = 10$ and at $N = 1{,}000$: the lower ends of their intervals lie
 above $2/N$, the nearest at 1.4\% among 1{,}000 against a line of 0.2\% (Table~\ref{tab:main}). The lowest of them
 (half suppression) is reached by the length attacker, which uses only the total length, and every
 form that keeps the measures computable keeps the length of the log, exactly or in proportion. Only segment values coarsened by four and eight, which
-compute none of the measures, reach the line. Among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
+leave every measure uncomputed, reach the line. Among 1{,}000 both are undetermined (upper ends 0.73\% and 0.37\%), and
 among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%), but not against the stronger
 attackers explored below (30.3\%).
 
@@ -144,14 +144,14 @@ a budget $\varepsilon_{\text{event}} = 0.5$ per count and per interval rather th
       \node[font=\scriptsize, anchor=south] at (axis cs:1.37,0.08) {R4(8)};
     \end{semilogxaxis}
   \end{tikzpicture}
-  \caption{Every form that keeps the process measures computable was matched far above chance; only forms
-  that compute no measure came closer to it. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
+  \caption{Every form that keeps the process measures computable was matched far above chance; the forms
+  that came closer to it compute no measure. Main analysis: main forms, full texts, $N = 1{,}000$, attackers with
   $\lambda = 8$ (lower left: less matching, fewer measures; 1 on the horizontal axis is chance); the utility axis has no interval, so dominance by a small
-  difference rests on the point estimates. Filled: forms that no other form dominates, that is, no other form has a lower or equal
+  difference rests on the point estimates. Filled: forms that no other form dominates. A form dominates another if it has a lower or equal
   accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms. Labels: R0, the unprocessed
   log; R1, letter masking; R2, key categories; R3, categories only; R3-u, merged separators; R3-t($w$), press times
   rounded to $w$ ms; R4($w$), segment values coarsened by $w$; R7($p$), a share $p$ of the presses suppressed.
-  Dashed line: twice chance ($2/N$, the line of Section~\ref{sec:withhold}, not preregistered); dotted line: the
+  Dashed line: twice chance ($2/N$, the line of Section~\ref{sec:withhold}, set outside the registration); dotted line: the
   length attacker on the unprocessed log (1.8\%; on merged separators it reached 19.2\%).}
   \label{fig:tradeoff}
 \end{figure}
@@ -161,12 +161,12 @@ their unprocessed values (\S\ref{sec:protocol:utility}). Letter masking computes
 categories and categories only compute the P-bursts, the pauses and the variance of the production rate as before.
 They approximate the R-bursts, deletions and
 insertions, with correlations from 0.19 (insertion proportion) to 0.85 (deletion proportion). With the five measures
-computed as before, the median is 0.92. Our approximation rules do not use the position column of key categories, so
-that form has the values of categories only, and the dominance of categories only over it below is a property of
-these rules. With times rounded to one second five measures cannot be computed, merged separators lose the pauses
+computed as before, the median is 0.92. Our approximation rules ignore the position column of key categories. That
+form therefore has the values of categories only. The dominance of categories only over it below is a property of
+these rules. With times rounded to one second five measures become uncomputable, merged separators lose the pauses
 within and between words, and segment values compute none (Table~\ref{tab:main}).
 
-Figure~\ref{fig:tradeoff} plots the two axes. In the main analysis, the forms that no other form dominates are the unprocessed log and letter masking,
+Figure~\ref{fig:tradeoff} plots the two axes. In the main analysis, the undominated forms are the unprocessed log and letter masking,
 categories only, the three levels of suppression and segment values coarsened by eight. Categories only dominate key
 categories and rounded times, which have the same or a lower correlation and the same accuracy or a higher one.
 With $\lambda = 8$ only, the suppression of a quarter dominates merged separators, with a lower accuracy (14.3\% against 36.0\%) and a higher
@@ -194,7 +194,7 @@ of 0.11 to 0.48, or not at all (Appendix~\ref{app:results}).
 
 Question 4 asks whether the same kind of matching exceeds chance and the length attacker on logs typed with an input
 method; the forms, attackers and rule are in Appendix~\ref{app:enja}. On a form that replaces each key event by one of
-eight categories and keeps no string, the segment attacker chose the true translation among 12 or 13 in 51.6\% [39.3,
+eight categories and drops every string, the segment attacker chose the true translation among 12 or 13 in 51.6\% [39.3,
 63.5] of the 76 sessions, against 7.9\% by chance and 11.9\% [5.3, 19.7] for the length attacker; both differences have
 lower bounds above zero, so by the registered rule matching exceeds both. The result is conditional
 (\S\ref{sec:discussion:limits}): without any string, the categories of input-method events kept enough of a

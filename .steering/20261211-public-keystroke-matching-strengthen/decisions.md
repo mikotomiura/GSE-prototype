@@ -195,3 +195,15 @@ round 4 は major（E「直してから回す」・Codex major。記録は `atta
 - 英訳: サブエージェント（Opus）に書かせた。数値は原文と機械で突き合わせ、欠けはコミットのハッシュの断片・steering の日付・PR 番号 417 だけ。書き手 1 人の値は原文に無い。ハッシュは UTC の時刻に置き換え（16 個）、キャッシュの指紋 33fa…・入力の SHA-256 の先頭 92332fc3 は残した。投稿先と #55・GSE の PR・設計書の置き場は伏せた。メインで「32,103 tokens」（レビューがモデルだと読める）を消し、見出しの「decision 5 and 6」を複数形に直した。集計の JSON の配列は最長 19（書き手ごとの列は無い）。
 - Force update（研究者の承認・AskUserQuestion）を Chrome で押した。ログインなしの curl で 101 ファイルを取り直し（個別の取得は rate limit が掛かるので、間を空けて取り直した）、99 がバイト一致、README（2 行）と notes（1 行）は伏せた語の行だけが違う。期限は 2027-04-17 のまま。
 - 原稿: open-science の節は匿名の複製が手順・台本・集計を持つと書いており、今回で分析 9〜14 も満たす。付録 C（appendix-withhold.tex）のコミットと時刻は README と notes の記述と矛盾しない。原稿は変えていない。
+
+## 判断 33: 投稿の前の 3 点（研究者・AskUserQuestion 1 回・3 問・2026-12-12）
+1. 否定や限定の重なり（測り直して 64・目標 40 以下）は減らしてから投稿する（推奨）。
+2. プレプリントは採否の後に出す（推奨）。JEDM の規程（submissions の Copyright Notice 6）は "permitted and encouraged to post online a pre-publication manuscript ... prior to and during the submission process" だが、二重盲検との関係は規程に無い。名前入りの版が同じ題で出ると査読者が著者を特定できるので、匿名で出す利点（判断 4）を守る。判断 100 の 3 の「改訂版ができてから」を「採否の後」に具体化した。
+3. Dr. Tian には知らせない（研究者の選択・推奨は「投稿の後に短く知らせる」）。判断 100 の 4 の保留は「知らせない」で閉じた。
+- JEDM の規程（2026-12-12 に submissions・about・manuscriptEvaluation を取り直した）: 頁や語の上限・抄録の上限は書かれていない。匿名の版を出せば二重盲検。カバーレターは任意（会議論文の拡張と改訂のときだけ中身の指定あり）。投稿の欄にキーワード・推薦する査読者の指定は無い。チェックリストに "All competing interests have been declared"。生成 AI は参考文献の前に "Declaration of generative AI software tools in the writing process" の節。コードの共有を勧める。審査は 3 か月が目標・費用なし・他誌で査読中の重複は不可。
+
+## 判断 34: 否定や限定の重なりの直し（メイン・2026-12-13・研究者に報告する・変えるなら戻す）
+- 方法: 該当の文（本文 64・節 8 の withhold.tex 16）を 5 つに分け、Sonnet 5 本に「該当の文だけ・意味を変えない・数え方の語のラベルは残す・40 語を超えない・抄録は 300 語以内」で渡した。直しの前の sections を ~/.cache/neg-before-20261212 に写し、ファイルごとに数値・数式・\cite/\ref/\label・環境の多重集合が元と一致することを台本で照合した（陽性対照: 抄録の 500 を 50 にした変異を検出）。不一致 0。
+- メインが差分を読んで戻した・直したもの: 呼び名 "releases without logs"（付録の題・考察の見出し・結果の節で使う）を 4 か所で言い換えていたので戻した。結果の「no form prevented the link at N = 10 or at N = 1,000」を「every form ... failed to prevent」にした所は、"or" が「どちらかで」と読めるので "both at ... and at" にした。考察の「demographic file was not acquired」を「we lacked」にした所は、取らないと決めた経緯が消えるので「we did not acquire」に戻した。表 5 の題で「not detected」だけに付いていた「without a guarantee」を「No verdict here is a guarantee」と全判定に広げていたので、「short of a guarantee」で元の範囲に戻した。図 3 の題の「lacking the score and given it」を「with and without the score」に戻した。
+- 結果: 否定や限定が 2 つ以上の文は本文 64 → 6（残りは見出しや箇条の印が前の文とつながって 1 文に数えられたもの 4、引用の原文 1、ENJA15 の 2 文の数え違い 1）。抄録 2 → 0・300 語のまま。40 語超 20 → 21。節 8 は 16 → 0。
+- 組版: 誤り 0・未定義 0・はみ出し 12（前と同じ）・76 頁。埋め込み（展開した stream 120 本を含む）に名前・GSE・Y5R7N・PTEX・/Users・/private・ORCID が無い。登録の URL は伏せたまま、匿名の複製の URL だけ。図 2・図 3・表 5 の頁を画像で見た。

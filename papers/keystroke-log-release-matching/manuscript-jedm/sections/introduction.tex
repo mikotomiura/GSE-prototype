@@ -28,7 +28,7 @@ text always among them, for $N = 10$ (a class), $100$ and $1{,}000$ (a public co
 public corpus whose texts are known (KLiCKe). Its writers are adults recruited online, not students, writing on
 prompts derived from the SAT; we read it as a stand-in for released essays of students. The utility is measured by ten process measures used with this corpus.
 The preregistered study asked four questions: (1) how far processing protects a log against matching to its text,
-next to chance ($1/N$) and to an attacker that uses only the total length of the log; (2) how this changes with the
+next to chance ($1/N$) and to an attacker that uses just the total length of the log; (2) how this changes with the
 columns kept and with the attacker; (3) how far the process measures can still be computed and agree with their values
 before processing; and (4) how far above chance the same matching is on logs typed with a Japanese input method.
 
@@ -47,12 +47,12 @@ before processing; and (4) how far above chance the same matching is on logs typ
     1{,}000 candidates and to keep the measures useful, in part, we argue, because a value the holder can estimate from a text,
     such as the score, points to it (Proposition~2).
   \item[C3] \emph{Guidance for releasing parties} (Section~\ref{sec:discussion:takeaways}). A choice by the question a
-    release serves: per-prompt rank correlations with differential privacy where they answer it, no score in a release
-    of per-writer values, and per-writer values and logs only to applicants under terms. The guidance also covers which
+    release serves: per-prompt rank correlations with differential privacy where they answer it, per-writer values with the score
+    left out, and per-writer values and logs only to applicants under terms. The guidance also covers which
     columns of a log carry the link and a procedure for checking a release by trying the link before it is made (Section~\ref{sec:discussion:check}).
 \end{itemize}
 
-The thread is one: processing did not keep the logs apart from their texts, so we looked for a release of what
+The thread is one: processing left the logs linkable to their texts, so we looked for a release of what
 research computes; per-prompt rank correlations with differential privacy kept their utility (exploratory). The accuracies are floors set by attackers fixed in advance, not the risk of a real release
 (\S\ref{sec:threat-model:bias}). The study does not
 identify any writer.

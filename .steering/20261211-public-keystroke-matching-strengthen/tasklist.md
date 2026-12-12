@@ -11,7 +11,7 @@
   - [x] `defense.py --single`・自己検査（分析 9 の合成の出力が前後で同一）
   - [x] /cross-review（直しは notes の「実装で決めたこと（分析 10 の値を見る前）」・変異 7 つ killed）
   - [x] G-GEAR で回した（eb47578a・約 3.6 分）→ Mac で集計を読み design.md に要約（2026-12-12）
-- [ ] 1g. 脅威に合わせた出し方の設計し直し（判断 9・10）: 初案 v1 → /reimagine の v2 → codex-consult → 比較 → 決める値を AskUserQuestion → notes.md に手順 → 台本と自己検査 → /cross-review → G-GEAR（分析 11 以降）
+- [x] 1g. 脅威に合わせた出し方の設計し直し（判断 9・10）: 初案 v1 → /reimagine の v2 → codex-consult → 比較 → 決める値を AskUserQuestion → notes.md に手順 → 台本と自己検査 → /cross-review → G-GEAR（分析 11 以降）
   - [x] 初案 `design-threat-matched-v1.md`
   - [x] v2（初案を見せない別のエージェント）・Codex の第二意見・比較 `design-threat-matched-comparison.md`・判断 10
   - [x] 残りの決める値（判断 11）→ notes.md「探索的な分析の手順 その 7」（分析 11・12）を計算の前にコミット
@@ -21,7 +21,7 @@
   - [x] G-GEAR で回した（43810780・約 6 分）→ Mac で集計を読み design.md に要約（2026-12-12・A_10 は ε ≥ 0.5 で合格、A_1 は全 ε で合格、P は N = 10 だけ防げて 100・1,000 は判定不能）
   - [x] (c) の命題 1〜3 を原稿へ（命題 2 は「本文を持つ人が推定できる量」に弱めた・例の曲線は proposition2_curve.py で計算し直し・判断 14）
   - [x] C1 の書き直し: withhold.tex（節の組み替え・分析 11・12）・appendix-withhold.tex（証明・手順・移した表）・抄録（300 語）・序論の C1・make_tables.py（表 4 枚と図の座標）。組版は誤り 0・未定義 0・はみ出し 12（前と同じ）
-- [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
+- [x] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
   - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）
   - [x] 記録を出さない出し方の節と付録・表と図の生成（5fa3ccdd・46faa67f・判断 8）
@@ -31,24 +31,24 @@
   - [x] 記号を言葉の名前に（data・attackers・protocol・results・discussion の地の文。表の列は記号のまま）・結果の「This is contribution C1」を C2 に直した
   - [x] readability.py の後の数（withhold.tex は別に測った・design.md）
   - [x] 40 語超の文を分ける（80 → 4・目標 30 以下）
-  - [ ] 否定や限定の重なりを減らす（82 → 68・目標 40 以下）
+  - [x] 否定や限定の重なりを減らす（82 → 68 → 64 → 6・判断 34）
 - [x] 3. 一言の作り直し（棚卸しは初案を渡さない Opus・題は判断 16）
-- [ ] 4. attack-me（Codex を含む）と /cross-review
+- [x] 4. attack-me（Codex を含む）と /cross-review
   - [x] round 1（major・判断 17・`attack-me/manuscript-jedm/round-1/`）
-  - [ ] round 1 の直し（verdict の 4・判断 17）
+  - [x] round 1 の直し（verdict の 4・判断 17）
     - [x] 1〜4（1e37be29・判断 18）。7 の問い 1〜4 の列挙、9 の §7 の周辺区間と R0・R7(0.5) の長さの 1 文も済み
     - [x] 5〜7・9（d1acfa98・62db7add・判断 19）
     - [x] 8（dd636a87・判断 20）
     - [x] 10 の前半: 組版・語数・readability・図表を画像で見た・verdict の 6 に直しの記録
   - [x] 判定の推移を見て round 2 を回すか決める（回す・判断 21）
   - [x] round 2（`attack-me/manuscript-jedm/round-2/`・major・判断 22）
-  - [ ] round 2 の直し（verdict の 4・判断 22。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r2-fixes.md`）
+  - [x] round 2 の直し（verdict の 4・判断 22。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r2-fixes.md`）
     - [x] 題を過去形に（本稿と preprint・PDF の情報も・eee5d7eb）
     - [x] 引き直しの計算（分析 13）: 手順 f31ba62d → 台本と自己検査 ad3b5936 → /cross-review の直し 053de0ec → Mac で実行 eefdd4cf（G-GEAR は不要・判断 23 の 1）
     - [x] 直す順 2〜7: 2・3・4（23034155・b6941ffc）、5・6・7 と測り直し（4cc272d8・判断 24）
   - [x] round 3 を回すか（回す・判断 25）
   - [x] round 3（`attack-me/manuscript-jedm/round-3/`・major〔R1〜R3 は minor・E「直してから回す」〕・判断 26）
-  - [ ] round 3 の直し（verdict の 4・判断 26。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes.md`）
+  - [x] round 3 の直し（verdict の 4・判断 26。引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes.md`）
     - [x] 分析 14（回帰係数の引き直し・射影だけの基準・ρ の格子）: 手順 031813fa → 台本と自己検査 9e7accc0 → /cross-review の直し済み → G-GEAR 72a020a7 → Mac で集計を読んだ（格子の全域で耐えず・基準つきで残す・判断 28）
     - [x] A・C（抄録の書き分け・確かめの手順の段 2・§9.3 を小節に・65d1e63f）
     - [x] 直す順 2〜6 と図 2 の参照線（2〜4 の主な箇所は 65d1e63f。5・6 と図 2 は引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes-part2.md`）
@@ -57,3 +57,9 @@
   - [x] /cross-review（4ac2b9af..48822d6f の原稿と steering・Claude と Codex・重大 0・指摘は全部直した・判断 31）
   - [x] round 3・4 の `tmp/` を消した（2026-12-12）
   - [x] 匿名の repo の更新（論文用 repo 4ce9995・Force update・外から 99/101 がバイト一致・判断 32）
+- [ ] 5. 投稿（判断 33）
+  - [x] 規程を原文で取り直した（判断 33）
+  - [x] 投稿版の PDF と匿名性の確かめ（判断 34）
+  - [ ] 投稿の欄の文を研究者に見せる
+  - [ ] OJS の登録・校正刷りを研究者が見る・Submit
+  - [ ] 投稿の日時と番号を記録・memory
