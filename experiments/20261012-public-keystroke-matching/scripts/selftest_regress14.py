@@ -79,6 +79,14 @@ def tests():
           abs(s["against_unprojected"]["median"] - 0.14) < 1e-12)
     small = RG.summarise(np.full((20, 10), 0.09), bstar, b0, np.zeros(20, bool))
     check("survives when every redraw is within 0.1", small["survives"])
+    edge = np.zeros((1000, 10))
+    edge[:950] = 0.1
+    edge[950:] = 0.2
+    e = RG.summarise(edge, bstar, b0, np.zeros(1000, bool))
+    check("criterion is the share: 950 of 1,000 at 0.1 survives although the interpolated 95% point is above 0.1",
+          e["survives"] and e["D_beta"]["q95"] > 0.1)
+    e2 = RG.summarise(np.vstack([edge[:949], np.full((51, 10), 0.2)]), bstar, b0, np.zeros(1000, bool))
+    check("949 of 1,000 at 0.1 does not survive", not e2["survives"])
 
     # 5. monotonicity and rho_star on hand-made grids
     def grid(meds, surv):
@@ -112,14 +120,47 @@ def tests():
               and set(a["monotone"]) == {"median", "q95"} and "rho_star" in a
               and set(a["r0_position"]) == {"0.1", "0.5"})
         flat = json.dumps(res)
-        check("output has no beta / tau / r-tilde values",
+        check("output has no beta / tau / r-tilde keys",
               all(k not in flat for k in ('"beta"', "beta_no_noise", "tau_no_noise", "r_tilde")))
+        # and none of the input's coefficients or taus appears among the output's numbers
+        with open(tau, encoding="utf-8") as f:
+            src = json.load(f)
+        secret = set()
+        for smp in src["samples"].values():
+            secret |= {round(v, 6) for v in smp["regression_zcdp"]["beta_no_noise"].values()}
+            secret |= {round(v, 6) for p in smp["tau_no_noise"].values() for v in p.values()}
+            for w in smp["regression_zcdp"]["rho"].values():
+                secret |= {round(v, 6) for v in w["beta"].values()}
+        secret -= {0.0, 1.0, -1.0}
+        nums = set()
+
+        def walk(x):
+            if isinstance(x, dict):
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+            elif isinstance(x, float):
+                nums.add(round(x, 6))
+        walk(res["samples"])
+        check("output carries none of the input's coefficient or tau values (%d checked)" % len(secret),
+              len(secret) > 0 and not (secret & nums))
     # the real run refuses a mutant and refuses --no-sha-check with klicke
     r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "regress14.py"), "--tau", tau, "--out",
                         os.path.join(tmp, "x.json"), "--source", "klicke", "--root", "x", "--main-cache", "x",
                         "--compare-main", "x", "--compare-all", "x", "--no-sha-check"],
                        capture_output=True, text=True, env=CLEAN_ENV)
     check("klicke with --no-sha-check is refused", r.returncode != 0 and "self-test only" in (r.stderr + r.stdout))
+    r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "regress14.py"), "--tau", tau, "--out",
+                        os.path.join(tmp, "x.json"), "--source", "klicke", "--root", "x", "--main-cache", "x",
+                        "--compare-main", "x", "--compare-all", "x", "--r", "50"],
+                       capture_output=True, text=True, env=CLEAN_ENV)
+    check("klicke with --r other than 1000 is refused", r.returncode != 0 and "R = 1000" in (r.stderr + r.stdout))
+    r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "regress14.py"), "--tau", tau, "--no-sha-check",
+                        "--out", os.path.join(tmp, "results", "z.json")] + base, capture_output=True, text=True,
+                       env=CLEAN_ENV)
+    check("a synthetic run into results/ is refused", r.returncode != 0 and "results/" in (r.stderr + r.stdout))
     r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "regress14.py"), "--tau", tau, "--out",
                         os.path.join(tmp, "y.json")] + base, capture_output=True, text=True,
                        env=dict(CLEAN_ENV, REGRESS_MUTATE="reuse_r0"))

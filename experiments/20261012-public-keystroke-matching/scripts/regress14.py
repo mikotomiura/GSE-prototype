@@ -77,13 +77,16 @@ def noise(seed, p, n, rho, tags):
 def base_betas(Rm):
     """The reference: the same post-processing as the release (projection, then the solve), on noise-free matrices."""
     if MUTATE == "no_proj_base":
-        return raw_betas(Rm)
+        return np.linalg.solve(Rm[:, :V2.M10, :V2.M10], Rm[:, :V2.M10, V2.M10][..., None])[..., 0]
     return V2.betas(Rm)
 
 
 def raw_betas(Rm):
-    """Coefficients solved directly from the r-tilde matrices, without the projection."""
-    return np.linalg.solve(Rm[:, :V2.M10, :V2.M10], Rm[:, :V2.M10, V2.M10][..., None])[..., 0]
+    """Coefficients solved directly from the r-tilde matrices, without the projection (nan where R_xx is singular)."""
+    try:
+        return np.linalg.solve(Rm[:, :V2.M10, :V2.M10], Rm[:, :V2.M10, V2.M10][..., None])[..., 0]
+    except np.linalg.LinAlgError:
+        return np.full((len(Rm), V2.M10), np.nan)
 
 
 def min_eig(Rm):
@@ -137,7 +140,7 @@ def summarise(b, bstar, b0, acted):
             "share_all_10_le_0.1": float(np.mean((d <= MARGIN).all(axis=1))),
             "share_projection_acted": float(np.mean(acted)),
             "against_unprojected": {"median": q(D0, 0.5), "share_le_0.1": float(np.mean(D0 <= MARGIN))},
-            "survives": bool(q(Dm, LEVEL) <= MARGIN)}
+            "survives": bool(np.mean(Dm <= MARGIN) >= LEVEL)}
 
 
 def monotone(per_rho, key):
@@ -161,25 +164,25 @@ def control(seed, S, n_of, prompts, want):
     for p in prompts:
         tau = S[p][V2.MS] / M(n_of[p])
         for j, m in enumerate(metrics):
-            if abs(tau[j] - want["tau_no_noise"][p][m]) > TOL:
+            if not abs(tau[j] - want["tau_no_noise"][p][m]) <= TOL:
                 bad.append("tau_no_noise %s %s" % (p, m))
         if want["prompt_sizes"][p] != n_of[p]:
             bad.append("prompt_sizes %s" % p)
     bstar, _, _, _ = reference(S, n_of, prompts)
     reg = want["regression_zcdp"]
     for j, m in enumerate(metrics):
-        if abs(bstar[j] - reg["beta_no_noise"][m]) > TOL:
+        if not abs(bstar[j] - reg["beta_no_noise"][m]) <= TOL:
             bad.append("beta_no_noise %s" % m)
     for rho in V2.RHOS:
         b, _ = release(seed, S, n_of, prompts, rho, ["r0"])
         d = np.abs(b[0] - bstar)
         w = reg["rho"]["%g" % rho]
         for j, m in enumerate(metrics):
-            if abs(b[0, j] - w["beta"][m]) > TOL:
+            if not abs(b[0, j] - w["beta"][m]) <= TOL:
                 bad.append("beta rho %g %s" % (rho, m))
-            if abs(d[j] - w["abs_diff"][m]) > TOL:
+            if not abs(d[j] - w["abs_diff"][m]) <= TOL:
                 bad.append("abs_diff rho %g %s" % (rho, m))
-        if abs(float(np.median(d)) - w["median_abs_diff"]) > TOL:
+        if not abs(float(np.median(d)) - w["median_abs_diff"]) <= TOL:
             bad.append("median_abs_diff rho %g" % rho)
     return bad
 
@@ -205,7 +208,8 @@ def sample_report(seed, V, pr, prompts, tags):
         b_by_rho[rho] = b
         per_rho["%s" % rho] = dict(eps_at_delta=V2.zcdp_eps(rho), **summarise(b, bstar, b0, acted))
     return {"prompt_sizes": n_of,
-            "projection_effect_no_noise": {"median": float(np.median(proj)), "max": float(np.max(proj))},
+            "projection_effect_no_noise": ({"median": float(np.median(proj)), "max": float(np.max(proj))}
+                                           if np.isfinite(proj).all() else None),
             "min_eigenvalue_no_noise": eig, "condition_number_Rxx_no_noise": cond,
             "rho": per_rho, "monotone": {"median": monotone(per_rho, "median"), "q95": monotone(per_rho, "q95")},
             "rho_star": rho_star(per_rho),
@@ -233,6 +237,11 @@ def main():
         raise SystemExit("--source klicke needs --main-cache, --compare-main and --compare-all (positive controls)")
     if a.source == "klicke" and a.no_sha_check:
         raise SystemExit("--no-sha-check is for the synthetic self-test only")
+    if a.source == "klicke" and a.r != R:
+        raise SystemExit("the criterion was set for R = %d redraws" % R)
+    parts = os.path.normpath(os.path.abspath(a.out)).split(os.sep)
+    if (a.source != "klicke" or MUTATE or V2.MUTATE) and "results" in parts:
+        raise SystemExit("a synthetic or mutated run does not write into results/")
     t0 = time.time()
     tsha = sha256(a.tau)
     if not a.no_sha_check and tsha != TAU_SHA256:
@@ -264,8 +273,11 @@ def main():
         out[sname] = sample_report(seed, Vals[idx], pr, c["prompts"], tags)
         print("analysis 14 %s done (%.0f s)" % (sname, time.time() - t0), flush=True)
     result = {"analysis": 14, "redraws": a.r, "rho_grid": GRID, "delta": V2.DELTA, "margin": MARGIN, "level": LEVEL,
-              "criterion": "survives at rho if the %g quantile of D_beta over the redraws is at most %g; rho_star is the "
-                           "smallest rho of the grid from which every larger rho survives" % (LEVEL, MARGIN),
+              "criterion": "survives at rho if at least a share %g of the redraws have D_beta (the median over the 10 "
+                           "coefficients) at most %g; rho_star is the smallest rho of the grid from which every larger "
+                           "rho survives" % (LEVEL, MARGIN),
+              "references": "the noise-free coefficients, eigenvalues and condition numbers are evaluation references, "
+                            "not part of any release",
               "source": a.source, "input_sha256": tsha,
               "code_sha256": sha256(os.path.abspath(__file__)), "code_sha256_defense_v2": sha256(V2.__file__),
               "code_sha256_defense": sha256(V2.D.__file__), "code_sha256_seeds": sha256(seeds.__file__),
