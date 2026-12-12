@@ -185,3 +185,13 @@ round 4 は major（E「直してから回す」・Codex major。記録は `atta
 - Claude だけ: C1 の「57% 以上（N = 10）」は点推定で下端は 54.4 → 54%（下端）。§9.3 段 5 の例は事前登録の攻撃者と周辺の区間だけの確かめなので、「段 2 に届かない確かめでは」と限った（判断 26 の 2 の「最小の組で」を戻した）。C1 の長さは「exactly or in proportion」。結論と C2 の「理由の一部は」を「we argue（命題 2）」に。付録の窓の様式の範囲を移した段に揃えた。付録 G の ρ はプライバシーの母数だと 1 句。
 - Codex だけ: 有用性の「定まらない」は表と付録の手順では「計算できず、失ったと数える」→ 本文・図 3 の説明を揃えた。抄録の差分プライバシーの説明に「確率」を戻した。
 - 結果: 抄録 300 語（上限内。句を 4 つ縮めた）・本文 12,567 語・JEDM 版 0 errors・overfull 12・preprint 0 errors。
+
+## 判断 32: 匿名の repo の更新（分析 9〜14・研究者が Force update を承認・2026-12-12）
+
+判断 97（prereg の decisions）の手順で行った。論文用 repo（private）の写しは `~/.cache/keystroke-log-release-matching` に clone した（前回の最後は 9e10f31・分析 8 の追補）。
+- 入れたもの: 台本 8 本（defense.py・defense_v2.py・redraw13.py・regress14.py と各 selftest）・集計 6 件（exploratory_defense・_single・_tau・_pit・exploratory_redraw・exploratory_regression_redraw）・notes の英訳（探索の手順 その 5〜9・384 行・分析 8 の実行の記録の後）・README（14 の分析・ラベルの説明・台本の中の 4 つのコミットの UTC 時刻・分析 13 はデータなしで回る）。`4ce9995` を push した。
+- 入れないもの: `results/.tmp/`（git の外）・`results/.gitkeep`・osf-registration-fields.md・日本語の作業版。他の既存ファイルは作業の repo とバイト一致のまま（差は日本語の README・data・notes・preregistration だけ）。
+- 台本は書き換えない（集計の JSON の `code_sha256` と照らせるように）。台本の中の "decision 100"・"strengthening task" の判断の番号・作業の repo のコミット（2c2a12eb・a2292510・f31ba62d・031813fa）・"G-GEAR" は README で説明した。4 つのコミットの時刻は付録 C と同じ値で、git の記録とも一致した（付録 C の 12 個のコミットの時刻も全部一致）。
+- 英訳: サブエージェント（Opus）に書かせた。数値は原文と機械で突き合わせ、欠けはコミットのハッシュの断片・steering の日付・PR 番号 417 だけ。書き手 1 人の値は原文に無い。ハッシュは UTC の時刻に置き換え（16 個）、キャッシュの指紋 33fa…・入力の SHA-256 の先頭 92332fc3 は残した。投稿先と #55・GSE の PR・設計書の置き場は伏せた。メインで「32,103 tokens」（レビューがモデルだと読める）を消し、見出しの「decision 5 and 6」を複数形に直した。集計の JSON の配列は最長 19（書き手ごとの列は無い）。
+- Force update（研究者の承認・AskUserQuestion）を Chrome で押した。ログインなしの curl で 101 ファイルを取り直し（個別の取得は rate limit が掛かるので、間を空けて取り直した）、99 がバイト一致、README（2 行）と notes（1 行）は伏せた語の行だけが違う。期限は 2027-04-17 のまま。
+- 原稿: open-science の節は匿名の複製が手順・台本・集計を持つと書いており、今回で分析 9〜14 も満たす。付録 C（appendix-withhold.tex）のコミットと時刻は README と notes の記述と矛盾しない。原稿は変えていない。
