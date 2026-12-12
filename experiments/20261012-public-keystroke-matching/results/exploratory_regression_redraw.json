@@ -1,0 +1,463 @@
+{
+ "analysis": 14,
+ "code_sha256": "8f140d057ea95a9ecd12aa9ff7a9acb216364b150fed135f6e30d18b928acaf5",
+ "code_sha256_defense": "7f4cc090454d6c87b4305affb0d9ef7d835b54d9293c7b1a1c8dfa7760649984",
+ "code_sha256_defense_v2": "4ff9ec79d1f9df149105c778e27abf0febc2484f6ebba7219ae8e163171de494",
+ "code_sha256_seeds": "02f459609f57256302ea772754cd2bee27107c4171a0491caea90dc46e272146",
+ "criterion": "survives at rho if at least a share 0.95 of the redraws have D_beta (the median over the 10 coefficients) at most 0.1; rho_star is the smallest rho of the grid from which every larger rho survives",
+ "delta": 1e-06,
+ "input_sha256": "92332fc3bcf3192361bb7e841de3b6d896c610bf5f1bd0f752e36e16101927bf",
+ "level": 0.95,
+ "margin": 0.1,
+ "note": "exploratory analysis 14 (decided after the results of analysis 11); the rho-zCDP noise of the regression of analysis 11 drawn again on the same sample (draw tags x0..x999); aggregates only; sampling uncertainty not included",
+ "positive_controls": {
+  "R0 measures of the sample identical to the main cache": true,
+  "analysis 11 noise-free taus, reference coefficients and releases r0 rebuilt": true,
+  "folds as main.json": true,
+  "sample sizes as main.json": true,
+  "writers as main_all.json": true
+ },
+ "redraws": 1000,
+ "references": "the noise-free coefficients, eigenvalues and condition numbers are evaluation references, not part of any release",
+ "rho_grid": [
+  0.05,
+  0.1,
+  0.2,
+  0.5,
+  1,
+  2,
+  5,
+  10
+ ],
+ "samples": {
+  "all": {
+   "condition_number_Rxx_no_noise": {
+    "APPEARANCE": 826.69175,
+    "COMPETITION": 858.236449,
+    "HAPPINESS": 999.202111,
+    "MATERIALISM": 796.488474
+   },
+   "min_eigenvalue_no_noise": {
+    "APPEARANCE": 0.0033,
+    "COMPETITION": 0.003338,
+    "HAPPINESS": 0.002887,
+    "MATERIALISM": 0.003599
+   },
+   "monotone": {
+    "median": {
+     "decreasing_steps": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+     ],
+     "monotone": false
+    },
+    "q95": {
+     "decreasing_steps": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "monotone": false
+    }
+   },
+   "projection_effect_no_noise": {
+    "max": 0.0,
+    "median": 0.0
+   },
+   "prompt_sizes": {
+    "APPEARANCE": 1234,
+    "COMPETITION": 1136,
+    "HAPPINESS": 1329,
+    "MATERIALISM": 1293
+   },
+   "r0_position": {
+    "0.1": {
+     "share_redraws_le_r0": 0.308
+    },
+    "0.5": {
+     "share_redraws_le_r0": 0.783
+    }
+   },
+   "rho": {
+    "0.05": {
+     "D_beta": {
+      "median": 0.922267,
+      "q05": 0.307452,
+      "q95": 7.101271
+     },
+     "against_unprojected": {
+      "median": 0.922267,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 1.712258,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.1": {
+     "D_beta": {
+      "median": 1.421624,
+      "q05": 0.411311,
+      "q95": 11.230615
+     },
+     "against_unprojected": {
+      "median": 1.421624,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 2.450788,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.2": {
+     "D_beta": {
+      "median": 1.869968,
+      "q05": 0.479011,
+      "q95": 11.079742
+     },
+     "against_unprojected": {
+      "median": 1.869968,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 3.524516,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.5": {
+     "D_beta": {
+      "median": 2.040456,
+      "q05": 0.512497,
+      "q95": 10.60194
+     },
+     "against_unprojected": {
+      "median": 2.040456,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 5.756522,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "1": {
+     "D_beta": {
+      "median": 2.026712,
+      "q05": 0.473605,
+      "q95": 8.890705
+     },
+     "against_unprojected": {
+      "median": 2.026712,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 8.433844,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "10": {
+     "D_beta": {
+      "median": 0.539119,
+      "q05": 0.032339,
+      "q95": 4.312634
+     },
+     "against_unprojected": {
+      "median": 0.539119,
+      "share_le_0.1": 0.258
+     },
+     "eps_at_delta": 33.50788,
+     "share_D_le": {
+      "0.05": 0.121,
+      "0.1": 0.258
+     },
+     "share_all_10_le_0.1": 0.012,
+     "share_projection_acted": 0.586,
+     "survives": false
+    },
+    "2": {
+     "D_beta": {
+      "median": 1.758088,
+      "q05": 0.391534,
+      "q95": 7.597499
+     },
+     "against_unprojected": {
+      "median": 1.758088,
+      "share_le_0.1": 0.004
+     },
+     "eps_at_delta": 12.513044,
+     "share_D_le": {
+      "0.05": 0.001,
+      "0.1": 0.004
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 0.99,
+     "survives": false
+    },
+    "5": {
+     "D_beta": {
+      "median": 1.057134,
+      "q05": 0.088995,
+      "q95": 5.809592
+     },
+     "against_unprojected": {
+      "median": 1.057134,
+      "share_le_0.1": 0.058
+     },
+     "eps_at_delta": 21.622581,
+     "share_D_le": {
+      "0.05": 0.017,
+      "0.1": 0.058
+     },
+     "share_all_10_le_0.1": 0.002,
+     "share_projection_acted": 0.862,
+     "survives": false
+    }
+   },
+   "rho_star": null
+  },
+  "main500": {
+   "condition_number_Rxx_no_noise": {
+    "APPEARANCE": 5084.465481,
+    "COMPETITION": 1118.328811,
+    "HAPPINESS": 2851.210021,
+    "MATERIALISM": 2179.146616
+   },
+   "min_eigenvalue_no_noise": {
+    "APPEARANCE": 0.00051,
+    "COMPETITION": 0.002452,
+    "HAPPINESS": 0.00096,
+    "MATERIALISM": 0.001442
+   },
+   "monotone": {
+    "median": {
+     "decreasing_steps": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+     ],
+     "monotone": false
+    },
+    "q95": {
+     "decreasing_steps": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+     ],
+     "monotone": false
+    }
+   },
+   "projection_effect_no_noise": {
+    "max": 0.0,
+    "median": 0.0
+   },
+   "prompt_sizes": {
+    "APPEARANCE": 125,
+    "COMPETITION": 125,
+    "HAPPINESS": 125,
+    "MATERIALISM": 125
+   },
+   "r0_position": {
+    "0.1": {
+     "share_redraws_le_r0": 0.537
+    },
+    "0.5": {
+     "share_redraws_le_r0": 0.55
+    }
+   },
+   "rho": {
+    "0.05": {
+     "D_beta": {
+      "median": 0.247718,
+      "q05": 0.126944,
+      "q95": 0.394146
+     },
+     "against_unprojected": {
+      "median": 0.247718,
+      "share_le_0.1": 0.019
+     },
+     "eps_at_delta": 1.712258,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.019
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.1": {
+     "D_beta": {
+      "median": 0.256673,
+      "q05": 0.130776,
+      "q95": 0.417898
+     },
+     "against_unprojected": {
+      "median": 0.256673,
+      "share_le_0.1": 0.014
+     },
+     "eps_at_delta": 2.450788,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.014
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.2": {
+     "D_beta": {
+      "median": 0.251237,
+      "q05": 0.128113,
+      "q95": 0.457163
+     },
+     "against_unprojected": {
+      "median": 0.251237,
+      "share_le_0.1": 0.013
+     },
+     "eps_at_delta": 3.524516,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.013
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "0.5": {
+     "D_beta": {
+      "median": 0.301285,
+      "q05": 0.145233,
+      "q95": 0.667677
+     },
+     "against_unprojected": {
+      "median": 0.301285,
+      "share_le_0.1": 0.005
+     },
+     "eps_at_delta": 5.756522,
+     "share_D_le": {
+      "0.05": 0.001,
+      "0.1": 0.005
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "1": {
+     "D_beta": {
+      "median": 0.359663,
+      "q05": 0.159111,
+      "q95": 0.972656
+     },
+     "against_unprojected": {
+      "median": 0.359663,
+      "share_le_0.1": 0.007
+     },
+     "eps_at_delta": 8.433844,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.007
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "10": {
+     "D_beta": {
+      "median": 1.239747,
+      "q05": 0.37552,
+      "q95": 7.901975
+     },
+     "against_unprojected": {
+      "median": 1.239747,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 33.50788,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "2": {
+     "D_beta": {
+      "median": 0.484349,
+      "q05": 0.204547,
+      "q95": 1.870795
+     },
+     "against_unprojected": {
+      "median": 0.484349,
+      "share_le_0.1": 0.002
+     },
+     "eps_at_delta": 12.513044,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.002
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    },
+    "5": {
+     "D_beta": {
+      "median": 0.810221,
+      "q05": 0.264905,
+      "q95": 6.311629
+     },
+     "against_unprojected": {
+      "median": 0.810221,
+      "share_le_0.1": 0.0
+     },
+     "eps_at_delta": 21.622581,
+     "share_D_le": {
+      "0.05": 0.0,
+      "0.1": 0.0
+     },
+     "share_all_10_le_0.1": 0.0,
+     "share_projection_acted": 1.0,
+     "survives": false
+    }
+   },
+   "rho_star": null
+  }
+ },
+ "seconds": 37.5,
+ "seed_file_sha256": "d766284cd36eea562c99c5268cedd99a4bd2ae5ed9d75cb1bad330633cbbe9ff",
+ "source": "klicke"
+}

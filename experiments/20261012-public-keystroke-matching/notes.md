@@ -825,6 +825,14 @@ attack-me round 3（JEDM 版）の B への対応。原稿の「回帰係数は�
 - Claude のみ: 陽性対照の比較が NaN で素通りする → `not abs(…) <= TOL` の形にした。本番（klicke）で `--r` を 1,000 以外にできる → 拒否。合成や変異の実行が `results/` に書ける → 拒否。漏れの自己検査が鍵の名前だけ → 入力の JSON の係数と τ の値（6 桁）が出力の数のどれとも一致しないことも確かめる。
 直した後の自己検査 PASS（34 項目・約 76 秒）、`--mutants` で 4 つとも狙いの検査で killed。
 
+### 実行の記録（分析 14）
+
+- G-GEAR（Windows・`~/.venvs/pkm-main`）。分析 11 と同じ作業ツリー（データと主のキャッシュのある worktree）をコミット `3bc83afb` に進めて回した。出力は枝の作業ツリーへ写した（SHA-256 が同じことを確かめた）。
+- 自己検査: `selftest_regress14.py` PASS（約 28 秒）。`--mutants` で 4 つ（half_sens・no_sqrt55・reuse_r0・no_proj_base）とも killed（約 2.2 分）。matmul の RuntimeWarning は出なかった。
+- 入力 `results/exploratory_defense_tau.json` の SHA-256 `92332fc3bcf3192361bb7e841de3b6d896c610bf5f1bd0f752e36e16101927bf`（引き継ぎの値と同じ）。
+- 分析 14: 2026-12-12 11:32:29〜11:33:07 UTC（約 38 秒・12 並列・コミット `3bc83afb`・主のキャッシュ `raw/derived/main_cache/33fa95833296d7a5`）・終了コード 0。コマンドは引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis14-regression.md`）のとおり。陽性対照 4 行はすべて ok、`positive control ok (36 s)`・`analysis 14 all done (37 s)`・`analysis 14 main500 done (37 s)`。止まる条件（陽性対照の FAILED・例外・`the criterion was set for R = 1000`・`non-finite`）はログに無かった。
+- `results/exploratory_regression_redraw.json`（SHA-256 `3b34d459f61adba1a4769e4da655990d4d601ac108852d6e6573182125743513`）。構造だけで確かめた（値は見ていない）: `analysis` 14・`redraws` 1000・`rho_grid` 8 つ・`source` `klicke`・`mutate` の鍵なし。`samples` は `all` と `main500` で、それぞれ `rho` に 8 つの鍵・`monotone`（`median`・`q95`）・`rho_star`・`r0_position`（`0.1`・`0.5`）・`projection_effect_no_noise`・`min_eigenvalue_no_noise` と `condition_number_Rxx_no_noise`（各 4 課題）。`beta`・`tau`・`r_tilde` の名前の鍵は無い（`D_beta` は分位点の要約で、陽性対照は真偽値）。印字は `results/.tmp/`（git の外）。
+
 ## A4 の実行の記録（GPU の設定）
 
 GPU の設定は生成の指紋に入らず、生成の中身を変えない（逸脱ではない）。設定は再起動で戻る。
