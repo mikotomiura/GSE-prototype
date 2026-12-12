@@ -34,9 +34,8 @@ training.
 \paragraph{ENJA15.}
 ENJA15 is a public corpus of English-to-Japanese translation processes recorded with Translog-II, in which Japanese was
 typed with an input method~\cite{carl2016lrec,zou2026translog}. We use its 76 from-scratch translation sessions, by 39
-translators on six source texts, with the final translation recorded in each log as its text; after exclusion
-all 76 sessions remain. Its licence, the exclusion criteria and the design are given in
-Appendix~\ref{app:enja}.
+translators on six source texts, with the final translation recorded in each log as its text. It answers question 4; its licence, design, forms,
+attackers and analysis are given in Appendix~\ref{app:enja}.
 
 \paragraph{The KeyTAR model.}
 We also run the public KeyTAR model~\cite{qiu2026keytar} as a reference outside the threat model
@@ -98,6 +97,3 @@ held key when the next press follows its release, still remains as a lower bound
 form that releases press times cannot remove. These definitions follow checks on synthetic logs made before
 registration (Appendix~\ref{app:checks:synthetic}).
 
-\paragraph{Forms for ENJA15.}
-For ENJA15 the forms are the unprocessed log; categories only, which replaces each key event by one of eight
-categories and removes every string; rounded times; and segment values (Appendix~\ref{app:enja}).

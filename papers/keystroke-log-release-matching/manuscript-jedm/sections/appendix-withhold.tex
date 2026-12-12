@@ -227,6 +227,23 @@ end is above 0.1, and undetermined otherwise. For the 500 writers, the mechanism
 of each prompt. Expected before the computation: ten measures kept from $\varepsilon = 1$, one measure from
 $\varepsilon = 0.25$.
 
+\begin{table*}
+  \caption{Rank correlations with the score, released per prompt with writer-level central differential privacy, all
+  4{,}992 writers (1{,}136 to 1{,}329 per prompt). $D$: median over the measures of the difference from the same
+  quantity without noise, with its simultaneous interval over the 12 cells, and the verdict on the utility. Largest:
+  the largest difference over the ten measures (not used for the verdict). Last column: the verdicts for the 500 writers
+  of the main analysis (125 per prompt), ten measures / one measure.}
+  \label{tab:withhold-tau}
+  \footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    $\varepsilon$ & Ten measures, $D$ & Largest & One measure, $D$ & 500 writers \\
+    \midrule
+    \tabinput{sections/generated/defense-tau.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
 \paragraph{Per measure and per prompt.}
 The verdict uses the median over the measures, averaged over the four prompts. Table~\ref{tab:withhold-tau-detail}
 counts, for the one release of each cell, how many measures kept the sign of their value without noise, and the
@@ -299,7 +316,7 @@ from zero.
 
 \paragraph{Regression coefficients.}
 As a secondary quantity, the $11 \times 11$ matrix of $\tau$ among the ten measures and the score (55 counts) was
-released with Gaussian noise under zero-concentrated differential privacy with parameter 0.1 and 0.5, $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
+released with Gaussian noise under zero-concentrated differential privacy with parameter $\rho = 0.1$ and 0.5, $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
 The matrix was mapped by $\sin(\pi\tau/2)$, projected to the nearest positive semidefinite correlation matrix, and the
 standardised coefficients $R_{xx}^{-1} r_{xs}$ were averaged over prompts. The median absolute difference from the
 coefficients without noise was 0.94 (interval 0.33 to 14.4) with parameter 0.1 and 4.68 (0.41 to 12.6) with 0.5,
@@ -307,7 +324,7 @@ in the one release of each.
 
 \paragraph{Regression coefficients drawn again (analysis 14).}
 After reading the results of analysis 11 we committed a criterion and drew the noise of this release again 1{,}000
-times with the sample fixed, for parameters 0.05, 0.1, 0.2, 0.5, 1, 2, 5 and 10 (about $\varepsilon = 1.7$, 2.5, 3.5,
+times with the sample fixed, for parameters $\rho = 0.05$, 0.1, 0.2, 0.5, 1, 2, 5 and 10 (about $\varepsilon = 1.7$, 2.5, 3.5,
 5.8, 8.4, 12.5, 21.6 and 33.5 with $\delta = 10^{-6}$). The coefficients survive a parameter when the median absolute
 difference over the ten coefficients, $D_\beta$, is at most 0.1 in at least 95\% of the draws; the uncertainty of the
 sample is not included. No parameter survived, for all writers or for the 500. For all writers, the median of

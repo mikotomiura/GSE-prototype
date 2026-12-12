@@ -63,8 +63,7 @@ from $\varepsilon = 1$ (at $\varepsilon = 0.5$ the median was kept but one measu
 1$ the median difference was 0.020, and a single release kept all ten within 0.1 in 93\% of draws of the noise and
 within 0.05 in 21\% (92\% at $\varepsilon = 2$). A study that reads single prompts needs about $\varepsilon = 4$. With the 125 writers per prompt of the main analysis, the ten were kept only at $\varepsilon = 8$,
 and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
-correlations. Regression coefficients, which combine nearly collinear measures, were not kept at any budget up to about
-$\varepsilon = 33$ in a separate release under a weaker guarantee (Section~\ref{sec:withhold:designed}). \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
+correlations. Regression coefficients were not kept (Section~\ref{sec:withhold:designed}). \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
 prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score: the
 more closely the holder of the texts can estimate a released value from a text, the more it points to the text
 (Proposition~2). Removing the part of the measures explained by the text lowered the link to 1.9 times chance among 1{,}000. This left
@@ -89,7 +88,7 @@ per-writer release decides what the writers are exposed to.
     writer & Rank instead of Pearson correlations; about 1{,}200 writers per prompt for ten correlations at
     $\varepsilon = 1$, averaged over four prompts (median difference 0.02; all ten within 0.1 in 93\% of releases;
     about $\varepsilon = 4$ to read single prompts; ten one-measure releases spend $10\varepsilon$);
-    regression coefficients not kept at any budget tried; nothing per writer, so no prediction of scores and no new measures from the
+    regression coefficients not kept; nothing per writer, so no prediction of scores and no new measures from the
     logs & The number of writers per prompt $n$ and the noise each
     quantity receives for its share of $\varepsilon$ (about $8.9k/(n\varepsilon)$ on one prompt for $k$
     correlations) \\
@@ -139,7 +138,7 @@ Evaluations of de-identification in educational data mining have mostly measured
 accuracy of models after $k$-anonymisation~\cite{stinar2024kanonymization} or after differential privacy for learning
 analytics~\cite{gursoy2017privacy}, with privacy stated by the definition. Where an attack was tried, auxiliary
 information that the releasing party had not considered linked the release to its source~\cite{yacobson2021deidentification}.
-Our results add both sides on one dataset. For logs of writing, the text that a writer, often a student, wrote is the auxiliary
+Our results add both sides on one dataset. For logs of writing, such as students' essays, the text that a writer wrote is the auxiliary
 information, and it is held by teachers, classmates and the organisers of the task. Withholding the logs and
 releasing statistics with a privacy guarantee, which that work expected to cost analyses of individual
 students~\cite{yacobson2021deidentification}, kept rank correlations per prompt and was not shown to keep

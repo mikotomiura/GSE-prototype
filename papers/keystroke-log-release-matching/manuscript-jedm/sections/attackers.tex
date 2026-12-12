@@ -121,11 +121,3 @@ A window is a run of the unprocessed log that contains $k$ non-empty segments an
 form processes the same rows, and the attacker knows both ends of the window even in forms that hide separators or drop
 presses, which favours the attacker (\S\ref{sec:threat-model:bias}). The draft and replay attackers are not run on
 windows, since a part of the process does not determine the final draft. The rules are in Appendix~\ref{app:attackers}.
-
-\subsection{Attackers on the Japanese translation logs}
-\label{sec:attackers:enja}
-
-In a translation, segments are split at the Japanese comma and full stop and at line breaks. The value of a
-segment is the standard number of keystrokes needed to type its reading with an input method. In a log, a letter press
-adds 1, a BackSpace press subtracts 1, and a commit that contains punctuation closes the segment. Only the length and segment
-attackers are run on these logs, as on KLiCKe. Neither reads a string, and the unprocessed log is only a reference (Appendix~\ref{app:enja}).

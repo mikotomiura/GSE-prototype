@@ -39,7 +39,7 @@ probability above
 A release that is $\varepsilon$-differentially private at the level of the writer meets the condition when each
 candidate is equally likely beforehand and whatever else the attacker knows about the candidates does not depend on the
 released writers' data beyond their texts. When the other
-candidates' writers are in the same release, as in this study, two candidates differ in the data of two writers, the
+candidates' writers are in the same release, as in this study, two candidates differ in the data of two writers (the data of every other writer held fixed), the
 ratio is at most $e^{2\varepsilon}$ and the verdicts use $B(2\varepsilon, N)$ (the history of this choice is in
 Appendix~\ref{app:withhold}). The bound $B(2\varepsilon, N)$ is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
 at $\varepsilon = 0.5$ it is 2.32 times chance among 10 and 2.71 among 1{,}000. In this study the limits and fill
@@ -74,7 +74,7 @@ the part explained by the text has been removed, without the score (Proposition~
 
 \paragraph{Releases.}
 \emph{Per-writer measures}: each writer's ten process measures and score, eleven values, rounded to a grid of 1{,}000
-steps between fixed limits. Each value receives independent discrete Laplace noise, the integer counterpart of the Laplace noise of differential privacy, whose spread grows as the budget shrinks~\cite{canonne2020discrete}, with a share
+steps between fixed limits. Each value receives independent discrete Laplace noise (random integers, more often small than large, the usual noise of differential privacy for counts), whose spread grows as the budget shrinks~\cite{canonne2020discrete}, with a share
 $\varepsilon/11$ of the budget, for $\varepsilon = 0.25$ to $8$. \emph{One measure and the score}: two
 values per writer with $\varepsilon/2$ each, each of the ten measures a separate release, for $\varepsilon = 0.5$ to
 $16$. \emph{Aggregates}: for each prompt, the noisy sums from which the correlation of each measure with the score is
@@ -151,7 +151,8 @@ Studies of writing quality use the correlation of each measure with the score on
 values. For each prompt and each measure, the release holds only Kendall's rank correlation $\tau$ with the score.
 The party that holds all the data adds discrete Laplace noise once to the count behind $\tau$ (central differential
 privacy), with a share $\varepsilon/k$ for each of $k$ released correlations, so that the release is
-$\varepsilon$-differentially private at the level of the writer, with no limits or constants from outside the data.
+$\varepsilon$-differentially private at the level of the writer (neighbouring data replace one writer's data, with the
+number of writers per prompt public), with no limits or constants from outside the data.
 Each writer is on one prompt, so the budgets of the prompts do not add up. We release the ten measures ($k = 10$) or
 one measure ($k = 1$, each measure its own release; releasing all ten about the same writers spends
 $10\varepsilon$), for $\varepsilon = 0.25$ to $8$. The released $\tau$ is mapped to the scale of a Pearson
@@ -165,31 +166,16 @@ matched to a text; what it tells about any one writer is bounded by the definiti
 For a party that needs values per writer, the release holds, for each writer and each of the ten measures, the rank of
 the writer's value among writers whose texts look alike. The rank is $u = \hat F(x \mid \text{text})$, where $\hat F$ is the releasing party's estimate of the conditional distribution
 function of the measure given 23 features of the text (length, word and sentence lengths, vocabulary, punctuation and
-the prompt), learned by quantile gradient boosting (boosted decision trees fitted to predict quantiles) with cross-fitting, so
+the prompt), learned by quantile gradient boosting (boosted decision trees fitted to predict quantiles) with cross-fitting (the writers are split, and each writer's rank comes from a model fitted on the others), so
 that no writer's own value enters the model applied to that writer. It holds no score and no noise, and has no
 guarantee. It is judged against four attackers that hold the candidate texts and know the method, learned on the other
-pair of prompts: linear and gradient-boosted predictions of the ranks from features of the text, one of them given the
-releasing party's own $\hat F$ (Appendix~\ref{app:withhold}). The strongest of the four counts, with the
+pair of prompts: linear predictions of the ranks from the length (H1) or from seven features of the text (H2), a
+gradient-boosted prediction from 23 features (H3), and H3 given the releasing party's own $\hat F$ (H3$^{+}$;
+Appendix~\ref{app:withhold}). The strongest of the four counts, with the
 criteria of Section~\ref{sec:withhold:standard}. The utility is whether the 45 rank correlations among the ten
 measures are kept: the median absolute difference from the ranks under the best possible $\hat F$ must have an upper
-end of at most 0.1.
-
-\begin{table*}
-  \caption{Rank correlations with the score, released per prompt with writer-level central differential privacy, all
-  4{,}992 writers (1{,}136 to 1{,}329 per prompt). $D$: median over the measures of the difference from the same
-  quantity without noise, with its simultaneous interval over the 12 cells, and the verdict on the utility. Largest:
-  the largest difference over the ten measures (not used for the verdict). Last column: the verdicts for the 500 writers
-  of the main analysis (125 per prompt), ten measures / one measure.}
-  \label{tab:withhold-tau}
-  \footnotesize
-  \begin{tabular}{lllll}
-    \toprule
-    $\varepsilon$ & Ten measures, $D$ & Largest & One measure, $D$ & 500 writers \\
-    \midrule
-    \tabinput{sections/generated/defense-tau.tex}
-    \bottomrule
-  \end{tabular}
-\end{table*}
+end of at most 0.1. This utility serves studies of the measures given the text; the ranks do not keep the relations among
+the raw measures.
 
 \begin{figure}
   \centering
@@ -210,7 +196,7 @@ end of at most 0.1.
     \end{semilogxaxis}
   \end{tikzpicture}
   \caption{Ten rank correlations released per prompt with central differential privacy were kept from
-  $\varepsilon = 0.5$, and one correlation alone at every $\varepsilon$; all 4{,}992 writers, median over the
+  $\varepsilon = 1$ (at 0.5 the median was kept but one measure changed sign), and one correlation alone at every $\varepsilon$; all 4{,}992 writers, median over the
   measures of the difference from the values without noise.
   Releasing all ten one-measure releases about the same writers spends $10\varepsilon$. Filled squares: ten measures; circles: one measure. Bars:
   simultaneous intervals. The utility is kept where the bar ends below the dashed line at 0.1.}
@@ -218,12 +204,13 @@ end of at most 0.1.
 \end{figure}
 
 \paragraph{Results for the rank correlations.}
-Releasing the ten rank correlations kept the utility from $\varepsilon = 0.5$ (Table~\ref{tab:withhold-tau},
-Figure~\ref{fig:withhold-tau}); at $\varepsilon = 0.25$ it was undetermined. The median hides one measure at
-$\varepsilon = 0.5$: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed.
+Releasing the ten rank correlations kept the utility from $\varepsilon = 1$ (Figure~\ref{fig:withhold-tau}; the values
+are in Table~\ref{tab:withhold-tau} of Appendix~\ref{app:withhold}). At $\varepsilon = 0.5$ the median was kept, but it
+hides one measure: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed; at
+$\varepsilon = 0.25$ the utility was undetermined.
 At $\varepsilon = 1$, $D$ was 0.020 with a simultaneous upper end of 0.050; in the release computed, every measure
 kept its sign and the largest difference was 0.044. That release is one draw of the noise: drawn again 1{,}000 times on the same
-sample, one release kept all ten within 0.05 in 21\% of draws at $\varepsilon = 1$ and in 92\% at $\varepsilon = 2$
+sample, one release kept all ten within 0.1 in 93\% of draws at $\varepsilon = 1$, and within 0.05 in 21\% at $\varepsilon = 1$ and in 92\% at $\varepsilon = 2$
 (analysis 13, exploratory; Table~\ref{tab:withhold-redraw}). These values are averages over the four prompts; on a
 single prompt the errors are larger, and a release with none above 0.1 needed $\varepsilon = 4$ to occur almost always
 (Appendix~\ref{app:withhold}). The margin of 0.1, fixed before the computation, is the yardstick of
@@ -233,14 +220,11 @@ needs many writers per prompt, because the noise shrinks with $1/n$ (about $8.9k
 Appendix~\ref{app:withhold}): with the 125 writers per prompt of the main
 analysis, ten correlations were kept only at $\varepsilon = 8$, and one from $\varepsilon = 0.5$. Two costs remain.
 The rank correlations differ from the Pearson correlations of the raw measures by 0.056 in the median and by up to 0.18
-for measures with heavy tails, so a study has to use the rank correlation. Regression coefficients were not kept. Standardised coefficients of the
-score on the ten measures were computed from a separate release of all 55 rank correlations under a weaker guarantee
-(zero-concentrated, $\delta = 10^{-6}$). With the noise drawn again 1{,}000 times on the same sample, the median error
-of the ten coefficients stayed within 0.1 in at most 26\% of draws at every budget up to about $\varepsilon = 33$,
-against a criterion of 95\% fixed before the computation (analysis 14, exploratory; the criterion leaves out the
-uncertainty of the sample, so it is lenient). The ten measures are nearly collinear (the smallest eigenvalue of their
-correlation matrix is about 0.003), so solving for the coefficients enlarges the noise; the error was largest at
-intermediate budgets, not at the smallest (Appendix~\ref{app:withhold}).
+for measures with heavy tails, so a study has to use the rank correlation. Regression coefficients were not kept: the standardised coefficients of the score on the ten measures,
+solved from a separate release of all 55 rank correlations under a weaker guarantee, failed a criterion fixed before
+the computation at every budget tried (analysis 14, exploratory; Appendix~\ref{app:withhold}). Without noise, mapping
+the released matrix to a valid correlation matrix left the coefficients unchanged, and the ten measures are nearly
+collinear (the smallest eigenvalue of their correlation matrix is about 0.003); we did not test whether this is the cause.
 
 \begin{table*}
   \caption{Conditional ranks per writer, all 4{,}992 writers. The multiple of chance reached by the strongest of the

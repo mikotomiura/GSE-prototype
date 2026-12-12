@@ -7,8 +7,7 @@ The evaluation is meant to show, for each form, how far above chance and above t
 the true text among $N$ candidates, and how far the process measures can still be computed. This section states how
 candidate sets are built (\S\ref{sec:protocol:candidates}), what is reported for matching
 (\S\ref{sec:protocol:quantities}) and for the process measures (\S\ref{sec:protocol:utility}), and how the two are
-summarised (\S\ref{sec:protocol:summary}). It then covers the diagnostics (\S\ref{sec:protocol:diagnostics}), the Japanese translation
-logs (\S\ref{sec:protocol:enja}) and the analyses that are not part of the preregistration
+summarised (\S\ref{sec:protocol:summary}). It then covers the diagnostics (\S\ref{sec:protocol:diagnostics}) and the analyses that are not part of the preregistration
 (\S\ref{sec:protocol:exploratory}). No pass or fail criterion is set: $k$, $N$ and the levels of processing are
 settings of the experiment, not thresholds.
 
@@ -116,17 +115,6 @@ A negative control replaces each log by the log of another writer of the same pr
 accuracy near $1/N$ is expected. An open-world diagnostic gives, at $N = 1{,}000$, an area under the curve for how well
 the scores separate candidate sets that contain the true text from sets that do not; it is not a rate of false
 matches (\S\ref{sec:threat-model:bias}). Both are specified in Appendix~\ref{app:protocol}.
-
-\subsection{Japanese translation logs}
-\label{sec:protocol:enja}
-
-The fourth question of the study asks how far above chance and above the length attacker the same kind of matching is on the Japanese
-translation logs. The candidates for a log are translations of the same source text by other translators ($N$ = all,
-and $N = 10$). The quantity that answers the question is the accuracy of the segment attacker on categories only, full texts and $N$ = all, with its
-differences from $1/N$ and from the length attacker. We say that matching ``exceeds'' chance and the length attacker only if the lower bounds of the
-intervals of both differences are above zero. The averaging and the intervals, which resample translators since
-translators and source texts are crossed, are given in Appendix~\ref{app:enja}. ENJA15 is much smaller than KLiCKe,
-and its intervals are expected to be wide.
 
 \subsection{Exploratory analyses not in the preregistration}
 \label{sec:protocol:exploratory}
