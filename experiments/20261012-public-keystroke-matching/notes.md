@@ -702,6 +702,14 @@ code-reviewer（HIGH なし）・security-checker（CRITICAL・HIGH なし）・
 - 出力の SHA-256: `results/exploratory_defense_tau.json`（分析 11）`92332fc3bcf3192361bb7e841de3b6d896c610bf5f1bd0f752e36e16101927bf`、`results/exploratory_defense_pit.json`（分析 12）`a9c24e04c2ed487fbbcce85a2b82cd33348f9a9fa460f571f1ad8f542280ddaa`。
 - 構造だけを確かめた（値は見ていない）: どちらも最上位のキーに書き手の一覧は無い（`excluded` は空の辞書）。`samples` は `all` と `main500`。分析 11 は各 `forms` に 12 のセル（`A_10(…)`・`A_1(…)` × ε = 0.25・0.5・1・2・4・8）、`parameters.bonferroni_cells` は `{"utility": 12}`、配列の長さは最大 6。分析 12 は各 `matching` に `P|10`・`P|100`・`P|1000`・`X(inf)|10`・`X(inf)|100`・`X(inf)|1000`、`parameters.bonferroni_cells` は `{"matching": 6, "utility": 1}`、最上位に `preprocessing` と `missing_values` があり、`preprocessing` のキーは `one_minus_r2`・`distance_correlation`・`u_decile_shares` だけ、配列の長さは最大 19。分析 9・10 の出力は変えていない。印字は `results/.tmp/`（git の外）。
 
+### 分析 11 の指標ごと・課題ごとの数え直し（判断 17 の 4・値を読む前・2026-12-12）
+attack-me round 1（JEDM 版）の C（中央値が指標ごとの動きと符号を隠す）への対応。新しい計算はせず、`results/exploratory_defense_tau.json` に既にある値を数えるだけ。判定には使わない記述（1 回の公開の点の値・区間なし）。
+- 対象: `samples.all` と `samples.main500`、形 `A_10` と `A_1`、ε = 0.25・0.5・1・2・4・8。
+- (a) 符号の保存: 10 指標のうち、公開した値 `r_tilde[m]` の符号が雑音なしの `r_tilde_no_noise[m]` と同じ指標の数。0 は符号なしとして別に数える。
+- (b) 課題ごとの誤差: `per_prompt_error[p][m]`（課題 p ごとの写像後の値と雑音なしの差の絶対値・4 課題 × 10 指標 = 40）の中央値と最大値、0.1 を超えるセルの数。
+- (c) 指標ごとの差: `d[m].d` の最大値（表 6 の Largest と同じ）と 0.05・0.1 を超える指標の数。
+- 付録の表 1 枚（ε ごとの行、全員の A_10 と A_1 を主に、500 人は列か本文の 1 文）に出す。台本は `manuscript-jedm/make_tables.py`（集計の JSON だけを読む）。
+
 ## A4 の実行の記録（GPU の設定）
 
 GPU の設定は生成の指紋に入らず、生成の中身を変えない（逸脱ではない）。設定は再起動で戻る。
