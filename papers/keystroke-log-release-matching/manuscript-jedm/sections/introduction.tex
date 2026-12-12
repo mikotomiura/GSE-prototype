@@ -3,7 +3,7 @@
 
 % JEDM version (December 2026). The contributions are ordered C1 (releases without logs, exploratory), C2 (processed
 % logs, preregistered), C3 (guidance), as decided in .steering/20261211-public-keystroke-matching-strengthen/
-% decisions.md, judgements 4 and 7.
+% decisions.md, judgements 4 and 7; C1 rewritten after analyses 11 and 12 (judgements 9 to 13).
 
 Keystroke logs record how a text was written: every press and release, the pauses between them and the revisions.
 Writing research uses them to study the process of writing, public corpora release logs together with their texts and
@@ -29,12 +29,18 @@ public corpus whose texts are known (KLiCKe). The utility is measured by ten pro
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item[C1] \emph{Releases without logs} (Section~\ref{sec:withhold}). We release per-writer process measures with
-  writer-level differential privacy, ten measures and the score or one measure and the score, and measure both the
-  link and the utility in one frame. Where the noise prevented the link, the correlation of the measures with the score
-  could not be recovered; the correlation was kept only where the strongest attacker matched at 13 times chance or more
-  among 1{,}000. Releasing only aggregates avoids the link, but its utility could not be shown. These analyses were
-  decided after the main results, with their procedures and criteria committed before they were computed.
+  \item[C1] \emph{Releases without logs} (Section~\ref{sec:withhold}). We state what a release has to hide from a
+  party that holds the texts: which text its values go with, so that any value the holder can estimate from a text,
+  such as the score, points to it. We then evaluate four releases that withhold the logs, in one frame for the link
+  and the utility. No release of per-writer values was shown both to prevent the link among 1{,}000 candidates and to
+  keep the measures useful: per-writer measures with writer-level differential privacy lost the correlation with the
+  score wherever the link was prevented, and per-writer ranks from which the part explained by the text was removed
+  kept the structure among the measures but were matched at 1.9 times chance, an undetermined result. Releasing the
+  rank correlations of the measures with the score on each prompt, with writer-level differential privacy, kept them
+  within 0.1 of their values without noise from $\varepsilon = 0.5$, with about 1{,}200 writers per prompt; it leaves
+  nothing per writer to link, at the price of using rank rather than Pearson correlations. These analyses were
+  decided after the main results, the last two after the first two had failed, with their procedures and criteria
+  committed before they were computed.
   \item[C2] \emph{Processed logs} (Section~\ref{sec:results}, preregistered). The letter masking was defeated: an
   attacker that rebuilds the final draft chose the true essay among 1{,}000 for every sampled log. Every processed log
   that kept the process measures computable was matched at 22 times chance or more among 1{,}000, and in 57\% or more

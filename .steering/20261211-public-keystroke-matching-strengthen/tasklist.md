@@ -19,7 +19,8 @@
   - [x] /cross-review（直しは notes の「実装で決めたこと（分析 11・12）」の /cross-review の記録・M4+ の自己検査の基準は研究者の判断・変異 6 つ killed）
   - [x] G-GEAR への引き継ぎ（`.steering/_handoff/next-session-ggear-matching-analysis11-12.md`）
   - [x] G-GEAR で回した（43810780・約 6 分）→ Mac で集計を読み design.md に要約（2026-12-12・A_10 は ε ≥ 0.5 で合格、A_1 は全 ε で合格、P は N = 10 だけ防げて 100・1,000 は判定不能）
-  - [ ] (c) の命題 1〜3 を原稿へ（計算なし・命題 2 は「本文を持つ人が推定できる量」に弱める）
+  - [x] (c) の命題 1〜3 を原稿へ（命題 2 は「本文を持つ人が推定できる量」に弱めた・例の曲線は proposition2_curve.py で計算し直し・判断 14）
+  - [x] C1 の書き直し: withhold.tex（節の組み替え・分析 11・12）・appendix-withhold.tex（証明・手順・移した表）・抄録（300 語）・序論の C1・make_tables.py（表 4 枚と図の座標）。組版は誤り 0・未定義 0・はみ出し 12（前と同じ）
 - [ ] 2. JEDM 向けの構成（主張と根拠の対応表・防御を中心に）と読みやすさ（readability.py の前の数は design.md）
   - [x] 構成の C1 を分析 9・10 で埋める（dd8548fa・判断 7）
   - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）

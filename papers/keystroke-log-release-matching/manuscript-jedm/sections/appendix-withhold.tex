@@ -1,15 +1,43 @@
 \section{Releases without logs: procedures}
 \label{app:withhold}
 
-% notes.md, procedures 5 (analysis 9) and 6 (analysis 10), committed before each computation (2c2a12eb, 12b62a8e).
+% notes.md, procedures 5 (analysis 9), 6 (analysis 10) and 7 (analyses 11 and 12), committed before each computation
+% (2c2a12eb, 12b62a8e, a2292510). The curve of Proposition 2: proposition2_curve.py.
 
 \paragraph{When they were decided.}
 Analysis 9 (per-writer measures and aggregates) was decided after the main results and the earlier exploratory
 analyses; analysis 10 (one measure and the score) after the results of analysis 9, which had shown that the
-correction could not be computed at any $\varepsilon$ with eleven values. The procedure, the values of $\varepsilon$,
-the criteria and the cells of the simultaneous intervals were committed before each computation, with self-tests on
-synthetic data whose mutations (halved noise, constants from the evaluated writers, no noise and others) the tests
-caught.
+correction could not be computed at any $\varepsilon$ with eleven values. Analyses 11 (rank correlations) and 12
+(conditional ranks) were decided after the results of analyses 9 and 10, when we asked whether the standard mechanisms
+had failed because of the threat or because of how they were chosen; the design was compared with an independent
+second design and a second opinion before the values were fixed. For each analysis, the procedure, the values of
+$\varepsilon$, the criteria and the cells of the simultaneous intervals were committed before it was computed, with
+self-tests on synthetic data whose mutations (halved sensitivity, a budget not split, filled missing values, fitting
+without cross-fitting, attackers trained on the evaluated writers and others) the tests caught. The parameters of the
+publisher's quantile boosting in analysis 12 were chosen on synthetic data before any value of the corpus was seen.
+
+\paragraph{Proofs of the propositions.}
+\emph{Proposition 1.} Let the candidates be equally likely and let $v$ be released. The posterior of candidate $j$ is
+$p(v \mid t_j)/\sum_i p(v \mid t_i)$. If every ratio $p(v \mid t)/p(v \mid t')$ is at most $e^{\varepsilon}$, each
+term of the sum is at least $e^{-\varepsilon} p(v \mid t_j)$, so the posterior is at most
+$e^{\varepsilon}/(e^{\varepsilon} + N - 1)$. Any attacker's accuracy is the expected posterior of the candidate it
+chooses, so it is bounded by the same value, Equation~\ref{eq:bound}. A writer-level $\varepsilon$-differentially
+private release has $p(v \mid \ell) \le e^{\varepsilon} p(v \mid \ell')$ for any two logs; $p(v \mid t)$ is a mixture
+of $p(v \mid \ell)$ over the logs that could have produced $t$, so the ratio for two texts is also at most
+$e^{\varepsilon}$. The condition is weaker than differential privacy, because it compares texts rather than logs. The
+bound assumes fixed limits and fill values, as in a real release with values from outside the data.
+\emph{Proposition 2.} With equally likely candidates, the best attacker chooses the candidate of largest likelihood.
+Let the attacker's quantities $g_j$ of the candidates be standard normal and the released value
+$v = \rho g_0 + \sqrt{1 - \rho^2}\, e$ for the true candidate, with $e$ standard normal. The likelihood of candidate
+$j$ decreases with $|g_j - v/\rho|$, so the attacker is right when no other candidate lies closer to $v/\rho$ than
+$g_0$. Given $g_0$ and $e$, this has probability $(1 - p)^{N-1}$ with $p = \Phi(c + d) - \Phi(c - d)$, $c = v/\rho$
+and $d = |g_0 - c|$; the accuracy is its mean, which depends only on $\rho$ and $N$. We estimated it from
+$2 \times 10^{7}$ simulated pairs (standard errors at most 0.008 times chance): among 1{,}000 candidates, 1.26, 1.53,
+1.80, 2.14, 2.51 and 3.52 times chance for $\rho = 0.1$, $0.2$, $0.3$, $0.4$, $0.5$ and $0.7$, and 1.97 for
+$\rho = 0.35$; among 10, 1.12 to 2.17 times chance over the same values. \emph{Proposition 3.} If $v$ is independent
+of the text, $p(v \mid t_j)$ is the same for every candidate, every posterior is $1/N$ and so is every accuracy.
+
+\subsection*{Standard mechanisms (analyses 9 and 10)}
 
 \paragraph{Measures, limits and missing values.}
 The ten measures are those of Section~\ref{sec:protocol:utility}, computed on R0, except that the variance of the
@@ -27,13 +55,6 @@ $\varepsilon$-differentially private. For aggregates, each prompt releases, for 
 $q^2$ and of $q$ times the score's $q$, and the sums of the score's $q$ and $q^2$ (32 sums), each with an equal share
 of $\varepsilon$ and a sensitivity of $G$ for sums of $q$ and $G^2$ for the others. The noise was redrawn five times
 for matching; utility uses the first draw, as a single real release would.
-
-\paragraph{The bound.}
-Let the true candidate be one of $N$ equally likely candidates and let $r$ be the released values. For an
-$\varepsilon$-differentially private release, $P(r \mid c) \le e^{\varepsilon} P(r \mid c')$ for any two candidates
-$c, c'$. The posterior of any candidate is therefore at most $e^{\varepsilon}/(e^{\varepsilon} + N - 1)$, and so is the
-accuracy of any attacker, which gives Equation~\ref{eq:bound}. The bound assumes fixed limits and fill values, as in
-a real release with values from outside the data.
 
 \paragraph{Attackers.}
 The attacker that knows every candidate's measures chooses the candidate whose rounded values have the smallest sum
@@ -58,6 +79,45 @@ use a Bonferroni correction over 18 matching cells and 12 utility cells in analy
 80 utility cells in analysis 10, where all ten measures form one family. With 2{,}000 resamples, the ends of the
 intervals of analysis 10 rest on near-extreme order statistics and are conservative, which makes undetermined results
 more frequent.
+
+\paragraph{Detailed results.}
+Tables~\ref{tab:withhold-writer} and~\ref{tab:withhold-single} give the results on all writers. For per-writer
+measures, the link was prevented by the bound up to $\varepsilon = 0.5$ and by measurement at $1$; at
+$\varepsilon = 8$ the attacker chose the true candidate at 2.2, 3.7 and 5.2 times chance among 10, 100 and 1{,}000.
+Without noise, a text-only attacker matched the ten measures at 4.4 times chance among 1{,}000, and 31.2 times with the
+score. For one measure and the score, from $\varepsilon = 4$ the link was not prevented for any measure; because the
+utility at $\varepsilon \le 2$ is undefined rather than shown to be lost within its interval, the procedure states the
+overall result as ``cannot be established'' rather than ``incompatible''. For aggregates, at $\varepsilon = 8$ the
+median difference was 0.032, with an interval up to 0.143; rounding and clipping alone, without noise, cost 0.027.
+
+\begin{table*}
+  \caption{Per-writer measures (ten measures and the score) and aggregates, all 4{,}992 writers. Matching: the multiple of chance reached by the attacker that knows every candidate's measures, with the upper end of its simultaneous interval in parentheses. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. Without noise (T), the strongest text-only attacker is shown, without / with the score among the released values. Utility: the median difference $D$ of the corrected correlation with the score, with its simultaneous interval, and the verdict; undef.: the correction could not be computed.}
+  \label{tab:withhold-writer}
+  \footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    Release & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Utility $D$ \\
+    \midrule
+    \tabinput{sections/generated/defense-writer.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{table*}
+  \caption{One measure and the score, each of the ten measures a separate release, all 4{,}992 writers. Matching: the
+  range over the ten measures of the multiple of chance reached by the attacker that knows every candidate's measures,
+  with the count of verdicts over the ten measures. Verdicts on the link: P, prevented by the bound $B$ (at most twice chance); M, prevented by measurement (the upper end is at most twice chance); X, not prevented; U, undetermined. The last three columns count measures:
+  the correction could not be computed; the utility was kept; both goals were met.}
+  \label{tab:withhold-single}
+  \footnotesize
+  \begin{tabular}{lllllll}
+    \toprule
+    $\varepsilon$ & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Undef. & Kept & Both \\
+    \midrule
+    \tabinput{sections/generated/defense-single.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
 \paragraph{The 500 writers of the main analysis.}
 Tables~\ref{tab:withhold-writer-500} and~\ref{tab:withhold-single-500} repeat the analyses on the 500 writers of the
@@ -86,6 +146,116 @@ measure and $\varepsilon$ did for one measure and the score; the intervals are w
     $\varepsilon$ & $N = 10$ & $N = 100$ & $N = 1{,}000$ & Undef. & Kept & Both \\
     \midrule
     \tabinput{sections/generated/defense-single-500.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection*{Rank correlations with central differential privacy (analysis 11)}
+
+\paragraph{Release.}
+For prompt $p$ with $n_p$ writers and measure $m$, $S_{pm} = \sum_{i<j} \mathrm{sgn}(x_i - x_j)\,\mathrm{sgn}(s_i - s_j)$
+over pairs of writers, with $s$ the score, and $\tau_{pm} = S_{pm}/M_p$ with $M_p = n_p(n_p - 1)/2$. A pair with a
+missing value counts 0; nothing is filled, clipped or rounded, and only the insertion length had missing values (48 to
+55 writers per prompt). Replacing one writer changes $n_p - 1$ pairs by at most 2 each, so
+$|\Delta S_{pm}| \le 2(n_p - 1)$. The release adds two-sided geometric noise with
+$\alpha = \exp(-(\varepsilon/k)/(2(n_p - 1)))$ to each $S_{pm}$ and gives $T_{pm} = (S_{pm} + Z)/M_p$, unclipped. The
+$k$ values of a prompt compose to $\varepsilon$, and the prompts in parallel. The research quantity is
+$\tilde r_{pm} = \sin(\pi\,\mathrm{clip}(T_{pm}, -1, 1)/2)$, averaged over the prompts; 62 values were clipped over
+the release and all resamples at $\varepsilon = 0.25$ with ten measures, none at larger $\varepsilon$ with all
+writers.
+
+\paragraph{Utility and intervals.}
+The difference for measure $m$ is $|\tilde r_m - \tilde r^{*}_m|$, with $\tilde r^{*}_m$ the same quantity without
+noise; $D$ is the median over the ten measures (for one measure, over the ten separate releases). The noise is drawn
+once for the point estimate, as a single real release would be. Intervals come from 2{,}000 resamples of writers,
+stratified by prompt, with $\tau$ recomputed and the noise redrawn in each, Bonferroni-corrected over the 12 cells
+(six values of $\varepsilon$, two forms). The utility is kept when the upper end is at most 0.1, lost when the lower
+end is above 0.1, and undetermined otherwise. For the 500 writers, the mechanism was applied anew to the 125 writers
+of each prompt. Expected before the computation: ten measures kept from $\varepsilon = 1$, one measure from
+$\varepsilon = 0.25$.
+
+\paragraph{Regression coefficients.}
+As a secondary quantity, the $11 \times 11$ matrix of $\tau$ among the ten measures and the score (55 counts) was
+released with Gaussian noise under zero-concentrated differential privacy with parameter 0.1 and 0.5, $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
+The matrix was mapped by $\sin(\pi\tau/2)$, projected to the nearest positive semidefinite correlation matrix, and the
+standardised coefficients $R_{xx}^{-1} r_{xs}$ were averaged over prompts. The median absolute difference from the
+coefficients without noise was 0.94 (interval 0.33 to 14.4) with parameter 0.1 and 4.68 (0.41 to 12.6) with 0.5;
+no criterion was set.
+
+\subsection*{Conditional ranks per writer (analysis 12)}
+
+\paragraph{Release.}
+The 23 features of the text are the logarithms of the numbers of letters and digits and of words, the mean and
+standard deviation of word length, the logarithms of one plus the numbers of punctuation marks, paragraphs and
+sentences, the
+10th, 25th, 50th, 75th and 90th percentiles of word length, the mean and standard deviation of sentence length in
+words, the share of words of seven letters or more, the logarithm of the number of distinct words, the share of
+distinct words among the first 200, the share of capitalised words, the logarithm of one plus the number of digits,
+and the prompt (four indicators). No string of the text enters the release. For each measure, 19 quantiles
+($0.05$ to $0.95$) are predicted by gradient boosting with the quantile loss (learning rate 0.05, at least 100 writers
+per leaf), sorted, and interpolated linearly, with the minimum and maximum of the training writers as the ends; $u$ is
+rounded to three decimals. The publisher fits $\hat F$ on the evaluated pair of prompts with five-fold cross-fitting
+stratified by prompt, so that no writer's own value enters the $\hat F$ applied to it. A missing measure leaves $u$
+missing (201 writers, insertion length).
+
+\paragraph{Attackers.}
+The attackers are trained on the other pair of prompts, with the same mechanism applied there, and choose the
+candidate of largest likelihood of the released ranks, on the candidate sets of the main analysis. M1 predicts
+$z = \Phi^{-1}(u)$ linearly from the two length features (the logarithms of the numbers of letters and digits and of words) with
+independent normal errors; M2 from the first seven features with the covariance of the residuals. M4 predicts $z$ from the 23 features by gradient boosting, with a second model
+for the logarithm of the squared residual (out-of-fold) and a Gaussian copula for the dependence among measures. M4$^{+}$
+adds to M4's features the $19 \times 10$ quantiles predicted by the publisher's own $\hat F$ for each candidate. The
+strongest attacker is the maximum within each resample. The reference without transformation applies the same four
+attackers to the raw measures mapped to normal scores. A negative control applies the strongest attacker to candidate
+sets that do not contain the writer.
+
+\paragraph{Utility and intervals.}
+For each prompt, the 45 Spearman correlations among the ten measures are computed from the released $u$ and from
+$u^{*}$, the ranks under a $\hat F$ fitted on all writers of the pair without cross-fitting (the best case); $D_b$ is the
+median absolute difference, averaged over prompts, with a 95\% percentile interval (one utility cell). Matching uses
+simultaneous intervals over six cells (two releases, three values of $N$). Resampling writers can only enlarge
+absolute differences, so the point estimate of $D_b$ (0.005) lies just below its interval (0.005 to 0.008), the
+conservative direction. Expected before the computation: prevented against M1 and M2, undetermined among 1{,}000 with
+M4 and M4$^{+}$.
+
+\paragraph{Leakage of the publisher's transformation.}
+On synthetic data where the measures are independent of the text, M4$^{+}$ matched at 1.33 times chance among 10
+(interval 1.13 to 1.55), while the other attackers stayed at chance. The errors of the cross-fitted $\hat F$ differ
+between writers, and an attacker that knows $\hat F$ sees them. This is a limit of the conditional ranks, not a leak of
+the implementation. In the corpus, M4$^{+}$ was not the strongest attacker (Table~\ref{tab:withhold-pit-attackers}).
+
+\paragraph{Further results.}
+The shares of $u$ in the lowest and highest tenths were 0.13 and 0.12 to 0.13 (0.10 for uniform ranks), as on the
+synthetic data used to choose the parameters. One minus the cross-fitted $R^2$ of each measure on the features was 0.87
+to 0.88 for the P-burst length and 0.98 to 1.13 for the others, so the text explains little of any single measure,
+yet the ten together were matched at 7.45 times chance among 1{,}000 without transformation. The negative control
+matched at 1.19 times chance among 10 (interval 1.00 to 1.40), the level of M1 on the conditional ranks. For the 500
+writers, the verdicts were the same (Table~\ref{tab:withhold-pit-500}); their transformation and attackers are those
+fitted on all writers, and $D_b$ was 0.014 (0.018 to 0.026).
+
+\begin{table*}
+  \caption{Every attacker against the conditional ranks and the measures without noise, all 4{,}992 writers: the
+  multiple of chance.}
+  \label{tab:withhold-pit-attackers}
+  \footnotesize
+  \begin{tabular}{lllll}
+    \toprule
+    Release & Attacker & $N = 10$ & $N = 100$ & $N = 1{,}000$ \\
+    \midrule
+    \tabinput{sections/generated/defense-pit-attackers.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{table*}
+  \caption{As Table~\ref{tab:withhold-pit}, for the 500 writers of the main analysis.}
+  \label{tab:withhold-pit-500}
+  \footnotesize
+  \begin{tabular}{llll}
+    \toprule
+    Release & $N = 10$ & $N = 100$ & $N = 1{,}000$ \\
+    \midrule
+    \tabinput{sections/generated/defense-pit-500.tex}
     \bottomrule
   \end{tabular}
 \end{table*}

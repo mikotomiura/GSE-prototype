@@ -6,7 +6,8 @@
 main_a4.json and main_a4_without_cpu_writer.json (the KeyTAR rows), main_all.json (the appendix on all writers),
 enja15_main.json and
 exploratory_{unicity,dp,dp_utility_r0,tail,margin,score_band,lambda,scan}.json and, for the release forms that withhold
-the log (analyses 9 and 10), exploratory_defense.json and exploratory_defense_single.json (aggregates only), and writes one .tex file per table
+the log (analyses 9 and 10), exploratory_defense.json and exploratory_defense_single.json, and for the releases designed for the threat
+(analyses 11 and 12) exploratory_defense_tau.json and exploratory_defense_pit.json (aggregates only), and writes one .tex file per table
 into <output dir> (sections/generated). The tables are included by the sections; values are never typed by hand.
 Accuracies are printed in percent.
 """
@@ -677,6 +678,93 @@ def defense_plot(d9, d10):
     ]
 
 
+EPS11 = ["0.25", "0.5", "1", "2", "4", "8"]
+ATTACKERS12 = ["M1", "M2", "M4", "M4+"]
+
+
+def eps_key(e):
+    """The key of an epsilon in analysis 11: 1.0 is written as '1'."""
+    return f"{float(e):g}"
+
+
+def defense_v2_checks(d11, d12):
+    for d, name in ((d11, "exploratory_defense_tau.json"), (d12, "exploratory_defense_pit.json")):
+        if not all(d["positive_controls"].values()):
+            raise SystemExit(f"{name}: a positive control failed")
+        if d["excluded"]:
+            raise SystemExit(f"{name}: writers were excluded")
+    if d11["parameters"]["bonferroni_cells"] != {"utility": 12}:
+        raise SystemExit("exploratory_defense_tau.json: unexpected number of cells")
+    if d12["parameters"]["bonferroni_cells"] != {"matching": 6, "utility": 1}:
+        raise SystemExit("exploratory_defense_pit.json: unexpected number of cells")
+    if [eps_key(e) for e in d11["parameters"]["eps"]] != EPS11:
+        raise SystemExit("exploratory_defense_tau.json: the grid of epsilon differs from the text")
+    if d12["parameters"]["attackers"] != ATTACKERS12 or d12["parameters"]["N"] != [10, 100, 1000]:
+        raise SystemExit("exploratory_defense_pit.json: the attackers or N differ from the text")
+    for smp in ("all", "main500"):
+        if set(d11["samples"][smp]["r_tilde_no_noise"]) != {k for k, _ in MEASURES}:
+            raise SystemExit("exploratory_defense_tau.json: the measures differ from the text")
+
+
+def tau_cell(f):
+    return f"{f['D']:.3f} [{f['D_simultaneous_ci'][0]:.3f}, {f['D_simultaneous_ci'][1]:.3f}] {UTILITY_TEX[f['verdict']]}"
+
+
+def defense_tau_table(d11):
+    """Analysis 11: per-prompt rank correlations with writer-level central DP, ten measures (A_10) or one (A_1)."""
+    rows = []
+    for e in EPS11:
+        fa = d11["samples"]["all"]["forms"]
+        fb = d11["samples"]["main500"]["forms"]
+        a10, a1 = fa[f"A_10({e})"], fa[f"A_1({e})"]
+        worst = max(v["d"] for v in a10["d"].values())
+        rows.append(" & ".join([f"${e}$", tau_cell(a10), f"{worst:.3f}", tau_cell(a1),
+                                f"{UTILITY_TEX[fb[f'A_10({e})']['verdict']]} / "
+                                f"{UTILITY_TEX[fb[f'A_1({e})']['verdict']]}"]) + " \\\\")
+    return rows
+
+
+def pit_cell(c):
+    s = c["strongest"]
+    return f"{s['x_chance']:.2f} ({s['simultaneous_ci'][1] / c['chance']:.2f}) {VERDICT_TEX[c['verdict']]}, {s['attacker']}"
+
+
+def defense_pit_table(d12, sample):
+    """Analysis 12: conditional ranks per writer (P) and the raw measures (X(inf)), strongest text-only attacker."""
+    mt = d12["samples"][sample]["matching"]
+    rows = []
+    for form, label in (("P", "Conditional ranks"), ("X(inf)", "Measures, no noise")):
+        rows.append(" & ".join([label] + [pit_cell(mt[f"{form}|{n}"]) for n in ("10", "100", "1000")]) + " \\\\")
+    return rows
+
+
+def defense_pit_attackers(d12, sample):
+    """Analysis 12: every attacker against the conditional ranks and the raw measures (multiple of chance)."""
+    mt = d12["samples"][sample]["matching"]
+    rows = []
+    for form, label in (("P", "Conditional ranks"), ("X(inf)", "Measures, no noise")):
+        for a in ATTACKERS12:
+            cells = [f"{mt[f'{form}|{n}']['attackers'][a]['x_chance']:.2f}" for n in ("10", "100", "1000")]
+            rows.append(" & ".join([label, a.replace("M4+", "M4$^{+}$")] + cells) + " \\\\")
+    return rows
+
+
+def defense_tau_plot(d11):
+    """The \\addplot commands of the figure on analysis 11: D with its simultaneous interval against epsilon."""
+    lines = []
+    # All writers only; the 500 writers are in the table (one of their points lies above its interval).
+    styles = {("all", "A_10"): "mark=square*, black", ("all", "A_1"): "mark=o, black"}
+    for (smp, form), style in styles.items():
+        pts = []
+        for e in EPS11:
+            f = d11["samples"][smp]["forms"][f"{form}({e})"]
+            lo, hi = f["D_simultaneous_ci"]
+            pts.append(f"({e},{f['D']:.4f}) -= (0,{max(f['D'] - lo, 0):.4f}) += (0,{max(hi - f['D'], 0):.4f})")
+        lines.append(f"\\addplot[{style}, mark size=1.8pt, error bars/.cd, y dir=both, y explicit] coordinates {{"
+                     + " ".join(pts) + "};")
+    return lines
+
+
 def main():
     res, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -740,6 +828,14 @@ def main():
     write(out, "defense-single-500.tex", defense_single_table(d10, "main500"))
     write(out, "defense-coords.tex", defense_coords(d9, d10))
     write(out, "defense-plot.tex", defense_plot(d9, d10))
+    d11 = json.load(open(os.path.join(res, "exploratory_defense_tau.json"), encoding="utf-8"))
+    d12 = json.load(open(os.path.join(res, "exploratory_defense_pit.json"), encoding="utf-8"))
+    defense_v2_checks(d11, d12)
+    write(out, "defense-tau.tex", defense_tau_table(d11))
+    write(out, "defense-tau-plot.tex", defense_tau_plot(d11))
+    write(out, "defense-pit.tex", defense_pit_table(d12, "all"))
+    write(out, "defense-pit-500.tex", defense_pit_table(d12, "main500"))
+    write(out, "defense-pit-attackers.tex", defense_pit_attackers(d12, "all"))
 
 
 if __name__ == "__main__":
