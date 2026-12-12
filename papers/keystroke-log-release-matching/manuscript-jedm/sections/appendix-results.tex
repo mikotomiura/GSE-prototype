@@ -103,6 +103,24 @@ the main body does not show: every attacker on full texts, the secondary quantit
 the process measures by measure. Values are in percent with 95\% intervals, as in Table~\ref{tab:main}. The values
 reported in Table~\ref{tab:main} are not repeated for the strongest attacker.
 
+\paragraph{Windows and the open world.}
+% Moved from Section 7.4 of the main body on 12 December 2026 (attack-me round 3 of the JEDM version, E M4), without
+% changing the values.
+On windows, where the draft and replay attackers are not run, the segment attacker was the strongest on every form
+from the unprocessed log to categories only, on rounded times and on uncoarsened segment values, with the same values
+on all of them, since it reads only the segments. At $N = 1{,}000$ it chose the true window in 65.8\% [63.9, 67.8] of
+draws with $k = 5$ and in 72.3\% [70.2, 74.5] with $k = 20$; at $N = 10$, in 84\% to 88\%
+(Table~\ref{tab:app:windows}). Each decoy contributed one window, so these values hold for far fewer candidates than
+an attacker searching every position of every text would face (\S\ref{sec:threat-model:bias}), and no process measure
+is defined on windows. On windows of 5 to 50 segments at $N = 1{,}000$, the segment attacker chose the true window in
+44\% to 58\% of draws on segment values coarsened by two and 13\% to 43\% on those coarsened by four. The open-world
+diagnostic (how well the scores tell candidate sets that contain the true text from sets that do not; 1 is perfect)
+gave an area of 1.000 for the unprocessed log and letter masking, 0.978 for key categories, 0.774 [0.753, 0.795] for
+categories only and rounded times and at most 0.62 for the other forms. Within each log, a large margin between the
+best and the second-best candidate marked correct matches: on categories only, the 80\% of logs and draws with the
+largest margins were all matched correctly (exploratory; Appendix~\ref{app:exploratory}). KeyTAR, the reference
+outside the threat model, stayed below the length attacker on every form and $N$.
+
 \begin{table*}
   \caption{Every attacker on full texts, 500 writers, at $N = 10$, $100$ and $1{,}000$: forms R0 to R3-t. On R3-u,
   A3 (mean) and A3 (sum) are the two versions of the timing term and A3 (length) the length term alone; the better

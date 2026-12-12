@@ -17,8 +17,8 @@ The threat model, the forms, the attackers, their parameters and the analyses of
 to~\ref{sec:protocol} were fixed in the preregistration of this study before any data were acquired. What the authors of
 KLiCKe told us about the competition data (\S\ref{sec:threat-model:settings}) was learned afterwards. The
 exceptions are the deviations listed in Appendix~\ref{app:checks:deviations}, the eight analyses of
-\S\ref{sec:protocol:exploratory} and the five analyses of releases without logs in Section~\ref{sec:withhold}
-(analyses 9 to 13), which are labelled as exploratory wherever they are reported. These sections
+\S\ref{sec:protocol:exploratory} and the six analyses of releases without logs in Section~\ref{sec:withhold}
+(analyses 9 to 14), which are labelled as exploratory wherever they are reported. These sections
 motivate and state the registered plan and do not change it. The registered files, their SHA-256 and the derivation
 of each seed are given in the open science section; no registered value was changed, and the five deviations and the
 predictions registered before any data were acquired are given in Appendix~\ref{app:checks}.
@@ -49,8 +49,8 @@ attacker on these 500 writers. The attackers on all writers after exclusion are 
 
 For each form, attacker, $N$ and scope we report the accuracy with its 95\% interval and its multiple of $1/N$. We
 also report its gain over the length attacker, with its interval. Accuracy is the share of logs whose true text is chosen, averaged over
-draws and starts. The gain is the difference in accuracy from the attacker that uses only the total length. Intervals are percentile bootstrap intervals with
-writers as units (Appendix~\ref{app:protocol}). Two
+draws and starts. The gain is the difference in accuracy from the attacker that uses only the total length. Intervals are percentile bootstrap intervals from
+resampling writers (Appendix~\ref{app:protocol}). Two
 reference points serve different purposes. What processing removes is read from the unprocessed log and from the contrasts between
 forms, as the protection of a release is measured against the unprocessed data~\cite{stadler2022synthetic}. The gain
 over the length attacker is what an attacker obtains beyond the total length that every form leaves.
@@ -107,7 +107,7 @@ the ten measures. In this median, a measure that is not computed counts as zero 
 its approximate value. Segment values compute none of the measures and therefore sit at zero. The utility axis is the agreement of
 our own formulas with their values in the unprocessed log, for these ten measures only. It does not cover measures not yet defined or
 the prediction of scores, and it depends on how the measures are aggregated. The forms that are not dominated on both
-axes are described, against the attackers tried. All cells are given in the appendix, and no cell is selected for being favourable.
+axes (no other form has a lower or equal accuracy and a higher or equal correlation, one of them strictly) are described, against the attackers tried. All cells are given in the appendix, and no cell is selected for being favourable.
 
 \subsection{Diagnostics}
 \label{sec:protocol:diagnostics}

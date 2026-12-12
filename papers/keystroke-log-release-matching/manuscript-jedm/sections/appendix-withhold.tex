@@ -14,7 +14,7 @@ second design and a second opinion before the values were fixed. For each analys
 $\varepsilon$, the criteria and the cells of the simultaneous intervals were committed before it was computed, with
 self-tests on synthetic data whose mutations (halved sensitivity, a budget not split, filled missing values, fitting
 without cross-fitting, attackers trained on the evaluated writers and others) the tests caught. The parameters of the
-publisher's quantile boosting in analysis 12 were chosen on synthetic data before analysis 12 was run on the corpus;
+releasing party's quantile boosting in analysis 12 were chosen on synthetic data before analysis 12 was run on the corpus;
 the results of analyses 9 and 10 on the corpus had been seen.
 The commits of the authors' working repository give the order (times in UTC): the procedure of analysis 9 at
 05:27 on 11 December 2026 (\texttt{2c2a12eb}), its run from 15:25 to 15:31 (results \texttt{78faf510}); the procedure of
@@ -22,7 +22,10 @@ analysis 10 at 16:19 (\texttt{12b62a8e}), its run from 17:20 to 17:24 (\texttt{e
 and 12 at 18:45 (\texttt{a2292510}), their run from 06:04 to 06:11 on 12 December (\texttt{43810780}); and the count of
 the errors per measure and prompt of analysis 11 at 07:50 (\texttt{d0eb82f1}), after its run but before its values
 were read; the procedure of analysis 13 at 08:53 (\texttt{f31ba62d}), and its run and summary at 09:00
-(\texttt{eefdd4cf}).
+(\texttt{eefdd4cf}); the procedure and criterion of analysis 14 at 11:03 (\texttt{031813fa}), the criterion restated
+as a share of the draws after a review of the code at 11:24 (\texttt{3bc83afb}), and its run from 11:32 to 11:33
+(\texttt{72a020a7}). This order is our own record: the working repository is not public during review, and the anonymised
+copy holds the procedures, scripts and results as files, without the commit history.
 
 \paragraph{Proofs of the propositions.}
 \emph{Proposition 1.} Let the candidates be equally likely and let $v$ be released. The posterior of candidate $j$ is
@@ -209,7 +212,10 @@ $\alpha = \exp(-(\varepsilon/k)/(2(n_p - 1)))$ to each $S_{pm}$ and gives $T_{pm
 $k$ values of a prompt compose to $\varepsilon$, and the prompts in parallel. The research quantity is
 $\tilde r_{pm} = \sin(\pi\,\mathrm{clip}(T_{pm}, -1, 1)/2)$, averaged over the prompts; 62 values were clipped over
 the release and all resamples at $\varepsilon = 0.25$ with ten measures, none at larger $\varepsilon$ with all
-writers.
+writers. This is Kendall's $\tau_a$, which counts tied pairs as zero and so has the simplest
+sensitivity ($4/n_p$ on $\tau$); with the many ties of the score it is smaller than a coefficient corrected for ties.
+The mapping $\sin(\pi\tau/2)$ is the relation between $\tau$ and the Pearson correlation for bivariate normal data,
+an approximation here; the quantity kept is this transform of a rank correlation, not a latent Pearson correlation.
 
 \paragraph{Utility and intervals.}
 The difference for measure $m$ is $|\tilde r_m - \tilde r^{*}_m|$, with $\tilde r^{*}_m$ the same quantity without
@@ -296,8 +302,25 @@ As a secondary quantity, the $11 \times 11$ matrix of $\tau$ among the ten measu
 released with Gaussian noise under zero-concentrated differential privacy with parameter 0.1 and 0.5, $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
 The matrix was mapped by $\sin(\pi\tau/2)$, projected to the nearest positive semidefinite correlation matrix, and the
 standardised coefficients $R_{xx}^{-1} r_{xs}$ were averaged over prompts. The median absolute difference from the
-coefficients without noise was 0.94 (interval 0.33 to 14.4) with parameter 0.1 and 4.68 (0.41 to 12.6) with 0.5;
-no criterion was set.
+coefficients without noise was 0.94 (interval 0.33 to 14.4) with parameter 0.1 and 4.68 (0.41 to 12.6) with 0.5,
+in the one release of each.
+
+\paragraph{Regression coefficients drawn again (analysis 14).}
+After reading the results of analysis 11 we committed a criterion and drew the noise of this release again 1{,}000
+times with the sample fixed, for parameters 0.05, 0.1, 0.2, 0.5, 1, 2, 5 and 10 (about $\varepsilon = 1.7$, 2.5, 3.5,
+5.8, 8.4, 12.5, 21.6 and 33.5 with $\delta = 10^{-6}$). The coefficients survive a parameter when the median absolute
+difference over the ten coefficients, $D_\beta$, is at most 0.1 in at least 95\% of the draws; the uncertainty of the
+sample is not included. No parameter survived, for all writers or for the 500. For all writers, the median of
+$D_\beta$ was 0.92, 1.42, 1.87, 2.04, 2.03, 1.76, 1.06 and 0.54 over the parameters in order, and the share of draws
+with $D_\beta \le 0.1$ was 0 up to parameter 1 and 0.4\%, 5.8\% and 25.8\% at 2, 5 and 10; all ten coefficients were
+within 0.1 in at most 1.2\% of draws. For the 500 writers the share was at most 1.9\%. Without noise, the projection
+did not change the coefficients (difference 0.0); the smallest eigenvalue of the $11 \times 11$ matrix was 0.0029 to
+0.0036 and the condition number of the $10 \times 10$ matrix of the measures 796 to 999 over the prompts. With noise,
+the projection acted in every draw up to parameter 1 and in 59\% at 10. Our reading, which we did not test, is that
+the projection shrinks the coefficients under strong noise and the near-singular matrix enlarges the noise once the
+projection stops acting, so the error is largest at intermediate budgets. Expected before the computation: a decrease
+with the parameter and survival from about parameter 5; neither held. The one release of each parameter above lies
+within the draws (31\% and 78\% of the draws at or below it).
 
 \subsection*{Conditional ranks per writer (analysis 12)}
 
@@ -311,7 +334,7 @@ distinct words among the first 200, the share of capitalised words, the logarith
 and the prompt (four indicators). No string of the text enters the release. For each measure, 19 quantiles
 ($0.05$ to $0.95$) are predicted by gradient boosting with the quantile loss (learning rate 0.05, at least 100 writers
 per leaf), sorted, and interpolated linearly, with the minimum and maximum of the training writers as the ends; $u$ is
-rounded to three decimals. The publisher fits $\hat F$ on the evaluated pair of prompts with five-fold cross-fitting
+rounded to three decimals. The releasing party fits $\hat F$ on the evaluated pair of prompts with five-fold cross-fitting
 stratified by prompt, so that no writer's own value enters the $\hat F$ applied to it. A missing measure leaves $u$
 missing (201 writers, insertion length).
 
@@ -322,7 +345,7 @@ and the code call H1, H2, H3 and H3$^{+}$ M1, M2, M4 and M4$^{+}$; here the lett
 $z = \Phi^{-1}(u)$ linearly from the two length features (the logarithms of the numbers of letters and digits and of words) with
 independent normal errors; H2 from the first seven features with the covariance of the residuals. H3 predicts $z$ from the 23 features by gradient boosting, with a second model
 for the logarithm of the squared residual (out-of-fold) and a Gaussian copula for the dependence among measures. H3$^{+}$
-adds to H3's features the $19 \times 10$ quantiles predicted by the publisher's own $\hat F$ for each candidate. The
+adds to H3's features the $19 \times 10$ quantiles predicted by the releasing party's own $\hat F$ for each candidate. The
 strongest attacker is the maximum within each resample. The reference without transformation applies the same four
 attackers to the raw measures mapped to normal scores. A negative control applies the strongest attacker to candidate
 sets that do not contain the writer.
@@ -336,7 +359,7 @@ absolute differences, so the point estimate of $D_b$ (0.005) lies just below its
 conservative direction. Expected before the computation: prevented against H1 and H2, undetermined among 1{,}000 with
 H3 and H3$^{+}$.
 
-\paragraph{Leakage of the publisher's transformation.}
+\paragraph{Leakage of the releasing party's transformation.}
 On synthetic data where the measures are independent of the text, H3$^{+}$ matched at 1.33 times chance among 10
 (interval 1.13 to 1.55), while the other attackers stayed at chance. The errors of the cross-fitted $\hat F$ differ
 between writers, and an attacker that knows $\hat F$ sees them. This is a limit of the conditional ranks, not a leak of
@@ -372,6 +395,7 @@ fitted on all writers, and $D_b$ was 0.014 (0.018 to 0.026).
   \caption{As Table~\ref{tab:withhold-pit}, for the 500 writers of the main analysis.}
   \label{tab:withhold-pit-500}
   \footnotesize
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular}{llll}
     \toprule
     Release & $N = 10$ & $N = 100$ & $N = 1{,}000$ \\

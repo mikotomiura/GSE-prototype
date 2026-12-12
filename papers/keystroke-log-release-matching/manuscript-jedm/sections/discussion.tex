@@ -33,7 +33,7 @@ too (\S\ref{sec:results:forms}).
 The analyses of Section~\ref{sec:withhold} test no registered hypothesis. The noise was simulated to evaluate releases, not implemented for deployment. The rank
 correlations were kept with 1{,}136 to 1{,}329 writers per prompt on one corpus; with fewer writers the same budget
 keeps less. The conditional ranks carry no guarantee: they were judged against four attackers, the parameters of the
-publisher's learner were chosen on synthetic data, and an attacker that knows the publisher's estimates can see their
+releasing party's learner were chosen on synthetic data, and an attacker that knows the releasing party's estimates can see their
 errors (Appendix~\ref{app:withhold}).
 
 \subsection{Processing and agreements}
@@ -63,8 +63,8 @@ from $\varepsilon = 1$ (at $\varepsilon = 0.5$ the median was kept but one measu
 1$ the median difference was 0.020, and a single release kept all ten within 0.1 in 93\% of draws of the noise and
 within 0.05 in 21\% (92\% at $\varepsilon = 2$). A study that reads single prompts needs about $\varepsilon = 4$. With the 125 writers per prompt of the main analysis, the ten were kept only at $\varepsilon = 8$,
 and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
-correlations. Regression coefficients, which combine correlated measures, moved by 0.94 in the median in one draw of a
-separate release under a weaker guarantee, judged without a criterion (Section~\ref{sec:withhold:designed}). \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
+correlations. Regression coefficients, which combine nearly collinear measures, were not kept at any budget up to about
+$\varepsilon = 33$ in a separate release under a weaker guarantee (Section~\ref{sec:withhold:designed}). \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
 prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score: the
 more closely the holder of the texts can estimate a released value from a text, the more it points to the text
 (Proposition~2). Removing the part of the measures explained by the text lowered the link to 1.9 times chance among 1{,}000. This left
@@ -75,7 +75,10 @@ per-writer release decides what the writers are exposed to.
 
 \begin{table*}
   \caption{A choice of release by the question it serves, from the results on KLiCKe. ``Among 1{,}000'': the multiple of
-  chance reached by the strongest attacker tried among 1{,}000 candidates.}
+  chance reached by the strongest attacker tried among 1{,}000 candidates. The budget $\varepsilon$ bounds how much
+  any one writer's data can change the probability of a release, by a factor of at most $e^{\varepsilon}$; smaller is
+  stronger. The values given are those at which the utility was kept on this corpus, read from the side of utility;
+  they are not limits on the risk that we set or evaluated.}
   \label{tab:takeaways}
   \footnotesize
   \begin{tabular}{>{\raggedright\arraybackslash}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}}
@@ -86,8 +89,10 @@ per-writer release decides what the writers are exposed to.
     writer & Rank instead of Pearson correlations; about 1{,}200 writers per prompt for ten correlations at
     $\varepsilon = 1$, averaged over four prompts (median difference 0.02; all ten within 0.1 in 93\% of releases;
     about $\varepsilon = 4$ to read single prompts; ten one-measure releases spend $10\varepsilon$);
-    regression coefficients not judged & The number of writers per prompt and the noise each
-    quantity receives for its share of $\varepsilon$ \\
+    regression coefficients not kept at any budget tried; nothing per writer, so no prediction of scores and no new measures from the
+    logs & The number of writers per prompt $n$ and the noise each
+    quantity receives for its share of $\varepsilon$ (about $8.9k/(n\varepsilon)$ on one prompt for $k$
+    correlations) \\
     \addlinespace
     Each writer's values & Without the score; to applicants, under terms & No release shown to do both; conditional
     ranks at 1.9 times chance among 1{,}000, undetermined, no guarantee & Try the link with attackers that hold the
@@ -118,8 +123,8 @@ length alone; an attacker that aligns the word lengths that the release leaves, 
 prompts; one that aligns parts of the log separately; and one that is fitted on other prompts after the release's own
 processing (\S\ref{sec:attackers:list}, Appendix~\ref{app:exploratory}). For per-writer values, run an attacker that
 knows every candidate's values and text-only attackers learned on other prompts (Section~\ref{sec:withhold}).
-(3)~Count the link as not detected only if the upper end of the simultaneous interval for the strongest of them is at
-most twice chance, $2/N$; if the interval is too wide to decide, treat the release as not shown to be safe and give it
+(3)~Count the link as not detected only if the upper end of the interval for the strongest of them, simultaneous over
+every release and every $N$ checked, is at most twice chance, $2/N$; if the interval is too wide to decide, treat the release as not shown to be safe and give it
 only to applicants under terms. With a single prompt, fit the third attacker by cross-fitting within the prompt.
 (4)~Report $N$, the attackers, the accuracy of each with its interval, and the measures that the processing approximates.
 (5)~Read a pass as a failure of these attackers, not as a proof that the release is safe: a stronger attacker or

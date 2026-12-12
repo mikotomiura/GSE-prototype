@@ -47,7 +47,7 @@ log in every draw (over all 4,992 writers, 99.9\%; Appendix~\ref{app:results}). 
 [97.1, 99.2] over the length attacker, selected in every resample). Letter masking gave the same values as the
 unprocessed log, as did substitution and permutation (Appendix~\ref{app:results}), also for the 18 writers whose rebuilt draft differs from the distributed text. In the negative
 control, the same attacker chose the true text in 0.0\% of draws at $N = 1{,}000$ and 9.9\% at $N = 10$, close to
-$1/N$. So the accuracy comes from the link between each log and its own text. The open-world area was 1.000.
+$1/N$. So the accuracy comes from the link between each log and its own text.
 
 This answers the first question of contribution C1. Under our reading of the stated goal (\S\ref{sec:threat-model:attacker}), on KLiCKe the masking
 does not prevent linkage for anyone who holds the essays of the same prompt. The word lengths that the
@@ -72,11 +72,8 @@ values kept the segment attacker at its value on categories only (40.5\% [36.1, 
 [2.8, 6.3] when the values were coarsened by two. No attacker was above the length attacker when they were
 coarsened by four or eight. Press suppression lowered the strongest
 attacker to 70.2\% [66.0, 74.2], 14.3\% [11.5, 17.4] and 2.2\% [1.4, 3.4] when a tenth, a quarter and half of the presses were dropped. With half, the strongest attacker was the length
-attacker (gain 0.0 [0.0, 1.1]). On all 4,992 writers (Appendix~\ref{app:results}), with
-the main penalty, segment values coarsened by four reached 0.65\% [0.47, 0.87], a gain over the length attacker of
-0.15 points [0.0, 0.40]. On the same writers and with the same penalty, at $N = 10$ the gain on those coarsened by eight had a lower bound above zero. With the lighter registered penalty $\lambda = 4$
-(\S\ref{sec:attackers:alignment}), the segment attacker reached 4.5\% on values coarsened by four and 51.2\% on the
-suppression of a quarter (Appendix~\ref{app:results}).
+attacker (gain 0.0 [0.0, 1.1]). All 4,992 writers and the lighter registered penalty $\lambda = 4$ are in
+Appendix~\ref{app:results}.
 
 At $N = 10$, the length attacker alone already chose the true text in 61.6\% of draws. The gains are therefore smaller
 (Table~\ref{tab:main}b). They are 32.0 points on categories only and 3.8 points [2.2, 5.4] on merged separators. None has a lower bound
@@ -102,13 +99,12 @@ compute none of the measures, reach the line. Among 1{,}000 both are undetermine
 among 10 the values coarsened by eight lie below it (upper end 16.2\% against 20\%), but not against the stronger
 attackers explored below (30.3\%).
 
-\emph{Exploration.} Stronger full-text attackers, decided after these results, chose their alignment and penalty on
-the writers of the other pair of prompts (Appendix~\ref{app:exploratory}). At $N = 1{,}000$ they raised the
-strongest attacker to 92.3\% and 48.2\% on segment values coarsened by two and four and to 62.3\% on the suppression
-of a quarter. So the low values of the main analysis on these forms reflected its attackers. The half suppression
-stayed at the length attacker, segment values coarsened by eight rose to 2.4\%, and merged separators were not tried.
-Noise with differential privacy on the segment counts and intervals, with a budget per count and per interval rather
-than per writer, still left 48.8\% at $\varepsilon = 0.5$ (Appendix~\ref{app:results}).
+\emph{Exploration.} Stronger full-text attackers, decided after these results and tuned on the other pair of
+prompts, raised the strongest attacker among 1{,}000 to 92.3\% and 48.2\% on segment values coarsened by two and four
+and to 62.3\% on the suppression of a quarter, so the low values of the main analysis on these forms reflected its
+attackers (Appendix~\ref{app:exploratory}). Noise with differential privacy on the segment counts and intervals, with
+a budget $\varepsilon_{\text{event}} = 0.5$ per count and per interval rather than per writer, still left 48.8\%
+(Appendix~\ref{app:results}).
 
 \subsection{The cost to the process measures}
 \label{sec:results:utility}
@@ -126,6 +122,11 @@ than per writer, still left 48.8\% at $\varepsilon = 0.5$ (Appendix~\ref{app:res
       ytick={0,0.25,0.5,0.75,1}, axis lines=left,
     ]
       % Coordinates from sections/generated/figure-coords.tex. Filled: not dominated; open: dominated.
+      % Reference lines: twice chance (2/N) and the length attacker on R0 (17.88 times 1/N, figure-coords.tex).
+      \draw[dashed, gray] (axis cs:2,-0.06) -- (axis cs:2,1.08);
+      \draw[dotted, gray] (axis cs:17.88,-0.06) -- (axis cs:17.88,1.08);
+      \node[font=\scriptsize, gray, anchor=north west, inner sep=1pt] at (axis cs:2,1.08) {$2/N$};
+      \node[font=\scriptsize, gray, anchor=north west, inner sep=1pt] at (axis cs:17.88,1.08) {length};
       \addplot[only marks, mark=*, mark size=1.8pt, black] coordinates
         {(1000,1.0) (867.2,0.9225) (702.4,0.8471) (143.2,0.8070) (21.9,0.7022) (1.37,0.0)};
       \addplot[only marks, mark=o, mark size=1.8pt, black] coordinates
@@ -150,7 +151,9 @@ than per writer, still left 48.8\% at $\varepsilon = 0.5$ (Appendix~\ref{app:res
   difference rests on the point estimates. Filled: forms that no other form dominates, that is, no other form has a lower or equal
   accuracy and a higher or equal correlation, one of them strictly. Open: dominated forms. Labels: R0, the unprocessed
   log; R1, letter masking; R2, key categories; R3, categories only; R3-u, merged separators; R3-t($w$), press times
-  rounded to $w$ ms; R4($w$), segment values coarsened by $w$; R7($p$), a share $p$ of the presses suppressed.}
+  rounded to $w$ ms; R4($w$), segment values coarsened by $w$; R7($p$), a share $p$ of the presses suppressed.
+  Dashed line: twice chance ($2/N$, the line of Section~\ref{sec:withhold}, not preregistered); dotted line: the
+  length attacker on the unprocessed log (1.8\%; on merged separators it reached 19.2\%).}
   \label{fig:tradeoff}
 \end{figure}
 
@@ -180,32 +183,12 @@ measures agreement with the unprocessed values, not whether a measure keeps its 
 
 This is the second axis of contribution C1, read from the forms that no other form dominates. Categories only kept 86.7\% with
 five measures as before and a median correlation of 0.92. Suppressing a tenth, a quarter and a half of the presses gave
-70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70. Segment values coarsened by eight gave 0.14\% and no measure. The floor on the forms
+70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70. Segment values coarsened by eight gave 0.14\% and no measure. The lowest value on the forms
 that compute measures was thus 2.2\%, 22 times $1/N$ (lower end 14 times), reached by the total length alone, and at $N = 10$ it was 57.1\%
 (Table~\ref{tab:main}b). The median correlation is ours, over ten measures with a measure not computed counted as zero
 (\S\ref{sec:protocol:summary}). Every
 main form from key categories on computed the R-burst length and the two insertion measures at mean correlations over the prompts
 of 0.11 to 0.48, or not at all (Appendix~\ref{app:results}).
-
-\subsection{Windows and the open world}
-\label{sec:results:windows}
-
-This part asks whether releasing parts of logs changes the picture, and how well the scores separate candidate sets
-with and without the true text. On windows, where the draft and replay attackers are not run, the segment attacker was the strongest on every form
-from the unprocessed log to categories only, on rounded times and on uncoarsened segment values. It had the same values
-on all of them, since it reads only the segments. At $N = 1{,}000$ it chose the
-true window in 65.8\% [63.9, 67.8] of draws with $k = 5$ and in 72.3\% [70.2, 74.5] with $k = 20$; at $N = 10$, in 84\%
-to 88\%. The other forms are in Appendix~\ref{app:results}. Each decoy contributed one window, so these values
-hold for far fewer candidates than an attacker searching every position of every text would face
-(\S\ref{sec:threat-model:bias}), and no process measure is defined on windows. On windows of 5 to 50 segments at $N = 1{,}000$, the
-segment attacker chose the true window in 44\% to 58\% of draws on segment values coarsened by two and 13\% to 43\%
-on those coarsened by four.
-
-In the open-world diagnostic, the area was 1.000 for the unprocessed log and letter masking, 0.978 for key categories,
-0.774 [0.753, 0.795] for categories only and rounded times and at most 0.62 for the other forms. Within each log, a large margin between the best and the second-best candidate
-marked correct matches: on categories only, the 80\% of logs and draws with the largest margins were all matched correctly
-(exploratory; Appendix~\ref{app:exploratory}). KeyTAR, the reference outside the threat model, stayed
-below the length attacker on every form and $N$ (Appendix~\ref{app:results}).
 
 \subsection{The Japanese translation logs}
 \label{sec:results:enja}

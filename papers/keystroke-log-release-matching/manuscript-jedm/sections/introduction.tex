@@ -44,8 +44,8 @@ before processing; and (4) how far above chance the same matching is on logs typ
     over four prompts, within a median difference of 0.020 at $\varepsilon = 1$ with about 1{,}200 writers per
     prompt; with 125, only at $\varepsilon = 8$. The rank correlation differs from the Pearson correlation of the raw
     measures (by 0.056 in the median). On a single prompt, errors above 0.1 remained in about half of the
-    draws at $\varepsilon = 2$. Regression coefficients, from a separate release under a weaker guarantee, were
-    reported without a criterion. No
+    draws at $\varepsilon = 2$. Regression coefficients, from a separate release under a weaker guarantee, failed a
+    criterion fixed beforehand at every budget up to about $\varepsilon = 33$, since the measures are nearly collinear. No
     per-writer release we tried was shown both to prevent the link among 1{,}000 candidates and to keep the measures
     useful, in part because a value the holder can estimate from a text points to it: adding the score raised a
     text-only attacker from 4.4 to 31.2 times chance.
@@ -55,6 +55,7 @@ before processing; and (4) how far above chance the same matching is on logs typ
     columns of a log carry the link and a procedure for checking a release by trying the link before it is made (Section~\ref{sec:discussion:check}).
 \end{itemize}
 
-The accuracies are floors set by attackers fixed in advance, not the risk of a real release
+The thread is one: processing did not keep the logs apart from their texts, so we looked for a release of what
+research computes; per-prompt rank correlations with differential privacy kept their utility (exploratory). The accuracies are floors set by attackers fixed in advance, not the risk of a real release
 (\S\ref{sec:threat-model:bias}). The study does not
 identify any writer.

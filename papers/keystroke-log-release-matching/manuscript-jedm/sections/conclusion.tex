@@ -4,12 +4,11 @@
 Applied to a public corpus, the masking used in one public release of essay logs did not prevent linkage: attackers
 that know the processing linked every sampled log to its essay among 1,000 candidates. No form we tried that keeps the
 process measures of writing research computable brought matching near chance. Under our reading of the stated goal,
-hiding the characters did not keep the logs apart from texts held elsewhere, and a release of such logs needs more
+hiding the characters did not keep the logs apart from texts held elsewhere, and a release of such logs needed more
 than processing. Withholding the logs did better where the question allowed it (exploratory). Per-prompt rank
 correlations of the measures with the score, released with writer-level differential privacy, stayed close to their
-values without noise with about 1{,}200 writers per prompt and leave no per-writer value to link; regression coefficients, from a separate release under a weaker guarantee, moved
-far in one draw, and we set no criterion for them. No release of per-writer values we tried was shown both to prevent the link among 1{,}000
+values without noise with about 1{,}200 writers per prompt and leave no per-writer value to link; regression coefficients, from a separate release under a weaker guarantee, were
+not kept at any budget up to about $\varepsilon = 33$. No release of per-writer values we tried was shown both to prevent the link among 1{,}000
 candidates and to keep the measures useful. Part of the reason is that what has to be hidden from a holder of the texts
-is which text the values go with, and the score, which the holder can estimate from a text, points to it. Per-prompt
-rank correlations can be released with a guarantee where prompts have enough writers. What writing research needs per
+is which text the values go with, and the score, which the holder can estimate from a text, points to it. What writing research needs per
 writer we would give under controlled access, a choice these results support but did not test.

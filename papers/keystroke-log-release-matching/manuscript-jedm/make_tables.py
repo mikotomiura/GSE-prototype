@@ -138,6 +138,9 @@ def figure_coords(m):
     lines = []
     for f in MAIN_FORMS:
         lines.append(f"% {f}: {s[f'full|{f}|1000']['x_chance']:.4g} {uf[f]['median_spearman_r0']:.4f}")
+    # Reference line of Figure 2: the length attacker (A0) on the unprocessed log, as a multiple of 1/N.
+    a0 = m["cells"]["full|R0|A0|1000"]["acc"] * 1000
+    lines.append(f"% length attacker on R0: {a0:.4g}")
     return lines
 
 
