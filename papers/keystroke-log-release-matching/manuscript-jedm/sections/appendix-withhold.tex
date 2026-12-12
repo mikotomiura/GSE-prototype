@@ -316,7 +316,7 @@ from zero.
 
 \paragraph{Regression coefficients.}
 As a secondary quantity, the $11 \times 11$ matrix of $\tau$ among the ten measures and the score (55 counts) was
-released with Gaussian noise under zero-concentrated differential privacy with parameter $\rho = 0.1$ and 0.5, $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
+released with Gaussian noise under zero-concentrated differential privacy with parameter $\rho = 0.1$ and 0.5 (here $\rho$ is the privacy parameter, not a correlation), $L_2$ sensitivity $\sqrt{55} \cdot 2(n_p - 1)$ (about $\varepsilon = 2.45$ and $5.76$ with $\delta = 10^{-6}$).
 The matrix was mapped by $\sin(\pi\tau/2)$, projected to the nearest positive semidefinite correlation matrix, and the
 standardised coefficients $R_{xx}^{-1} r_{xs}$ were averaged over prompts. The median absolute difference from the
 coefficients without noise was 0.94 (interval 0.33 to 14.4) with parameter 0.1 and 4.68 (0.41 to 12.6) with 0.5,

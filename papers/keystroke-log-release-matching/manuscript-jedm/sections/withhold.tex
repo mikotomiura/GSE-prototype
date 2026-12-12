@@ -58,7 +58,7 @@ together, as the measures and the score did (Section~\ref{sec:withhold:standard}
 case: raters or a scoring model assign it from the text, so a holder of the texts can estimate it, even though it is
 not a fixed function of the text. In the mechanisms we tried, a release that gave each writer's score
 precisely enough to keep a utility defined by it was not kept apart from the texts, and under noise strong enough to
-keep it apart, that utility could not be determined (Section~\ref{sec:withhold:standard}).
+keep it apart, that utility could not be computed, which the procedure counts as lost (Section~\ref{sec:withhold:standard}).
 
 \paragraph{Proposition 3 (independence).}
 If the released values are independent of the text in the population, every attacker is at chance. Independence is a
@@ -121,7 +121,7 @@ this section.
     \end{semilogxaxis}
   \end{tikzpicture}
   \caption{Standard mechanisms: no release both prevented the link and kept the relation with the score; where the
-  link was prevented, whether the relation was kept could not be determined. Squares: per-writer
+  link was prevented, the relation with the score could not be computed (counted as lost). Squares: per-writer
   measures with writer-level differential privacy, $\varepsilon = 0.25$ to $8$. Circles: one measure and the score, ten
   measures at $\varepsilon = 0.5$ to $16$. Triangles: per-writer measures without noise, text-only attacker without and
   with the score ($D = 0$ by definition). $D$ compares the correlation corrected for the known noise with that of
@@ -204,15 +204,14 @@ the raw measures.
 \end{figure}
 
 \paragraph{Results for the rank correlations.}
-Releasing the ten rank correlations kept the utility from $\varepsilon = 1$ (Figure~\ref{fig:withhold-tau}; the values
-are in Table~\ref{tab:withhold-tau} of Appendix~\ref{app:withhold}). At $\varepsilon = 0.5$ the median was kept, but it
-hides one measure: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed; at
+By the criterion, releasing the ten rank correlations kept the utility from $\varepsilon = 0.5$, and with every measure keeping its sign from $\varepsilon = 1$ (Figure~\ref{fig:withhold-tau}; the values
+are in Table~\ref{tab:withhold-tau} of Appendix~\ref{app:withhold}). At $\varepsilon = 0.5$ the median hides one measure: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed; at
 $\varepsilon = 0.25$ the utility was undetermined.
 At $\varepsilon = 1$, $D$ was 0.020 with a simultaneous upper end of 0.050; in the release computed, every measure
 kept its sign and the largest difference was 0.044. That release is one draw of the noise: drawn again 1{,}000 times on the same
 sample, one release kept all ten within 0.1 in 93\% of draws at $\varepsilon = 1$, and within 0.05 in 21\% at $\varepsilon = 1$ and in 92\% at $\varepsilon = 2$
 (analysis 13, exploratory; Table~\ref{tab:withhold-redraw}). These values are averages over the four prompts; on a
-single prompt the errors are larger, and a release with none above 0.1 needed $\varepsilon = 4$ to occur almost always
+single prompt the errors are larger, and a release with none of the 40 prompt-level errors above 0.1 needed $\varepsilon = 4$ to occur almost always
 (Appendix~\ref{app:withhold}). The margin of 0.1, fixed before the computation, is the yardstick of
 Section~\ref{sec:results:utility}, where a measure whose correlation moves by more than 0.1 counts as changed.
 Releasing one measure kept the utility at every $\varepsilon$, with $D = 0.005$ at $\varepsilon = 0.25$. The release
@@ -224,7 +223,7 @@ for measures with heavy tails, so a study has to use the rank correlation. Regre
 solved from a separate release of all 55 rank correlations under a weaker guarantee, failed a criterion fixed before
 the computation at every budget tried (analysis 14, exploratory; Appendix~\ref{app:withhold}). Without noise, mapping
 the released matrix to a valid correlation matrix left the coefficients unchanged, and the ten measures are nearly
-collinear (the smallest eigenvalue of their correlation matrix is about 0.003); we did not test whether this is the cause.
+collinear (the condition number of their correlation matrix is 796 to 999 over the prompts); we did not test whether this is the cause.
 
 \begin{table*}
   \caption{Conditional ranks per writer, all 4{,}992 writers. The multiple of chance reached by the strongest of the
@@ -264,8 +263,8 @@ text (Appendix~\ref{app:withhold}).
 \label{sec:withhold:shows}
 
 Releasing the quantity that research uses did better than releasing values per writer. Per-prompt rank
-correlations with differential privacy kept the utility from $\varepsilon = 1$ with about 1{,}200 writers per
-prompt (at $\varepsilon = 0.5$ the median was kept but one measure changed sign), while no release of values per writer we tried was shown both to prevent the link among 1{,}000 candidates and
+correlations with differential privacy kept the utility with every sign from $\varepsilon = 1$ with about 1{,}200 writers per
+prompt (by the criterion from $\varepsilon = 0.5$, where one measure changed sign), while no release of values per writer we tried was shown both to prevent the link among 1{,}000 candidates and
 to keep the measures useful; the conditional ranks came closest, undetermined and without a guarantee. Within its
 scope, this qualifies the trade-off that \citeN{yacobson2021deidentification} expected: noise strong enough to prevent
-the link left the utility of each writer's values undetermined, but kept the signal that writing research aggregates.
+the link left the utility of each writer's values not computable or undetermined, but kept the signal that writing research aggregates.

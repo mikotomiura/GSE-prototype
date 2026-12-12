@@ -54,4 +54,6 @@
     - [x] 直す順 2〜6 と図 2 の参照線（2〜4 の主な箇所は 65d1e63f。5・6 と図 2 は引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes-part2.md`）
     - [x] 測り直し（組版・語数・readability・図表を画像で）と verdict の 6
   - [x] round 4（E だけ・Codex つき・判断 29）: major（E「直してから回す」・Codex major）→ 直す一覧を全部・回帰は言い方で・日本語の翻訳ログは付録 C へ（判断 30）→ 直してメインの確かめで閉じた
-  - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
+  - [x] /cross-review（4ac2b9af..48822d6f の原稿と steering・Claude と Codex・重大 0・指摘は全部直した・判断 31）
+  - [x] round 3・4 の `tmp/` を消した（2026-12-12）
+  - [ ] 匿名の repo の更新（判断 97 の手順・分析 9〜14・Force update の前に研究者に確かめる）
