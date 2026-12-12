@@ -53,4 +53,5 @@
     - [x] A・C（抄録の書き分け・確かめの手順の段 2・§9.3 を小節に・65d1e63f）
     - [x] 直す順 2〜6 と図 2 の参照線（2〜4 の主な箇所は 65d1e63f。5・6 と図 2 は引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r3-fixes-part2.md`）
     - [x] 測り直し（組版・語数・readability・図表を画像で）と verdict の 6
+  - [ ] round 4（E だけ・Codex つき・判断 29。引き継ぎ `_handoff/next-session-public-keystroke-matching-round4-E.md`）
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
