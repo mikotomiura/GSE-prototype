@@ -37,6 +37,7 @@
   - [x] round 1（major・判断 17・`attack-me/manuscript-jedm/round-1/`）
   - [ ] round 1 の直し（verdict の 4・判断 17）
     - [x] 1〜4（1e37be29・判断 18）。7 の問い 1〜4 の列挙、9 の §7 の周辺区間と R0・R7(0.5) の長さの 1 文も済み
-    - [ ] 5〜10（引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r1-fixes-2.md`）
+    - [x] 5〜7・9（d1acfa98・62db7add・判断 19）
+    - [ ] 8・10（引き継ぎ `_handoff/next-session-public-keystroke-matching-attack-me-r1-fixes-3.md`）
   - [ ] 判定の推移を見て round 2 を回すか決める
   - [ ] /cross-review（4ac2b9af..HEAD の原稿と steering）
