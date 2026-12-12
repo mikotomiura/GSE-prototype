@@ -3,7 +3,8 @@
 
 % Exploratory analyses 9 to 12 (notes.md, procedures 5 to 7). Analyses 9 and 10 were decided after the main results,
 % analyses 11 and 12 after the results of analyses 9 and 10 (decisions.md, judgements 9 to 13); the procedures and
-% criteria were committed before each computation. Values come from sections/generated/defense-*.tex
+% criteria were committed before each computation. Analysis 13 (the noise of analysis 11 drawn again, notes.md
+% procedure 8) was decided after the results of analysis 11 (judgement 22). Values come from sections/generated/defense-*.tex
 % (make_tables.py); the numbers in the text are read from them. The curve of Proposition 2 comes from
 % proposition2_curve.py (synthetic).
 
@@ -37,23 +38,27 @@ probability above
   \label{eq:bound}
 \end{equation}
 A release that is $\varepsilon$-differentially private at the level of the writer meets the condition, whatever else
-the attacker knows about the candidates. When the other candidates' writers are in the same release, as in this study,
-two candidates differ in the data of two writers, the ratio is at most $e^{2\varepsilon}$ and the bound is
-$B(2\varepsilon, N)$. This bound is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
+the attacker knows about the candidates, as long as each candidate is equally likely beforehand. When the other
+candidates' writers are in the same release, as in this study, two candidates differ in the data of two writers, the
+ratio is at most $e^{2\varepsilon}$ and the bound is $B(2\varepsilon, N)$. The criteria committed before the
+computation used $B(\varepsilon, N)$; the verdicts use $B(2\varepsilon, N)$, and the cells this changes are judged
+by their measured intervals (Appendix~\ref{app:withhold}). This bound is at most twice chance at every $N$ we use for $\varepsilon$ up to about 0.35;
 at $\varepsilon = 0.5$ it is 2.32 times chance among 10 and 2.71 among 1{,}000. In this study the limits and fill
 values of a release come from the writers of the other prompts, not from fixed outside values; no writer on the
-candidates' prompt enters them, so the bound holds among the candidates.
+candidates' prompt enters them, so the bound holds among the candidates. It says nothing about the writers of the
+other prompts whose values set the limits.
 
 \paragraph{Proposition 2 (a value the holder of the texts can estimate).}
 If a released value is correlated with a quantity that the attacker can compute from each text, the value points to
 the text. When the two are bivariate normal with correlation $\rho$, the accuracy of the best attacker depends only on
 $\rho$ and $N$. Among 1{,}000 candidates it is 1.8, 2.5 and 3.5 times chance for $\rho = 0.3$, $0.5$ and $0.7$, and twice
-chance near $|\rho| = 0.36$ (simulated, Appendix~\ref{app:withhold}). Several such values add up. The score is the clearest
+chance near $|\rho| = 0.36$ (simulated, Appendix~\ref{app:withhold}). Several such values can point to the text
+together, as the measures and the score did. The score is the clearest
 case: raters or a scoring model assign it from the text, so a holder of the texts can estimate it, even though it is
 not a fixed function of the text. Without noise, adding the score to the ten measures raised a text-only attacker from
-4.4 to 31.2 times chance among 1{,}000 (Section~\ref{sec:withhold:standard}). A release that gives each writer's score
-precisely enough to keep a utility defined by it cannot be kept apart from the texts, and noise strong enough to keep it
-apart removes that utility (Section~\ref{sec:withhold:standard}).
+4.4 to 31.2 times chance among 1{,}000 (Section~\ref{sec:withhold:standard}). In the mechanisms we tried, a release that gave each writer's score
+precisely enough to keep a utility defined by it was not kept apart from the texts, and noise strong enough to keep it
+apart removed that utility (Section~\ref{sec:withhold:standard}).
 
 \paragraph{Proposition 3 (independence).}
 If the released values are independent of the text in the population, every attacker is at chance. Independence is a
@@ -144,9 +149,12 @@ $\tau$, with a share $\varepsilon/k$ for each of $k$ released correlations, ther
 private at the level of the writer, with no limits or constants from outside the data. Each writer belongs to one
 prompt, so the prompts compose in parallel. We release the ten measures ($k = 10$) or one measure ($k = 1$, each
 measure evaluated as its own release, so its $\varepsilon$ is that of a single release), for $\varepsilon = 0.25$ to
-$8$. Neighbouring datasets differ in one writer; Table~\ref{tab:withhold-dp} in Appendix~\ref{app:withhold} lists the
-sensitivity, share and total of every release. The released $\tau$ is mapped to the scale of a
-Pearson correlation by $\sin(\pi\tau/2)$ and averaged over the four prompts; the utility $D$ is the median over the
+$8$. Neighbouring datasets differ in one writer's data, replaced by another's, and the number of writers on each
+prompt is public; a party that releases all ten one-measure releases about the same writers spends $10\varepsilon$. Table~\ref{tab:withhold-dp} in Appendix~\ref{app:withhold} lists the
+sensitivity, share and total of every release. We use Kendall's $\tau_a$, which counts tied pairs as
+zero and so has the simplest sensitivity; with the many ties of the score it is smaller than a coefficient corrected
+for ties. The released $\tau$ is mapped to the scale of a Pearson correlation by $\sin(\pi\tau/2)$, the relation that
+holds for bivariate normal data (an approximation here), and averaged over the four prompts; the utility $D$ is the median over the
 measures of its difference from the same quantity without noise. The release has no value per writer, so it cannot be
 matched to a text; Proposition~1 bounds what it tells about any writer.
 
@@ -209,10 +217,13 @@ end of at most 0.1.
 Releasing the ten rank correlations kept the utility from $\varepsilon = 0.5$ (Table~\ref{tab:withhold-tau},
 Figure~\ref{fig:withhold-tau}); at $\varepsilon = 0.25$ it was undetermined. The median hides one measure at
 $\varepsilon = 0.5$: the deletion proportion moved by 0.17, and its sign, near zero without noise (0.07), changed.
-From $\varepsilon = 1$, every measure stayed within 0.05 and kept its sign. These values are averages over the four
-prompts. On a single prompt the errors are larger: at $\varepsilon = 1$, 6 of the 40 correlations of a measure on a
-prompt moved by more than 0.1 (largest 0.155), and from $\varepsilon = 2$ none did (Appendix~\ref{app:withhold},
-Table~\ref{tab:withhold-tau-detail}). The margin of 0.1, fixed before the computation, is the yardstick of
+At $\varepsilon = 1$, $D$ was 0.020 with a simultaneous upper end of 0.050; in the release computed, every measure
+kept its sign and the largest difference was 0.044. That release is one draw of the noise: drawn again 1{,}000 times on the same
+sample, one release kept all ten within 0.05 in 21\% of draws at $\varepsilon = 1$ and in 92\% at $\varepsilon = 2$
+(analysis 13, exploratory; Appendix~\ref{app:withhold}, Table~\ref{tab:withhold-redraw}). These values are averages over the four prompts. On a single prompt the errors are larger: at $\varepsilon = 1$, 6 of the 40 correlations of a measure on a
+prompt moved by more than 0.1 (largest 0.155), and a release with none above 0.1 occurred in about half of the draws
+at $\varepsilon = 2$ and almost always at $\varepsilon = 4$ (Appendix~\ref{app:withhold},
+Tables~\ref{tab:withhold-tau-detail} and~\ref{tab:withhold-redraw}). The margin of 0.1, fixed before the computation, is the yardstick of
 Section~\ref{sec:results:utility}, where a measure whose correlation moves by more than 0.1 counts as changed.
 Releasing one measure kept the utility at every $\varepsilon$, with $D = 0.005$ at $\varepsilon = 0.25$. The release
 needs many writers per prompt, because the noise shrinks with $1/n$ (about $8.9k/(n\varepsilon)$ on one prompt,
@@ -260,15 +271,11 @@ pairs of prompts).
 \subsection{What this shows}
 \label{sec:withhold:shows}
 
-What worked was to release the quantity that research uses, not values per writer. Rank correlations with the
-score, released per prompt with writer-level differential privacy, kept every correlation, averaged over the four
-prompts, within 0.05 from $\varepsilon = 1$ with about 1{,}200 writers per prompt, and left nothing to match to a text.
-Its price is the choice of quantity, rank rather than Pearson correlations, the number of writers it needs, and the
-quantities it serves: the correlations themselves survive, a regression computed from them did not.
-Releases of values per writer were not shown to prevent the link among 1{,}000 candidates and keep the measures
-useful. The standard mechanisms lost the utility where they prevented the link. The conditional ranks kept the
-utility and lowered the link from 7.5 to 1.9 times chance, but the interval left it undetermined and the release has
-no guarantee. A study whose question can be answered by per-prompt rank correlations is therefore better served by releasing them with
+What worked was to release the quantity that research uses, not values per writer: per-prompt rank correlations
+with differential privacy kept the utility from $\varepsilon = 0.5$ with about 1{,}200 writers per prompt, at the price
+of rank rather than Pearson correlations and of quantities such as regression coefficients. No release of values per
+writer we tried was shown both to prevent the link among 1{,}000 candidates and to keep the measures useful; the
+conditional ranks came closest, undetermined and without a guarantee. A study whose question can be answered by per-prompt rank correlations is therefore better served by releasing them with
 differential privacy than by releasing values per writer. Within its scope, this qualifies the trade-off that
-\citeN{yacobson2021deidentification} expected: noise strong enough to prevent re-identification left too little of
-each writer's signal, but enough of the signal that writing research aggregates.
+\citeN{yacobson2021deidentification} expected: noise strong enough to prevent the link left too little of each
+writer's signal, but enough of the signal that writing research aggregates.

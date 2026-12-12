@@ -7,7 +7,8 @@ main_a4.json and main_a4_without_cpu_writer.json (the KeyTAR rows), main_all.jso
 enja15_main.json and
 exploratory_{unicity,dp,dp_utility_r0,tail,margin,score_band,lambda,scan}.json and, for the release forms that withhold
 the log (analyses 9 and 10), exploratory_defense.json and exploratory_defense_single.json, and for the releases designed for the threat
-(analyses 11 and 12) exploratory_defense_tau.json and exploratory_defense_pit.json (aggregates only), and writes one .tex file per table
+(analyses 11 and 12) exploratory_defense_tau.json and exploratory_defense_pit.json, and for the redraws of the noise of
+analysis 11 (analysis 13) exploratory_redraw.json (aggregates only), and writes one .tex file per table
 into <output dir> (sections/generated). The tables are included by the sections; values are never typed by hand.
 Accuracies are printed in percent.
 """
@@ -835,6 +836,23 @@ def defense_tau_plot(d11):
     return lines
 
 
+def defense_redraw_table(d13):
+    """Analysis 13: the noise of analysis 11 drawn again 1,000 times on the same sample; shares of the releases."""
+    if d13.get("analysis") != 13 or d13.get("redraws") != 1000:
+        raise SystemExit("exploratory_redraw.json: not the 1,000 redraws of analysis 13")
+    rows = []
+    for e in EPS11:
+        a10 = d13["samples"]["all"]["forms"][f"A_10({e})"]
+        b10 = d13["samples"]["main500"]["forms"][f"A_10({e})"]
+        b1 = d13["samples"]["main500"]["forms"][f"A_1({e})"]
+        cells = [f"${e}$", f"{a10['all_within']['0.05']:.2f}", f"{a10['all_within']['0.1']:.2f}",
+                 f"{a10['max_d']['median']:.3f} ({a10['max_d']['q95']:.3f})",
+                 f"{a10['prompt_cells_over_0.1']['share_zero']:.2f}",
+                 f"{b10['all_within']['0.1']:.2f}", f"{b1['within_per_measure']['0.05']['min']:.2f}"]
+        rows.append(" & ".join(cells) + " \\\\")
+    return rows
+
+
 def main():
     res, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -907,6 +925,8 @@ def main():
     write(out, "defense-pit.tex", defense_pit_table(d12, "all"))
     write(out, "defense-pit-500.tex", defense_pit_table(d12, "main500"))
     write(out, "defense-pit-attackers.tex", defense_pit_attackers(d12, "all"))
+    d13 = json.load(open(os.path.join(res, "exploratory_redraw.json"), encoding="utf-8"))
+    write(out, "defense-redraw.tex", defense_redraw_table(d13))
 
 
 if __name__ == "__main__":

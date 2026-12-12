@@ -224,6 +224,38 @@ descriptive. For ten measures the single-prompt errors exceed 0.1 in 24, 15 and 
 $0.5$ and $1$, and in none from $\varepsilon = 2$; one measure kept every sign at every $\varepsilon$ and every
 single-prompt error below 0.1.
 
+\paragraph{The noise drawn again (analysis 13).}
+Each cell above is one draw of the noise. After reading the results of analysis 11 we committed a further
+exploratory count (analysis 13): from the same aggregates, the noise of each release was drawn again 1{,}000 times,
+with the sample fixed, and we counted how often one release keeps every one of the ten correlations within 0.05 or 0.1
+of its value without noise (Table~\ref{tab:withhold-redraw}; Monte Carlo standard error at most 0.016). With all
+writers, a release of ten correlations kept all ten within 0.05 in 21\% of draws at $\varepsilon = 1$ and 92\% at
+$\varepsilon = 2$, and within 0.1 in 93\% at $\varepsilon = 1$. On single prompts, a release with no error above 0.1
+among the 40 was rare at $\varepsilon = 1$ (the median count was 5) and occurred in 51\% of draws at
+$\varepsilon = 2$ and 99\% at $\varepsilon = 4$; the release reported above, with none at $\varepsilon = 2$, was one
+such draw. With 125 writers per prompt, ten correlations were all within 0.1 in 78\% of draws at $\varepsilon = 8$;
+one correlation was within 0.05 in at least 84\% of draws from $\varepsilon = 1$. These shares match the approximation
+below, computed before the count.
+
+\begin{table*}
+  \caption{The noise of the rank correlations drawn again 1{,}000 times on the same sample (analysis 13, exploratory).
+  Shares of the draws in which one release kept every released correlation, averaged over the prompts, within 0.05 or
+  0.1 of its value without noise. Largest: the largest difference over the ten measures, median over the draws (95th
+  percentile). No prompt above 0.1: the share of draws in which none of the 40 single-prompt errors exceeded 0.1. Last
+  two columns: the 500 writers of the main analysis, ten measures within 0.1, and one measure within 0.05 (the lowest
+  share over the ten measures).}
+  \label{tab:withhold-redraw}
+  \footnotesize
+  \begin{tabular}{lllllll}
+    \toprule
+    & \multicolumn{4}{l}{All writers, ten measures} & \multicolumn{2}{l}{500 writers} \\
+    $\varepsilon$ & Within 0.05 & Within 0.1 & Largest & No prompt above 0.1 & Ten, 0.1 & One, 0.05 \\
+    \midrule
+    \tabinput{sections/generated/defense-redraw.tex}
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
 % Placed at the bottom so that it does not float above the heading of analysis 11 on the same page.
 \begin{table*}[!b]
   \caption{Rank correlations with central differential privacy, per measure and per prompt, all 4{,}992 writers, one

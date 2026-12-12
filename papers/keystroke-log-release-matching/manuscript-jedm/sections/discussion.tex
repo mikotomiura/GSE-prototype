@@ -5,10 +5,10 @@
 % written before them, from the preregistration ("What is not concluded") and Section 3.5.
 
 Applied to KLiCKe, the masking of the competition did not prevent linkage at $N = 1{,}000$, because the lengths and
-the editing keys remained, and no form that computes process measures came near chance (Section~\ref{sec:results}). We measured the accuracy of attackers fixed in advance on these forms in a closed world. The link to named writers (harm (b)),
+the editing keys remained, and no form that computes process measures came near chance (Section~\ref{sec:results}). We measured the accuracy of attackers fixed in advance on these forms in a closed world. The link to named writers,
 the rate of false matches for a holder of a single text and attackers stronger than the exploratory ones remain
-possible but untested (\S\ref{sec:discussion:limits}). Withholding the logs and releasing per-prompt rank correlations with differential privacy did better where the
-question allowed it, while no release of per-writer values was shown to keep both the link prevented and the measures
+possible but untested (\S\ref{sec:discussion:limits}). In exploratory analyses, withholding the logs and releasing per-prompt rank correlations with differential privacy
+did better where the question allowed it, while no release of per-writer values was shown to keep both the link prevented and the measures
 useful (Section~\ref{sec:withhold}).
 
 \subsection{What the results do not show}
@@ -60,13 +60,16 @@ also has to track where the data of a release come from and what else is release
 The choice of a release starts from the question it serves (Table~\ref{tab:takeaways}); none of the results
 recommends a form for every use. \emph{Aggregates.} If the question can be answered by quantities per prompt, such as
 the correlation of each measure with the score, a releasing party can withhold every per-writer value and release the
-quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, ten rank correlations per prompt stayed within 0.1 of their values without noise in the median from $\varepsilon = 0.5$
-with 1{,}136 to 1{,}329 writers per prompt. With the 125 writers per prompt of the main analysis, they did so only at
-$\varepsilon = 8$, and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
+quantities with writer-level differential privacy (Section~\ref{sec:withhold:designed}). On KLiCKe, with 1{,}136 to 1{,}329 writers per prompt, ten rank correlations per prompt were kept from
+$\varepsilon = 0.5$, but at $\varepsilon = 0.5$ one measure changed sign; at $\varepsilon = 1$ the median difference
+was 0.020 (simultaneous upper end 0.050), and a single release kept all ten within 0.05 in 21\% of draws of the noise
+(92\% at $\varepsilon = 2$). A study that reads single prompts needs about $\varepsilon = 4$. With the 125 writers per prompt of the main analysis, the ten were kept only at $\varepsilon = 8$,
+and a single correlation from $\varepsilon = 0.5$. The quantity has to be chosen for the noise: rank rather than Pearson
 correlations, and not quantities that combine correlated measures, such as regression coefficients, which moved by 0.94
 in the median. \emph{Per-writer values.} If the question needs each writer's values, no release we tried was shown to
-prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score or
-any other value that the holder of the texts can estimate from a text (Proposition~2). Removing the part of the measures explained by the text lowered the link to 1.9 times chance among 1{,}000. This left
+prevent the link among 1{,}000 candidates and keep the measures useful. Such a release should not include the score: the
+more closely the holder of the texts can estimate a released value from a text, the more it points to the text
+(Proposition~2). Removing the part of the measures explained by the text lowered the link to 1.9 times chance among 1{,}000. This left
 the link undetermined and gives no guarantee, so per-writer values, like the logs, are better given under the controls
 of Section~\ref{sec:discussion:agreements}: to those who apply for them, under terms. If the same writers are in an
 aggregate release and a per-writer release, the guarantee of the aggregates does not extend to the pair, and the
@@ -81,9 +84,11 @@ per-writer release decides what the writers are exposed to.
     \toprule
     The question needs & Release & What remains & Check before the release \\
     \midrule
-    Correlations or other quantities per prompt & The quantities with writer-level differential privacy; no value per
+    Rank correlations per prompt & The correlations with writer-level differential privacy; no value per
     writer & Rank instead of Pearson correlations; about 1{,}200 writers per prompt for ten correlations at
-    $\varepsilon = 0.5$; regression coefficients not kept & The number of writers per prompt and the noise each
+    $\varepsilon = 1$ (median difference 0.02, upper end 0.05; all ten within 0.05 in 21\% of releases, 92\% at
+    $\varepsilon = 2$; ten one-measure releases spend $10\varepsilon$);
+    regression coefficients not kept & The number of writers per prompt and the noise each
     quantity receives for its share of $\varepsilon$ \\
     \addlinespace
     Each writer's values & Without the score; to applicants, under terms & No release shown to do both; conditional
@@ -112,7 +117,8 @@ public corpus of the same task.
 lengths that the release leaves, and one that is fitted on other prompts after the release's own processing
 (\S\ref{sec:attackers:list}).
 (3)~Count the link as not detected only if the upper end of the simultaneous interval for the strongest of them is at
-most twice chance, $2/N$.
+most twice chance, $2/N$; if the interval is too wide to decide, treat the release as not shown to be safe and give it
+only to applicants under terms. With a single prompt, fit the third attacker by cross-fitting within the prompt.
 (4)~Report $N$, the attackers, the accuracy of each with its interval, and the measures that the processing approximates.
 (5)~Read a pass as a failure of these attackers, not as a proof that the release is safe: a stronger attacker or
 other auxiliary information may still link it.
@@ -127,6 +133,6 @@ information that the releasing party had not considered linked the release to it
 Our results add both sides on one dataset. For logs of writing, the text that a student wrote is the auxiliary
 information, and it is held by teachers, classmates and the organisers of the task. Withholding the logs and
 releasing statistics with a privacy guarantee, which that work expected to cost analyses of individual
-students~\cite{yacobson2021deidentification}, kept rank correlations per prompt and did not keep
+students~\cite{yacobson2021deidentification}, kept rank correlations per prompt and was not shown to keep
 per-writer values. We suggest that releases of process data in education report an attack with the auxiliary
 information of their setting next to the utility they keep.
