@@ -116,9 +116,10 @@ $[-1, 1]$ is clipped (11 cases in analysis 10).
 \paragraph{Intervals.}
 Intervals come from 2{,}000 resamples of writers, stratified by prompt, as in the main analysis. Simultaneous intervals
 use a Bonferroni correction over 18 matching cells and 12 utility cells in analysis 9, and over 240 matching cells and
-80 utility cells in analysis 10, where all ten measures form one family. With 2{,}000 resamples, the ends of the
-intervals of analysis 10 rest on near-extreme order statistics and are conservative, which makes undetermined results
-more frequent.
+80 utility cells in analysis 10, where all ten measures form one family. In analysis 10 the
+Bonferroni tail on each side (at most $0.05/(2 \cdot 80) \approx 3.1 \times 10^{-4}$) is below one resample in
+2{,}000, so the ends are taken at or between the most extreme resamples, inside the nominal ends: these intervals are
+narrower than stated, not conservative, and their verdicts are less certain than the stated level.
 
 \paragraph{Detailed results.}
 Tables~\ref{tab:withhold-writer} and~\ref{tab:withhold-single} give the results on all writers. For per-writer
