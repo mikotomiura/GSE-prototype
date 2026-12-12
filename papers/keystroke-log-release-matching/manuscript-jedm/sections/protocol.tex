@@ -40,33 +40,34 @@ are in Appendix~\ref{app:attackers}.
 
 \paragraph{Samples.}
 KeyTAR is expensive to run, so 125 writers are drawn from each prompt, 500 in all, and the main tables report every
-attacker on these 500 writers. Attackers A0 to A3 on all writers after exclusion are reported in Appendix~\ref{app:results}.
+attacker on these 500 writers. The attackers on all writers after exclusion are reported in Appendix~\ref{app:results}.
 
 \subsection{Reported quantities}
 \label{sec:protocol:quantities}
 
 For each form, attacker, $N$ and scope we report the accuracy (the share of logs whose true text is chosen, averaged
-over draws and starts) with its 95\% interval, its multiple of $1/N$, and its gain over A0, the difference in accuracy
+over draws and starts) with its 95\% interval, its multiple of $1/N$, and its gain over the length attacker, the difference in accuracy
 from the attacker that uses only the total length, with its interval. Intervals are percentile bootstrap intervals with
 writers as units, 2,000 resamples stratified by prompt; cells of the same sample use the same resamples. Two
-reference points serve different purposes. What processing removes is read from R0 and from the contrasts between
+reference points serve different purposes. What processing removes is read from the unprocessed log and from the contrasts between
 forms, as the protection of a release is measured against the unprocessed data~\cite{stadler2022synthetic}; the gain
-over A0 is what an attacker obtains beyond the total length that every form leaves.
+over the length attacker is what an attacker obtains beyond the total length that every form leaves.
 
 \paragraph{Strongest attacker.}
 For each form, the strongest attacker is the maximum over the adaptive attackers available on that form. Its interval
 takes the maximum again within each bootstrap resample, and we report the share of resamples in which each attacker is
 selected. It is the maximum over the attackers tried and not an attack that combines all length and timing information;
-only A3 on R3-u combines the two. KeyTAR is reported separately (Appendix~\ref{app:results}).
+only the timing attacker on merged separators combines the two. KeyTAR is reported separately (Appendix~\ref{app:results}).
 
 \paragraph{Contrasts between forms.}
-We report the difference in the strongest attacker's accuracy, with its interval, for adjacent forms: R1~$-$~R2 (from
-masking to categories, which also drops the activity and the text change), R2~$-$~R3 (dropping the position and the word
-count together), R3~$-$~R3-u (separators) and R3~$-$~R3-t($w$) (rounding of times). The first two change several columns
-at once. The last two change one column, but the available attackers change too: in R3-u, A2-b replaces A1$'$ and A2 and
-A3 uses the combined score, and in R3-t the likelihood of A3 uses rounding intervals. These differences therefore
-contain both the column and the attacker. Attackers that do not use times give a difference of zero between R3 and
-R3-t, so the difference of A3 is also reported. No form drops all times; R3-t(1{,}000) is the coarsest.
+We report the difference in the strongest attacker's accuracy, with its interval, for adjacent forms: from letter masking to key categories, which also drops the activity and the text change; from key
+categories to categories only, which drops the position and the word count together; from categories only to merged
+separators; and from categories only to rounded times. The first two change several columns at once. The last two
+change one column, but the available attackers change too: under merged separators the boundary attacker replaces the
+replay and segment attackers and the timing attacker uses the combined score, and under rounded times the timing
+attacker uses rounding intervals. These differences therefore contain both the column and the attacker. Attackers that
+do not use times give a difference of zero between categories only and rounded times, so the difference of the timing
+attacker is also reported. No form drops all times; times rounded to one second are the coarsest.
 
 \paragraph{Secondary quantities.}
 The rank of the true text, the distribution of accuracy per writer to its 90th percentile and the other secondary
@@ -84,16 +85,16 @@ denominator of the production rate is given in Appendix~\ref{app:results}. Chara
 presses, word boundaries as separator presses and pauses as intervals between presses, in the unprocessed log as well.
 
 Before any data were seen, we fixed whether each measure is computed on each form with the same
-inputs and formula as in R0 (ok), from other inputs by approximation rules (approx), or not at all (none); the table is in Appendix~\ref{app:results}, and Table~\ref{tab:main} gives the counts for each form. The
+inputs and formula as in the unprocessed log (ok), from other inputs by approximation rules (approx), or not at all (none); the table is in Appendix~\ref{app:results}, and Table~\ref{tab:main} gives the counts for each form. The
 approximation rules are: the number of characters is the number of character presses; a deletion is one character per
-BackSpace or Delete press; an insertion is a character press while the cursor of the A1$'$ replay is not at the end; a
-word boundary is a separator press; and counts in R7 are scaled by $1/(1-p)$. The random processing of R5, R6 and R7
+BackSpace or Delete press; an insertion is a character press while the cursor of the replayed draft is not at the end; a
+word boundary is a separator press; and counts under press suppression are scaled by $1/(1-p)$. The random processing of substitution, permutation and press suppression
 is applied once per log, and the same processed logs are used for matching and for utility; intervals are
 conditional on this one draw of the processing.
 
-For each measure and form we report the Spearman correlation with the value in R0; the median and the 10th and 90th
-percentiles of the ratio to the value in R0, leaving out writers whose R0 value is zero or undefined (with their
-numbers); and the Spearman correlation with the human scores, for R0 and each form side by side. Each is reported per
+For each measure and form we report the Spearman correlation with the value in the unprocessed log; the median and the 10th and 90th
+percentiles of the ratio to that value, leaving out writers whose unprocessed value is zero or undefined (with their
+numbers); and the Spearman correlation with the human scores, for the unprocessed log and each form side by side. Each is reported per
 prompt, with the mean and range over the four prompts, and with bootstrap intervals on the same resamples as the
 matching cells of the same sample.
 
@@ -105,14 +106,14 @@ formulas are not verified against Inputlog (Appendix~\ref{app:results}).
 \label{sec:protocol:summary}
 
 The summary table covers full texts and the 500 writers, with one table for $N = 1{,}000$ and one for $N = 10$, the
-small setting of the threat model. Its rows are the main forms (R0, R1, R2, R3, R3-u, R3-t($w$), R4($w$), R7($p$)), and
-its columns the accuracy of A0, the strongest attacker's accuracy and interval, the selected attacker with the shares
-of resamples, the multiple of $1/N$, the gain over A0, the numbers of process measures that are computed, approximated
-and not computed, and the median Spearman correlation with R0 over the ten measures. The figure plots, for $N =
-1{,}000$ on full texts, the strongest attacker's multiple of $1/N$ against the median Spearman correlation with R0 over
+small setting of the threat model. Its rows are the main forms of Table~\ref{tab:forms}, and
+its columns the accuracy of the length attacker, the strongest attacker's accuracy and interval, the selected attacker with the shares
+of resamples, the multiple of $1/N$, the gain over the length attacker, the numbers of process measures that are computed, approximated
+and not computed, and the median Spearman correlation with the unprocessed values over the ten measures. The figure plots, for $N =
+1{,}000$ on full texts, the strongest attacker's multiple of $1/N$ against the median Spearman correlation with the unprocessed values over
 the ten measures, in which a measure that is not computed counts as zero and an approximated measure counts with its
-approximate value; R4 computes none of the measures and therefore sits at zero. The utility axis is the agreement of
-our own formulas with their values in R0, for these ten measures only; it does not cover measures not yet defined or
+approximate value; segment values compute none of the measures and therefore sit at zero. The utility axis is the agreement of
+our own formulas with their values in the unprocessed log, for these ten measures only; it does not cover measures not yet defined or
 the prediction of scores, and it depends on how the measures are aggregated. The forms that are not dominated on both
 axes are described, against the attackers tried. All cells are given in the appendix, and no cell is selected for being favourable.
 
@@ -139,10 +140,10 @@ diagnostic of the position of true windows is in Appendix~\ref{app:attackers}.
 \subsection{Japanese translation logs}
 \label{sec:protocol:enja}
 
-The fourth question of the study asks how far above chance and above A0 the same kind of matching is on the Japanese
+The fourth question of the study asks how far above chance and above the length attacker the same kind of matching is on the Japanese
 translation logs. The candidates for a log are translations of the same source text by other translators ($N$ = all,
-and $N = 10$). The quantity that answers the question is the accuracy of A2 on R3j, full texts and $N$ = all, with its
-differences from $1/N$ and from A0, and we say that matching ``exceeds'' chance and A0 only if the lower bounds of the
+and $N = 10$). The quantity that answers the question is the accuracy of the segment attacker on categories only, full texts and $N$ = all, with its
+differences from $1/N$ and from the length attacker, and we say that matching ``exceeds'' chance and the length attacker only if the lower bounds of the
 intervals of both differences are above zero. The averaging and the intervals, which resample translators since
 translators and source texts are crossed, are given in Appendix~\ref{app:enja}. ENJA15 is much smaller than KLiCKe,
 and its intervals are expected to be wide.
@@ -169,7 +170,7 @@ section.
 \paragraph{Deviations and predictions.}
 Five deviations are recorded with their times and reasons: escaped characters are undone when reading, processing
 functions no longer drop a column twice, one writer's KeyTAR chunks were generated on the CPU, the main computation
-was made to resume, and, separately, the main computation left R7 out of the registered secondary analysis with $\lambda = 4$ and 16, which was
+was made to resume, and, separately, the main computation left press suppression out of the registered secondary analysis with $\lambda = 4$ and 16, which was
 computed later. None of the first four changed the released columns or a registered value, and the fifth added
 values computed after the main results; in addition, the registered check against Inputlog could not be done (\S\ref{sec:protocol:utility}). Predictions of the strongest attacker's accuracy were registered before any data were acquired; the
 registration states that a miss does not change the conclusions. Both are given in Appendix~\ref{app:checks}.

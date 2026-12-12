@@ -10,12 +10,13 @@ no writer met an exclusion criterion. Every attacker at every $N$, the windows a
 Appendix~\ref{app:results}.
 
 \begin{table*}
-  \caption{The strongest attacker on full texts, 500 writers. A0: accuracy of the total-length attacker. Strongest:
-  accuracy of the best adaptive attacker with its interval; the selected attacker is given with the percentage of
+  \caption{The strongest attacker on full texts, 500 writers. Length: accuracy of the length attacker. Strongest:
+  accuracy of the best attacker within the threat model with its interval; the selected attacker is given with the percentage of
   resamples in which it was selected when this is below 100. $\times 1/N$: the accuracy as a multiple of chance.
-  Gain: the difference from A0 in percentage points. Measures: the numbers of the ten process measures computed with
-  the same inputs as in R0, approximated and not computed; $\rho$: the median over the ten measures of the Spearman
-  correlation with R0 (a measure not computed counts as zero). The measures do not depend on $N$. At 100\% the
+  Gain: the difference from the length attacker in percentage points. Forms and attackers are named in Tables~\ref{tab:forms}
+  and~\ref{tab:attackers}. Measures: the numbers of the ten process measures computed with
+  the same inputs as in the unprocessed log, approximated and not computed; $\rho$: the median over the ten measures of the Spearman
+  correlation with the unprocessed values (a measure not computed counts as zero). The measures do not depend on $N$. At 100\% the
   bootstrap interval is degenerate and does not show the uncertainty.}
   \label{tab:main}
   \small
@@ -23,12 +24,12 @@ Appendix~\ref{app:results}.
   \begin{tabular}{lrlrrlrr}
     \toprule
     \multicolumn{8}{l}{(a) $N = 1{,}000$ ($1/N = 0.1\%$)} \\
-    Form & A0 & Strongest & Attacker & $\times 1/N$ & Gain over A0 & Measures & $\rho$ \\
+    Form & Length & Strongest & Attacker & $\times 1/N$ & Gain & Measures & $\rho$ \\
     \midrule
     \tabinput{sections/generated/main-1000.tex}
     \midrule
     \multicolumn{8}{l}{(b) $N = 10$ ($1/N = 10\%$)} \\
-    Form & A0 & Strongest & Attacker & $\times 1/N$ & Gain over A0 & & \\
+    Form & Length & Strongest & Attacker & $\times 1/N$ & Gain & & \\
     \midrule
     \tabinput{sections/generated/main-10.tex}
     \bottomrule
@@ -38,15 +39,16 @@ Appendix~\ref{app:results}.
 \subsection{The masking of the public release}
 \label{sec:results:masking}
 
-This part asks whether the masking used in the competition (R1) keeps a log apart from its text, measured by the
-strongest attacker's accuracy against $1/N$ and A0, with the negative control beside it. It does not, against the attacker that rebuilds the final draft as the winning solution did: on R1, A1 chose the
-true text for every sampled log in every draw (over all 4,992 writers, 99.9\%; Appendix~\ref{app:results}), at $N = 1{,}000$ as at $N = 10$ (1,000 times $1/N$, a gain of 98.2 points
-[97.1, 99.2] over A0, selected in every resample). R1 gave the same values as the unprocessed log R0, as did R5 and R6
-(Appendix~\ref{app:results}), also for the 18 writers whose rebuilt draft differs from the distributed text. In the negative
+This part asks whether the letter masking used in the competition keeps a log apart from its text, measured by the
+strongest attacker's accuracy against $1/N$ and the length attacker, with the negative control beside it. It does not:
+the draft attacker, which rebuilds the final draft as the winning solution did, chose the true text for every sampled
+log in every draw (over all 4,992 writers, 99.9\%; Appendix~\ref{app:results}), at $N = 1{,}000$ as at $N = 10$ (1,000 times $1/N$, a gain of 98.2 points
+[97.1, 99.2] over the length attacker, selected in every resample). Letter masking gave the same values as the
+unprocessed log, as did substitution and permutation (Appendix~\ref{app:results}), also for the 18 writers whose rebuilt draft differs from the distributed text. In the negative
 control, the same attacker chose the true text in 0.0\% of draws at $N = 1{,}000$ and 9.9\% at $N = 10$, close to
 $1/N$, so the accuracy comes from the link between each log and its own text; the open-world area was 1.000.
 
-This is contribution C1. Under our reading of the stated goal (\S\ref{sec:threat-model:attacker}), on KLiCKe the masking
+This answers the first question of contribution C2. Under our reading of the stated goal (\S\ref{sec:threat-model:attacker}), on KLiCKe the masking
 does not prevent linkage for anyone who holds the essays of the same prompt: the word lengths that the
 masking leaves were enough to pick each essay out of a thousand.
 
@@ -54,54 +56,60 @@ masking leaves were enough to pick each essay out of a thousand.
 \label{sec:results:forms}
 
 This part asks which columns carry the link, measured by the contrasts between adjacent forms
-(\S\ref{sec:protocol:quantities}). Dropping the activity and the text change (R1~$-$~R2) changed little: A1 rebuilt
-the draft from the categories and the position and reached 98.6\% [97.4, 99.6] at $N = 1{,}000$ (difference 1.4
-points [0.4, 2.6]). Dropping the position and the word count as well (R2~$-$~R3) cost the strongest attacker 11.9
-points [9.1, 15.1], but on R3 the editor replay A1$'$, which reads only the category column, still chose the true text
+(\S\ref{sec:protocol:quantities}). Dropping the activity and the text change (from letter masking to key categories) changed little: the
+draft attacker rebuilt the draft from the categories and the position and reached 98.6\% [97.4, 99.6] at $N = 1{,}000$ (difference 1.4
+points [0.4, 2.6]). Dropping the position and the word count as well (categories only) cost the strongest attacker 11.9
+points [9.1, 15.1], but the replay attacker, which reads only the category column, still chose the true text
 in 86.7\% [83.5, 89.5] of draws (867 times $1/N$). Rounding the press times did not change the strongest attacker for
-any $w$, since A1$'$ does not use times; the timing attacker A3 fell from 47.1\% on R3 to 42.6\%, 40.7\% and 5.4\% at
-$w = 10$, $100$ and $1{,}000$\,ms (differences 4.5 [2.4, 6.9], 6.4 [3.2, 9.8] and 41.7 [37.2, 46.1] points).
+any rounding, since the replay attacker does not use times; the timing attacker fell from 47.1\% on categories only to 42.6\%, 40.7\% and 5.4\% with
+times rounded to 10, 100 and 1{,}000\,ms (differences 4.5 [2.4, 6.9], 6.4 [3.2, 9.8] and 41.7 [37.2, 46.1] points).
 
-Merging the separators into one category (R3~$-$~R3-u) lowered the strongest attacker by 50.7 points [46.0, 55.1], to
-36.0\% [31.9, 40.2], by A3 with its mean timing term. On R3-u, A0 counts all characters, separators included, and
-reached 19.2\% by itself, so the gain over A0 is 16.8 points [13.6, 20.1]. Releasing only the segment values kept A2 at its value on R3 for $w =
-1$ (40.5\% [36.1, 44.8]), lowered it to 4.4\% [2.8, 6.3] for $w = 2$, and for $w = 4$ and $8$ left no attacker above
-A0. Suppression lowered the strongest
-attacker to 70.2\% [66.0, 74.2], 14.3\% [11.5, 17.4] and 2.2\% [1.4, 3.4] for $p = 0.1$, $0.25$ and $0.5$; at $p =
-0.5$ the strongest attacker was A0 (gain 0.0 [0.0, 1.1]). On all 4,992 writers (Appendix~\ref{app:results}), with
-the main penalty, R4(4) reached 0.65\% [0.47, 0.87], a gain over A0 of 0.15 points [0.0, 0.40], and at $N = 10$ the
-gain on R4(8) had a lower bound above zero. With the lighter penalty $\lambda = 4$, a registered secondary analysis at
-$N = 1{,}000$ (\S\ref{sec:attackers:alignment}), A2 reached 75.1\%, 36.4\% and 4.5\% for $w = 1$, $2$ and $4$, and
-75.1\%, 51.2\% and 0.20\% for $p = 0.1$, $0.25$ and $0.5$; the values on R7 were computed only after the main results,
-since the main computation left R7 out of this analysis by a deviation (Appendix~\ref{app:checks:deviations}).
+Merging the separators into one category lowered the strongest attacker by 50.7 points [46.0, 55.1], to
+36.0\% [31.9, 40.2], by the timing attacker with its mean timing term. There the length attacker counts all characters, separators
+included, and reached 19.2\% by itself, so the gain over it is 16.8 points [13.6, 20.1]. Releasing only the segment
+values kept the segment attacker at its value on categories only (40.5\% [36.1, 44.8]), lowered it to 4.4\%
+[2.8, 6.3] when the values were coarsened by two, and left no attacker above the length attacker when they were
+coarsened by four or eight. Press suppression lowered the strongest
+attacker to 70.2\% [66.0, 74.2], 14.3\% [11.5, 17.4] and 2.2\% [1.4, 3.4] when a tenth, a quarter and half of the presses were dropped; with half, the strongest attacker was the length
+attacker (gain 0.0 [0.0, 1.1]). On all 4,992 writers (Appendix~\ref{app:results}), with
+the main penalty, segment values coarsened by four reached 0.65\% [0.47, 0.87], a gain over the length attacker of
+0.15 points [0.0, 0.40], and at $N = 10$ the gain on those coarsened by eight had a lower bound above zero. With the lighter penalty $\lambda = 4$, a registered secondary analysis at
+$N = 1{,}000$ (\S\ref{sec:attackers:alignment}), the segment attacker reached 75.1\%, 36.4\% and 4.5\% on segment values
+coarsened by one, two and four, and 75.1\%, 51.2\% and 0.20\% when a tenth, a quarter and half of the presses were
+dropped; the values under suppression were computed only after the main results, since the main computation left
+suppression out of this analysis by a deviation (Appendix~\ref{app:checks:deviations}).
 
-At $N = 10$, A0 alone already chose the true text in 61.6\% of draws, so the gains are smaller
-(Table~\ref{tab:main}b): 32.0 points on R3, 3.8 points [2.2, 5.4] on R3-u, and none whose lower bound is above zero
-on R4($w$) and on R7 with $p \geq 0.25$ (\S\ref{sec:protocol:quantities}). The negative control stayed near $1/N$ for every form
+At $N = 10$, the length attacker alone already chose the true text in 61.6\% of draws, so the gains are smaller
+(Table~\ref{tab:main}b): 32.0 points on categories only, 3.8 points [2.2, 5.4] on merged separators, and none whose lower bound is
+above zero on segment values and on suppression of a quarter of the presses or more (\S\ref{sec:protocol:quantities}). The negative control stayed near $1/N$ for every form
 (9.6\% to 11.5\% at $N = 10$, at most 0.34\% at $N = 1{,}000$).
 
-This is the first axis of contribution C2, from the registered main analysis. The forms that keep the key categories (R2,
-R3, R3-t) left matching within 14 points of the masking, and the times were not needed by the strongest attacker. Merging
-the separators (36.0\%), coarsening the segment values to $w \geq 2$ (4.4\% or less) and suppressing at least a
-quarter of the presses (14.3\% or less) gave the lowest values at $N = 1{,}000$, and on R4(4), R4(8) and R7(0.5) the
-gain over the total length had a lower bound of zero, though with the registered $\lambda = 4$ A2 gained on R4(4)
-(4.5\%). These contrasts contain the difference in attackers as well as in columns
+This is the first axis of contribution C2, from the registered main analysis. The forms that keep the key categories
+(key categories, categories only and rounded times) left matching within 14 points of the masking, and the times were not needed by the strongest attacker. Merging
+the separators (36.0\%), coarsening the segment values by two or more (4.4\% or less) and suppressing at least a
+quarter of the presses (14.3\% or less) gave the lowest values at $N = 1{,}000$, and on segment values coarsened by four or eight and on the half
+suppression the gain over the total length had a lower bound of zero, though with the registered $\lambda = 4$ the
+segment attacker gained on values coarsened by four (4.5\%). These contrasts contain the difference in attackers as well as in columns
 (\S\ref{sec:threat-model:bias}).
 
-\emph{Exploration.} Two analyses decided after these results (Appendix~\ref{app:exploratory}), A2 and A1$'$ with
-$\lambda$ from 2 to 16 and A2 aligning chunks of 20 segments anywhere in the text, raised the strongest attacker at $N
-= 1{,}000$ to 98.5\% [97.4, 99.4] on R3 and R4(1), to 92.3\% [89.9, 94.5], 48.2\% [43.9, 52.4] and 2.4\% [1.3, 3.6]
-for $w = 2$, $4$ and $8$, and to 93.0\% and 62.3\% [58.1, 66.3] for $p = 0.1$ and $0.25$; R7(0.5) stayed at A0. These
+\emph{Exploration.} Two analyses decided after these results (Appendix~\ref{app:exploratory}), the segment and replay attackers with
+$\lambda$ from 2 to 16 and the segment attacker aligning chunks of 20 segments anywhere in the text, raised the
+strongest attacker at $N = 1{,}000$ to 98.5\% [97.4, 99.4] on categories only and uncoarsened segment values, to
+92.3\% [89.9, 94.5], 48.2\% [43.9, 52.4] and 2.4\% [1.3, 3.6] for segment values coarsened by two, four and eight,
+and to 93.0\% and 62.3\% [58.1, 66.3] when a tenth and a quarter of the presses were dropped; the half suppression
+stayed at the length attacker. These
 variants were selected on the evaluated logs. A third analysis, also decided after these results, removes that
 selection: under the registered split, one attacker chooses its alignment and $\lambda$ together on the writers of
 the other pair of prompts, whose logs paired with their texts the threat model lets an attacker learn on
-(\S\ref{sec:threat-model:attacker}), and never on the evaluated logs. It chose A2 on chunks on the forms up to R4(8)
-and R7(0.1) and A2 on R7(0.25) and R7(0.5), with $\lambda = 2$ except on R4(8), in both folds, and reached exactly the
-values above on every form, while on R7(0.5) it matched 1.0\%, below the total length (intervals conditional on the
-chosen pair). So on R4(2), R4(4) and R7(0.25) the low values of the main analysis reflected its attackers
-(differences of 48 to 88 points), not a choice made on the evaluated logs; of the frontier forms, R7(0.5) stayed at
-A0 and R4(8) rose by 2.3 points [1.1, 3.4]. At $N = 10$, R4(4) rose to 78.1\% and R4(8) to 30.3\%. R3-u was not run
-against these attackers, and none of these analyses changes the answers to the four questions.
+(\S\ref{sec:threat-model:attacker}), and never on the evaluated logs. It chose the segment attacker on chunks on the forms up to segment values coarsened by eight and on the
+suppression of a tenth, and the segment attacker on full texts under the stronger suppressions, with $\lambda = 2$
+except on segment values coarsened by eight, in both folds, and reached exactly the
+values above on every form, while on the half suppression it matched 1.0\%, below the total length (intervals conditional on the
+chosen pair). So on segment values coarsened by two and four and on the suppression of a quarter, the low values of
+the main analysis reflected its attackers (differences of 48 to 88 points), not a choice made on the evaluated logs;
+of the frontier forms, the half suppression stayed at the length attacker and segment values coarsened by eight rose
+by 2.3 points [1.1, 3.4]. At $N = 10$, segment values coarsened by four rose to 78.1\% and by eight to 30.3\%.
+Merged separators were not run against these attackers, and none of these analyses changes the answers to the four questions.
 
 \subsection{The cost to the process measures}
 \label{sec:results:utility}
@@ -113,7 +121,7 @@ against these attackers, and none of these analyses changes the answers to the f
       width=\linewidth, height=0.62\linewidth,
       xmin=0.8, xmax=2000, ymin=-0.06, ymax=1.08,
       xlabel={Strongest attacker at $N = 1{,}000$, multiple of $1/N$},
-      ylabel={Median Spearman correlation with R0},
+      ylabel={Median Spearman correlation with unprocessed},
       tick label style={font=\scriptsize}, label style={font=\footnotesize},
       xtick={1,10,100,1000}, xticklabels={1,10,100,1{,}000},
       ytick={0,0.25,0.5,0.75,1}, axis lines=left,
@@ -146,61 +154,70 @@ against these attackers, and none of these analyses changes the answers to the f
 \end{figure}
 
 This part asks what each form costs writing research, measured by the agreement of the ten process measures with
-their values in R0 (\S\ref{sec:protocol:utility}). R0 and R1 compute all ten measures as before. R2 and R3 compute the
-P-bursts, the pauses and the variance of the production rate as in R0 and approximate the R-bursts, deletions and
+their unprocessed values (\S\ref{sec:protocol:utility}). Letter masking computes all ten measures as before. Key
+categories and categories only compute the P-bursts, the pauses and the variance of the production rate as before and
+approximate the R-bursts, deletions and
 insertions, with correlations from 0.19 (insertion proportion) to 0.85 (deletion proportion); with the five measures
-computed as in R0, the median is 0.92. Our approximation rules do not use the position column of R2, so R2 has the
-values of R3, and the dominance of R3 over R2 below is a property of these rules. At $w = 1{,}000$\,ms five measures cannot be computed,
-R3-u loses the pauses within and between words, and R4 computes none (Table~\ref{tab:main}).
+computed as before, the median is 0.92. Our approximation rules do not use the position column of key categories, so
+that form has the values of categories only, and the dominance of categories only over it below is a property of
+these rules. With times rounded to one second five measures cannot be computed, merged separators lose the pauses
+within and between words, and segment values compute none (Table~\ref{tab:main}).
 
-Figure~\ref{fig:tradeoff} plots the two axes. In the main analysis, the forms that no other form dominates are R0 and R1, R3, the three
-levels of suppression and R4(8). R3 dominates R2 and R3-t, which have the same or a lower correlation and the same
-accuracy or a higher one, and, with $\lambda = 8$ only, R7(0.25) dominates R3-u, with a lower accuracy (14.3\% against 36.0\%) and a higher
+Figure~\ref{fig:tradeoff} plots the two axes. In the main analysis, the forms that no other form dominates are the unprocessed log and letter masking,
+categories only, the three levels of suppression and segment values coarsened by eight. Categories only dominate key
+categories and rounded times, which have the same or a lower correlation and the same accuracy or a higher one, and,
+with $\lambda = 8$ only, the suppression of a quarter dominates merged separators, with a lower accuracy (14.3\% against 36.0\%) and a higher
 correlation (0.81 against 0.63); with the registered $\lambda = 4$ it matched 51.2\%, so the order of these two rests on
-the penalty, while R7(0.5) dominates R3-u under every penalty reported.
+the penalty, while the half suppression dominates merged separators under every penalty reported.
 The approximations also change how a measure relates to the human scores: its correlation with the score, averaged
-over the prompts, moved by more than 0.1 from R0 (point estimates) for two of the ten measures on R2 and R3, three on R7(0.25) and four on
-R7(0.5), so a measure can change sign or strength; the mean pause, for example, correlates with the score at $-0.11$ in R0 and $-0.36$ in R7(0.25)
+over the prompts, moved by more than 0.1 from its unprocessed value (point estimates) for two of the ten measures on key categories and
+categories only, three under the suppression of a quarter and four under the half suppression, so a measure can change
+sign or strength; the mean pause, for example, correlates with the score at $-0.11$ unprocessed and $-0.36$ when a
+quarter of the presses are dropped
 (Appendix~\ref{app:results}). The utility axis
-measures agreement with R0, not whether a measure keeps its relation to the quality of writing.
+measures agreement with the unprocessed values, not whether a measure keeps its relation to the quality of writing.
 
-This is the second axis of contribution C2, read from the forms that no other form dominates. R3 kept 86.7\% with
-five measures as in R0 and a median correlation of 0.92; suppressing a tenth, a quarter and a half of the presses gave
-70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70; R4(8) gave 0.14\% and no measure. The floor on the forms
+This is the second axis of contribution C2, read from the forms that no other form dominates. Categories only kept 86.7\% with
+five measures as before and a median correlation of 0.92; suppressing a tenth, a quarter and a half of the presses gave
+70.2\%, 14.3\% and 2.2\% with medians of 0.85, 0.81 and 0.70; segment values coarsened by eight gave 0.14\% and no measure. The floor on the forms
 that compute measures was thus 2.2\%, 22 times $1/N$, reached by the total length alone, and at $N = 10$ it was 57.1\%
 (Table~\ref{tab:main}b); the median correlation is ours, over ten measures with a measure not computed counted as zero
 (\S\ref{sec:protocol:summary}). Every
-main form from R2 on computed the R-burst length and the two insertion measures at mean correlations over the prompts
+main form from key categories on computed the R-burst length and the two insertion measures at mean correlations over the prompts
 of 0.11 to 0.48, or not at all (Appendix~\ref{app:results}).
 
 \subsection{Windows and the open world}
 \label{sec:results:windows}
 
 This part asks whether releasing parts of logs changes the picture, and how well the scores separate candidate sets
-with and without the true text. On windows, where A1 and A1$'$ are not run, A2 was the strongest attacker on R0 to R3,
-R3-t and R4(1), with the same values on all of them, since A2 reads only the segments. At $N = 1{,}000$ it chose the
+with and without the true text. On windows, where the draft and replay attackers are not run, the segment attacker was the strongest on every form
+from the unprocessed log to categories only, on rounded times and on uncoarsened segment values, with the same values
+on all of them, since it reads only the segments. At $N = 1{,}000$ it chose the
 true window in 65.8\% [63.9, 67.8] of draws with $k = 5$ and in 72.3\% [70.2, 74.5] with $k = 20$; at $N = 10$, in 84\%
 to 88\%. The other forms are in Appendix~\ref{app:results}. Each decoy contributed one window, so these values
 hold for far fewer candidates than an attacker searching every position of every text would face
-(\S\ref{sec:threat-model:bias}), and no process measure is defined on windows. On windows of 5 to 50 segments at $N = 1{,}000$, A2
-chose the true window in 44\% to 58\% of draws on R4(2) and 13\% to 43\% on R4(4).
+(\S\ref{sec:threat-model:bias}), and no process measure is defined on windows. On windows of 5 to 50 segments at $N = 1{,}000$, the
+segment attacker chose the true window in 44\% to 58\% of draws on segment values coarsened by two and 13\% to 43\%
+on those coarsened by four.
 
-In the open-world diagnostic, the area was 1.000 for R0 and R1, 0.978 for R2, 0.774 [0.753, 0.795] for R3 and R3-t
-and at most 0.62 for the other forms. Within each log, a large margin between the best and the second-best candidate
-marked correct matches: on R3, the 80\% of logs and draws with the largest margins were all matched correctly
+In the open-world diagnostic, the area was 1.000 for the unprocessed log and letter masking, 0.978 for key categories,
+0.774 [0.753, 0.795] for categories only and rounded times and at most 0.62 for the other forms. Within each log, a large margin between the best and the second-best candidate
+marked correct matches: on categories only, the 80\% of logs and draws with the largest margins were all matched correctly
 (exploratory; Appendix~\ref{app:exploratory}). KeyTAR, the reference outside the threat model, stayed
-below A0 on every form and $N$ (Appendix~\ref{app:results}).
+below the length attacker on every form and $N$ (Appendix~\ref{app:results}).
 
 \subsection{The Japanese translation logs}
 \label{sec:results:enja}
 
-This part asks question 4: whether the same kind of matching exceeds chance and A0 on logs typed with an input method,
-measured by A2 on R3j at $N$ = all (\S\ref{sec:protocol:enja}). No session met an exclusion criterion, so all 76
-sessions of 39 translators on six source texts were used, with 12 or 13 candidates per log. On R3j, which keeps no
-string, A2 chose the true translation in 51.6\% [39.3, 63.5] of logs, against $1/N$ = 7.9\% and 11.9\% [5.3, 19.7] for
-A0 (means over the six source texts). The differences were 43.7 points [31.4, 55.6] from $1/N$ and 39.7 points [25.6, 53.0] from A0; both lower bounds
-are above zero, so by the registered rule matching exceeds chance and A0. Accuracy ranged from 33\% to
-77\% over the source texts, and R3j-t($w$) and R4($w$) also exceeded both (Appendix~\ref{app:enja}); A2 reads the same
-segments from R3j, R3j-t($w$) and R4(1), so these share its values. The result is
+This part asks question 4: whether the same kind of matching exceeds chance and the length attacker on logs typed with an input method,
+measured by the segment attacker on categories only at $N$ = all (\S\ref{sec:protocol:enja}). No session met an exclusion criterion, so all 76
+sessions of 39 translators on six source texts were used, with 12 or 13 candidates per log. On categories only, which keep no
+string, the segment attacker chose the true translation in 51.6\% [39.3, 63.5] of logs, against $1/N$ = 7.9\% and
+11.9\% [5.3, 19.7] for the length attacker (means over the six source texts). The differences were 43.7 points
+[31.4, 55.6] from $1/N$ and 39.7 points [25.6, 53.0] from the length attacker; both lower bounds
+are above zero, so by the registered rule matching exceeds chance and the length attacker. Accuracy ranged from 33\% to
+77\% over the source texts, and rounded times and segment values also exceeded both (Appendix~\ref{app:enja}); the
+segment attacker reads the same segments from categories only, rounded times and uncoarsened segment values, so these
+share its values. The result is
 conditional (\S\ref{sec:discussion:limits}): without any string, the categories of input-method events kept enough
 of a translation's segment structure to choose it in half of the logs.

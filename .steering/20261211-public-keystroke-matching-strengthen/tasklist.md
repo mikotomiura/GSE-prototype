@@ -26,7 +26,10 @@
   - [x] JEDM の雛形で組む（manuscript-jedm/・6c4bf020）・引用 V630・V631（c8ad3bff）
   - [x] 記録を出さない出し方の節と付録・表と図の生成（5fa3ccdd・46faa67f・判断 8）
   - [x] 題・抄録・序論・関連研究・生成 AI の申告（d5d2f6b9）
-  - [ ] 脅威の節を短く＋模式図 1 枚、記号を言葉の名前に（outline-jedm.md §4）、考察を手引き（C3）に、結論、preprint.tex に withhold を足す、付録へ移す
-  - [ ] readability.py の後の数（withhold.tex は 9 節の外なので別に測る）
+  - [x] 考察を手引き（C3）に（判断の表 1 枚）・序論の C3・結論と考察の冒頭と限界に C1（eaf5b8fe）
+  - [x] 脅威の節を短く＋模式図 1 枚・全文は付録 A へ・preprint.tex に withhold と付録を足す・年の無い引用 4 件（54d6f19a）
+  - [x] 記号を言葉の名前に（data・attackers・protocol・results・discussion の地の文。表の列は記号のまま）・結果の「This is contribution C1」を C2 に直した
+  - [x] readability.py の後の数（withhold.tex は別に測った・design.md）
+  - [ ] 40 語超の文と否定や限定の重なりを減らす（目標 30 以下・40 以下）
 - [ ] 3. 一言の作り直し（分析 9 の結果と客観的な棚卸しから）
 - [ ] 4. attack-me（Codex を含む）と /cross-review

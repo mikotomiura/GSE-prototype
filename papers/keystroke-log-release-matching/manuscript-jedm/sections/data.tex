@@ -50,11 +50,12 @@ The registered checks, which report counts only, led to one deviation, undoing e
 \subsection{Release forms}
 \label{sec:data:forms}
 
-A release form fixes, for each column, what is released. Table~\ref{tab:forms} lists the forms. R0 is the unprocessed
-log, a reference. R1 is the masking of the competition data~\cite{kaggle2023lwp}. R2 to R4 release less and less: key
-categories with the position and word count, key categories alone, categories with characters and separators merged,
-and the sequence of segment values alone. R3-t rounds the press times and R7 suppresses presses at random. Two further
-forms, R5 (substitution) and R6 (permutation), are our definitions after the names of processing steps in Vassallo et
+A release form fixes, for each column, what is released. Table~\ref{tab:forms} lists the forms; the text calls them by
+name, and the symbols in parentheses are used only in the tables. The unprocessed log is a reference. Letter masking is
+the masking of the competition data~\cite{kaggle2023lwp}. The next forms release less and less: key categories with the
+position and word count, categories only, merged separators (categories with characters and separators merged), and
+segment values alone. Rounded times round the press times, and press suppression drops presses at random. Two further
+forms, substitution and permutation, are our definitions after the names of processing steps in Vassallo et
 al.~\cite{vassallo2017privacy}; they are defined and reported in Appendix~\ref{app:results}. The masking with
 \texttt{@} of the programming datasets~\cite{edwards2023csedm} is not a form here, since it hides names and not the
 text.
@@ -62,41 +63,42 @@ text.
 \begin{table*}
   \caption{Release forms for KLiCKe. ``Category'' is one of 16 key categories (letter, digit, space, punctuation,
   BackSpace, Delete, Enter, ArrowLeft, ArrowRight, Home, End, other navigation, Control and Meta, other modifiers,
-  mouse, other). In R3-u, letters, digits, space, punctuation and Enter are merged into one category ``char''.
-  ``Down'' is the press time. Segment values are defined in Section~\ref{sec:attackers:segments}. Forms R5 and R6 are
-  in Appendix~\ref{app:results}.}
+  mouse, other). In merged separators, letters, digits, space, punctuation and Enter are merged into one category ``char''.
+  ``Down'' is the press time. Segment values are defined in Section~\ref{sec:attackers:segments}. Substitution (R5) and
+  permutation (R6) are in Appendix~\ref{app:results}.}
   \label{tab:forms}
   \small
   \begin{tabular}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.1\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}}
     \toprule
     Form & Pressed key & Activity and text change & Position and word count & Times \\
     \midrule
-    R0 No processing & As is & As is & As is & As is \\
-    R1 \texttt{q} masking & Letters and digits to \texttt{q} & As is, letters and digits to \texttt{q} & As is & As is \\
-    R2 Categories & Category & Dropped & As is & As is \\
-    R3 Categories only & Category; released key dropped & Dropped & Dropped & Down only \\
-    R3-u Separators merged & Category, with ``char'' & Dropped & Dropped & Down only \\
-    R3-t($w$) Rounded times & As R3 & Dropped & Dropped & Down rounded to $\lfloor t/w \rfloor w$, with
+    Unprocessed log (R0) & As is & As is & As is & As is \\
+    Letter masking (R1) & Letters and digits to \texttt{q} & As is, letters and digits to \texttt{q} & As is & As is \\
+    Key categories (R2) & Category & Dropped & As is & As is \\
+    Categories only (R3) & Category; released key dropped & Dropped & Dropped & Down only \\
+    Merged separators (R3-u) & Category, with ``char'' & Dropped & Dropped & Down only \\
+    Rounded times (R3-t($w$)) & As R3 & Dropped & Dropped & Down rounded to $\lfloor t/w \rfloor w$, with
       $w = 10$, $100$, $1{,}000$\,ms \\
-    R4($w$) Segment values & \multicolumn{4}{>{\raggedright\arraybackslash}p{0.75\linewidth}}{Only the sequence
+    Segment values (R4($w$)) & \multicolumn{4}{>{\raggedright\arraybackslash}p{0.75\linewidth}}{Only the sequence
       $\lfloor v/w \rfloor$ of the segment values $v$ of the log, with $w = 1$, $2$, $4$, $8$} \\
-    R7($p$) Suppression & As R3; each press and its release dropped with probability $p = 0.1$, $0.25$, $0.5$ &
+    Press suppression (R7($p$)) & As R3; each press and its release dropped with probability $p = 0.1$, $0.25$, $0.5$ &
       Dropped & Dropped & Down of the remaining presses \\
     \bottomrule
   \end{tabular}
 \end{table*}
 
 \paragraph{What the coarser forms keep.}
-Forms R3, R3-u, R3-t and R7 release the event number, the press time and the category of the pressed key, and nothing
-else. Release times and hold times are dropped because they carry the duration of a drag or of a held key, and the
+Categories only, merged separators, rounded times and press suppression release the event number, the press time and
+the category of the pressed key, and nothing else. Release times and hold times are dropped because they carry the duration of a drag or of a held key, and the
 released key is dropped because a released key that differs from the pressed key could reveal the order of releases.
 Columns that the table does not list, such as the pause time distributed with KLiCKe, are dropped in every form except
-R0, and no form keeps a column derived from times. R3-t differs from R3 only in its times, so attackers that do not
-use times give the same values in both. In R7 the remaining events are renumbered. A drag's duration, and that of a
+the unprocessed log, and no form keeps a column derived from times. Rounded times differ from categories only in their
+times, so attackers that do not use times give the same values in both. Under press suppression the remaining events
+are renumbered. A drag's duration, and that of a
 held key when the next press follows its release, still remains as a lower bound of the next press interval, which a
 form that releases press times cannot remove. These definitions follow checks on synthetic logs made before
 registration (Appendix~\ref{app:checks:synthetic}).
 
 \paragraph{Forms for ENJA15.}
-For ENJA15 the forms are R0j (no processing); R3j, which replaces each key event by one of eight categories and
-removes every string; R3j-t($w$), with rounded press times; and R4($w$) (Appendix~\ref{app:enja}).
+For ENJA15 the forms are the unprocessed log; categories only, which replaces each key event by one of eight
+categories and removes every string; rounded times; and segment values (Appendix~\ref{app:enja}).
