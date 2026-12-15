@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.DS_Store
+# data must stay outside the repository
+*.csv
+*.ndjson
+*.jsonl
+*.zip
+*.tar.gz
+*.age
+*.npz
+*.pkl
+# released table of hashes of the symbolization kit
+!papers/per-person-learning/kit/symbols/hashes/*.csv

@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# 段 1 の論文の公開 repo（keystroke-two-tests-power）の中身を、GSE のコミット済みの中身から写す（判断 13）。
+# 使い方: assemble.sh <GSE の checkout（枝 docs/per-person-power-paper）> <出力先（空か、.git だけのディレクトリ）>
+# 写す一覧はこのファイルが単一の記録。写した後の検査は出力先の tools/verify.sh。
+# 書き換えるファイルは無い（凍結したコードと記録はバイト単位で写す。論文 3 の公開 repo の判断 1 と同じ）。
+# パスを変えるのは、事後の計算（得られる得・表）と原稿だけ。得られる得の attain.py は自分の 3 つ上を repo の根として
+# 段 1 の scripts を読むので、3 段の深さ（analysis/posthoc/attainable-gain/）に置く。
+# 終了コード: 0 = 写した / 1 = 一覧のファイルが無い / 2 = 使い方
+set -euo pipefail
+export LC_ALL=C
+[ $# -eq 2 ] || { echo "usage: assemble.sh <gse-checkout> <out>" >&2; exit 2; }
+SRC="$(cd "$1" && pwd -P)"; OUT="$2"
+if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null | grep -v '^\.git$' || true)" ]; then
+  echo "output dir is not empty (only .git may exist): $OUT" >&2; exit 2
+fi
+parent="$OUT"; while [ ! -e "$parent" ]; do parent="$(dirname "$parent")"; done
+case "$(cd "$parent" && pwd -P)/" in "$SRC"/*) echo "output must be outside the GSE checkout" >&2; exit 2 ;; esac
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd -P)"
+case "$OUT/" in "$SRC"/*) echo "output must be outside the GSE checkout" >&2; exit 2 ;; esac
+
+BRANCH_NAME=docs/per-person-power-paper
+STEER=.steering/20261215-per-person-power-paper
+# 1) ディレクトリごと（追跡済みのファイル全部）
+WHOLE=(experiments/20261130-per-person-power-stage1)
+# 2) 依存先（pinned7.py が SHA-256 で照らして読み込む）: スクリプトと SEED・実行の手順だけ（条件・notes・results は入れない）
+DEP_DIRS=(
+  experiments/20261104-timeseries-tau-extend
+  experiments/20261110-per-person-sensitivity
+  experiments/20261112-sensitivity-ten-seeds
+  experiments/20261126-per-person-weight-eye-v2
+)
+# 依存先のうち scripts の外で照らされるファイル
+DEP_FILES=(experiments/20261110-per-person-sensitivity/results/calibration.json)
+KIT=papers/per-person-learning/kit/symbols          # pinned7.py がこのパスで照らすので、パスを変えない
+# 3) 事後の計算と表（パスを変える: GSE のパス → 公開のパス）
+MOVE=(
+  "$STEER/attainable-gain/attain.py|analysis/posthoc/attainable-gain/attain.py"
+  "$STEER/attainable-gain/classify.py|analysis/posthoc/attainable-gain/classify.py"
+  "$STEER/attainable-gain/plan.md|analysis/posthoc/attainable-gain/plan.md"
+  "$STEER/attainable-gain/out_P.json|analysis/posthoc/attainable-gain/out_P.json"
+  "$STEER/attainable-gain/out_R.json|analysis/posthoc/attainable-gain/out_R.json"
+  "$STEER/attainable-gain/classify-out.txt|analysis/posthoc/attainable-gain/classify-out.txt"
+  "$STEER/paper-write/make_tables.py|analysis/posthoc/tables/make_tables.py"
+  "$STEER/paper-write/posthoc.py|analysis/posthoc/tables/posthoc.py"
+  "$STEER/paper-write/boundary.py|analysis/posthoc/tables/boundary.py"
+)
+# 4) 原稿（outline.md は入れない: 投稿先と内部の状態）
+PAPER=papers/per-person-power-map/manuscript
+PAPER_FILES=(main.tex supplement.tex references.bib build.sh BUILD.md submission/title-page.tex)
+# 5) 公開 repo だけのファイル（README・ライセンス・検査・事前登録の英訳）。この dir の files/ の下にある
+FILES="$STEER/public-repo/files"
+
+cd "$SRC"
+[ "$(git branch --show-current)" = "$BRANCH_NAME" ] || { echo "the checkout is not on $BRANCH_NAME" >&2; exit 1; }
+# ref は最初に 1 度だけコミットの id に固定する（一覧・写し・来歴の表が同じコミットを見る）
+REF="$(git rev-parse --verify -q 'HEAD^{commit}')" || { echo "HEAD not found" >&2; exit 1; }
+fail=0
+declare -a list=()
+add_dir() {  # <dir> <filter: all|dep>
+  local d="$1" mode="$2" n=0 f
+  while IFS= read -r f; do
+    if [ "$mode" = dep ]; then
+      case "$f" in
+        "$d"/scripts/*|"$d"/run*.sh|"$d"/SEED) ;;
+        *) continue ;;
+      esac
+    fi
+    list+=("$f"); n=$((n + 1))
+  done < <(git ls-tree -r --name-only "$REF" -- "$d")
+  [ "$n" -gt 0 ] || { echo "no tracked files under $d at $REF" >&2; fail=1; }
+}
+for d in "${WHOLE[@]}"; do add_dir "$d" all; done
+for d in "${DEP_DIRS[@]}"; do add_dir "$d" dep; done
+add_dir "$KIT" all
+add_dir "$FILES" all
+for f in "${DEP_FILES[@]}"; do list+=("$f"); done
+for f in "${PAPER_FILES[@]}"; do list+=("$PAPER/$f"); done
+while IFS= read -r f; do list+=("$f"); done < <(git ls-tree -r --name-only "$REF" -- "$PAPER/generated")
+for m in "${MOVE[@]}"; do list+=("${m%%|*}"); done
+
+for f in "${list[@]}"; do
+  git cat-file -e "$REF:$f" 2>/dev/null || { echo "file not in $REF: $f" >&2; fail=1; }
+done
+# シンボリックリンク（mode 120000）は写さない
+links="$(git ls-tree -r "$REF" -- "${list[@]}" | awk '$1 == "120000" {print $4}')"
+[ -z "$links" ] || { echo "symbolic links are not copied:" >&2; echo "$links" >&2; fail=1; }
+dup="$(printf '%s\n' "${list[@]}" | sort | uniq -d)"
+[ -z "$dup" ] || { echo "path listed twice: $dup" >&2; fail=1; }
+[ "$fail" -eq 0 ] || exit 1
+
+# コミット済みの中身を写す（作業ツリーの変更は写らない）
+git archive --format=tar "$REF" -- "${list[@]}" | tar -x -C "$OUT"
+# 公開のパスへ
+declare -A dest=()
+for m in "${MOVE[@]}"; do
+  s="${m%%|*}"; t="${m#*|}"; dest["$s"]="$t"
+  mkdir -p "$OUT/$(dirname "$t")"; mv "$OUT/$s" "$OUT/$t"
+done
+mkdir -p "$OUT/paper/submission"
+for f in "${PAPER_FILES[@]}"; do dest["$PAPER/$f"]="paper/$f"; mv "$OUT/$PAPER/$f" "$OUT/paper/$f"; done
+mv "$OUT/$PAPER/generated" "$OUT/paper/generated"
+while IFS= read -r f; do dest["$f"]="paper/generated/${f#$PAPER/generated/}"; done < <(git ls-tree -r --name-only "$REF" -- "$PAPER/generated")
+rmdir "$OUT/$PAPER/submission" "$OUT/$PAPER" "$OUT/papers/per-person-power-map"
+# 公開 repo だけのファイルは根へ
+while IFS= read -r f; do dest["$f"]="${f#$FILES/}"; done < <(git ls-tree -r --name-only "$REF" -- "$FILES")
+(cd "$OUT/$FILES" && tar -cf - .) | tar -xf - -C "$OUT"
+rm -rf "$OUT/.steering"
+[ -z "$(ls -A "$OUT/papers")" ] && { echo "papers/ unexpectedly empty" >&2; exit 1; } || true
+
+export TZ=UTC0
+# 開発の repo の来歴（各ファイルを最初と最後に入れたコミットの時刻と id）
+row() {  # <path in the development repo> <path in the release>
+  local first last
+  first="$(git log "$REF" --diff-filter=A --follow --format='%H%x09%cd' --date=format-local:'%Y-%m-%dT%H:%M:%SZ' -- "$1" | tail -1)"
+  last="$(git log "$REF" -1 --format='%H%x09%cd' --date=format-local:'%Y-%m-%dT%H:%M:%SZ' -- "$1")"
+  [ -n "$first" ] && [ -n "$last" ] || { echo "no commit found for $1" >&2; exit 1; }
+  printf '%s\t%s\t%s\t%s\n' "$2" "$1" "$first" "$last"
+}
+{
+  printf 'path\tdev_path\tfirst_commit\tfirst_commit_utc\tlast_commit\tlast_commit_utc\n'
+  for f in "${list[@]}"; do
+    case "$f" in "$FILES"/*) continue ;; esac   # 公開 repo だけのファイルは公開 repo の履歴が来歴
+    row "$f" "${dest[$f]:-$f}"
+  done | sort
+} > "$OUT/source-commits.tsv"
+printf 'ref\tcommit\nbranch\t%s\n' "$(git rev-parse "$REF")" > "$OUT/source.tsv"
+echo "copied ${#list[@]} files into $OUT"
