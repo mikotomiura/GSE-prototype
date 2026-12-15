@@ -142,7 +142,8 @@ def listing(root):
         return [p.decode() for p in out.split(b"\0") if p], True
     paths = []
     for d, ds, fs in os.walk(root):
-        ds[:] = sorted(x for x in ds if not (d == root and x == ".git"))
+        # bytecode caches written while the checks run are ignored, as .gitignore ignores them in a checkout
+        ds[:] = sorted(x for x in ds if not (d == root and x == ".git") and x != "__pycache__")
         paths += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for f in sorted(fs)]
     return paths, False
 
