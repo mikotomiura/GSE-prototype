@@ -26,7 +26,7 @@
 
 ## 2. 母集団（列挙の出どころ）
 
-（1 次の篩いの結果が戻ってから埋める）
+母集団は (a) 41 誌 ＋ (c) の新しい 15 誌 ＋ (d) の 14 誌（(d) の Stat は (a) と重なる）で、計 70 誌（第 3 節）。サブエージェントには (a) の未照合の 5 誌（IwC・BIT・IEEE TAC・THMS・Pattern Recognition）と (c) の Psychometrika・JABES も一緒に渡した。(e) は OpenAlex の枠が戻った後に足す。
 
 出どころ:
 - (a) 段 1 の論文の 41 誌（その venue-fit の第 2〜3 節・2026-12-15 に原文で費用を取った。行動の記録と心理学の方法論・打鍵と書く過程・教育データ・個人化とユーザーモデル・HCI・生体認証・機械学習の評価と統計のシミュレーション）。費用の逐語はそこから引き継ぐ（1 日前の取得）。
@@ -37,7 +37,39 @@
 
 ## 3. 1 次の篩い（費用・登壇・記事種別）
 
-（結果が戻ってから埋める）
+取得: (a) の 41 誌は段 1 の venue-fit の第 3 節の逐語を引き継ぐ（12-15 取得）。(d) の 24 誌は 2026-12-16 にサブエージェント 2 本（general-purpose・sonnet・curl で原文を保存）が取り、メインが判定に使う逐語 19 件を保存した原文に grep で当て、19 件とも在った。TMLR と Machine Learning はメインが curl で取り直した（12-16 00:25〜）。保存先は scratchpad の `venue3/a1`・`a2`・`main`。
+登壇を条件にする誌は、取れた原文の中には無かった。
+
+### 3.1 (a) から引き継ぐ判定（段 1 の venue-fit の表）
+
+- 通る: TMLR・Machine Learning・Statistics and Computing・Journal of Data Science・BRM・MBR・Psychological Methods・BJMSP（費用は条件つき）・JEDM・Journal of Writing Research。
+- 論文 3 の事情で外す: UMUAI（11-25 に不採録・判断 1）。
+- 外す（費用）: AMPPS・IET Biometrics・ACM TiiS（と ACM の誌）。外す（範囲・種別）: JLA・Reading and Writing・IJAIED・IJHCS・Pattern Recognition Letters・JMLR（"does not publish applications of machine learning to other domains"）・DMKD・IJDSA・Communications Biology・NeuroImage。
+- 未照合（原文が取れていない）: Computers in Human Behavior・JWA・IEEE TLT・IMWUT・TOCHI・Interacting with Computers・Behaviour & Information Technology・IEEE TAC・IEEE TBIOM・Pattern Recognition・JSCS・Comm. Stat. Simul. Comput.・Stat・Royal Society Open Science。
+
+### 3.2 (c)(d) の新しい誌（2026-12-16 取得）
+
+| 誌 | 費用（逐語） | 記事種別・範囲の要点 | 査読 | 判定 |
+|---|---|---|---|---|
+| DMLR | "DMLR also does not require any fees or payments from authors, reviewers, action editors, or editors-in-chief." | 頁の上限なし。範囲に "Experimental design, registered experiments, methodology of empirical evaluations" ・ "Systematic analyses of existing systems on novel datasets or benchmarks that yield important new insight." ただし "Submissions should primarily emphasize the data-related aspects of machine learning research" | "single-blind review process with open reviewing" ・ "Submissions will be public on OpenReview only when they are accepted" | 通る（範囲は条件つき: データの側の論文として言えるか） |
+| JAIR | "no publication fees are charged to authors" | 上限の数なし（"We encourage authors to be concise"）。"Papers should report on what was learned in doing the work, rather than merely what was done." ・ "articles with little similarity in content or structure to published JAIR articles have a high chance of rejection without review" | 査読者は匿名・著者の匿名は記述なし（語の検索: anonym・blind・double・single） | 通る |
+| Meta-Psychology | "Meta-Psychology is a completely free Open Access journal. There is no fee for publishing" | "Novelty is not considered a criterium, and we welcome studies with null results or negative findings." ・ 隣の分野も受けるが "it is always important that authors are able to explain why their work is important for psychological science." ・ 公開のデータとコードが必須・統計の再現を誌が行う | "open non-anonymous peer review" ・ "There is no blinding of either authors or reviewers." ・ プレプリント必須 | 通る（範囲は条件つき: 心理学の科学にとっての意味を言えるか） |
+| Journal of Behavioral Data Science | "There are NO submission fees or page charges for this journal in the electric format."（LaTeX への変換・重い校閲だけ有料で任意。最終稿は LaTeX） | 節: Theory and Methods・Application and Case Studies・Tutorials ほか。"should ideally not exceed 20 single-spaced pages"（長短は内容しだい） | "open review process"（匿名かは記述なし） | 通る |
+| Psychometrika（CUP） | 全 OA で APC。資金の無い著者は採録の後に減免を申請できる（"can request a discount or full waiver of their APC"） | 優先が低い種類として "Manuscripts with a focus on illustration or comparison of existing psychometric tools using simulated or real data" | 二重盲 | 外す（範囲: 既存の道具の比べは優先が低いと明言。費用も採録後の申請しだい） |
+| JABES（Springer） | 購読の枠で "no APC charges apply" | 農学・生物・環境の統計。"does not normally publish papers that have a primary focus on human genetics, human health" ・ 25 頁を超えると査読なしで返す | 二重盲 | 外す（範囲） |
+| ADAC（Springer） | 購読の枠で "no APC charges apply" | "research and applications concerning the extraction of knowable aspects from whatever types of data" ・ 応用を強く勧める | 二重盲 | 通る（範囲は広い） |
+| Journal of Classification（Springer） | 購読の枠で "no APC charges apply" | 分類（教師あり・なし）の誌。50 頁まで | 二重盲 | 外す（範囲: 分類の論文でない） |
+| Personal and Ubiquitous Computing（Springer） | 購読の枠で "no APC charges apply" | "all articles should have a strong human-centred, user and/or design perspective" ・ "Articles not in scope will be desk-rejected by the Editor in Chief." | 記述なし | 外す（範囲） |
+| IEEE THMS | 従来の枠は OA 料なし。ただし "A mandatory overlength page charge of $220 is required for each page in excess of ... the maximum 10 pages for a regular paper" | 人と機械の系 | 単盲 | 外す（費用: 本文 25 頁の論文は 10 頁に入らない） |
+| Interacting with Computers（OUP） | 未照合（WebFetch の要約だけ） | 未照合 | 未照合 | 未照合 |
+| AOAS・JEBS・CSDA・SAM・CJS・Stat・Pervasive and Mobile Computing・IEEE TAC・Computers & Security・Computer Speech & Language・Pattern Recognition・Information Sciences・BIT | 取れず（IMS の bot 検査・SAGE・Wiley・Elsevier・T&F の 403・IEEE の JavaScript だけの頁） | — | — | 未照合 |
+| 参考文献の誌のうち PLoS ONE・GigaScience・JMIR mHealth・BMC Bioinformatics | 原文を取っていない（全 OA の誌で APC があると知られる） | — | — | 未照合（費用の条件で外れる見込み。取りには行かない） |
+| 参考文献の誌のうち Statistical Science・Annual Review of Statistics・JASA・JCGS・Psychological Medicine・IEEE TSAP・Digital Signal Processing | 取っていない | 総説・新しい統計手法・臨床・信号処理の誌で、第 0 節の種類（評価の作法の実証）を載せる誌として挙げる理由が無い | — | 未照合（範囲の見込みで取りに行かない） |
+
+### 3.3 1 次を通った誌と、未照合の扱い
+
+- 通った 15 誌: TMLR・Machine Learning・DMLR・JAIR・Statistics and Computing・Journal of Data Science・ADAC・BRM・MBR・Psychological Methods・BJMSP・Meta-Psychology・Journal of Behavioral Data Science・JEDM・Journal of Writing Research。
+- 未照合の誌の扱い（当てる前に決めた）: 基準 C の数は未照合の誌にも引く。C1 の数が 1 次を通った誌の上位 5 誌に入る未照合の誌だけ、Chrome で原文を取りに行く（bot 対策は研究者に通してもらう）。それ以外は段 1 の論文と同じく、通るとも外すとも書かない。
 
 ## 4. 2 次の判定の基準（当てる前に書く・2026-12-16）
 
