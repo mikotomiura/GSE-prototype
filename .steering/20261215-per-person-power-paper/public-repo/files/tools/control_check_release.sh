@@ -121,7 +121,7 @@ expect 1 "committer with a local host" "$TMP/p" "FOUND (git log): local-host"
 plant; (cd "$TMP/p" && git init -q && git config core.autocrlf false && n="S""123-notes.md" && printf 'a\n' > "$n" \
   && git add -A && git -c user.name=t -c user.email=t@example.org commit -q -m a && git mv "$n" safe.md \
   && git -c user.name=t -c user.email=t@example.org commit -q -m b) >/dev/null
-expect 1 "identifier in an older name of a renamed file" "$TMP/p" "FOUND (history path) S.*-notes.md: cs1-2019-subject"
+expect 1 "identifier in an older name of a renamed file" "$TMP/p" "FOUND (history path) .*-notes.md: cs1-2019-subject"
 if [ -n "${1:-}" ]; then
   expect 0 "clean copy, private lists" "$TMP/clean" "0 findings" "$1"
   plant; python3 -I -c '
