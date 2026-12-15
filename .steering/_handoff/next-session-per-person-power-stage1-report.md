@@ -73,3 +73,5 @@ HP Z2（判断 26〜）:
 2. 後片付け（研究者の確認の後）: 無効にしたタスク `GSE-stage1-plan-r*` の 8 本と包みを消す。
 
 G-GEAR の後片付け（研究者の確認の後）: `schtasks /delete /tn GSE-stage1-plan-p /f` と `C:\wt\run-plan-p.sh`。
+
+> 2026-12-15 追記: PR #452 は研究者の許可で merge 済み。この節の続きは `next-session-per-person-power-stage1-after-report.md`。

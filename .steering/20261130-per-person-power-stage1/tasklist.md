@@ -37,5 +37,5 @@
   - [x] plan-p（判断 12・13: 147 本・167.8 時間・削り 0 段・欠け 0・2026-12-07 16:09 に終わった）: 2026-11-30T16:19+09:00 に Windows のタスク `GSE-stage1-plan-p`（包みは repo の外の `C:\wt\run-plan-p.sh`・ログは `results/p/run.log`）で起動した。再開は `schtasks /run /tn GSE-stage1-plan-p`。止めるのは `schtasks /end /tn GSE-stage1-plan-p`
   - [x] R: anchor（Mac）・calibrate-r・rnull・plan-r（HP Z2・版 2・判断 21〜25）
   - [x] report → notes（D8 の形）（判断 14・2026-12-15 G-GEAR）
-- [ ] `/finish-task`（code-reviewer・security-checker・/cross-review はコードの差分だけ）
-- [ ] PR は `exp/gse-per-person-weight-eye` へ
+- [x] `/finish-task`（code-reviewer・security-checker・/cross-review はコードの差分だけ）
+- [x] PR は `exp/gse-per-person-weight-eye` へ（#452・2026-12-15 merge・b3b94ea8）
