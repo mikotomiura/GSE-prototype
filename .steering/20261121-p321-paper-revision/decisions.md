@@ -276,3 +276,10 @@
 - **検査**: selftest OK（新しい変異 2 本とも "Fig. 1:" で止まる）・`run.sh` exit 0（結果は不変）・build 29 頁・要旨 248 語・Overfull 3 件（前と同じ）。
 - **タグ**: 公開済みの `submission-jss-2026-12-16` は図の前を指すので付け直さず、新しいタグ `submission-jss-2026-12-16b`（`0da13db`・手元）。README の版名もこれに。zip 180,790 B・SHA-256 `445678d6…6c5f7e`・42 ファイルの一覧と blob が一致・展開して `run.sh` と `build.sh` exit 0。PDF 218,370 B・SHA-256 `defc76c4…76f9f`。公開前の grep（2 コミット）0 件。
 - **次**: 研究者の承認で push（main を `0da13db` へ・タグ `submission-jss-2026-12-16b` だけ）→ `zen_replace.py`（下書きのファイルを差し替え・公開しない）→ `zen_publish.py`（MD5 を新しいファイルに直した）→ DOI の解決 → JSS へ投稿。
+
+## 判断 34: push・Zenodo の公開・投稿の一式（2026-12-16）
+
+- **push**（研究者の承認「push して」）: 論文用 main を `0da13db` へ・タグ `submission-jss-2026-12-16b` だけ。公開のタグの頁は 200。
+- **Zenodo**（研究者が `!` で実行）: `zen_replace.py` で下書き 2 件のファイルを図 1 の版に差し替えた（MD5 が手元と一致: zip `01301d6d…`・PDF `3e0e6ce0…`）。`zen_publish.py` で 2 件を公開（どちらも 202・state done）。DOI の解決を確かめた: `10.5281/zenodo.25247257`（Dataset・版 `submission-jss-2026-12-16b`・concept 23029602）・`10.5281/zenodo.25247276`（Preprint・concept 25247275）。どちらも CC BY 4.0。最初の `zen_replace.py` は 120 秒を超えて背景に回ったが、完了して結果を保存していた（二重には走らせていない）。
+- **投稿の一式**: scratchpad の `jss-submission/`（`make_jss_bundle.py` で、タグの paper/ から 4 つの \input を main.tex に取り込み・refs.bib・Tectonic で main.bbl・highlights.docx）。単独で組んで 29 頁・本文の文字列がタグの PDF と一致・Overfull は同じ 3 件。手順と入力は `jss-submission-steps.md`、カバーレターの下書きは `cover-letter-jss-draft.md`（EMSE の経緯を書くかは研究者）。
+- **次**: 研究者が JSS に投稿 → 原稿番号を記録 → GSE 側の PR（steering だけなので push だけでよい）。
