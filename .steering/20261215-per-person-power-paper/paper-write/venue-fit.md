@@ -153,3 +153,24 @@
 - 種類: 既存の 2 つの検定の検出力と偽陽性率の事前登録したシミュレーション（BRM の original research article）。
 - 読者: 行動の記録（打鍵・書く過程・集中的な縦断の記録）から人ごとのモデルを考える研究者と、その計画の方法論の研究者。
 - 分量: 上限は未照合。最近の論文の中央値から本文 7,000〜9,000 語を目安にし、全条件の表・検証の手順・逸脱の詳細は補足資料へ（Step 5 で length-log に決める）。
+
+## 7. 規程の残りの照合（2026-12-15・Step 2 のセッション）
+
+`curl -sL -c/-b`（cookie つき・UA `Mozilla/5.0`）で `https://link.springer.com/journal/13428/submission-guidelines` を取得した（2026-12-15 12:30 JST・HTTP 200・HTML 286,113 バイト・SHA-256 fdc692ee…）。HTML をテキストにして逐語で照らした。写しは会話の scratchpad（repo の外）。
+
+| 項目 | 今の頁の逐語（あれば） | 判定 |
+|---|---|---|
+| 記事種別 | "Behavior Research  Methods accepts original research articles, as well as tutorials." | 10 月の記録と同じ |
+| 投稿の場 | "Manuscripts are to be submitted electronically via ScholarOne" | 同じ（memory `reference_brm_scholarone`） |
+| 本文の上限 | 語数・頁の上限の文は無い（原文を取れたうえで該当の文が無い） | 規定なし |
+| 要旨 | "There must be an abstract of no more than 250 words." | 同じ |
+| 査読の形 | 単盲・二重盲の明記は無い。データの節に "If the journal that you're submitting to uses double-blind peer review ..." という共通の条件文があるだけ。"The title page must include the authors' names and affiliations ..." | 規定なし（タイトル頁に著者名を求めるので二重盲ではないと読める。読みで、確かめていない。IME の論文の decisions.md〔1937 行〕も同じ読み） |
+| Open Practices | "All submitted manuscripts must include an Open Practices Statement immediately prior to the References section of the paper." 例文 "Stimuli, validation data and analysis code are available at (url ...). Validation study 1 was preregistered (url for the preregistration)." | 同じ。事前登録したと書くなら URL を載せる形 |
+| TOP | "the journal follows the Open Science Initiative's Level 2 Transparency and Openness Guidelines. This means that all relevant information must be placed in a trusted repository." | 同じ |
+| データの方針 | "This journal operates a type 4 research data policy." | 同じ |
+| Declarations | "All manuscripts must contain the following sections under the heading 'Declarations'. If any of the sections are not relevant to your manuscript, please include the heading and write 'Not applicable' for that section." 見出しは Funding / Conflicts of interest/Competing interests / Ethics approval / Consent to participate / Consent for publication / Availability of data and materials / Code availability / Authors' contributions | 同じ |
+| 投稿時の確認 | "(d) the manuscript includes appropriate measures of variability, effect size, and (when relevant) statistical power." | 新しく記録（この論文は検出の区間と MCSE を本文に置くので合う） |
+| 補足資料 | 頁に "supplementary" の語は 1 回だけ（データの節の共通の文）。補足資料の置き場・査読者の義務・分量の扱いの文は無い | 規定なし（IME の論文は ScholarOne で本文と補足を別のファイルで出した。判断 236 の記録） |
+| 統計の指針 | "It is important to address the issue of statistical power." ・ "Statistically significant findings are not a prerequisite for publication" | 新しく記録（序論と考察で引ける） |
+
+結論: 10 月に取った記録（IME の論文の判断 147 の追記・2026-10-04）と今の頁で、変わった所は見つからなかった。本文の上限は規定なしなので、分量は最近の論文の中央値（約 9,200 語）を目安にし、本文 7,000〜9,000 語の予算を `length-log.md` に書く。補足資料は本文と別のファイルにし、本文だけで主張の評価が閉じるようにする（補足の査読の義務の規定が無いため）。

@@ -20,3 +20,12 @@
 
 ## 締め
 - [x] decisions に記録・次の引き継ぎ（`_handoff/next-session-per-person-power-paper-step2.md`）・push（PR は本文の段の後。/cross-review は外枠に未公開の結果の数が入るため Codex に送らず skip）
+
+## Step 2 以降（2026-12-15・2 本目のセッション）
+- [x] 文献のラウンド（判断 4・5）: サブエージェント 3 本・カード 6 枚・V639〜V643・Google Scholar 5 本・[V583] の zip（判断 6）
+- [x] BRM の規程の残り（venue-fit 第 7 節・判断 7）
+- [x] outline の C1 の比べの文を直す（判断 6）
+- [ ] outline に節の構成と語数の予算
+- [ ] 本文（manuscript）と補足資料（supplement）
+- [ ] length-log に語数・繰り返しの検査
+- [ ] commit → attack-me
