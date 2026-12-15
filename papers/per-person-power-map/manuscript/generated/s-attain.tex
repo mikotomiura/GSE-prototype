@@ -1,0 +1,19 @@
+\begin{table}[p]\centering\small
+\caption{Post hoc: gain attainable at $k$ training sessions on the calibration writers (first-order chain shrunk toward the pool, pseudo-count chosen by the median over the other 19 writers). Entries: median gain ($10^{-3}$ nats per transition) / share of writers with a positive gain; a dagger marks cells meeting the reading rule (median $>0$ and share $>0.5$). Prediction detections out of 20 (main map) in brackets.}
+\label{tab:s-attain}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l l l l l@{}}\toprule
+Base & $g^*$ & $k=5$ & $k=15$ & $k=50$ & $k=110$ \\ \midrule
+R & none & 0.00 / 0.00 & 0.00 / 0.00 & 0.00 / 0.00 & 0.00 / 0.00 \\
+R & $10^{-3}$ & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & $-$0.01 / 0.00 [0] \\
+R & $3\times10^{-3}$ & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & $-$0.38 / 0.00 [0] & 0.47 / 0.55$^\dagger$ [6] \\
+R & $10^{-2}$ & 0.00 / 0.00 [0] & $-$0.49 / 0.50 [0] & 4.23 / 0.80$^\dagger$ [9] & 7.22 / 1.00$^\dagger$ [7] \\
+R & $3\times10^{-2}$ & 5.73 / 0.90$^\dagger$ [0] & 17.64 / 1.00$^\dagger$ [7] & 24.69 / 1.00$^\dagger$ [20] & 26.75 / 1.00$^\dagger$ [20] \\
+\addlinespace
+P & none & 0.00 / 0.00 & 0.00 / 0.00 & 0.00 / 0.00 & 0.00 / 0.00 \\
+P & $10^{-3}$ & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] \\
+P & $3\times10^{-3}$ & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & 0.01 / 0.50 [0] & 0.97 / 0.70$^\dagger$ [3] \\
+P & $10^{-2}$ & 0.00 / 0.00 [0] & 0.00 / 0.00 [0] & 3.99 / 0.90$^\dagger$ [16] & 6.45 / 1.00$^\dagger$ [5] \\
+P & $3\times10^{-2}$ & 3.49 / 0.55$^\dagger$ [0] & 14.29 / 0.75$^\dagger$ [10] & 25.23 / 1.00$^\dagger$ [19] & 27.82 / 1.00$^\dagger$ [20] \\
+\addlinespace
+\bottomrule\end{tabular}\end{table}

@@ -6,9 +6,9 @@ Status: claims and contributions fixed before drafting (version of 2026-12-15), 
 
 ## 1. Take-home sentence
 
-At the record lengths where the identification test detected planted differences between writers, the prediction test under its fixed rule mostly did not detect them, although each carried a positive oracle gain on 100-hour records, and in no cell with a planted difference did it detect more often than identification. Whether a per-writer model fitted to the shorter records can attain a gain is not yet measured (planned post hoc computation, second internal review).
+At the record lengths where the identification test detected planted differences between writers, the prediction test under its fixed rule mostly did not detect them, and in no cell with a planted difference did it detect more often than identification. Each level carried a positive oracle gain on 100-hour records, but post hoc a shrunk per-writer first-order chain fitted to the training records had a gain to attain in only 9 of the 27 cells the prediction test did not detect (18 had none, including 9 of the 15 counted identification-only cells), and at k <= 15 only at the largest size.
 
-Basis: main map, k = 5 and 15 (about 0.9 and 2.7 to 2.8 hours). The prediction test detected at most 10 of 20 replicates in every cell at these lengths (both bases). The identification test reached 80% detection at a planted gain of 1e-2 (real-session base, k = 5) or 3e-3 (both bases, k = 15) with false alarms at most 1/20. At k = 50 and 110 the prediction test reached 80% only at 3e-2 and, on the parametric base at k = 50, at 1e-2; the identification test reached it at 1e-3 or 3e-3. Every level of the main map carries a positive oracle gain by calibration (median over calibration writers, on 100-hour records); the gain attainable at each record length is not measured yet. Post hoc, reading identification at p <= .005 did not change the ordering. Post hoc: at short records the procedure chose the shared model (tau = infinity) for most writers below the largest level; without the share condition the prediction test reached 80% at k <= 15 only at 3e-2 with k = 15, and it never detected more replicates than identification.
+Basis: main map, k = 5 and 15 (about 0.9 and 2.7 to 2.8 hours). The prediction test detected at most 10 of 20 replicates in every cell at these lengths (both bases). The identification test reached 80% detection at a planted gain of 1e-2 (real-session base, k = 5) or 3e-3 (both bases, k = 15) with false alarms at most 1/20. At k = 50 and 110 the prediction test reached 80% only at 3e-2 and, on the parametric base at k = 50, at 1e-2; the identification test reached it at 1e-3 or 3e-3. Every level of the main map carries a positive oracle gain by calibration (median over calibration writers, on 100-hour records); post hoc, the gain attainable at each record length was computed on the calibration writers (first-order chain only, plan committed before the run, Section 3.4 and Supplement S10). Post hoc, reading identification at p <= .005 did not change the ordering. Post hoc: at short records the procedure chose the shared model (tau = infinity) for most writers below the largest level; without the share condition the prediction test reached 80% at k <= 15 only at 3e-2 with k = 15, and it never detected more replicates than identification.
 
 ## 2. Contributions
 
@@ -36,7 +36,9 @@ Accompanying resource (one paragraph, not a contribution): the preregistration, 
 
 Identical in the abstract and the introduction:
 
-"With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect them, although each carried a positive oracle gain on 100-hour records; at every record length, wherever the prediction test reached 80% detection, the identification test did as well."
+"With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect them; at every record length, wherever the prediction test reached 80%, so did the identification test."
+
+The attainable-gain result follows in the next sentence, worded differently in the abstract (counts of cells) and the introduction (largest size only at one to three hours).
 
 Paraphrased more briefly at the opening of the discussion and in the conclusion (requested by all reviewers in the first internal review).
 

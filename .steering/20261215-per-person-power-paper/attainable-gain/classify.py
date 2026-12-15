@@ -38,7 +38,8 @@ for base in ("R", "P"):
         cells = []
         for k in KS:
             c = o["cells"]["%r_%d" % (lv, k)]
-            txt = "%.2f / %.2f" % (c["i"]["median"] * 1e3, c["i"]["share_pos"])
+            m = round(c["i"]["median"] * 1e3, 2)
+            txt = ("$-$%.2f" % -m if m < 0 else "%.2f" % abs(m)) + " / %.2f" % c["i"]["share_pos"]
             if c["attainable"]:
                 txt += r"$^\dagger$"
             if lv > 0:
