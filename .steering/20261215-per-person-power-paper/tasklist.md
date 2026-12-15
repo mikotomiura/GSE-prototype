@@ -57,7 +57,7 @@
 - [x] 見分けを p ≤ .005 で読む事後の表（判断 9・水準は計算の前にコミット）
 - [x] 直す順 3〜13 と nit・主張の文を得の軸の範囲に狭める（計算までの当面の形）
 - [ ] 各 k で得られる得の計算（判断 8・計画を先にコミット → P は G-GEAR・R は HP Z2 か Mac）→ 本文に入れる（次のセッション・_handoff/next-session-per-person-power-paper-attainable-gain.md）
-- [ ] round 3（計算を入れた版で・同じ立場と文献）
+- [x] round 3（計算を入れた版で・同じ立場と文献）
 
 ## 各 k で得られる得（事後・判断 8・2026-12-15 の 3 本目のセッション）
 - [x] 計画を書いてコミット（`attainable-gain/plan.md`・323a3681・計算の前）
@@ -66,4 +66,5 @@
 - [x] 土台 R を袋のある機械（HP Z2 か Mac）で回す（引き継ぎ `_handoff/next-session-per-person-power-paper-attainable-gain-r.md`・計算と push だけ。論文と round 3 は G-GEAR の元のセッションで続ける）
   - 2026-12-15 HP Z2 で済み（30 並列・134 秒・自己検査は通過・袋の SHA-256 は summary.json と一致）。R の未検出 14 セル = 検出力の不足 5・得られる得がほぼ無い 9。規則で検出 2（(0.03, 50)・(0.03, 110)）。level 0 は得られない。結果は `attainable-gain/classify-out.txt`
 - [x] 論文に入れる（結果 3.4・補足 S10 の段落と表 S14・主張の文と限界・判断 11）→ ビルド（main 18 頁・supplement 19 頁・エラー・未定義・overfull 0）→ measure（本文 6,369 語・要旨 247 語）→ length-log
-- [ ] attack-me round 3
+- [x] attack-me round 3（判定 minor・R1/R2/R3 minor・E 査読に回す）→ 直し（研究者が 9 セルの 5/4 の分け・非単調は限界・round 4 は回さないを選んだ・判断 12）→ 直しの確かめを verdict の末尾に。本文 6,590 語・要旨 245 語・ビルド 0/0/0
+- [ ] 投稿の準備（原稿の tbd の空欄・公開の置き場・投稿用の版面）

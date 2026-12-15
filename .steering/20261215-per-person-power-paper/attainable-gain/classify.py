@@ -23,7 +23,7 @@ for p in OUTS:
 lines = []
 w = lines.append
 w(r"\begin{table}[p]\centering\small")
-w(r"\caption{Post hoc: gain attainable at $k$ training sessions on the calibration writers (first-order chain shrunk toward the pool, pseudo-count chosen by the median over the other 19 writers). Entries: median gain ($10^{-3}$ nats per transition) / share of writers with a positive gain; a dagger marks cells meeting the reading rule (median $>0$ and share $>0.5$). Prediction detections out of 20 (main map) in brackets.}")
+w(r"\caption{Post hoc: gain attainable at $k$ training sessions on the calibration writers (first-order chain shrunk toward the pool, pseudo-count chosen by the median over the other 19 writers). Entries: median gain ($10^{-3}$ nats per transition) / share of writers with a positive gain; a dagger marks cells meeting the reading rule (median $>0$ and share $>0.5$), which is weaker than the share condition of the prediction test (at least 0.8). Prediction detections out of 20 (main map) in brackets.}")
 w(r"\label{tab:s-attain}")
 w(r"\setlength{\tabcolsep}{3pt}")
 w(r"\begin{tabular}{@{}l l l l l l@{}}\toprule")
