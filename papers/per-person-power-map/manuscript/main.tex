@@ -1,0 +1,295 @@
+% Manuscript for Behavior Research Methods, built with the Springer Nature LaTeX template (class sn-jnl with the APA
+% reference style). The template files are not part of this directory; they are obtained from the publisher.
+% The claims and the evidence for each are fixed in outline.md; the supplement is supplement.tex.
+\documentclass[pdflatex,sn-apa]{sn-jnl}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\definecolor{figc1}{HTML}{2A78D6}
+\definecolor{figc2}{HTML}{EB6834}
+
+% A value still to be filled in before submission.
+\newcommand{\tbd}[1]{\textbf{[to be added: #1]}}
+\newcommand{\Sref}[1]{Supplement~S#1}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Detection map for writer identification and per-writer gain]{When does telling writers apart imply that per-writer models predict better? A preregistered simulation of two tests on keystroke records}
+
+\author*[1]{\fnm{M.} \sur{Miura}}\email{\tbd{e-mail}}
+\affil*[1]{\orgname{\tbd{affiliation}}}
+
+\abstract{Behaviour logs such as keystroke records are distinctive enough to tell people apart, and this is sometimes taken as a reason to fit a model to each person. Whether a per-person model predicts that person's later behaviour better than a shared model is a different question, and how much record each question needs has not been compared. We compared two existing tests on the same simulated panels: an identification test, which asks whether a writer's earlier record is closer to the writer's later record than other writers' records are, and a prediction test, which asks whether a per-writer sequence model chosen on other writers beats a shared model on the writer's later record. Differences between writers were planted in individual key presses, in synthetic sessions and in real sessions with shuffled writer labels. The design crossed record length per writer (about 1 to 20 hours), difference size (four levels of an oracle gain per symbol transition) and kind (three keystroke facets, four temporal structures), with negative controls and a volume null. Under fixed detection rules, a test that tells writers apart reached 80\% detection at smaller planted differences and shorter records than a test of per-writer predictive gain, and no condition favoured the prediction test. With one to three hours of typing per writer, the prediction test never reached 80\% detection. The divergence is operational: the two tests have different nominal false-positive levels, and the map does not estimate how large real differences between writers are.}
+
+\keywords{Keystroke logging, Person-specific models, Statistical power, Simulation study, Identifiability, Preregistration}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section{Introduction}\label{sec:intro}
+
+Records of behaviour collected over long periods, such as keystroke logs of writing, smartphone use or repeated self-reports, raise the question of whether each person should be modelled separately. A model fitted to one writer's history might predict that writer's next sessions better than a model shared across writers, and a system that adapts to its user would then have a reason to keep one model per person. A common first check is whether people can be told apart in the records at all: if a writer's earlier sessions resemble the writer's later sessions more than they resemble other writers' sessions, the records carry something stable and personal. Keystroke records pass this check easily: typists can be authenticated with error rates below 10\% from a few hundred keystrokes of free text \citep{Ayotte2020,Acien2022}.
+
+Telling people apart and predicting a person better are not the same property. A record can identify its author through features that do not help to predict what the author does next, and a per-person model can predict better through features that are too weak or too variable to identify anyone. In brain imaging, the connections that best identify individuals and those that best predict their behaviour have been shown to lie in different systems \citep{Finn2021,Mantwill2022}. In a recommender audit, per-user weights that were clearly identifiable added no consistent utility over a single shared weight \citep{Zheng2026}, and a general argument has shown that observational uniqueness and predictive individuality can vary independently \citep{Adam2026}. In several prediction studies, person-specific models of behaviour did not beat pooled ones \citep{Leenaerts2024,Peters2024}. Whether the two properties come apart is therefore not new. What is missing is a statement of how much record each property needs before a test can detect it.
+
+For person-specific models, this question has been asked about a single person. Sample-size planning for person-specific vector autoregressive models has compared the number of occasions recommended by power analysis, which asks whether effects within the person can be detected, with the number recommended by predictive accuracy analysis, which asks whether the fitted model predicts the person's unseen data, and found that the two recommendations differ \citep{Revol2024,Zhang2025}; with the series lengths feasible in practice, detection of within-person network structure is limited \citep{Mansueto2023}. Comparisons of person-specific with multilevel models show that which of them predicts better depends on the number of occasions per person and on how heterogeneous people are \citep{Liu2017,Lafit2022}. These studies concern within-person parameters and prediction error. None of them compares, on the same simulated data, the power of a test that tells people apart with the power of a test that a per-person model gains over a shared one, and none varies the size and kind of the difference between people together with the record length. In keystroke dynamics, how much typing identification needs has been studied, but how much a per-person model needs to beat a shared one has not.
+
+We therefore asked: for a given amount of record per writer, and for a given size and kind of difference between writers, how often does each of two existing tests detect the difference, and where do they diverge? The identification test asks whether a writer's earlier record is closer to the writer's later record than other writers' records are, using transition tables of a symbol sequence and a permutation of writer labels. The prediction test asks whether a per-writer sequence model, with its structure and shrinkage chosen on other writers, predicts the writer's later record better than a shared model of the same structure. Both tests come from an earlier evaluation of per-person sequence models of keystroke behaviour \citep{Miura2026seq}, which applied them to real writers; here we measure the tests themselves. Differences between writers were planted at the level of individual key presses, in synthetic sessions and in real sessions whose writer labels were shuffled, so that the size of each planted difference is known and the same replicates feed both tests. The design, the detection rules and the readings were preregistered before any replicate was run.
+
+Under fixed detection rules, a test that tells writers apart reached 80\% detection at smaller planted differences and shorter records than a test of per-writer predictive gain, and no condition favoured the prediction test. The study makes three contributions. First, it provides a detection map of the two tests across per-writer record length (four levels, about 1 to 20 hours), planted difference size (four levels calibrated on an oracle gain in the units of the symbol sequence) and kind of difference (three keystroke facets and four temporal structures), with both tests applied to the same replicates (Section~\ref{sec:res-map}). Second, it carries the map onto real keystroke sessions whose writer labels were shuffled, which keep the timing and editing structure of real writing that a parametric generator lacks (Section~\ref{sec:res-real}). Third, it shows which planted differences survive the symbolization at all, and how a slowly drifting difference is detected by each test (Sections~\ref{sec:res-facet} and~\ref{sec:res-time}). The preregistration, the frozen code with its hashes and the replicate-level aggregates are available as a resource (see the Open Practices Statement). We found no study that compares the two tests in this way in recorded searches of OpenAlex, arXiv, Semantic Scholar and Google Scholar (\Sref{1}); we do not claim that the divergence itself is new.
+
+% ---------------------------------------------------------------------------
+\section{Method}\label{sec:method}
+
+\subsection{Status of the analyses}\label{sec:status}
+The study is a simulation study planned and reported following current guidance for simulation studies in methodological research \citep{Morris2019,Siepe2024}. The question, the data-generating mechanisms, the two tests, the number of replicates, the detection rules and the readings below were committed to a version-controlled repository, with the code and its hashes, before any replicate was run (the preregistration; see the Open Practices Statement). Values computed before the commitment, all on small synthetic checks, are listed in the preregistration and in \Sref{5}. Three kinds of analysis appear in this paper, and they are marked where they are reported:
+\begin{itemize}
+\item \emph{Main reading}: the detection map and the divergence regions under the detection rules of Section~\ref{sec:rules}. All conclusions rest on it.
+\item \emph{Secondary reading}: the identification test read with a rank rule matched to the prediction test (Section~\ref{sec:rules}). It was fixed in advance and is reported beside the main reading; it is not used for conclusions.
+\item \emph{Listed quantities}: quantities fixed in advance to be listed but not judged, such as correlations between record length and planted direction and counts of non-converged fits (\Sref{9}).
+\end{itemize}
+There was one deviation. For the real-session base, the computing budget of 240 hours and the rule that would have cut replicates to stay within it were removed after 112 replicates had run, because the first-replicate estimate had undercounted the cost of replicates at larger planted differences, and under the original rule the base would have stopped short and could not have been reported. The decision used only the run times, not any replicate value or summary; the code and the replicate table were not changed. All 210 planned replicates of that base and all 147 of the parametric base ran, with none failed or missing (\Sref{5}).
+
+\subsection{Writers, records and the two bases}\label{sec:bases}
+Each replicate is a panel of 17 writers with 115 sessions each and 26 further writers with 5 sessions each, the latter used only in shared models. This shape follows the 15-session panel of a public collaborative-writing dataset used in the earlier evaluation \citep{Lee2022,Miura2026seq}. For each panel writer, the last five sessions are held out, and the $k$ sessions immediately before them are the training record, with $k \in \{5, 15, 50, 110\}$. The four values of $k$ are nested within each replicate. Every session is coded by a public symbolization kit \citep{Miura2026seq} into one symbol per second: each second, five features of the key presses in the preceding 30 seconds (median interval between presses, share of deletions, mean burst length, number of pauses of 2\,s or more, and share of deletions followed by such a pause) are combined and quantized into one of 26 symbols. The kit uses only press times and key categories; it does not use key-hold times, key pairs or the position of word and sentence boundaries. With sessions of about 11 minutes, the four training lengths correspond to about 0.9, 2.7 to 2.8, 9.0 to 9.4 and 19.7 to 20.7 hours of typing per writer.
+
+Writers without any difference were generated from two bases.
+\emph{Base P} (parametric) generates each key press from a hidden writing mode (fluent, hesitant, correcting) that follows a first-order Markov chain; each mode has its own distribution of intervals, probability of a pause of 2\,s or more and distribution of key categories (alphabetic, space, punctuation, sentence punctuation, enter, backspace). A session lasts 600 to 700 seconds. The parameters were set on synthetic output only, by checking that the symbol features fell within half to twice the kit's reference values and that the symbols were not dominated by one symbol (\Sref{2}). All writers come from the same base, so the base itself carries no difference between writers.
+\emph{Base R} (real sessions, labels shuffled) draws sessions from 875 sessions of the collaborative-writing dataset \citep{Lee2022}, about 163 hours in total, after the sessions of a held-out 30\% of writers kept for later work had been removed. Sessions are assigned to synthetic writers at random, without regard to the real writer, so any real difference between writers is removed while the timing and editing structure of real writing is kept. In each replicate, the held-out sessions of the panel are drawn first without replacement and excluded from every other unit of that replicate; training sessions may be shared between synthetic writers (on average 42\% of pairs of synthetic writers shared at least one session).
+Before the main computation, each base passed a null gate: with no planted difference, over 100 replicates, the identification test's proportion of $p \le .05$ was .03 to .05 at each $k$ (base P) and .03 to .04 (base R), and a Kolmogorov--Smirnov test of uniform $p$ values gave $p$ from .058 to .740.
+
+\subsection{Planting differences between writers}\label{sec:plant}
+Differences were planted by transforming each session's sequence of key presses before symbolization, so that they act on the raw behaviour rather than on the symbols. Each writer $w$ receives a direction $\delta_w$ drawn once from a standard trivariate normal distribution, and a scale $\lambda \ge 0$ sets the between-writer standard deviation of the log multipliers. Three facets were transformed:
+\begin{itemize}
+\item \emph{Speed}: intervals shorter than 2\,s are multiplied by $\exp(\lambda\,\delta_{w,1})$ and capped below 2\,s, so that the facet does not create pauses.
+\item \emph{Pause length}: intervals of 2\,s or more are multiplied by $\exp(\lambda\,\delta_{w,3})$, with a floor of 2\,s; the number and position of pauses are unchanged.
+\item \emph{Correction}: the rate of deletion runs is multiplied by $\exp(\lambda\,\delta_{w,2})$, by removing runs at random when the multiplier is below one and by inserting short typing corrections (a few backspaces followed by retyping) when it is above one.
+\end{itemize}
+The \emph{mixed} difference applies all three facets with the same $\lambda$. The main map uses the mixed difference with a \emph{stable} temporal structure, in which $\delta_w$ applies to every session. Three further structures vary the direction over a writer's sessions while keeping its variance: \emph{few}, in which only 5 of the 17 panel writers (about 29\%) carry a difference; \emph{fluctuating}, in which each session's direction mixes the writer's fixed direction and a fresh one with equal variance; and \emph{drifting}, in which the direction follows a first-order autoregressive process over sessions with $\rho = 0.5$ or $0.9$. Within a replicate, all levels share the same base sessions and the same directions, so that levels differ only in $\lambda$. Exact transforms and their verification are in \Sref{2} and \Sref{4}.
+
+\subsection{The size axis}\label{sec:size}
+The size of a planted difference is expressed in the units both tests ultimately see: the symbol sequence. For each base, facet and level, 20 calibration writers, separate from the replicates, received a 10-hour evaluation record and a 100-hour long record. For writer $w$, the gain $g_w$ is the log-likelihood per symbol transition of $w$'s evaluation record under a first-order Markov chain estimated from $w$'s own long record, minus that under a chain estimated from the other 19 writers' long records (0.5 added to every transition count). To remove the cost of estimating a chain from one writer's record, the value at $\lambda = 0$ is subtracted, and the size of a level is the median of this net gain over the 20 writers. Four target sizes were used, $g^* \in \{10^{-3}, 3\times10^{-3}, 10^{-2}, 3\times10^{-2}\}$ nats per transition. For each, $\lambda$ was found by a grid in steps of 0.25 up to 2 followed by bisection, and accepted only within $\pm 10\%$ of the target; all accepted values were within that range (\Sref{3}). A level was declared unreachable if no grid point came within 90\% of the target, and its replicates were not run.
+
+The calibrated scale differs between the bases: for the mixed difference, $\lambda$ was 0.125, 0.212, 0.438 and 1.471 for base R and 0.024, 0.045, 0.133 and 0.636 for base P, in increasing order of $g^*$. As an external reference, not used in any judgement, the between-writer standard deviations of three log quantities in the real sessions (28 writers with five or more sessions) were 0.18 for the median short interval, 0.38 for the rate of deletion runs and 0.22 for the mean pause length. The effective between-writer spread that the transforms added exceeded at least one of these references at every level except the two smallest levels of base P and the smallest level of base R (\Sref{3}). In other words, most planted differences were larger than the spread between real writers, which itself includes session-to-session variation and task composition.
+
+\subsection{The two tests}\label{sec:tests}
+Both tests were loaded unchanged from the earlier evaluation, with their file hashes checked at run time.
+
+\paragraph{Identification test.} For each panel writer, symbol transitions are counted in the training record ($A$) and in the held-out record ($B$), and the counts of each side are thinned at random to the smallest total in the panel so that writers with more symbols are not favoured. Each table is shrunk toward a shared table built from all non-held-out units, with a weight of 26 pseudo-transitions per row. The closeness of writer $w$ to writer $v$ is the mean log-likelihood of $v$'s held-out transitions under $w$'s training table. For each writer $v$, the statistic counts the share of other writers whose closeness to $v$ is below $v$'s own, and the panel statistic is the mean of these shares. Under the null, the held-out records are exchangeable between writers; the $p$ value is computed from 2,000 random permutations of the held-out labels as $(1 + \#\{T_\sigma \ge T\})/2001$ \citep{Phipson2010}. A replicate counts as detected if $p \le .05$.
+
+\paragraph{Prediction test.} For each panel writer, shared models of four structures (a three-state hidden Markov model and autoregressive hidden Markov models with one to three states, the one-state model being a first-order Markov chain) are fitted to all other writers' non-held-out units. Per-writer models of each structure are fitted to the writer's training record by a maximum a posteriori fit that pulls them toward the shared model by a shrinkage $\tau \in \{0, 10^2, 10^3, 10^4, 3\times10^4, 10^5, 3\times10^5, 10^6, \infty\}$, where $\tau = \infty$ is the shared model itself. The structure and $\tau$ for the target writer are chosen by the median, over the other panel writers, of their own held-out advantage of the per-writer fit over their own Markov chain, so that the target writer's held-out record enters no fit and no choice. The per-writer quantity is the held-out log-likelihood per symbol of the chosen per-writer fit minus that of the shared model of the same structure. A replicate counts as detected if the median of this quantity over the 17 panel writers exceeds a threshold $U$ and at least 80\% of the writers have a positive value. $U$ is the largest of the medians of five negative-control replicates at the same base and $k$, which share no base sessions with the map replicates. This rule is the one used for synthetic checks in the earlier evaluation.
+
+\subsection{Design and replicates}\label{sec:design}
+Table~\ref{tab:design} lists the groups of replicates. The main map uses 20 replicates per cell, which gives a Monte Carlo standard error of about 0.09 at a detection rate of 0.8; negative controls use 25 replicates, 20 for the false-alarm rate and 5 for the threshold $U$. The facet and temporal-structure groups use 6 replicates per cell and are read only as orderings and as the smallest detected level. A \emph{volume null} plants no difference but gives each writer a length multiplier between one half and two, to check whether either test responds to differences in the amount of record alone. A \emph{robustness} shape gives the 26 shared-only writers 115 sessions each instead of 5. In total, 357 replicates ran (147 on base P and 210 on base R), taking 167.8 and 341.6 hours of computation.
+
+\begin{table}[t]
+\centering
+\caption{Groups of replicates. Every replicate yields the identification $p$ value and the prediction quantities at all four record lengths $k$ (5, 15, 50 and 110 training sessions). Levels are target sizes $g^*$ in nats per symbol transition.}
+\label{tab:design}
+\small
+\begin{tabular}{@{}p{2.3cm} l p{3.9cm} p{2.6cm} p{1.5cm}@{}}
+\toprule
+Group & Base & Difference & Levels & Replicates per cell \\
+\midrule
+Negative control & R, P & None & 0 & 25 \\
+Main map & R, P & Mixed, stable & $10^{-3}$, $3\times10^{-3}$, $10^{-2}$, $3\times10^{-2}$ & 20 \\
+Facets & R & Speed, correction, pause length; stable & $3\times10^{-3}$, $10^{-2}$, $3\times10^{-2}$ & 6 \\
+Temporal structure & R & Mixed; few, fluctuating, drifting ($\rho = 0.5, 0.9$) & $10^{-2}$, $3\times10^{-2}$ & 6 \\
+Volume null & R, P & None; length multipliers & 0 & 15 \\
+Robustness & P & Mixed, stable; 115 sessions for shared-only writers & $10^{-2}$, $3\times10^{-2}$ & 6 (15 controls) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detection rules and readings}\label{sec:rules}
+For each cell, the detection rate (DR) is the share of replicates detected and the false-alarm rate (FA) is the share of the 20 negative-control replicates detected, both with 95\% Clopper--Pearson intervals \citep{Clopper1934}. $L_{80}$ is the smallest level with DR $\ge 0.8$ such that every larger level run also has DR $\ge 0.8$. A cell is classified as \emph{identification only} if the identification DR is at least 0.8 and the prediction DR at most 0.5, as \emph{prediction only} in the reverse case, as \emph{both} if both reach 0.8, and as \emph{borderline} if one reaches 0.8 and the other lies strictly between 0.5 and 0.8. A cell is counted in a divergence region only if the detecting test's FA at the same base and $k$ is at most 0.1, and, for base P, also its false-alarm rate in the volume null; for base R the volume null is listed but not used as a gate, because its records are shorter overall than the negative controls from which $U$ is set (\Sref{7}).
+
+The two tests have different nominal false-positive levels. The identification test has a nominal level of .05. For the prediction test, the condition on the median alone has an upper bound of 1/6 if the negative-control medians are exchangeable (the chance that a sixth value exceeds the largest of five), and the condition on the share of positive writers lowers it further. A divergence between the tests can therefore reflect the detection rules as well as sensitivity. The secondary reading reads the identification test with the same rank rule as the median condition of the prediction test: a replicate is detected if its $p$ value is below the smallest $p$ value of the five threshold replicates. This does not equalise the two levels, because the share condition is not imposed on the identification test.
+
+% ---------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+
+\subsection{Negative controls}\label{sec:res-null}
+In the negative controls, the identification test detected 0 to 4 of 20 replicates per base and $k$. Its false-alarm rate exceeded 0.1 at two places: base R with 110 training sessions (4/20, 95\% CI [0.06, 0.44]) and base P with 5 training sessions (3/20, [0.03, 0.38]); cells detected by identification at these places are not counted in divergence regions. The prediction test detected none of the 20 replicates at any base and $k$ (0/20, [0.00, 0.17]). In all 25 negative-control replicates at every base and $k$, the median of the prediction quantity over writers was exactly zero, so $U = 0$ throughout and prediction detection reduced to a positive median with at least 80\% of writers favouring the per-writer fit.
+
+\subsection{The detection map}\label{sec:res-map}
+Table~\ref{tab:map} and Figure~\ref{fig:map} give the main map. On both bases, identification detected planted differences at smaller sizes and shorter records than prediction. With 5 or 15 training sessions (about 0.9 and 2.7 to 2.8 hours), the prediction test never reached 80\% detection: it detected at most 10 of 20 replicates in any cell, and none at all below the largest level. The identification test at these lengths reached 80\% at $10^{-2}$ (base R, $k = 5$) or $3\times10^{-3}$ (both bases, $k = 15$; base P, $k = 5$, where its false-alarm rate excludes the cells from counting). With 50 or 110 sessions (about 9 and 20 hours), identification reached 80\% at $10^{-3}$ or $3\times10^{-3}$, and prediction at $10^{-2}$ (base P, $k = 50$) or $3\times10^{-2}$.
+
+Among the 32 cells of the main map, 15 counted cells were \emph{identification only} (7 on base R and 8 on base P), 5 were \emph{both} (all at $3\times10^{-2}$, and on base P also at $10^{-2}$ with $k = 50$), and 6 had neither test at 0.8 (all at the two smallest levels with $k \le 50$). Six cells were not counted because of the identification false-alarm rate. No counted cell, and no uncounted one, was \emph{prediction only} or \emph{borderline}. Where prediction did reach 80\%, identification had done so at a smaller level of the same record length.
+
+\begin{table}[t]
+\centering
+\caption{Main map (mixed difference, stable). Each entry gives the number of replicates out of 20 detected by the identification test / the prediction test. FA: negative-control detections out of 20 (identification / prediction). $L_{80}$: smallest level with detection rate $\ge 0.8$ (``--'' if none). Type: I = identification only, B = both, N = neither test at 0.8; x = not counted because the identification false-alarm rate exceeds 0.1. Hours: median training symbols per writer, one symbol per second.}
+\label{tab:map}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l r r c c c c c c c c@{}}
+\toprule
+ & & & \multicolumn{4}{c}{Detections at $g^*$ (identification / prediction)} & & \multicolumn{2}{c}{$L_{80}$} & \\
+\cmidrule(lr){4-7}\cmidrule(lr){9-10}
+Base & $k$ & Hours & $10^{-3}$ & $3\times10^{-3}$ & $10^{-2}$ & $3\times10^{-2}$ & FA & Ident. & Pred. & Type \\
+\midrule
+R & 5 & 0.9 & 7 / 0 & 13 / 0 & 20 / 0 & 20 / 0 & 1 / 0 & $10^{-2}$ & -- & N N I I \\
+R & 15 & 2.8 & 14 / 0 & 17 / 0 & 20 / 0 & 20 / 7 & 1 / 0 & $3\times10^{-3}$ & -- & N I I I \\
+R & 50 & 9.4 & 15 / 0 & 20 / 0 & 20 / 9 & 20 / 20 & 0 / 0 & $3\times10^{-3}$ & $3\times10^{-2}$ & N I I B \\
+R & 110 & 20.7 & 17 / 0 & 20 / 6 & 20 / 7 & 20 / 20 & 4 / 0 & $10^{-3}$ & $3\times10^{-2}$ & x x x B \\
+P & 5 & 0.9 & 15 / 0 & 20 / 0 & 20 / 0 & 20 / 0 & 3 / 0 & $3\times10^{-3}$ & -- & N x x x \\
+P & 15 & 2.7 & 15 / 0 & 20 / 0 & 20 / 0 & 20 / 10 & 1 / 0 & $3\times10^{-3}$ & -- & N I I I \\
+P & 50 & 9.0 & 18 / 0 & 20 / 0 & 20 / 16 & 20 / 19 & 1 / 0 & $10^{-3}$ & $10^{-2}$ & I I B B \\
+P & 110 & 19.7 & 19 / 0 & 20 / 3 & 20 / 5 & 20 / 20 & 0 / 0 & $10^{-3}$ & $3\times10^{-2}$ & I I I B \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=4 by 2, horizontal sep=0.35cm, vertical sep=0.9cm, y descriptions at=edge left, x descriptions at=edge bottom},
+  width=4.1cm, height=3.6cm, xmode=log, xmin=7e-4, xmax=4.5e-2, ymin=-0.05, ymax=1.05,
+  xtick={1e-3,3e-3,1e-2,3e-2}, xticklabels={$10^{-3}$,,$10^{-2}$,}, minor xtick={},
+  ytick={0,0.5,0.8,1}, tick label style={font=\scriptsize}, title style={font=\scriptsize},
+  label style={font=\scriptsize}, ymajorgrids, major grid style={black!12}]
+\nextgroupplot[title={R, $k=5$}, ylabel={Detection rate}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.35) (3e-3,0.65) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0) (3e-2,0)};
+\nextgroupplot[title={R, $k=15$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.70) (3e-3,0.85) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0) (3e-2,0.35)};
+\nextgroupplot[title={R, $k=50$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.75) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0.45) (3e-2,1)};
+\nextgroupplot[title={R, $k=110$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.85) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0.30) (1e-2,0.35) (3e-2,1)};
+\nextgroupplot[title={P, $k=5$}, ylabel={Detection rate}, xlabel={$g^*$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.75) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0) (3e-2,0)};
+\nextgroupplot[title={P, $k=15$}, xlabel={$g^*$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.75) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0) (3e-2,0.50)};
+\nextgroupplot[title={P, $k=50$}, xlabel={$g^*$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.90) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0) (1e-2,0.80) (3e-2,0.95)};
+\nextgroupplot[title={P, $k=110$}, xlabel={$g^*$}]
+\addplot[color=figc1, mark=*] coordinates {(1e-3,0.95) (3e-3,1) (1e-2,1) (3e-2,1)};
+\addplot[color=figc2, mark=square*, dashed] coordinates {(1e-3,0) (3e-3,0.15) (1e-2,0.25) (3e-2,1)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Detection rate against planted size for the identification test (solid line, circles) and the prediction test (dashed line, squares), by base (rows: R, real sessions with shuffled labels; P, parametric) and training record length $k$ (columns; about 0.9, 2.7 to 2.8, 9.0 to 9.4 and 19.7 to 20.7 hours). Each point is the share of 20 replicates; the 95\% interval for 16/20 is [0.56, 0.94]. Values are those of Table~\ref{tab:map}.}
+\label{fig:map}
+\end{figure}
+
+The secondary reading, with the identification test read under the rank rule, gave the same divergence type as the main reading in 31 of the 32 cells. The exception was base P with $k = 15$ at $10^{-3}$, where the secondary identification detected 19 of 20 replicates (FA 2/20, [0.01, 0.32]) against 15 of 20 in the main reading (FA 1/20, [0.00, 0.25]), so that the cell became identification only. Under the secondary reading, identification detected fewer replicates than under the main reading in some cells (for base R with $k = 50$, 5/20 rather than 15/20 at $10^{-3}$), but no cell changed toward prediction. Cell-by-cell values with intervals, Monte Carlo standard errors and the range of the prediction quantity are in \Sref{6}.
+
+\subsection{Real sessions with shuffled labels}\label{sec:res-real}
+The divergence type was the same on both bases in 13 of the 16 pairs of cells. The three cells that differed were all near a boundary: with $k = 5$ at $3\times10^{-3}$, identification detected 13 of 20 on base R (neither test at 0.8) and 20 of 20 on base P (identification only, not counted); with $k = 50$ at $10^{-3}$, it detected 15 of 20 on base R and 18 of 20 on base P; and with $k = 50$ at $10^{-2}$, prediction detected 9 of 20 on base R (identification only) and 16 of 20 on base P (both). The bases also differed in which cells were counted: on base R, the identification false-alarm rate of 4/20 at the longest records removed three cells, while on base P the rate of 3/20 at the shortest records removed three others. A given level required a larger transform on base R than on base P ($\lambda$ of 0.125 to 1.471 against 0.024 to 0.636), so the same oracle gain corresponds to different raw differences on the two bases, and the differences between bases may also reflect the task composition of the real sessions.
+
+\subsection{Keystroke facets}\label{sec:res-facet}
+Table~\ref{tab:facet} summarises the facet group on base R. At $3\times10^{-3}$, identification detected 4 to 6 of 6 replicates for every facet and length, and at $10^{-2}$ it detected all six in every cell. Prediction detected nothing at 5 or 15 sessions for any facet and level; at $10^{-2}$ with 50 or 110 sessions it detected 0 to 6 of 6 replicates depending on the facet. For correction and pause length, no transform within the explored range (a between-writer standard deviation of log multipliers up to 2) reached the largest size, $3\times10^{-2}$: the largest calibrated gains were 0.0121 and 0.0114. These planted differences therefore lie outside both tests at that size. This does not mean that writers do not differ in these facets, and it does not by itself locate the loss in the symbolization: the choice of transform and the first-order oracle can also limit what passes. The pause transform changes only the length of pauses, not their number, which the symbolization counts.
+
+\subsection{Temporal structure}\label{sec:res-time}
+For the drifting difference with $\rho = 0.9$, identification detected more replicates than prediction by two or more in 7 of the 8 cells (for example 6 of 6 against 0 of 6 at $k = 5$ and $10^{-2}$), and prediction detected none in any cell (Table~\ref{tab:facet}). These levels carry the stable calibration; the oracle gain measured on calibration writers under drift was close to zero (about $-2\times10^{-4}$ and $-1\times10^{-4}$), so the level names do not describe the size of the drifting difference. For $\rho = 0.5$, neither test detected more than 1 of 6 replicates in any cell. For the fluctuating difference, identification detected 3 to 6 of 6 and prediction at most 2 of 6. When only 5 of 17 writers carried a difference, identification detected 3 to 6 of 6 replicates and prediction detected 1 and 2 of 6 only at $3\times10^{-2}$ with 50 and 110 sessions; the share condition of the prediction rule cannot be met when fewer than 80\% of writers differ unless most writers without a difference also come out positive, so this reflects the rule rather than an inability of the per-writer model. In no cell of either group did prediction detect more replicates than identification.
+
+\begin{table}[t]
+\centering
+\caption{Facet and temporal-structure groups on base R (detections out of 6, identification / prediction, at $k = 5$, 15, 50 and 110). Facet rows use the stable structure; temporal rows use the mixed difference with the stable calibration of $\lambda$, and $g_{\mathrm{cal}}$ is the oracle gain measured on calibration writers under that structure. ``n.r.'': level not reachable within the explored range.}
+\label{tab:facet}
+\small
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Difference & $g^*$ & $k=5$ & $k=15$ & $k=50$ & $k=110$ \\
+\midrule
+Speed & $3\times10^{-3}$ & 5 / 0 & 6 / 0 & 5 / 0 & 6 / 0 \\
+ & $10^{-2}$ & 6 / 0 & 6 / 0 & 6 / 4 & 6 / 2 \\
+ & $3\times10^{-2}$ & 6 / 0 & 6 / 0 & 6 / 1 & 6 / 6 \\
+Correction & $3\times10^{-3}$ & 6 / 0 & 6 / 0 & 6 / 0 & 6 / 2 \\
+ & $10^{-2}$ & 6 / 0 & 6 / 0 & 6 / 5 & 6 / 2 \\
+ & $3\times10^{-2}$ & \multicolumn{4}{c}{n.r. (largest $g_{\mathrm{cal}}$ 0.0121)} \\
+Pause length & $3\times10^{-3}$ & 4 / 0 & 6 / 0 & 6 / 0 & 6 / 0 \\
+ & $10^{-2}$ & 6 / 0 & 6 / 0 & 6 / 0 & 6 / 6 \\
+ & $3\times10^{-2}$ & \multicolumn{4}{c}{n.r. (largest $g_{\mathrm{cal}}$ 0.0114)} \\
+\midrule
+Few (5 of 17) & $10^{-2}$ ($g_{\mathrm{cal}}$ 0.0214) & 3 / 0 & 5 / 0 & 5 / 0 & 6 / 0 \\
+ & $3\times10^{-2}$ (0.0291) & 6 / 0 & 6 / 0 & 6 / 1 & 6 / 2 \\
+Fluctuating & $10^{-2}$ (0.0032) & 5 / 0 & 6 / 0 & 6 / 0 & 6 / 2 \\
+ & $3\times10^{-2}$ (0.0050) & 3 / 0 & 6 / 0 & 6 / 0 & 6 / 1 \\
+Drift, $\rho=0.5$ & $10^{-2}$ (0.0002) & 0 / 0 & 0 / 0 & 0 / 0 & 1 / 0 \\
+ & $3\times10^{-2}$ (0.0000) & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0 \\
+Drift, $\rho=0.9$ & $10^{-2}$ ($-0.0002$) & 6 / 0 & 5 / 0 & 1 / 0 & 2 / 0 \\
+ & $3\times10^{-2}$ ($-0.0001$) & 4 / 0 & 6 / 0 & 4 / 0 & 2 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Checks}\label{sec:res-checks}
+In the volume null on base P, identification detected at most 1 of 15 replicates and prediction none at every $k$, so no cell of the main reading was removed by that gate. On base R, prediction detected all 15 volume-null replicates at every $k$; these records were shorter overall than the negative controls from which $U$ is set (the real sessions can only be cut, not lengthened), which is why this null was fixed in advance as listed rather than as a gate (\Sref{7}). In the robustness shape (base P, $k = 50$), giving the shared-only writers 115 sessions each lowered prediction detection at $10^{-2}$ from 16 of 20 to 0 of 6 and left it similar at $3\times10^{-2}$ (19 of 20 and 5 of 6); identification detected every replicate in both shapes (\Sref{8}). A larger pool for the shared model thus moves the prediction test further from detection, in the direction of the main result.
+
+% ---------------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+
+Under fixed detection rules, a test that tells writers apart reached 80\% detection at smaller planted differences and shorter records than a test of per-writer predictive gain, and no condition favoured the prediction test. For a researcher or designer who checks whether keystroke records identify writers before deciding to keep a model per writer, this means that a positive identification result says little about whether a per-writer model will predict better: with one to three hours of typing per writer, no planted difference that the identification test detected reliably was detected reliably by the prediction test, and with longer records the prediction test reached 80\% only at the largest planted size, except at $10^{-2}$ on the parametric base with about nine hours of record.
+
+\paragraph{What was established and what remains possible.} Three results were measured directly within the simulation. First, the ordering of the two tests held on both bases, at all four record lengths and in all groups: no cell favoured prediction (Sections~\ref{sec:res-map} to~\ref{sec:res-time}). Second, the ordering was not an artefact of the identification test's false alarms: the cells where those exceeded 0.1 were removed, the secondary reading changed one cell and in the direction of identification, and a larger shared pool moved prediction further away (Section~\ref{sec:res-checks}). Third, differences in correction frequency and pause length up to a between-writer log-ratio standard deviation of 2 did not reach the largest size after symbolization, and slowly drifting differences were detected by identification and not by prediction. Other explanations remain possible and were not tested: part of the divergence may come from the different nominal false-positive levels; part may come from the size axis, which is a first-order chain quantity of the same family as the identification statistic; and other symbolizations might pass more of a difference to either test. These are discussed in Section~\ref{sec:limits}.
+
+\paragraph{Relation to earlier work.} The map extends, from within-person parameters to differences between people, the observation that power analysis and predictive accuracy analysis recommend different amounts of data \citep{Revol2024,Zhang2025}. It is consistent with the finding that identification and prediction draw on different parts of a record \citep{Finn2021,Mantwill2022,Zheng2026} and with the argument that uniqueness does not establish person-specific predictive structure \citep{Adam2026}, but it neither confirms nor refutes the substantive claim that the two rest on different systems: the divergence here is operational, a property of two tests and their rules.
+\paragraph{Recommendations.} Three practical points follow, each within the scope of the simulation. (a) Report identification and predictive gain as separate results, each with its own test and false-alarm rate, and do not take one as evidence for the other (Section~\ref{sec:res-map}). (b) When planning how much record to collect for a per-person model, plan for the prediction question: on these tests, the record that sufficed for reliable identification did not suffice for reliable detection of predictive gain at any planted size up to $10^{-2}$ nats per transition with three hours or less (Table~\ref{tab:map}). (c) When a per-person model is evaluated against a shared model, check the detection rule on negative controls with the same record lengths, as the prediction rule here had no false alarms but also detected nothing at the shorter lengths (Section~\ref{sec:res-null}).
+
+\subsection{Limitations}\label{sec:limits}
+All limitations and the claims we do not make are collected here.
+
+\emph{The map does not estimate real differences between writers.} The planted differences are synthetic, and most of them exceed the spread between real writers in the collaborative-writing sessions (Section~\ref{sec:size}); detection rates are properties of the tests under these differences, not effect sizes of real writers. Gains reported for real data in earlier work are on a different scale and are not compared with the levels here. No record length is recommended for any deployed system.
+
+\emph{The divergence is conditional on the detection rules.} The nominal false-positive levels of the two tests differ (Section~\ref{sec:rules}), the observed prediction false-alarm rate was 0/20 everywhere, and the secondary reading matches the rank rule but not the share condition, so it does not equalise the levels. Part of the advantage of identification may be a less conservative rule. The prediction threshold $U$ was zero throughout, which made the share condition the binding one; this is a property of the rule as used in the earlier evaluation, which we kept unchanged.
+
+\emph{The size axis favours identification.} The oracle gain is defined with first-order Markov chains over symbols, the same family as the one-state transition tables of the identification test, while the prediction test chooses among richer models. A planted difference of a given oracle size may therefore be easier for identification by construction, a possibility recorded in the preregistration.
+
+\emph{Unexplained false alarms at the longest real records.} On base R with 110 sessions the identification false-alarm rate was 4/20 ([0.06, 0.44]). Its cause is not known; shared training sessions between synthetic writers are one candidate that we did not test. The affected cells were not counted.
+
+\emph{Prediction responded to record volume on base R.} In the volume null on base R, prediction detected 15 of 15 replicates at every $k$. The null was shorter overall than the negative controls and was therefore not used as a gate, as fixed in advance, but it shows that the prediction rule can respond to differences in record amount and composition when the threshold comes from longer records.
+
+\emph{One symbolization, one dataset and one task environment.} The symbols use press times and key categories only; differences in key-hold times, key pairs, word or sentence positions and the number of pauses lie outside the map. Base R comes from one collaborative-writing dataset in which pauses may include interaction with a language-model assistant. Records shorter than five sessions, the case of a new writer, are outside the map. The facet and temporal groups use six replicates per cell and support only orderings.
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}\label{sec:conclusion}
+
+Under fixed detection rules, a test that tells writers apart reached 80\% detection at smaller planted differences and shorter records than a test of per-writer predictive gain, and no condition favoured the prediction test. The map, obtained with differences planted in key presses and carried onto real sessions with shuffled writer labels, quantifies how far apart the two questions lie in record length and difference size. Identification of writers from their keystroke records should not be read as evidence that a per-writer model will predict them better.
+
+% ---------------------------------------------------------------------------
+\backmatter
+
+\bmhead{Open Practices Statement}
+The preregistration, the analysis code with its hashes, the replicate-level aggregates and the full cell tables are available at \tbd{public repository URL and DOI}. The study was preregistered (\tbd{preregistration URL with commit time}). The collaborative-writing sessions are publicly available from their original source \citep{Lee2022}; the identifiers of the held-out writers are not released.
+
+\section*{Declarations}
+
+\bmhead{Funding} \tbd{funding statement or ``No funding was received for this work.''}
+
+\bmhead{Conflicts of interest/Competing interests} The author declares no competing interests.
+
+\bmhead{Ethics approval} Not applicable. The study uses synthetic data and a public dataset of keystroke logs released by its authors \citep{Lee2022}; no new data were collected from people.
+
+\bmhead{Consent to participate} Not applicable.
+
+\bmhead{Consent for publication} Not applicable.
+
+\bmhead{Availability of data and materials} The replicate-level aggregates and summaries are available at \tbd{repository}. They contain no values for individual real writers.
+
+\bmhead{Code availability} \tbd{repository and DOI}; the code of the two tests is from \citet{Miura2026seqcode}.
+
+\bmhead{Authors' contributions} Not applicable (single author).
+
+\bmhead{Use of AI tools} AI tools assisted the literature searches, the writing of the analysis code and the editing of the text. The author checked every cited statement against its source and every reported value against the analysis records; the code was checked by self-tests and mutation tests (\Sref{4}).
+
+\bibliography{references}
+
+\end{document}

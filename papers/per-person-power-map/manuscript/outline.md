@@ -42,6 +42,20 @@ Accompanying resource (one paragraph, not a contribution): the preregistration, 
 - The divergence is operational: it may reflect the difference in nominal false-positive levels and the fact that the size axis is a first-order chain quantity of the same family as the identification statistic, and it neither confirms nor refutes the substantive claim that identity and prediction rest on different systems.
 - No record length is recommended for any deployed system.
 
-## 5. Mapping of citations to the internal bibliography (kept here only until the bibliography file exists)
+## 5. Section plan and word budget
+
+Body counted from the first word of the Introduction to the last word of the Conclusion, captions included, table and figure contents excluded. Target 7,000 to 9,000 words (no limit in the journal guidelines; recent original articles in the journal have a median of about 9,200 words). Abstract at most 250 words.
+
+| Section | Reader's question | Main content | Budget (words) | Supplement |
+|---|---|---|---|---|
+| 1 Introduction | Why does telling people apart not settle whether per-person models are worth it, and what is missing? | Problem, three lines of prior work, the gap, the question, the strongest claim, contributions | 1,400 | S1 search record |
+| 2 Method | How were the two tests compared? | Status of the analyses (defined once), bases, planted differences, size axis, the two tests, design, detection rules | 2,800 | S2 generator and transforms, S3 calibration, S4 gates and mutation tests, S5 deviations and run records |
+| 3 Results | Where do the tests diverge? | Negative controls, main map (Table 2, Figure 1), real-session base, facets, temporal structure, secondary reading and checks | 2,100 | S6 full cell tables, S7 volume null, S8 robustness, S9 listed quantities |
+| 4 Discussion | What does the map change, and what does it not show? | Take-home sentence and who it concerns, established versus possible, three recommendations, limitations in one place | 1,500 | |
+| 5 Conclusion | | Strongest claim restated | 200 | |
+
+Main text keeps: Table 1 (design), Table 2 (main map: detections, false alarms, L80, divergence type), Table 3 (facets and temporal structures, compressed), Figure 1 (detection rate against planted size, by record length, both tests and bases).
+
+## 6. Mapping of citations to the internal bibliography (kept here only until the bibliography file exists)
 
 Removed before any public release; the mapping lives in the work log.

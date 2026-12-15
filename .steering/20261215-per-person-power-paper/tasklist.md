@@ -25,7 +25,7 @@
 - [x] 文献のラウンド（判断 4・5）: サブエージェント 3 本・カード 6 枚・V639〜V643・Google Scholar 5 本・[V583] の zip（判断 6）
 - [x] BRM の規程の残り（venue-fit 第 7 節・判断 7）
 - [x] outline の C1 の比べの文を直す（判断 6）
-- [ ] outline に節の構成と語数の予算
-- [ ] 本文（manuscript）と補足資料（supplement）
-- [ ] length-log に語数・繰り返しの検査
+- [x] outline に節の構成と語数の予算
+- [x] 本文（manuscript）と補足資料（supplement）: main.tex・supplement.tex・references.bib・generated/s-tables.tex（make_tables.py で summary.json から生成）。ビルドはエラー・未定義・overfull とも 0（main 16 頁・supplement 14 頁）
+- [x] length-log に語数・繰り返しの検査（本文 5,423 語・要旨 246 語）
 - [ ] commit → attack-me

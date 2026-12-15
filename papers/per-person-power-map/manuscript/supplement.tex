@@ -1,0 +1,214 @@
+% Supplement to the manuscript. Tables S6 to S8 are generated from the frozen summary by the table script kept with the
+% work log; the remaining sections are written from the preregistration and the run records.
+\documentclass[pdflatex,sn-apa]{sn-jnl}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+
+\newcommand{\tbd}[1]{\textbf{[to be added: #1]}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\raggedbottom
+
+\begin{document}
+
+\title{Supplement to: When does telling writers apart imply that per-writer models predict better? A preregistered simulation of two tests on keystroke records}
+
+\author{\fnm{M.} \sur{Miura}}
+
+\abstract{This supplement gives the search record (S1), the generator and transforms (S2), the calibration of the size axis (S3), the gates and mutation tests run before the main computation (S4), the deviation, run records and values computed before the preregistration was frozen (S5), all cell tables of the main map and of the facet and temporal groups (S6), the volume null (S7), the robustness shape (S8) and the quantities fixed in advance to be listed (S9). Section numbers are referenced from the main text.}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section{Search record}\label{s:search}
+
+Three rounds of recorded searches looked for (a) studies that measured both the identification of individuals and the predictive gain of per-person models on the same records, (b) studies that compared power analysis and predictive accuracy analysis for person-specific models, and (c) studies that measured how much record keystroke identification and per-person keystroke models need. Counts are those reported by each source on the search date.
+
+\begin{longtable}{@{}p{1.1cm} p{1.7cm} p{7.4cm} r@{}}
+\caption{Searches that bear on the claim of the paper (2026-11-30 and 2026-12-15).}\label{tab:s-search}\\
+\toprule
+Date & Source & Query (verbatim) & Count \\ \midrule
+\endfirsthead
+\toprule
+Date & Source & Query (verbatim) & Count \\ \midrule
+\endhead
+11-30 & OpenAlex & \texttt{(keystroke OR "typing behavior" OR "typing behaviour" OR "text entry" OR "touch typing") AND (personalized OR personalization OR "user-specific" OR "user-dependent") AND (identification OR authentication OR verification OR identifiability)} & 80 \\
+11-30 & OpenAlex & \texttt{(recommender OR recommendation OR "user modeling") AND (personalization OR personalized) AND ("re-identification" OR "de-anonymization" OR "user identification" OR identifiability)} & 239 \\
+11-30 & OpenAlex & \texttt{(idiographic OR "person-specific") AND (nomothetic OR pooled OR multilevel) AND (prediction OR predictive OR forecasting) AND ("experience sampling" OR "ecological momentary" OR "intensive longitudinal")} & 71 \\
+11-30 & OpenAlex & \texttt{(fingerprinting OR identifiability OR "individual identification") AND ("individualized prediction" OR "individual-level prediction" OR "person-specific model" OR "personalized model") AND (behavior OR behaviour OR behavioral)} & 10 \\
+11-30 & OpenAlex & \texttt{(identifiability OR identification) AND (personalization OR personalized) AND ("same data" OR dissociation OR trade-off OR discrepancy) AND (behavioral OR behavioural OR sensor OR keystroke)} & 115 \\
+12-15 & OpenAlex & \texttt{("statistical power" OR "sample size" OR "number of observations" OR "time points") AND (idiographic OR "person-specific" OR "individual-level" OR "N=1") AND (model OR network OR "vector autoregressive")} & 3,121 \\
+12-15 & OpenAlex & \texttt{("statistical power" OR "power analysis" OR "detection rate") AND (keystroke OR "typing" OR "keystroke dynamics") AND ("individual differences" OR "inter-individual" OR "between-person")} & 131 \\
+12-15 & OpenAlex & Works citing \citet{Revol2024} or \citet{Zhang2025} & 23 \\
+12-15 & OpenAlex & Works citing \citet{Liu2017} & 55 \\
+12-15 & OpenAlex & Works citing \citet{Finn2021} & 90 \\
+12-15 & Google Scholar & \texttt{"power analysis" "predictive accuracy" person-specific pooled model identification} & about 44 \\
+12-15 & Google Scholar & \texttt{"identifiability" "personalization" simulation "statistical power" "false positive" individual differences} & about 37 \\
+12-15 & Google Scholar & \texttt{fingerprinting "behavioral prediction" "scan duration" identification accuracy simulation} & about 49 \\
+12-15 & Google Scholar & \texttt{"person-specific" "pooled" "number of time points" "statistical power" "predictive accuracy" simulation} & 4 \\
+\bottomrule
+\end{longtable}
+
+The full record of all queries, with the numbers of titles and abstracts read, will be released with the code (\tbd{repository}). Titles were screened for the leading results of each query; abstracts and, where freely available, full texts were read for candidates. Scopus, Web of Science, the ACM Digital Library and IEEE Xplore were not searched. Within these searches we found no study that compares, on the same simulated replicates, the detection rate and false-alarm rate of an identification test and of a test of per-person predictive gain across record length and the size and kind of the difference. The closest studies, and why each differs, are cited in the Introduction. The reproducibility package of \citet{Adam2026} was also read: its simulations compute expected gains and uniqueness rates for a normal model with person means, contain no hypothesis test, and vary the series length only without a difference between people.
+
+% ---------------------------------------------------------------------------
+\section{Generator and transforms}\label{s:generator}
+
+\paragraph{Base P.} For each key press, an interval is drawn first, then a key category, then the next mode. With probability $p_m$ the interval is a pause $d = 2000 + \mathrm{round}(\exp(\ln 2500 + z))$ ms; otherwise $d = \min(\max(\mathrm{round}(\exp(\mu_m + \sigma_m z)), 1), 1999)$, with $z$ standard normal. The first press of a session is in the fluent mode. A session lasts $L$ seconds with $L$ uniform on the integers 600 to 700; presses are added until the time exceeds $1000L$. Table~\ref{tab:s-p} gives the parameters, which were set on synthetic output only: before the main computation, 200 sessions had to give symbol features within half to twice the kit's reference values (medians of three features, means of two shares), at least 8 symbols with a share of at least 0.001 and no symbol with a share above 0.6. The final check gave 14 such symbols and a largest share of 0.479.
+
+\begin{table}[ht]
+\centering
+\caption{Parameters of base P. Categories: alphabetic, space, punctuation, sentence punctuation, enter, backspace.}
+\label{tab:s-p}
+\small
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+ & Fluent & Hesitant & Correcting \\
+\midrule
+P(alphabetic) & 0.81 & 0.74 & 0.15 \\
+P(space) & 0.15 & 0.15 & 0.03 \\
+P(punctuation) & 0.01 & 0.02 & 0 \\
+P(sentence punctuation) & 0.03 & 0.05 & 0 \\
+P(enter) & 0 & 0.02 & 0 \\
+P(backspace) & 0 & 0.02 & 0.82 \\
+Median interval $\exp(\mu_m)$ (ms) & 240 & 450 & 200 \\
+$\sigma_m$ & 0.25 & 0.50 & 0.30 \\
+Pause probability $p_m$ & 0.015 & 0.12 & 0.12 \\
+Next mode: fluent & 0.960 & 0.120 & 0.120 \\
+Next mode: hesitant & 0.025 & 0.840 & 0.050 \\
+Next mode: correcting & 0.015 & 0.040 & 0.830 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Base R.} The pool holds the 875 sessions of the collaborative-writing dataset \citep{Lee2022} that entered the analysis of the earlier evaluation, excluding every session of a held-out 30\% of writers; before use, every session's symbols were checked against the published hashes of the symbolization kit (no mismatch, no held-out writer present). For each replicate, the $17 \times 5 = 85$ held-out units of the panel are drawn from the pool without replacement and removed from it; each writer's training units are then drawn without replacement within the writer from the remainder. Session times are shifted to start at zero.
+
+\paragraph{Transforms.} With intervals $d_i = t_i - t_{i-1}$ and times rebuilt from the transformed intervals:
+\begin{itemize}
+\item Speed, multiplier $a = \exp(\lambda\delta_{\mathrm{speed}})$: $d' = \min(\mathrm{round}(a d), 1999)$ for $d < 2000$; longer intervals unchanged.
+\item Pause length, multiplier $b = \exp(\lambda\delta_{\mathrm{pause}})$: $d' = \max(\mathrm{round}(b d), 2000)$ for $d \ge 2000$; shorter intervals unchanged.
+\item Correction, log rate $c = \lambda\delta_{\mathrm{corr}}$. A deletion run is a maximal sequence of backspace or delete presses. For $c < 0$, each run is removed with probability $1 - e^{c}$; the interval across the removed run is the larger of the intervals before and after it, so a pause on one side is kept and two pauses become one. For $c > 0$, each press that is neither a deletion nor navigation and is followed by another press receives, with probability $q = \min(1, r(e^c - 1))$, where $r = (\text{runs} + 0.5)/(\text{candidates} + 1)$, $n$ backspaces followed by $n$ alphabetic presses ($n$ geometric with parameter 0.5), at the session's median short interval; later presses are shifted. The transform is asymmetric: added runs are short, so long deletion runs are affected only when $c < 0$.
+\end{itemize}
+With $\lambda = 0$ every transform is the identity, which was checked bit for bit (S4).
+
+\paragraph{Temporal structures.} Few: writers whose serial number is divisible by 4 receive $\lambda$, the others 0. Fluctuating: session $j$ uses $\sqrt{0.5}\,\delta_w + \sqrt{0.5}\,\varepsilon_{w,j}$. Drifting: $\delta_{w,0} = \delta_w$ and $\delta_{w,j} = \rho\,\delta_{w,j-1} + \sqrt{1-\rho^2}\,\varepsilon_{w,j}$, in session order. Each uses the $\lambda$ of the stable calibration.
+
+\paragraph{Volume null.} Each writer receives $m_w = \exp(U(\ln 0.5, \ln 2))$. Base P generates sessions of length $\mathrm{round}(L m_w)$; base R cuts each session at $(m_w/2)$ times its last press time, because real sessions cannot be lengthened. The multipliers on base R therefore range from 0.25 to 1, with a geometric mean of 0.5 against 1 on base P, and cutting keeps the beginning of each session, which changes its composition.
+
+% ---------------------------------------------------------------------------
+\section{Calibration of the size axis}\label{s:calibration}
+
+Calibration used 20 writers per base, separate from all replicates, with a 10-hour evaluation record and a 100-hour long record per writer. On base R, the pool was split once into 300 sessions for evaluation records and 575 for long records, so that no evaluation session entered any long record; long records were drawn with replacement, because the pool holds about 163 hours. The net gain at each $\lambda$ subtracts the value at $\lambda = 0$ computed on the same sessions and directions. Table~\ref{tab:s-cal} gives the accepted values.
+
+\begin{table}[ht]
+\centering
+\caption{Calibration. $g_{\mathrm{cal}}$: median net oracle gain over 20 calibration writers (nats per transition). Interval: 2.5\% and 97.5\% points of 1,000 bootstrap medians over writers, conditional on the chosen $\lambda$ and the pool. Sign: median gain for writers with positive and negative direction on the facet (mixed: speed), with numbers of writers.}
+\label{tab:s-cal}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l l r r l l@{}}
+\toprule
+Base, facet & $g^*$ & $\lambda$ & $g_{\mathrm{cal}}$ & Interval & Sign (+ / $-$) \\
+\midrule
+P mixed & $10^{-3}$ & 0.024 & 0.00100 & 0.00050--0.00215 & 0.00088 (10) / 0.00110 (10) \\
+ & $3\times10^{-3}$ & 0.045 & 0.00299 & 0.00163--0.00496 & 0.00336 (10) / 0.00299 (10) \\
+ & $10^{-2}$ & 0.133 & 0.01000 & 0.00778--0.01152 & 0.00967 (10) / 0.01000 (10) \\
+ & $3\times10^{-2}$ & 0.636 & 0.02992 & 0.0217--0.0350 & 0.0391 (10) / 0.0184 (10) \\
+R mixed & $10^{-3}$ & 0.125 & 0.00100 & 0.00022--0.00139 & 0.00047 (14) / 0.00193 (6) \\
+ & $3\times10^{-3}$ & 0.212 & 0.00302 & 0.00101--0.00403 & 0.00151 (14) / 0.00484 (6) \\
+ & $10^{-2}$ & 0.438 & 0.01001 & 0.00678--0.01413 & 0.00793 (14) / 0.01693 (6) \\
+ & $3\times10^{-2}$ & 1.471 & 0.02999 & 0.0241--0.0365 & 0.0267 (14) / 0.0399 (6) \\
+R speed & $3\times10^{-3}$ & 0.259 & 0.00299 & 0.00126--0.00555 & 14 / 6 writers \\
+ & $10^{-2}$ & 0.499 & 0.00999 & 0.00660--0.01364 & \\
+ & $3\times10^{-2}$ & 1.562 & 0.0300 & 0.0171--0.0354 & \\
+R correction & $3\times10^{-3}$ & 0.866 & 0.00301 & 0.00157--0.00615 & 10 / 10 writers \\
+ & $10^{-2}$ & 1.727 & 0.01002 & 0.00633--0.01263 & \\
+R pause length & $3\times10^{-3}$ & 1.044 & 0.00300 & 0.00163--0.00348 & 10 / 10 writers \\
+ & $10^{-2}$ & 1.914 & 0.01001 & 0.00802--0.01451 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Correction and pause length did not reach $3\times10^{-2}$: at $\lambda = 2$ their gains were 0.0121 and 0.0114. On base P, the grid was not monotone ($g_{\mathrm{cal}}$ fell from 0.0467 to 0.0423 between $\lambda = 1.0$ and 1.25); the procedure, which scans the grid before bisecting, handled this as planned. At $3\times10^{-2}$ on base P, the median gains of writers with positive and negative speed direction separated (0.039 and 0.018), and 15.8\% of intervals were held at the 2-second floor of the pause transform (0.8\% at $10^{-2}$).
+
+\paragraph{External reference.} Over the 28 writers of the pool with five or more sessions, the between-writer standard deviations were 0.184 for the log median interval below 2\,s, 0.376 for the log rate of deletion runs per press and 0.220 for the log mean interval of 2\,s or more. For each calibrated level, the same three quantities were computed on the transformed calibration records, and the effective added spread $\sqrt{\max(SD_\lambda^2 - SD_0^2, 0)}$ was compared with these references (Table~\ref{tab:s-anchor}). The references include session-to-session variation and task composition, so they overstate the true between-writer spread, and a level is less likely to be marked as exceeding them.
+
+\begin{table}[ht]
+\centering
+\caption{Effective added spread (speed, correction, pause) against the external reference (0.184, 0.376, 0.220).}
+\label{tab:s-anchor}
+\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Base and facet & $g^*$ & Effective spread & Exceeds reference \\
+\midrule
+P mixed & $10^{-3}$ & 0.035, 0.025, 0.029 & no \\
+ & $3\times10^{-3}$ & 0.065, 0.048, 0.053 & no \\
+ & $10^{-2}$ & 0.193, 0.141, 0.152 & yes (speed) \\
+ & $3\times10^{-2}$ & 0.925, 0.651, 0.669 & yes (all three) \\
+R mixed & $10^{-3}$ & 0.110, 0.125, 0.103 & no \\
+ & $3\times10^{-3}$ & 0.190, 0.209, 0.170 & yes (speed) \\
+ & $10^{-2}$ & 0.395, 0.429, 0.330 & yes (all three) \\
+ & $3\times10^{-2}$ & 1.328, 1.391, 0.930 & yes (all three) \\
+R speed & three levels & 0.232, 0.451, 1.420 & yes (all levels) \\
+R correction & two levels & 0.839, 1.619 & yes (both levels) \\
+R pause length & two levels & 0.702, 1.149 & yes (both levels) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Gates and mutation tests}\label{s:gates}
+
+Before the main computation, the code passed the following checks, all fixed in the preregistration: file hashes of the loaded tests and kit; the base P symbol check (S2); identity of every transform at $\lambda = 0$ on 20 sessions and three hand-made sequences; facet separation (speed leaves long intervals, pause leaves short ones, correction changes the number of deletions in the planned direction without changing the number of pauses); hand-counted results of each transform; no shared base session between a writer's training and held-out units; distinct directions between writers; common base sessions across levels; the few-writer assignment; the autocorrelation and variance of the drift and fluctuation processes; a spread of at least two in record volume under the volume null; the oracle gain against a hand computation (within $10^{-12}$); a small calibration within $\pm10\%$; bit-for-bit agreement of the prediction pipeline with the original code; separation of held-out units from training, shared models and the identification tables; separation of evaluation and long records in the calibration pool; hand-counted detection rules (thresholds, rates, intervals, $L_{80}$, divergence types and flags, and the boundary cases: a median exactly at $U$ is not detected, a share exactly 0.8 and a $p$ exactly .05 are, a second rate exactly 0.5 counts as identification only, and a false-alarm rate exactly 0.1 is counted); a positive control (a small panel with $\lambda = 1$ detected by both tests); and the null gates of both bases (main text). Twelve mutations of the code (for example, drawing a writer's sessions with replacement, giving all writers one direction, building the oracle chain without excluding the writer, leaking a held-out unit into training, building $U$ from all negative controls) each turned the named check red, and the other checks that turned red matched a list fixed in advance. The checks took about 20 minutes. One disclosure was corrected after the run: two small checks were described before the freeze as using 8 and 6 calibration writers, but a default fixed at definition time meant they ran with 20; they passed with 20.
+
+% ---------------------------------------------------------------------------
+\section{Deviation, run records and values computed before the freeze}\label{s:records}
+
+\paragraph{Deviation.} The preregistered budget rule estimated each base's cost as the time of its first negative-control replicate times the number of replicates and cut groups in a fixed order if the estimate exceeded 240 hours. On base R the first replicate took 3,268 seconds, but replicates at the largest level took about 9,600 seconds. After 112 replicates, a projection from the measured times by level showed that the rule would cut all four groups and stop the base when 240 hours were reached, after 153 to 182 replicates, so that base R could not be reported as a main analysis. The budget and its cuts were removed for base R only (version 2 of the plan); the decision used the run times and the projection only, the code hash and the replicate table were unchanged, and the 112 finished replicates were kept. Base R took 341.6 hours in total.
+
+\paragraph{Run records.} Base P ran on one workstation (Python 3.11.9, NumPy 2.4.6; 147 replicates, 167.8 hours, no cuts, no reruns, nothing missing). Base R ran on another workstation (Python 3.11.9, NumPy 2.4.4) after a first attempt on a third machine had stopped under the budget rule once its timing replicate (6,846 seconds) gave an estimate above the budget even with all cuts, a case the preregistration resolves by stopping before the main computation; calibration values and null-gate values agreed between the machines. On base R, a second process ran 58 replicates from the end of the table in parallel; values depend only on the row and writer, and a finished replicate rerun with the same tool gave identical values apart from timing. That this second process ran with the same thread settings as the main process is inferred from that agreement and was not recorded directly. All 210 replicate files of base R are readable, with none failed or retried.
+
+\paragraph{Values computed before the freeze.} Before the conditions were written, throw-away synthetic checks measured the symbolization speed, three adjustments of base P (the final one is the preregistered generator), a rough oracle gain with 16 writers before subtracting the value at $\lambda = 0$ ($-0.0028$ at $\lambda = 0$; 0.0167 and 0.0408 for the mixed difference at $\lambda = 0.5$ and 2), and fitting times. These led to three decisions: subtracting the value at $\lambda = 0$, capping $\lambda$ at 2 with unreachable levels not run, and drawing long calibration records with replacement on base R. The level grid was fixed before these checks. No value of either test was computed before the freeze except in the gates of S4.
+
+\paragraph{Review at completion.} An independent review of the code after the run raised five points, none of which changes a reported value: the thread settings of the parallel process (above); a possible write collision between the two processes on base R (all files are valid and values are determined by the row); the choice of the five threshold replicates if a negative control had failed (none failed, so they are replicates 20 to 24 throughout); the pool file is checked by its hash in the records but not re-verified on load; and the output location of base R is enforced only for the pool. The frozen code was not changed.
+
+% ---------------------------------------------------------------------------
+\section{Cell tables}\label{s:cells}
+
+Tables~\ref{tab:s-null} to~\ref{tab:s-facet} give every cell of the main map and of the facet and temporal groups. Monte Carlo standard errors of the detection rate are $\sqrt{\mathrm{DR}(1-\mathrm{DR})/n}$, for example 0.089 at 16/20 and 0.152 at 5/6; they are conditional on the threshold $U$, which all cells of a base and $k$ share. If the negative-control medians are exchangeable, the false-alarm rate of the prediction test conditional on $U$ varies like a Beta(1, 5) variable (mean 1/6); a high $U$ would lower all detection rates of its base and $k$ together. With $U = 0$ in every cell, this did not occur.
+
+\input{generated/s-tables}
+
+% ---------------------------------------------------------------------------
+\section{Volume null}\label{s:volume}
+
+Table~\ref{tab:s-volume} gives the volume null. On base P, the secondary identification reading detected 2 of 15 at $k = 50$, so cells of the secondary reading at that length were not counted; no cell of the main reading was removed. On base R, prediction detected all 15 replicates at every $k$. Because base R can only shorten sessions, its volume-null records are shorter than the negative-control records from which $U$ is set, and cutting keeps the beginning of each session; the preregistration therefore listed this null for base R without using it as a gate. The result shows that the prediction rule can respond to a difference in record amount and composition between the threshold and the tested records.
+
+% ---------------------------------------------------------------------------
+\section{Robustness shape}\label{s:robust}
+
+Table~\ref{tab:s-robust} gives the robustness shape. With 115 sessions for each shared-only writer, the median prediction quantity ranged from $-1.2\times10^{-3}$ to $1.5\times10^{-4}$ over replicates at $10^{-2}$ and from $5.0\times10^{-3}$ to $1.7\times10^{-2}$ at $3\times10^{-2}$. In that shape the correlation between a writer's total symbols and the planted direction was larger (0.74 to 0.76 for speed, 0.53 to 0.63 for pause length) than in the main shape (0.09 to 0.24 and 0.05 to 0.20). False alarms used 10 replicates and the threshold 5; $L_{80}$ is not reported for this shape.
+
+% ---------------------------------------------------------------------------
+\section{Listed quantities}\label{s:listed}
+
+\begin{itemize}
+\item Median identification $p$ per cell: 0.0005 (the smallest possible with 2,000 permutations) wherever identification detected 20 of 20; 0.075 for base R and 0.028 for base P at $k = 5$ and $10^{-3}$.
+\item Correlation between a writer's total symbols and each component of the planted direction (speed, correction, pause), averaged over replicates: base R $-0.007$, 0.053, 0.085 at $10^{-3}$ and 0.21, 0.075, 0.40 at $3\times10^{-2}$; base P 0.046, $-0.036$, 0.014 and 0.24, 0.041, 0.20. Larger planted speed and pause differences thus also change the amount of record.
+\item Training symbols grow with $\lambda$: at $k = 110$ and $3\times10^{-2}$, about 119,000 on base R (1.6 times the value at $10^{-3}$) and 79,000 on base P (1.1 times); 162,000 to 185,000 for the fluctuating and drifting structures at $3\times10^{-2}$.
+\item Base R overlap: on average 41.7\% to 41.8\% of pairs of synthetic writers shared at least one session; a session was used at most 10 times in a replicate.
+\item Non-converged starting points, averaged over replicates: shared models 6 to 10.5 (base R) and 13 to 16 (base P) per replicate; per-writer fits, summed per $k$, increasing with $k$ to 8 to 13 (base R) and 15 to 17 (base P) at $k = 110$. Non-convergence was handled as in the original tests.
+\item Few structure, median prediction quantity among writers carrying a difference only (mean over replicates): at $10^{-2}$, 0, $-2.2\times10^{-5}$, 0 and $7.6\times10^{-4}$; at $3\times10^{-2}$, 0, 0, 0.0125 and 0.0268 ($k = 5$, 15, 50, 110).
+\item Shares of intervals held at the speed cap (1,999 ms) and at the pause floor (2,000 ms), averaged over calibration writers: speed facet 0.0026, 0.0061 and 0.067; pause facet 0.236 and 0.328; mixed base R 0.0012 to 0.053 (cap) and 0.045 to 0.288 (floor); mixed base P 0.0001 to 0.0062 and 0.00003 to 0.158, increasing with the level.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}
