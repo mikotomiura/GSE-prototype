@@ -20,22 +20,22 @@
 - [x] 数え方を conditions.md に書いてコミット（D9）
 - [x] Mac か HP Z2 で人数だけ数える（ea2f3856・18 人・20 セッション以上 4 人）→ 段 1 では開けない（判断 8）
 - [x] 土台 R の袋と P-RBAG（ea2f3856・875 件・真）
-- [ ] λ の目安（`run.sh anchor`・Mac か HP Z2・凍結の後でよい・記述だけ）
+- [x] λ の目安（`run.sh anchor`・Mac・判断 21）
 
 ## 4. 事前登録と凍結
 - [x] conditions.md（9a26604d・細部は「条件の後の変更」）
 - [x] コード（d35d0a36）
-- [ ] attack-me（minor まで）→ 引き継ぎ `next-session-per-person-power-stage1-freeze.md`
+- [x] attack-me（minor まで・round 3 は回さない・判断 10）→ 引き継ぎ `next-session-per-person-power-stage1-freeze.md`
   - [x] round 1（major・A1〜A20 を直した・判断 9）
   - [x] round 2（Codex を加えた・査読者 3 人 minor・Codex major・B1〜B15 を直した・判断 10）→ round 3 は回さない
 - [x] selftest と変異の門（2026-11-30 G-GEAR・凍結するコード d3163812: 全部の selftest 緑 1,201 秒・変異 x1〜x12 ok）
 - [x] 凍結（凍結の前の値を全部開示）: 凍結のコミット 0ed30750eb27e056c94d47d4731754687ec036b5・origin に push（2026-11-30T04:41:29Z・ls-remote で一致を確かめた）
 
 ## 5. 本計算と終わり方
-- [ ] 本計算・notes → 引き継ぎ `next-session-per-person-power-stage1-main-run.md`（G-GEAR は判断 11〜20・Mac は 21〜30）
+- [x] 本計算・notes → 引き継ぎ `next-session-per-person-power-stage1-main-run.md`（G-GEAR は判断 11〜20・Mac は 21〜30）
   - [x] P の較正（4 水準とも ±10% 内）と P-PNULL（通った）・判断 11
   - [x] plan-p（判断 12・13: 147 本・167.8 時間・削り 0 段・欠け 0・2026-12-07 16:09 に終わった）: 2026-11-30T16:19+09:00 に Windows のタスク `GSE-stage1-plan-p`（包みは repo の外の `C:\wt\run-plan-p.sh`・ログは `results/p/run.log`）で起動した。再開は `schtasks /run /tn GSE-stage1-plan-p`。止めるのは `schtasks /end /tn GSE-stage1-plan-p`
-  - [ ] Mac: anchor・calibrate-r・rnull・plan-r
-  - [ ] report → notes（D8 の形）
+  - [x] R: anchor（Mac）・calibrate-r・rnull・plan-r（HP Z2・版 2・判断 21〜25）
+  - [x] report → notes（D8 の形）（判断 14・2026-12-15 G-GEAR）
 - [ ] `/finish-task`（code-reviewer・security-checker・/cross-review はコードの差分だけ）
 - [ ] PR は `exp/gse-per-person-weight-eye` へ

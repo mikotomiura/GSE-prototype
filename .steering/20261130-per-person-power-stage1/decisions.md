@@ -176,3 +176,12 @@
 - **後片付け**: Windows のタスク `GSE-stage1-plan-r*` の 8 本は無効にした（消していない）。
 - **次**: G-GEAR が P と R がそろった `bash run.sh report` → notes（D8 の形）。notes には版 2（予算を外した）・版 1 なら止まっていたこと・同じ機械で並べて回したこと（判断 24）を書く。
 - **見ていないもの**: 複製の値・集計の値。確かめたのはキーの形と文字列の種類だけ。
+
+## 判断 14: P と R がそろった report を回し、notes を D8 の形で書いた（G-GEAR）
+
+- **判断日時**: 2026-12-15
+- **report**: G-GEAR で `R_OUT=results/r bash run.sh report`（run_id 20261215T113319-2413047・HEAD 521b99c4・code_hash af95c3c5…・Python 3.11.9・numpy 2.4.6・`--partial` なし）。P 147 本・R 210 本とも stopped なし・削り 0・欠け 0。R は HP Z2 が repo に入れた `results/r`（判断 25）を読んだ。report は集計だけで実データを読まないので G-GEAR で回した（notes に記録）。
+- **summary の確かめ**: 書き手やセッションの ID は無い（`worker|session` の一致は設定値 `min_sessions` だけ）。R の複製のキーの形も確かめた（種ごとの集計だけ・`worker_id`/`session_id` は 0 件）。
+- **notes**: `experiments/20261130-per-person-power-stage1/notes.md`。主の地図の 32 の文と検出率の表は、使い捨ての照らしのスクリプト（scratchpad）で summary と全件一致し、数を 1 つ変えた写しで NG が出ることを確かめた。書いた後の数え直しで、まとめの「見分けだけ」「両方」の数え間違いを 2 か所直した。
+- **読みの要点**（D8 の範囲の中）: 予測だけ・境い目のセルは両方の土台で 0。予測の陰性対照の主の量の中央値は 25 種とも 0.0（U = 0）。R の k = 110 は見分けの FA 4/20 で 1e-3〜1e-2 を数えない。R の量の帰無で予測は 15/15（門に使わない・D8）。直しと休止の 3e-2 は届かない。λ の目安の印が付かないのは P の混ぜの 1e-3・3e-3 と R の混ぜの 1e-3 だけ。
+- **次**: `/finish-task`（code-reviewer・security-checker・/cross-review はコードと条件の diff だけ）→ PR を `exp/gse-per-person-weight-eye` へ（判断 3）。attack-me は回さない（任意・凍結の対象ではない）。
