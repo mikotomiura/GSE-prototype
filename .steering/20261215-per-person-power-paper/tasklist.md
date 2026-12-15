@@ -75,7 +75,8 @@
   - [x] 公開の repo を手元で組む（`public-repo/assemble.sh`・判断 14）。写し 507 ファイル＋凍結の原本。`tools/verify.sh` が exit 0（キット・SHA-256 の鎖 252 件と事前登録の照合・陽性対照・補足の表 3 つと classify-out の作り直しがバイト単位で一致・漏れの検査 0 件・陽性対照。Windows では記号のリンクの対照だけ skip）
   - [x] Zenodo の下書き 25239061 で DOI 10.5281/zenodo.25239061 を予約 → 原稿の Availability・Code availability・Open Practices の空欄を埋めた（ビルド 0/0/0）
   - [x] Open Practices Statement と公開物の中身を照らした（事前登録・コードとハッシュ・複製の集計・セルの表・得られる得の計算・取り置きは出さない、がそろう）
-  - [ ] 補足 S1 の「検索の全記録を公開する」: 12-15 のサブエージェントの検索式の全表が repo に無い。投稿の前の検索の引き直し（判断 5）のときに英語の記録を作って公開物に入れ、S1 の空欄を埋める
+  - [x] 補足 S1 の検索の全記録: `docs/search-record.md` を公開物に入れ S1 を埋めた（判断 16）
+  - [ ] 投稿の前の引き直し: arXiv・Google Scholar は済み（新しい先行 0 件）。OpenAlex の Q3〜Q8・Q15〜Q19 が残る（枠の 429・判断 16）
   - [ ] references.bib の Miura2026seq を論文 3 の新しい版（年明け）に替える
   - [x] レビュー（code-reviewer・security-checker・Codex 2 巡）→ 直し（判断 15）。組み直した写しで verify.sh が両方の形で exit 0
   - [ ] 公開（GitHub の repo を作って push は研究者が `!` で・Zenodo の publish は都度確かめる）は投稿の直前
