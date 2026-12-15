@@ -80,8 +80,13 @@ plant; py 'import sys; open(sys.argv[1]+"/x.txt","w").write("a" * (3 * 1024 * 10
 expect 1 "large file" "$TMP/p" "FOUND x.txt: file over 2 MB"
 plant; py 'import sys; open(sys.argv[1]+"/x.txt","wb").write("text".encode("utf-16"))'
 expect 1 "not UTF-8" "$TMP/p" "FOUND x.txt: not UTF-8"
-plant; ln -s /etc/hosts "$TMP/p/x.txt"
-expect 1 "symbolic link" "$TMP/p" "FOUND x.txt: symbolic link"
+# Git for Windows' ln -s copies the file unless symbolic links are enabled; the control runs only where a link is made
+plant; ln -s /etc/hosts "$TMP/p/x.txt" 2>/dev/null || true
+if [ -L "$TMP/p/x.txt" ]; then
+  expect 1 "symbolic link" "$TMP/p" "FOUND x.txt: symbolic link"
+else
+  echo "skip symbolic link (this system did not create a symbolic link)"
+fi
 plant; py 'import sys; open(sys.argv[1]+"/x.txt","w").write("-----BEGIN " + "PRIVATE KEY-----\n")'
 expect 1 "private key" "$TMP/p" "FOUND x.txt: private-key"
 plant; py 'import sys; open(sys.argv[1]+"/x.txt","w").write("AGE-SEC" + "RET-KEY-1" + "Q" * 50 + "\n")'
@@ -95,7 +100,7 @@ expect 1 "API token" "$TMP/p" "FOUND x.txt: api-token"
 plant; py 'import sys; open(sys.argv[1]+"/x.md","w").write("/Us" + "ers/someone/data\n")'
 expect 1 "local path" "$TMP/p" "FOUND x.md: local-path"
 # git: an uncommitted change and a committer with a local host name
-plant; (cd "$TMP/p" && git init -q && git add -A && git -c user.name=t -c user.email=t@example.org commit -q -m init) >/dev/null
+plant; (cd "$TMP/p" && git init -q && git config core.autocrlf false && git add -A && git -c user.name=t -c user.email=t@example.org commit -q -m init) >/dev/null
 expect 0 "clean git copy" "$TMP/p" "0 findings"
 echo x >> "$TMP/p/README.md"
 expect 1 "uncommitted change" "$TMP/p" "uncommitted changes"

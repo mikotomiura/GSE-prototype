@@ -62,11 +62,13 @@ _GAIN = r"analysis/posthoc/attainable-gain/"
 SYNTHETIC = [  # (file, place in the JSON, reason); [#] stands for any index, # for any numeric key
     # base P is the parametric generator: its panel and calibration writers are synthetic
     (_S1 + r"results/p/replicates/\d+\.json", r"/values/#", "values over the 17 synthetic writers of one replicate"),
+    (_S1 + r"results/p/replicates/\d+\.json", r"/mw",
+     "volume multipliers drawn for the synthetic writers of one replicate of the volume null"),
     (_S1 + r"results/p/calibration\.json", r"/n_sessions/(ev|long)", "session counts of the synthetic writers"),
-    (_GAIN + r"out_P\.json", r"/writers/#/(i|ii|a_i|grid/#)|/n_(long|eval)_sessions",
+    (_GAIN + r"out_P\.json", r"/writers/[0-9._]+/(i|ii|a_i|grid/#)|/n_(long|eval)_sessions",
      "values over the 20 synthetic calibration writers of base P"),
-    # replicate seeds, replicate numbers and grids, on either base
-    (_S1 + r"results/summary(_r)?\.json", r"/null/#/(eye_p|pred_median)",
+    # replicate seeds, replicate numbers and grids, on either base (cell keys such as 1_0_15 are base, form and k)
+    (_S1 + r"results/summary(_r)?\.json", r"/null/[0-9_]+/(eye_p|pred_median)",
      "one value per negative-control replicate (seed), not per writer"),
     (_S1 + r"results/summary(_r)?\.json", r"/plans/R/unreachable", "replicate numbers of levels not reached"),
     (_S1 + r"results/[pr]/plan\.json", r"/(kept|reused|unreachable)", "replicate numbers of the plan"),
@@ -78,7 +80,7 @@ SYNTHETIC = [  # (file, place in the JSON, reason); [#] stands for any index, # 
 BIG_OBJECTS = [  # (file, place, reason)
     (_S1 + r"results/summary(_r)?\.json", r"/groups", "cells of the design (facet, structure, form and k)"),
     (_S1 + r"results/[pr]/plan\.json", r"/seconds", "run time of each replicate"),
-    (_GAIN + r"out_P\.json", r"/writers/#/grid", "the 20 synthetic calibration writers of base P"),
+    (_GAIN + r"out_P\.json", r"/writers/[0-9._]+/grid", "the 20 synthetic calibration writers of base P"),
 ]
 TABLES = {  # files whose tables of 9 or more rows were read: rows are cells of the designs, settings, checks or
            # manuscript tables, not writers. A table of 9 or more rows anywhere else is reported.

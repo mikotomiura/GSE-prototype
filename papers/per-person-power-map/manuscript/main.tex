@@ -1,6 +1,6 @@
 % Manuscript for Behavior Research Methods, built with the Springer Nature LaTeX template (class sn-jnl with the APA
 % reference style). The template files are not part of this directory; they are obtained from the publisher.
-% The claims and the evidence for each are fixed in outline.md; the supplement is supplement.tex.
+% The supplement is supplement.tex.
 % The version for submission (build.sh --submission) is double spaced, with 1-inch margins and the page number in the
 % upper right corner, as the journal asks; the public version keeps the layout of the template.
 \providecommand{\ppsubmission}{0}
@@ -318,16 +318,16 @@ In a preregistered simulation of keystroke records, an identification test detec
 
 \bmhead{Consent for publication} Not applicable.
 
-\bmhead{Availability of data and materials} The replicate-level aggregates and summaries are available at \tbd{repository}. They contain no values for individual real writers.
+\bmhead{Availability of data and materials} The replicate-level aggregates and summaries are available at \url{https://github.com/mikotomiura/keystroke-two-tests-power}, archived under DOI 10.5281/zenodo.25239061. They contain no values for individual real writers.
 
-\bmhead{Code availability} \tbd{repository and DOI}; the code of the two tests is from \citet{Miura2026seqcode}.
+\bmhead{Code availability} The code of the study, with the code it reuses fixed by SHA-256, the post hoc computations and the checks of the release, is available at \url{https://github.com/mikotomiura/keystroke-two-tests-power} and archived under DOI 10.5281/zenodo.25239061; the code of the two tests is from \citet{Miura2026seqcode}.
 
 \bmhead{Authors' contributions} Not applicable (single author).
 
 \bmhead{Use of AI tools} AI tools assisted the literature searches, the writing of the analysis code and the editing of the text. The author checked every cited statement against its source and every reported value against the analysis records; the code was checked by self-tests and mutation tests (\Sref{4}).
 
 \bmhead{Open Practices Statement}
-The preregistration, the analysis code with its hashes, the replicate-level aggregates and the full cell tables are available at \tbd{public repository URL and DOI}. The code builds panels from a pool of keystroke sessions or from the parametric generator, plants differences, applies both tests and returns detection and false-alarm rates per cell, so that the map can be rebuilt on other records and rules; it also computes the gain attainable at $k$ sessions (Section~\ref{sec:res-attain}). The study was preregistered (\tbd{preregistration URL with commit time}). The collaborative-writing sessions are publicly available from their original source \citep{Lee2022}; the identifiers of the held-out writers are not released.
+The preregistration, the analysis code with its hashes, the replicate-level aggregates and the full cell tables are available at \url{https://github.com/mikotomiura/keystroke-two-tests-power} (archived under DOI 10.5281/zenodo.25239061). The code builds panels from a pool of keystroke sessions or from the parametric generator, plants differences, applies both tests and returns detection and false-alarm rates per cell, so that the map can be rebuilt on other records and rules; it also computes the gain attainable at $k$ sessions (Section~\ref{sec:res-attain}). The study was preregistered: the conditions were committed to the author's version-controlled development repository and frozen on 30 November 2026 (commit 0ed30750), before any replicate of the main computation was run, and an addendum of 9 December 2026 removed the computing budget of the real-session base (\Sref{5}). The frozen file, unchanged and with its SHA-256, an English translation, and the provenance records that give the SHA-256 of the conditions in force at each stage are in the archive (folder preregistration). The collaborative-writing sessions are publicly available from their original source \citep{Lee2022}; the identifiers of the held-out writers are not released.
 
 \bibliography{references}
 

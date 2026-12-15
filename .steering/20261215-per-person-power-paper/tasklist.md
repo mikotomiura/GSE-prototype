@@ -72,6 +72,10 @@
   - [x] 著者・所属・ORCID・資金を IME の論文（BRM に投稿済み）の文面に合わせて埋めた
   - [x] 投稿用の版面（`build.sh --submission`・二重行送り・1 インチ・右上の頁番号）・`submission/title-page.tex`・`BUILD.md`。ビルド 3 本ともエラー・未定義・overfull 0
   - [x] outline 第 6 節を消した（対応は `paper-write/citation-map.md` にある）
-  - [ ] 公開の repo を手元で組む（凍結のコード＋依存・複製の集計・得の計算・表の script・事前登録の英訳と原本の SHA-256・検査）
-  - [ ] Zenodo の下書きと DOI の予約 → 原稿の残りの tbd（repository・DOI・事前登録）を埋める
-  - [ ] Open Practices Statement と公開物の中身を照らす
+  - [x] 公開の repo を手元で組む（`public-repo/assemble.sh`・判断 14）。写し 507 ファイル＋凍結の原本。`tools/verify.sh` が exit 0（キット・SHA-256 の鎖 252 件と事前登録の照合・陽性対照・補足の表 3 つと classify-out の作り直しがバイト単位で一致・漏れの検査 0 件・陽性対照。Windows では記号のリンクの対照だけ skip）
+  - [x] Zenodo の下書き 25239061 で DOI 10.5281/zenodo.25239061 を予約 → 原稿の Availability・Code availability・Open Practices の空欄を埋めた（ビルド 0/0/0）
+  - [x] Open Practices Statement と公開物の中身を照らした（事前登録・コードとハッシュ・複製の集計・セルの表・得られる得の計算・取り置きは出さない、がそろう）
+  - [ ] 補足 S1 の「検索の全記録を公開する」: 12-15 のサブエージェントの検索式の全表が repo に無い。投稿の前の検索の引き直し（判断 5）のときに英語の記録を作って公開物に入れ、S1 の空欄を埋める
+  - [ ] references.bib の Miura2026seq を論文 3 の新しい版（年明け）に替える
+  - [ ] レビュー（code-reviewer・security-checker・/cross-review）→ 直し
+  - [ ] 公開（GitHub の repo を作って push は研究者が `!` で・Zenodo の publish は都度確かめる）は投稿の直前
