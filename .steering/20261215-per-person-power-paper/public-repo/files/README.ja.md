@@ -22,6 +22,7 @@
 | `analysis/posthoc/attainable-gain/` | 事後の計算（各記録の長さで、縮めた書き手ごとの連鎖が得られる得）: 回す前にコミットした計画（`plan.md`）・コード・両方の土台の出力・セルの分け |
 | `analysis/posthoc/tables/` | 凍結した集計から補足資料の表を書くスクリプトと、事後の読み・境い目の印 |
 | `paper/` | 原稿と補足資料の LaTeX（[BUILD.md](paper/BUILD.md)） |
+| `docs/search-record.md` | 補足資料 S1 にまとめた文献の検索の全記録（英語。すべての検索式・情報源・日付・件数・読んだ題と抄録の数） |
 | `tools/` | この公開物の検査（`verify.sh` が全部を回す） |
 | `source-commits.tsv`・`source.tsv` | 各ファイルを著者の開発の repo に最初と最後に入れたコミット |
 

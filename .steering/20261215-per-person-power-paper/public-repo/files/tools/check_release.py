@@ -86,6 +86,7 @@ TABLES = {  # files whose tables of 9 or more rows were read: rows are cells of 
            # manuscript tables, not writers. A table of 9 or more rows anywhere else is reported.
     "README.md",
     "README.ja.md",
+    "docs/search-record.md",
     "paper/main.tex",
     "paper/supplement.tex",
     "experiments/20261130-per-person-power-stage1/conditions.md",

@@ -32,6 +32,7 @@ not included.
 | `analysis/posthoc/attainable-gain/` | The post hoc computation of the gain that a shrunk per-writer chain could attain at each record length: the plan committed before it was run (`plan.md`, Japanese), the code, the outputs for both bases and the classification of the cells |
 | `analysis/posthoc/tables/` | The scripts that write the supplement's tables from the frozen aggregates, and the post hoc readings and boundary marks |
 | `paper/` | The LaTeX sources of the manuscript and its supplement ([BUILD.md](paper/BUILD.md)) |
+| `docs/search-record.md` | The full record of the literature searches summarized in Supplement S1 (every query, source, date, count and the numbers of titles and abstracts read) |
 | `tools/` | The checks of this release (`verify.sh` runs them all) |
 | `source-commits.tsv`, `source.tsv` | For each file, the commits of the author's development repository in which it was first and last committed |
 
