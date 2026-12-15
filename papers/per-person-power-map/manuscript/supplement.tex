@@ -17,18 +17,18 @@
 
 \begin{document}
 
-\title{Supplement to: When does telling writers apart imply that per-writer models predict better? A preregistered simulation of two tests on keystroke records}
+\title{Supplement to: How much record does each of two tests need? Telling writers apart and detecting per-writer predictive gain in a preregistered simulation of keystroke records}
 
 \author{\fnm{M.} \sur{Miura}}
 
-\abstract{This supplement gives the search record (S1), the generator and transforms (S2), the calibration of the size axis (S3), the gates and mutation tests run before the main computation (S4), the deviation, run records and values computed before the preregistration was frozen (S5), all cell tables of the main map and of the facet and temporal groups (S6), the volume null (S7), the robustness shape (S8) and the quantities fixed in advance to be listed (S9). Section numbers are referenced from the main text.}
+\abstract{This supplement gives the search record (S1), the generator and transforms (S2), the calibration of the size axis (S3), the gates and mutation tests run before the main computation (S4), the deviation, run records and values computed before the preregistration was frozen (S5), all cell tables of the main map and of the facet and temporal groups (S6), the volume null (S7), the robustness shape (S8), the quantities fixed in advance to be listed (S9), the post hoc readings added after review (S10) and the simulation design in the ADEMP structure with the handling of random numbers (S11). Section numbers are referenced from the main text.}
 
 \maketitle
 
 % ---------------------------------------------------------------------------
 \section{Search record}\label{s:search}
 
-Three rounds of recorded searches looked for (a) studies that measured both the identification of individuals and the predictive gain of per-person models on the same records, (b) studies that compared power analysis and predictive accuracy analysis for person-specific models, and (c) studies that measured how much record keystroke identification and per-person keystroke models need. Counts are those reported by each source on the search date.
+Recorded searches on two dates looked for (a) studies that measured both the identification of individuals and the predictive gain of per-person models on the same records, (b) studies that compared power analysis and predictive accuracy analysis for person-specific models, and (c) studies that measured how much record keystroke identification and per-person keystroke models need. Counts are those reported by each source on the search date.
 
 \begin{longtable}{@{}p{1.1cm} p{1.7cm} p{7.4cm} r@{}}
 \caption{Searches that bear on the claim of the paper (2026-11-30 and 2026-12-15).}\label{tab:s-search}\\
@@ -59,6 +59,10 @@ The full record of all queries, with the numbers of titles and abstracts read, w
 
 % ---------------------------------------------------------------------------
 \section{Generator and transforms}\label{s:generator}
+
+\paragraph{Symbolization.} Each second, the kit computes five features of the key presses in the preceding 30 seconds: the median interval between presses, the share of deletions, the mean burst length, the number of pauses of 2\,s or more and the share of deletions followed by such a pause. The features are combined and quantized into one of 26 symbols. The kit does not use key-hold times, key pairs or the position of word and sentence boundaries.
+
+\paragraph{The two tests.} In the identification test, each writer's transition table is shrunk toward a shared table built from all non-held-out units, with a weight of 26 pseudo-transitions per row, and the $p$ value is $(1 + \#\{T_\sigma \ge T\})/2001$ over 2,000 permutations. In the prediction test, the shared structures are a three-state hidden Markov model and autoregressive hidden Markov models with one to three states (the one-state model is a first-order Markov chain), and the shrinkage takes the values $\tau \in \{0, 10^2, 10^3, 10^4, 3\times10^4, 10^5, 3\times10^5, 10^6, \infty\}$. Detection by the prediction test is the rule used for synthetic checks in the earlier evaluation, kept unchanged.
 
 \paragraph{Base P.} For each key press, an interval is drawn first, then a key category, then the next mode. With probability $p_m$ the interval is a pause $d = 2000 + \mathrm{round}(\exp(\ln 2500 + z))$ ms; otherwise $d = \min(\max(\mathrm{round}(\exp(\mu_m + \sigma_m z)), 1), 1999)$, with $z$ standard normal. The first press of a session is in the fluent mode. A session lasts $L$ seconds with $L$ uniform on the integers 600 to 700; presses are added until the time exceeds $1000L$. Table~\ref{tab:s-p} gives the parameters, which were set on synthetic output only: before the main computation, 200 sessions had to give symbol features within half to twice the kit's reference values (medians of three features, means of two shares), at least 8 symbols with a share of at least 0.001 and no symbol with a share above 0.6. The final check gave 14 such symbols and a largest share of 0.479.
 
@@ -166,14 +170,16 @@ R pause length & two levels & 0.702, 1.149 & yes (both levels) \\
 % ---------------------------------------------------------------------------
 \section{Gates and mutation tests}\label{s:gates}
 
-Before the main computation, the code passed the following checks, all fixed in the preregistration: file hashes of the loaded tests and kit; the base P symbol check (S2); identity of every transform at $\lambda = 0$ on 20 sessions and three hand-made sequences; facet separation (speed leaves long intervals, pause leaves short ones, correction changes the number of deletions in the planned direction without changing the number of pauses); hand-counted results of each transform; no shared base session between a writer's training and held-out units; distinct directions between writers; common base sessions across levels; the few-writer assignment; the autocorrelation and variance of the drift and fluctuation processes; a spread of at least two in record volume under the volume null; the oracle gain against a hand computation (within $10^{-12}$); a small calibration within $\pm10\%$; bit-for-bit agreement of the prediction pipeline with the original code; separation of held-out units from training, shared models and the identification tables; separation of evaluation and long records in the calibration pool; hand-counted detection rules (thresholds, rates, intervals, $L_{80}$, divergence types and flags, and the boundary cases: a median exactly at $U$ is not detected, a share exactly 0.8 and a $p$ exactly .05 are, a second rate exactly 0.5 counts as identification only, and a false-alarm rate exactly 0.1 is counted); a positive control (a small panel with $\lambda = 1$ detected by both tests); and the null gates of both bases (main text). Twelve mutations of the code (for example, drawing a writer's sessions with replacement, giving all writers one direction, building the oracle chain without excluding the writer, leaking a held-out unit into training, building $U$ from all negative controls) each turned the named check red, and the other checks that turned red matched a list fixed in advance. The checks took about 20 minutes. One disclosure was corrected after the run: two small checks were described before the freeze as using 8 and 6 calibration writers, but a default fixed at definition time meant they ran with 20; they passed with 20.
+Before the main computation, the code passed the following checks, all fixed in the preregistration: file hashes of the loaded tests and kit; the base P symbol check (S2); identity of every transform at $\lambda = 0$ on 20 sessions and three hand-made sequences; facet separation (speed leaves long intervals, pause leaves short ones, correction changes the number of deletions in the planned direction without changing the number of pauses); hand-counted results of each transform; no shared base session between a writer's training and held-out units; distinct directions between writers; common base sessions across levels; the few-writer assignment; the autocorrelation and variance of the drift and fluctuation processes; a spread of at least two in record volume under the volume null; the oracle gain against a hand computation (within $10^{-12}$); a small calibration within $\pm10\%$; bit-for-bit agreement of the prediction pipeline with the original code; separation of held-out units from training, shared models and the identification tables; separation of evaluation and long records in the calibration pool; hand-counted detection rules (thresholds, rates, intervals, $L_{80}$, divergence types and flags, and the boundary cases: a median exactly at $U$ is not detected, a share exactly 0.8 and a $p$ exactly .05 are, a second rate exactly 0.5 counts as identification only, and a false-alarm rate exactly 0.1 is counted); a positive control (a small panel with $\lambda = 1$ detected by both tests); and the null gates of both bases (with no planted difference, over 100 replicates, the identification test's proportion of $p \le .05$ was .03 to .05 at each $k$ on base P and .03 to .04 on base R, and a Kolmogorov--Smirnov test of uniform $p$ values gave $p$ from .058 to .740). Twelve mutations of the code (for example, drawing a writer's sessions with replacement, giving all writers one direction, building the oracle chain without excluding the writer, leaking a held-out unit into training, building $U$ from all negative controls) each turned the named check red, and the other checks that turned red matched a list fixed in advance. The checks took about 20 minutes. One disclosure was corrected after the run: two small checks were described before the freeze as using 8 and 6 calibration writers, but a default fixed at definition time meant they ran with 20; they passed with 20.
 
 % ---------------------------------------------------------------------------
 \section{Deviation, run records and values computed before the freeze}\label{s:records}
 
 \paragraph{Deviation.} The preregistered budget rule estimated each base's cost as the time of its first negative-control replicate times the number of replicates and cut groups in a fixed order if the estimate exceeded 240 hours. On base R the first replicate took 3,268 seconds, but replicates at the largest level took about 9,600 seconds. After 112 replicates, a projection from the measured times by level showed that the rule would cut all four groups and stop the base when 240 hours were reached, after 153 to 182 replicates, so that base R could not be reported as a main analysis. The budget and its cuts were removed for base R only (version 2 of the plan); the decision used the run times and the projection only, the code hash and the replicate table were unchanged, and the 112 finished replicates were kept. Base R took 341.6 hours in total.
 
-\paragraph{Run records.} Base P ran on one workstation (Python 3.11.9, NumPy 2.4.6; 147 replicates, 167.8 hours, no cuts, no reruns, nothing missing). Base R ran on another workstation (Python 3.11.9, NumPy 2.4.4) after a first attempt on a third machine had stopped under the budget rule once its timing replicate (6,846 seconds) gave an estimate above the budget even with all cuts, a case the preregistration resolves by stopping before the main computation; calibration values and null-gate values agreed between the machines. On base R, a second process ran 58 replicates from the end of the table in parallel; values depend only on the row and writer, and a finished replicate rerun with the same tool gave identical values apart from timing. That this second process ran with the same thread settings as the main process is inferred from that agreement and was not recorded directly. All 210 replicate files of base R are readable, with none failed or retried.
+The deviation is the only one. The other run events below were handled by rules fixed in the preregistration and are not deviations.
+
+\paragraph{Run records.} In total, 357 replicates ran (147 on base P and 210 on base R). Base P ran on one workstation (Python 3.11.9, NumPy 2.4.6; 147 replicates, 167.8 hours, no cuts, no reruns, nothing missing). Base R ran on another workstation (Python 3.11.9, NumPy 2.4.4) after a first attempt on a third machine had stopped under the budget rule once its timing replicate (6,846 seconds) gave an estimate above the budget even with all cuts, a case the preregistration resolves by stopping before the main computation; calibration values and null-gate values agreed between the machines. On base R, a second process ran 58 replicates from the end of the table in parallel; values depend only on the row and writer, and a finished replicate rerun with the same tool gave identical values apart from timing. That this second process ran with the same thread settings as the main process is inferred from that agreement and was not recorded directly. All 210 replicate files of base R are readable, with none failed or retried.
 
 \paragraph{Values computed before the freeze.} Before the conditions were written, throw-away synthetic checks measured the symbolization speed, three adjustments of base P (the final one is the preregistered generator), a rough oracle gain with 16 writers before subtracting the value at $\lambda = 0$ ($-0.0028$ at $\lambda = 0$; 0.0167 and 0.0408 for the mixed difference at $\lambda = 0.5$ and 2), and fitting times. These led to three decisions: subtracting the value at $\lambda = 0$, capping $\lambda$ at 2 with unreachable levels not run, and drawing long calibration records with replacement on base R. The level grid was fixed before these checks. No value of either test was computed before the freeze except in the gates of S4.
 
@@ -208,6 +214,44 @@ Table~\ref{tab:s-robust} gives the robustness shape. With 115 sessions for each 
 \item Few structure, median prediction quantity among writers carrying a difference only (mean over replicates): at $10^{-2}$, 0, $-2.2\times10^{-5}$, 0 and $7.6\times10^{-4}$; at $3\times10^{-2}$, 0, 0, 0.0125 and 0.0268 ($k = 5$, 15, 50, 110).
 \item Shares of intervals held at the speed cap (1,999 ms) and at the pause floor (2,000 ms), averaged over calibration writers: speed facet 0.0026, 0.0061 and 0.067; pause facet 0.236 and 0.328; mixed base R 0.0012 to 0.053 (cap) and 0.045 to 0.288 (floor); mixed base P 0.0001 to 0.0062 and 0.00003 to 0.158, increasing with the level.
 \end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Post hoc readings}\label{s:posthoc}
+
+The readings in this section were added after the results had been reviewed. They are computed only from the frozen replicate aggregates, by a script released with the code, and they change no preregistered rule or classification.
+
+\paragraph{Choice of the shared model.} For each replicate, the aggregates record how many panel writers were assigned each value of $\tau$ by the choice on other writers. Table~\ref{tab:s-tauinf} gives the share assigned $\tau = \infty$, the shared model, for which a writer's prediction quantity is zero by construction.
+
+\paragraph{Prediction test without the share condition.} Table~\ref{tab:s-medonly} reads the prediction test with the median condition only. In the other groups on base R, at $k = 5$, 15, 50 and 110, this reading detected (out of 6): speed 0, 0, 0, 4 at $3\times10^{-3}$, 0, 2, 6, 5 at $10^{-2}$ and 0, 4, 6, 6 at $3\times10^{-2}$; correction 0, 0, 2, 5 and 0, 0, 6, 6; pause length 0, 0, 0, 3 and 0, 0, 5, 6; few 0, 0, 0, 1 at $10^{-2}$ and 0, 0, 2, 6 at $3\times10^{-2}$; fluctuating 0, 0, 1, 4 and 0, 0, 4, 6; drifting ($\rho = 0.5$ and 0.9) none in any cell. It detected 15 of 15 volume-null replicates on base R and none on base P at every $k$, and in the robustness shape 1 of 6 at $10^{-2}$ and 6 of 6 at $3\times10^{-2}$.
+
+\paragraph{Cells near a classification threshold.} A cell of the main map is marked if, for either test, the 95\% Clopper--Pearson interval of its detection count out of 20 contains 0.5 or 0.8 (Table~2 of the main text). Of the 32 cells, 17 are marked: 6 of the 15 counted identification-only cells, 2 of the 5 \emph{both} cells, all 6 cells with neither test at 0.8 and 3 of the 6 cells not counted. In every marked cell the identification count exceeds the prediction count by at least 10.
+
+\input{generated/s-posthoc}
+
+% ---------------------------------------------------------------------------
+\section{Simulation design and random numbers}\label{s:ademp}
+
+Table~\ref{tab:s-ademp} summarises the design in the structure recommended for simulation studies \citep{Morris2019,Siepe2024}.
+
+\begin{table}[ht]
+\centering
+\caption{The simulation study in the ADEMP structure.}
+\label{tab:s-ademp}
+\small
+\begin{tabular}{@{}p{2.6cm} p{9.0cm}@{}}
+\toprule
+Element & This study \\
+\midrule
+Aims & Compare how often an identification test and a test of per-writer predictive gain detect a planted difference between writers, across record length and the size and kind of the difference. \\
+Data-generating mechanisms & Two bases (parametric, P; real sessions with shuffled writer labels, R); differences planted in key presses (speed, correction, pause length, mixed); four temporal structures; four record lengths; four sizes calibrated on an oracle gain; negative controls, a volume null and a robustness shape (main text, Table~1). \\
+Estimands & The detection probability of each test in each cell, and its false-alarm probability without a planted difference. \\
+Methods & The identification test and the prediction test, loaded unchanged from the earlier evaluation (S2). \\
+Performance measures & Detection rate and false-alarm rate with 95\% Clopper--Pearson intervals and Monte Carlo standard errors; $L_{80}$; divergence type (main text, Detection rules). Twenty replicates per main-map cell give a Monte Carlo standard error of about 0.09 at a rate of 0.8; the number was set by this error and the computing budget. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Random numbers.} Every random draw uses its own NumPy generator, created from a key that combines a fixed study seed, an offset for the purpose of the draw (assignment of sessions, directions, transforms, temporal processes, length multipliers, calibration, bootstrap) and the indices of base, shape, replicate and, where needed, writer and session. The value of each draw is thus determined by its key alone, so replicates run in different processes or in a different order use separate streams and give the same values; a finished replicate rerun with the same tool gave identical values apart from timing (S5). Within a replicate, all levels and facets share the keys for base sessions and directions, so that levels differ only in $\lambda$.
 
 \bibliography{references}
 

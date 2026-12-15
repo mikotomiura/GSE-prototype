@@ -91,3 +91,19 @@ nit: R1-n1（"both" の内訳の文）・中心の文の繰り返しを考察と
 - 読み: 割合の条件を外すと、予測は長い記録で多く検出するが、1〜3 時間（k ≤ 15）では 3e-2 のほかは 0〜6/20 で、順序は変わらない。短い記録の非検出の主因は τ=∞ の選択（得が定義上 0）で、割合の条件ではない。長い記録（k ≥ 50）では τ=∞ はほぼ選ばれず、非検出の主因は割合の条件（例: P の k = 110・1e-2 は主 5/20 → 中央値だけ 20/20）。主の読みの P の 1e-2 の非単調（16/20 → 5/20）は、中央値だけでは 20/20 → 20/20 になり、割合の条件から来ている。
 - 他の群（中央値だけ）: R の量の帰無は 15/15（4 つの k）・P の量の帰無は 0/15。頑健性（P・k = 50）は 1e-2 で 1/6・3e-2 で 6/6。面と時間の構造の値はスクリプトの出力（次のセッションで本文に入れるかを決める）。
 - これらは事前登録の外の事後の読みで、判定（主の地図の分かれの種類）には使わない。本文では方法の地位の段落で「事後」と定義し、結果の 1 段落と補足の表で示す。
+
+## 直しの記録（2026-12-15・3 本目のセッション・G-GEAR）
+
+直す順の 1〜15 と nit を本文・補足・outline に入れた（tasklist の「round 1 の直し」）。数はすべて notes・summary.json から作った表（s-tables.tex）・posthoc.py の出力・boundary.py の出力から写した。
+
+- 題: "How much record does each of two tests need? Telling writers apart and detecting per-writer predictive gain in a preregistered simulation of keystroke records"（問い 2 の答え）。
+- 最も強い主張（要旨と序論で同文）: "With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect the per-writer gain that these differences carried; at every record length, wherever the prediction test reached 80% detection, the identification test did as well." 考察の冒頭と結論は短い言い換え。
+- 「every planted difference carried a gain」は主の地図に限った。漂い ρ=0.9 は神託の得がほぼ 0 なのに見分けが検出したので、考察の冒頭に例外として事実だけ書いた（機構の言い換えはしない・D8）。
+- 「予測は見分けが逃したものを検出しなかった」は複製の単位では確かめていないので、セルの単位（どのセルでも予測の検出数は見分けを上回らない）で書いた。
+- 境界の印（事後・`paper-write/boundary.py`）: 32 セル中 17 セルに印。数える見分けだけ 15 中 6・両方 5 中 2・どちらも 0.8 未満 6 中 6・数えない 6 中 3。印のどのセルでも見分けの検出数が予測を 10 以上上回る。
+- 査読の誤りを 1 件直した: R2-4（と verdict の N の行）の「外部の参照を超えない段では予測は全部 0/20」は誤り。P の k=110・3e-3 で予測は 3/20。本文は「3/20 のほかは 0」と書いた。
+- Saeb [V98] を引くので、references.md の注（[V99] と対で読む）に従い Little ほか [V99] も 1 文で並べた（引き継ぎの一覧に無い追加）。
+- 古典的な枠組み（R3-11・任意）は 1 文だけ足し、τ=∞ の選択を縮小の理屈で説明する節は採らなかった（機構の言い換えに近いため）。
+- R2-11 の選択の基準: 比べる相手は書き手自身の 1 次の連鎖（sens の analysis.py の `r1`）で、全構造の候補に共通の基準なので、構造の違う候補を 1 つの物差しで並べられる、とだけ書いた（元の設計の動機は確かめていないので書かない）。
+- 面と時間の構造の中央値だけの読みは補足 S10 に数だけ入れ、本文は漂い ρ=0.9 で「割合の条件を外しても予測は 0」の 1 句だけにした。
+- ビルド: main 17 頁・supplement 17 頁、エラー・未定義・overfull とも 0。本文 5,798 語・要旨 250 語（length-log）。

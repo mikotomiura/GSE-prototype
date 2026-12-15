@@ -24,3 +24,13 @@
 | Miura2026seqcode | 論文 3 のコードの記録（Zenodo 24817852） | |
 
 書誌の著者名は references.md の記録どおり頭文字にした（名を一次で確かめていないものがあるため）。
+
+追記（2026-12-15・attack-me round 1 の直し・R2-6）:
+
+| bib のキー | 中央書誌 | 備考 |
+|---|---|---|
+| Saeb2017 | [V98] | references.md の注「[V99] と対で読む・片方だけ引かない」に従い Little2017 と並べて引いた |
+| Little2017 | [V99] | Saeb2017 への同号の反論 |
+| DeMasi2017 | [V535] | |
+
+3 本とも書誌を Crossref（api.crossref.org/works/<DOI>）で確かめた（題・誌・巻・号・論文番号・年・著者）。

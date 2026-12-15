@@ -29,4 +29,24 @@
 - [x] 本文（manuscript）と補足資料（supplement）: main.tex・supplement.tex・references.bib・generated/s-tables.tex（make_tables.py で summary.json から生成）。ビルドはエラー・未定義・overfull とも 0（main 16 頁・supplement 14 頁）
 - [x] length-log に語数・繰り返しの検査（本文 5,423 語・要旨 246 語）
 - [x] commit → attack-me round 1（判定 major・研究者が直す一覧を承認・事後の読みを計算済み）
-- [ ] round 1 の直し（次のセッション・_handoff/next-session-per-person-power-paper-revision1.md）
+- [x] round 1 の直し（3 本目のセッション・_handoff/next-session-per-person-power-paper-revision1.md）
+
+## round 1 の直し（2026-12-15・3 本目のセッション・verdict.md の直す順）
+- [x] 1 B・A・I: τ=∞ の割合と中央値だけの読み（事後）を結果の 1 段落と補足 S10 に・非単調を結果で明示（原因は未確かめ）
+- [x] 2 C: 持ち帰り 1 文・考察の冒頭・結論を検出力の主張に・題を「2 つの検定に要る記録の量」の問いに・最も強い主張を要旨と序論で同文、考察と結論は短く言い換え
+- [x] 3 D・E・F: 推奨を報告と計画の作法に（別の結果として報告・自分のデータと規則で地図を作り直す・陰性対照を記録と量と構成でそろえる）・長さの数を書かない・単位の換算（36 nats/時間）
+- [x] 4 J・N: R の量の帰無の見分け 2〜6/15 を結果と限界に・"not an artefact" を弱める・外部の参照を超えない段での両検定の検出を 1 文
+- [x] 5 K・監査 1-2〜1-4: 自分の先行と分かる書き方・その合成との違いの段落・\tbd で版・"existing" をやめる・:45 に出典・"has shown" → "argued"
+- [x] 6 R2-6: Saeb [V98]・DeMasi [V535] を序論に 2 文・時間で分けることを方法に 1 文（bib に足す・citation-map に足す）
+- [x] 7 H: Declarations を Open Practices の前へ
+- [x] 8 G・E4・監査 3-8: 限定の文を限界の節に集める（方法の規則の段は定義だけ）
+- [x] 9 L・M・R3-9: 表 2 の R k=110 3e-2 の B に印・境界のセルに印（事後・boundary.py）・"31 of 32" に数えるかの変化
+- [x] 10 O・監査 3-2: 貢献 3 と outline C3 を「この変換と 1 次の神託の範囲で最大の段に届かなかった面」に
+- [x] 11 R3-8: 偽陽性の門の粗さと二項の確率を限界に
+- [x] 12 E5: 方法の細部（逸脱の経緯・帰無の門の数・τ の格子・計算時間・5 特徴）を補足へ
+- [x] 13 E7: 結果の見出しを主張の文に・§3.3 を §3.2 に統合・貢献 2 を「2 つの土台で順序が一致」に
+- [x] 14 監査 1-6（FA の区間と「感度の差とは限らない」）・1-8（R の量の帰無の短さ）・2-5（"no condition" の範囲）・3-6（S1 の出どころと "three rounds"）・3-7（115 と 15-session）・3-9（"near a boundary"）・R2-8（書き手の数の固定）・R2-11（選択の基準）・R3-13（ADEMP の表・種と並列の流れ）・E10（要旨の用語）
+- [x] 15 outline: 持ち帰り・C1〜C3・最も強い主張・four temporal structures・C3 の言い方
+- [x] nit: R1-n1（"both" の内訳）・R3-14（"thus" を外す）
+- [x] ビルド（エラー・未定義・overfull 0）→ measure.py → length-log → commit
+- [ ] round 2 を回すかを研究者に問う → push
