@@ -283,3 +283,8 @@
 - **Zenodo**（研究者が `!` で実行）: `zen_replace.py` で下書き 2 件のファイルを図 1 の版に差し替えた（MD5 が手元と一致: zip `01301d6d…`・PDF `3e0e6ce0…`）。`zen_publish.py` で 2 件を公開（どちらも 202・state done）。DOI の解決を確かめた: `10.5281/zenodo.25247257`（Dataset・版 `submission-jss-2026-12-16b`・concept 23029602）・`10.5281/zenodo.25247276`（Preprint・concept 25247275）。どちらも CC BY 4.0。最初の `zen_replace.py` は 120 秒を超えて背景に回ったが、完了して結果を保存していた（二重には走らせていない）。
 - **投稿の一式**: scratchpad の `jss-submission/`（`make_jss_bundle.py` で、タグの paper/ から 4 つの \input を main.tex に取り込み・refs.bib・Tectonic で main.bbl・highlights.docx）。単独で組んで 29 頁・本文の文字列がタグの PDF と一致・Overfull は同じ 3 件。手順と入力は `jss-submission-steps.md`、カバーレターの下書きは `cover-letter-jss-draft.md`（EMSE の経緯を書くかは研究者）。
 - **次**: 研究者が JSS に投稿 → 原稿番号を記録 → GSE 側の PR（steering だけなので push だけでよい）。
+
+## 判断 35: 投稿は次のセッションへ・一式を steering に写した（2026-12-16・研究者の決定）
+
+- **研究者の決定**: カバーレターに EMSE の経緯（査読に回らず不採択）は書かない。具体的な投稿は次のセッションから（引き継ぎ `_handoff/next-session-p321-jss-submit.md`）。
+- **写したもの**（scratchpad は消えうるので）: `jss-submission/`（main.tex `4e1d546a…`・refs.bib `262f5dce…`・main.bbl `a38a402a…`・highlights.docx `503087ed…`・highlights.txt・abstract.txt `6668f20d…`・make_jss_bundle.py）／ `zenodo-runs/`（Zenodo のスクリプト 4 本と実行結果の JSON。token は含まない）。`jss-submission-steps.md` の置き場所を写しに直した。

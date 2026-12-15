@@ -1,0 +1,45 @@
+{
+  "check_drafts": {
+    "status": 200,
+    "same_concept": [
+      {
+        "id": 23029603,
+        "state": "done",
+        "submitted": true
+      }
+    ],
+    "existing_concept_drafts": []
+  },
+  "newversion": {
+    "status": 201
+  },
+  "package_draft": {
+    "status": 200,
+    "id": 25247257,
+    "conceptrecid": "23029602",
+    "state": "unsubmitted",
+    "submitted": false,
+    "prereserve_doi": {
+      "doi": "10.5281/zenodo.25247257",
+      "recid": 25247257
+    },
+    "files": [
+      [
+        "self-resolution-measure-submission-2026-09-29.zip",
+        90183
+      ]
+    ],
+    "version": null,
+    "publication_date": "2026-12-15"
+  },
+  "preprint_draft": {
+    "status": 201,
+    "id": 25247276,
+    "state": "unsubmitted",
+    "submitted": false,
+    "prereserve_doi": {
+      "doi": "10.5281/zenodo.25247276",
+      "recid": 25247276
+    }
+  }
+}

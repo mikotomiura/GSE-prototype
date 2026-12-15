@@ -1,0 +1,5 @@
+No consultation need not mean resolved: the gap is units unresolved and unconsulted.
+In 89 episodes, unconsulted exceeded unaided resolution in them by 11.2 points.
+The gap is mostly units postponed or unresolved by the study's end; outcome unknown.
+In one dataset, restricting to resolved units hid the gap: two differences cancel.
+Reuse of such data needs the two-by-two table of outcome by consultation.

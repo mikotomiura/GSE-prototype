@@ -1,0 +1,92 @@
+{
+  "package": {
+    "get": {
+      "status": 200,
+      "state": "unsubmitted",
+      "submitted": false
+    },
+    "deleted": [
+      {
+        "filename": "self-resolution-measure-submission-jss-2026-12-16.zip",
+        "status": 204
+      }
+    ],
+    "upload": {
+      "status": 201,
+      "key": "self-resolution-measure-submission-jss-2026-12-16b.zip",
+      "size": 180790,
+      "checksum": "md5:01301d6d75e108788553d7301b554c31"
+    },
+    "metadata": {
+      "status": 200,
+      "title": "Replication package for \"When \"no help\" is not \"solved\": unconsulted shares and unaided resolution in two public debugging datasets\"",
+      "version": "submission-jss-2026-12-16b",
+      "publication_date": "2026-12-16",
+      "upload_type": "dataset",
+      "publication_type": null,
+      "prereserve_doi": {
+        "doi": "10.5281/zenodo.25247257",
+        "recid": 25247257
+      },
+      "related_identifiers": [
+        {
+          "identifier": "https://github.com/mikotomiura/self-resolution-measure",
+          "relation": "isSupplementTo",
+          "resource_type": "software",
+          "scheme": "url"
+        },
+        {
+          "identifier": "https://github.com/mikotomiura/self-resolution-measure/tree/submission-jss-2026-12-16b",
+          "relation": "isSupplementTo",
+          "resource_type": "software",
+          "scheme": "url"
+        },
+        {
+          "identifier": "10.5281/zenodo.25247276",
+          "relation": "isSupplementTo",
+          "resource_type": "publication-preprint",
+          "scheme": "doi"
+        }
+      ]
+    }
+  },
+  "preprint": {
+    "get": {
+      "status": 200,
+      "state": "unsubmitted",
+      "submitted": false
+    },
+    "deleted": [
+      {
+        "filename": "miura-2026-no-help-is-not-solved-preprint.pdf",
+        "status": 204
+      }
+    ],
+    "upload": {
+      "status": 201,
+      "key": "miura-2026-no-help-is-not-solved-preprint.pdf",
+      "size": 218370,
+      "checksum": "md5:3e0e6ce09c050a96257034990181ab81"
+    },
+    "metadata": {
+      "status": 200,
+      "title": "When \"no help\" is not \"solved\": unconsulted shares and unaided resolution in two public debugging datasets",
+      "version": "1",
+      "publication_date": "2026-12-16",
+      "upload_type": "publication",
+      "publication_type": "preprint",
+      "prereserve_doi": {
+        "doi": "10.5281/zenodo.25247276",
+        "recid": 25247276
+      },
+      "related_identifiers": [
+        {
+          "identifier": "10.5281/zenodo.25247257",
+          "relation": "isSupplementedBy",
+          "resource_type": "dataset",
+          "scheme": "doi"
+        }
+      ]
+    }
+  }
+}

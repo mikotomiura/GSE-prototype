@@ -36,4 +36,4 @@
     - [x] 残りの minor と nit（verdict.md §4・判断 29・論文用 `dba6ec2`）。所属の書き方は研究者に聞く ／ Data availability の DOI は S9
     - [ ] NOT-READ のうち機関リポジトリの 4 件（K53・K59・K61・K143）をブラウザで読むか（任意）
   - [x] `/cross-review` 2 巡（判断 30・論文用 `5567594`・`bbd436e`）。要旨の "one published instance" に限定を足した（研究者の選択・`84a9eb5`）
-- [ ] S9: 照会の返事か未回答を反映（RQ4 の "at the time of submission we had not received a reply" を確かめる）／ README の引用の bibtex と Data availability の DOI を新しい版に ／ 新しいタグ ／ Zenodo の新しい版とプレプリントの下書き → 研究者が publish と JSS への投稿 → 原稿 ID を記録
+- [ ] S9（2026-12-16: 照会は返事なし・DOI と Zenodo の公開・図 1 の手直し・投稿の一式まで済み。残りは JSS への投稿と原稿番号の記録＝引き継ぎ next-session-p321-jss-submit.md）: 照会の返事か未回答を反映（RQ4 の "at the time of submission we had not received a reply" を確かめる）／ README の引用の bibtex と Data availability の DOI を新しい版に ／ 新しいタグ ／ Zenodo の新しい版とプレプリントの下書き → 研究者が publish と JSS への投稿 → 原稿 ID を記録

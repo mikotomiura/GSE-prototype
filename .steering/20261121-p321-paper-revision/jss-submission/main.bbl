@@ -1,0 +1,313 @@
+\begin{thebibliography}{31}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\DOIprefix}{doi:}
+\providecommand{\ArXivprefix}{arXiv:}
+\providecommand{\URLprefix}{URL: }
+\providecommand{\Pubmedprefix}{pmid:}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}
+\providecommand{\bibinfo}[2]{#2}
+\ifx\xfnm\relax \def\xfnm[#1]{\unskip,\space#1}\fi
+%Type = Misc
+\bibitem[{Alaboudi and LaToza(2021)}]{alaboudi2021}
+\bibinfo{author}{Alaboudi, A.}, \bibinfo{author}{LaToza, T.D.},
+  \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{An exploratory study of debugging episodes}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2105.02162v1}.
+\newblock \URLprefix \url{https://arxiv.org/abs/2105.02162v1},
+  \DOIprefix\doi{10.48550/arXiv.2105.02162}.
+%Type = Article
+\bibitem[{Alaboudi and LaToza(2023)}]{alaboudi2023}
+\bibinfo{author}{Alaboudi, A.}, \bibinfo{author}{LaToza, T.D.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{What constitutes debugging? {An} exploratory study of
+  debugging episodes}.
+\newblock \bibinfo{journal}{Empirical Software Engineering}
+  \bibinfo{volume}{28}, \bibinfo{pages}{117}.
+\newblock \DOIprefix\doi{10.1007/s10664-023-10352-5}.
+%Type = Article
+\bibitem[{Almeda et~al.(2017)Almeda, Baker and Corbett}]{almeda2017}
+\bibinfo{author}{Almeda, V.}, \bibinfo{author}{Baker, R.},
+  \bibinfo{author}{Corbett, A.}, \bibinfo{year}{2017}.
+\newblock \bibinfo{title}{Help avoidance: When students should seek help, and
+  the consequences of failing to do so}.
+\newblock \bibinfo{journal}{Teachers College Record} \bibinfo{volume}{119},
+  \bibinfo{pages}{1--24}.
+\newblock \DOIprefix\doi{10.1177/016146811711900303}.
+%Type = Article
+\bibitem[{Austin et~al.(2016)Austin, Lee and Fine}]{austin2016}
+\bibinfo{author}{Austin, P.C.}, \bibinfo{author}{Lee, D.S.},
+  \bibinfo{author}{Fine, J.P.}, \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Introduction to the analysis of survival data in the
+  presence of competing risks}.
+\newblock \bibinfo{journal}{Circulation} \bibinfo{volume}{133},
+  \bibinfo{pages}{601--609}.
+\newblock \DOIprefix\doi{10.1161/CIRCULATIONAHA.115.017719}.
+%Type = Inproceedings
+\bibitem[{Beller et~al.(2018)Beller, Spruit, Spinellis and
+  Zaidman}]{beller2018}
+\bibinfo{author}{Beller, M.}, \bibinfo{author}{Spruit, N.},
+  \bibinfo{author}{Spinellis, D.}, \bibinfo{author}{Zaidman, A.},
+  \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{On the dichotomy of debugging behavior among
+  programmers}, in: \bibinfo{booktitle}{Proceedings of the 40th International
+  Conference on Software Engineering ({ICSE} '18)}, \bibinfo{publisher}{ACM}.
+  pp. \bibinfo{pages}{572--583}.
+\newblock \DOIprefix\doi{10.1145/3180155.3180175}.
+%Type = Inproceedings
+\bibitem[{Bourcier et~al.(2024)Bourcier, Bergel, Etien and
+  Costiou}]{bourcier2024}
+\bibinfo{author}{Bourcier, V.}, \bibinfo{author}{Bergel, A.},
+  \bibinfo{author}{Etien, A.}, \bibinfo{author}{Costiou, S.},
+  \bibinfo{year}{2024}.
+\newblock \bibinfo{title}{Debugging activity blueprint}, in:
+  \bibinfo{booktitle}{2024 {IEEE} Working Conference on Software Visualization
+  ({VISSOFT})}, \bibinfo{publisher}{IEEE}. pp. \bibinfo{pages}{48--58}.
+\newblock \DOIprefix\doi{10.1109/VISSOFT64034.2024.00015}.
+%Type = Article
+\bibitem[{Brown et~al.(2001)Brown, Cai and DasGupta}]{brown2001}
+\bibinfo{author}{Brown, L.D.}, \bibinfo{author}{Cai, T.T.},
+  \bibinfo{author}{DasGupta, A.}, \bibinfo{year}{2001}.
+\newblock \bibinfo{title}{Interval estimation for a binomial proportion}.
+\newblock \bibinfo{journal}{Statistical Science} \bibinfo{volume}{16},
+  \bibinfo{pages}{101--117}.
+\newblock \DOIprefix\doi{10.1214/ss/1009213286}.
+%Type = Article
+\bibitem[{Cameron et~al.(2008)Cameron, Gelbach and Miller}]{cameron2008}
+\bibinfo{author}{Cameron, A.C.}, \bibinfo{author}{Gelbach, J.B.},
+  \bibinfo{author}{Miller, D.L.}, \bibinfo{year}{2008}.
+\newblock \bibinfo{title}{Bootstrap-based improvements for inference with
+  clustered errors}.
+\newblock \bibinfo{journal}{The Review of Economics and Statistics}
+  \bibinfo{volume}{90}, \bibinfo{pages}{414--427}.
+\newblock \DOIprefix\doi{10.1162/rest.90.3.414}.
+%Type = Article
+\bibitem[{Cameron and Miller(2015)}]{cameron2015}
+\bibinfo{author}{Cameron, A.C.}, \bibinfo{author}{Miller, D.L.},
+  \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{A practitioner's guide to cluster-robust inference}.
+\newblock \bibinfo{journal}{Journal of Human Resources} \bibinfo{volume}{50},
+  \bibinfo{pages}{317--372}.
+\newblock \DOIprefix\doi{10.3368/jhr.50.2.317}.
+%Type = Article
+\bibitem[{Ferreira-Gonz{\'a}lez et~al.(2007)Ferreira-Gonz{\'a}lez,
+  Permanyer-Miralda, Domingo-Salvany, Busse, Heels-Ansdell, Montori, Akl,
+  Bryant, Alonso-Coello, Alonso, Worster, Upadhye, Jaeschke, Sch{\"u}nemann,
+  Pacheco-Huergo, Wu, Mills and Guyatt}]{ferreiragonzalez2007}
+\bibinfo{author}{Ferreira-Gonz{\'a}lez, I.},
+  \bibinfo{author}{Permanyer-Miralda, G.}, \bibinfo{author}{Domingo-Salvany,
+  A.}, \bibinfo{author}{Busse, J.W.}, \bibinfo{author}{Heels-Ansdell, D.},
+  \bibinfo{author}{Montori, V.M.}, \bibinfo{author}{Akl, E.A.},
+  \bibinfo{author}{Bryant, D.M.}, \bibinfo{author}{Alonso-Coello, P.},
+  \bibinfo{author}{Alonso, J.}, \bibinfo{author}{Worster, A.},
+  \bibinfo{author}{Upadhye, S.}, \bibinfo{author}{Jaeschke, R.},
+  \bibinfo{author}{Sch{\"u}nemann, H.J.}, \bibinfo{author}{Pacheco-Huergo, V.},
+  \bibinfo{author}{Wu, P.}, \bibinfo{author}{Mills, E.J.},
+  \bibinfo{author}{Guyatt, G.H.}, \bibinfo{year}{2007}.
+\newblock \bibinfo{title}{Problems with use of composite end points in
+  cardiovascular trials: systematic review of randomised controlled trials}.
+\newblock \bibinfo{journal}{BMJ} \bibinfo{volume}{334}, \bibinfo{pages}{786}.
+\newblock \DOIprefix\doi{10.1136/bmj.39136.682083.AE}.
+%Type = Article
+\bibitem[{Gooley et~al.(1999)Gooley, Leisenring, Crowley and
+  Storer}]{gooley1999}
+\bibinfo{author}{Gooley, T.A.}, \bibinfo{author}{Leisenring, W.},
+  \bibinfo{author}{Crowley, J.}, \bibinfo{author}{Storer, B.E.},
+  \bibinfo{year}{1999}.
+\newblock \bibinfo{title}{Estimation of failure probabilities in the presence
+  of competing risks: new representations of old estimators}.
+\newblock \bibinfo{journal}{Statistics in Medicine} \bibinfo{volume}{18},
+  \bibinfo{pages}{695--706}.
+\newblock
+  \DOIprefix\doi{10.1002/(SICI)1097-0258(19990330)18:6<695::AID-SIM60>3.0.CO;2-O}.
+%Type = Inproceedings
+\bibitem[{Hellas et~al.(2023)Hellas, Leinonen, Sarsa, Koutcheme,
+  Kujanp{\"a}{\"a} and Sorva}]{hellas2023}
+\bibinfo{author}{Hellas, A.}, \bibinfo{author}{Leinonen, J.},
+  \bibinfo{author}{Sarsa, S.}, \bibinfo{author}{Koutcheme, C.},
+  \bibinfo{author}{Kujanp{\"a}{\"a}, L.}, \bibinfo{author}{Sorva, J.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Exploring the responses of large language models to
+  beginner programmers' help requests}, in: \bibinfo{booktitle}{Proceedings of
+  the 2023 {ACM} Conference on International Computing Education Research,
+  Volume 1 ({ICER} '23)}, \bibinfo{publisher}{ACM}. pp.
+  \bibinfo{pages}{93--105}.
+\newblock \DOIprefix\doi{10.1145/3568813.3600139}.
+%Type = Article
+\bibitem[{Hesterberg(2015)}]{hesterberg2015}
+\bibinfo{author}{Hesterberg, T.C.}, \bibinfo{year}{2015}.
+\newblock \bibinfo{title}{What teachers should know about the bootstrap:
+  Resampling in the undergraduate statistics curriculum}.
+\newblock \bibinfo{journal}{The American Statistician} \bibinfo{volume}{69},
+  \bibinfo{pages}{371--386}.
+\newblock \DOIprefix\doi{10.1080/00031305.2015.1089789}.
+%Type = Misc
+\bibitem[{{ICH}(2020)}]{ich2020e9r1}
+\bibinfo{author}{{ICH}}, \bibinfo{year}{2020}.
+\newblock \bibinfo{title}{{ICH E9 (R1)} addendum on estimands and sensitivity
+  analysis in clinical trials to the guideline on statistical principles for
+  clinical trials}.
+\newblock \bibinfo{howpublished}{International Council for Harmonisation of
+  Technical Requirements for Pharmaceuticals for Human Use; European Medicines
+  Agency, EMA/CHMP/ICH/436221/2017, Step 5}.
+\newblock \URLprefix
+  \url{https://www.ema.europa.eu/en/documents/scientific-guideline/ich-e9-r1-addendum-estimands-and-sensitivity-analysis-clinical-trials-guideline-statistical-principles-clinical-trials-step-5_en.pdf}.
+%Type = Article
+\bibitem[{Imbens and Koles{\'a}r(2016)}]{imbens2016}
+\bibinfo{author}{Imbens, G.W.}, \bibinfo{author}{Koles{\'a}r, M.},
+  \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Robust standard errors in small samples: Some
+  practical advice}.
+\newblock \bibinfo{journal}{The Review of Economics and Statistics}
+  \bibinfo{volume}{98}, \bibinfo{pages}{701--712}.
+\newblock \DOIprefix\doi{10.1162/REST_a_00552}.
+%Type = Article
+\bibitem[{Karabenick and Dembo(2011)}]{karabenick2011}
+\bibinfo{author}{Karabenick, S.A.}, \bibinfo{author}{Dembo, M.H.},
+  \bibinfo{year}{2011}.
+\newblock \bibinfo{title}{Understanding and facilitating self-regulated help
+  seeking}.
+\newblock \bibinfo{journal}{New Directions for Teaching and Learning}
+  \bibinfo{volume}{2011}, \bibinfo{pages}{33--43}.
+\newblock \DOIprefix\doi{10.1002/tl.442}.
+%Type = Inproceedings
+\bibitem[{Ko et~al.(2007)Ko, DeLine and Venolia}]{ko2007}
+\bibinfo{author}{Ko, A.J.}, \bibinfo{author}{DeLine, R.},
+  \bibinfo{author}{Venolia, G.}, \bibinfo{year}{2007}.
+\newblock \bibinfo{title}{Information needs in collocated software development
+  teams}, in: \bibinfo{booktitle}{Proceedings of the 29th International
+  Conference on Software Engineering ({ICSE} '07)}, \bibinfo{publisher}{IEEE}.
+  pp. \bibinfo{pages}{344--353}.
+\newblock \DOIprefix\doi{10.1109/ICSE.2007.45}.
+%Type = Article
+\bibitem[{Li and Coblenz(2026)}]{li2026}
+\bibinfo{author}{Li, H.}, \bibinfo{author}{Coblenz, M.}, \bibinfo{year}{2026}.
+\newblock \bibinfo{title}{A grounded theory of debugging in professional
+  software engineering practice}.
+\newblock \bibinfo{journal}{Proceedings of the ACM on Software Engineering}
+  \bibinfo{volume}{3}, \bibinfo{pages}{1082--1103}.
+\newblock \DOIprefix\doi{10.1145/3797077}. \bibinfo{note}{article FSE049}.
+%Type = Article
+\bibitem[{MacKinnon et~al.(2023)MacKinnon, Nielsen and Webb}]{mackinnon2023}
+\bibinfo{author}{MacKinnon, J.G.}, \bibinfo{author}{Nielsen, M.{\O}.},
+  \bibinfo{author}{Webb, M.D.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Cluster-robust inference: A guide to empirical
+  practice}.
+\newblock \bibinfo{journal}{Journal of Econometrics} \bibinfo{volume}{232},
+  \bibinfo{pages}{272--299}.
+\newblock \DOIprefix\doi{10.1016/j.jeconom.2022.04.001}.
+%Type = Book
+\bibitem[{Manski(2003)}]{manski2003}
+\bibinfo{author}{Manski, C.F.}, \bibinfo{year}{2003}.
+\newblock \bibinfo{title}{Partial Identification of Probability Distributions}.
+\newblock Springer Series in Statistics, \bibinfo{publisher}{Springer},
+  \bibinfo{address}{New York}.
+\newblock \DOIprefix\doi{10.1007/b97478}.
+%Type = Inproceedings
+\bibitem[{Marwan et~al.(2020)Marwan, Dombe and Price}]{marwan2020}
+\bibinfo{author}{Marwan, S.}, \bibinfo{author}{Dombe, A.},
+  \bibinfo{author}{Price, T.W.}, \bibinfo{year}{2020}.
+\newblock \bibinfo{title}{Unproductive help-seeking in programming: What it is
+  and how to address it}, in: \bibinfo{booktitle}{Proceedings of the 2020 {ACM}
+  Conference on Innovation and Technology in Computer Science Education
+  ({ITiCSE} '20)}, \bibinfo{publisher}{ACM}. pp. \bibinfo{pages}{54--60}.
+\newblock \DOIprefix\doi{10.1145/3341525.3387394}.
+%Type = Article
+\bibitem[{Parnin and Rugaber(2011)}]{parnin2011}
+\bibinfo{author}{Parnin, C.}, \bibinfo{author}{Rugaber, S.},
+  \bibinfo{year}{2011}.
+\newblock \bibinfo{title}{Resumption strategies for interrupted programming
+  tasks}.
+\newblock \bibinfo{journal}{Software Quality Journal} \bibinfo{volume}{19},
+  \bibinfo{pages}{5--34}.
+\newblock \DOIprefix\doi{10.1007/s11219-010-9104-9}.
+%Type = Inproceedings
+\bibitem[{Ralph and Tempero(2018)}]{ralph2018}
+\bibinfo{author}{Ralph, P.}, \bibinfo{author}{Tempero, E.},
+  \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{Construct validity in software engineering research
+  and software metrics}, in: \bibinfo{booktitle}{Proceedings of the 22nd
+  International Conference on Evaluation and Assessment in Software Engineering
+  ({EASE} '18)}, \bibinfo{publisher}{ACM}. pp. \bibinfo{pages}{13--23}.
+\newblock \DOIprefix\doi{10.1145/3210459.3210461}.
+%Type = Inproceedings
+\bibitem[{Shepperd(2018)}]{shepperd2018replication}
+\bibinfo{author}{Shepperd, M.}, \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{Replication studies considered harmful}, in:
+  \bibinfo{booktitle}{Proceedings of the 40th International Conference on
+  Software Engineering: New Ideas and Emerging Results ({ICSE-NIER} '18)},
+  \bibinfo{publisher}{ACM}. pp. \bibinfo{pages}{73--76}.
+\newblock \DOIprefix\doi{10.1145/3183399.3183423}.
+%Type = Article
+\bibitem[{Shepperd et~al.(2014)Shepperd, Bowes and Hall}]{shepperd2014}
+\bibinfo{author}{Shepperd, M.}, \bibinfo{author}{Bowes, D.},
+  \bibinfo{author}{Hall, T.}, \bibinfo{year}{2014}.
+\newblock \bibinfo{title}{Researcher bias: The use of machine learning in
+  software defect prediction}.
+\newblock \bibinfo{journal}{IEEE Transactions on Software Engineering}
+  \bibinfo{volume}{40}, \bibinfo{pages}{603--616}.
+\newblock \DOIprefix\doi{10.1109/TSE.2014.2322358}.
+%Type = Article
+\bibitem[{Shepperd et~al.(2018)Shepperd, Hall and Bowes}]{shepperd2018reply}
+\bibinfo{author}{Shepperd, M.}, \bibinfo{author}{Hall, T.},
+  \bibinfo{author}{Bowes, D.}, \bibinfo{year}{2018}.
+\newblock \bibinfo{title}{Authors' reply to ``{Comments} on `{Researcher} bias:
+  The use of machine learning in software defect prediction'\,''}.
+\newblock \bibinfo{journal}{IEEE Transactions on Software Engineering}
+  \bibinfo{volume}{44}, \bibinfo{pages}{1129--1131}.
+\newblock \DOIprefix\doi{10.1109/TSE.2017.2731308}.
+%Type = Inproceedings
+\bibitem[{Shihab et~al.(2025)Shihab, Hundhausen, Tariq, Haque, Qiao and
+  Mulanda}]{shihab2025}
+\bibinfo{author}{Shihab, M.I.H.}, \bibinfo{author}{Hundhausen, C.},
+  \bibinfo{author}{Tariq, A.}, \bibinfo{author}{Haque, S.},
+  \bibinfo{author}{Qiao, Y.}, \bibinfo{author}{Mulanda, B.W.},
+  \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{The effects of {GitHub} {Copilot} on computing
+  students' programming effectiveness, efficiency, and processes in brownfield
+  coding tasks}, in: \bibinfo{booktitle}{Proceedings of the 2025 {ACM}
+  Conference on International Computing Education Research, Volume 1 ({ICER}
+  '25)}, \bibinfo{publisher}{ACM}. pp. \bibinfo{pages}{407--420}.
+\newblock \DOIprefix\doi{10.1145/3702652.3744219}.
+%Type = Article
+\bibitem[{Sj{\o}berg and Bergersen(2023)}]{sjoberg2023}
+\bibinfo{author}{Sj{\o}berg, D.I.K.}, \bibinfo{author}{Bergersen, G.R.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Construct validity in software engineering}.
+\newblock \bibinfo{journal}{IEEE Transactions on Software Engineering}
+  \bibinfo{volume}{49}, \bibinfo{pages}{1374--1396}.
+\newblock \DOIprefix\doi{10.1109/TSE.2022.3176725}.
+%Type = Inproceedings
+\bibitem[{Sychev(2022)}]{sychev2022}
+\bibinfo{author}{Sychev, O.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Write a line: Tests with answer templates and string
+  completion hints for self-learning in a {CS1} course}, in:
+  \bibinfo{booktitle}{Proceedings of the {ACM/IEEE} 44th International
+  Conference on Software Engineering: Software Engineering Education and
+  Training ({ICSE-SEET} '22)}, \bibinfo{publisher}{ACM}. pp.
+  \bibinfo{pages}{265--276}.
+\newblock \DOIprefix\doi{10.1145/3510456.3514159}.
+%Type = Article
+\bibitem[{Tantithamthavorn et~al.(2016)Tantithamthavorn, McIntosh, Hassan and
+  Matsumoto}]{tantithamthavorn2016}
+\bibinfo{author}{Tantithamthavorn, C.}, \bibinfo{author}{McIntosh, S.},
+  \bibinfo{author}{Hassan, A.E.}, \bibinfo{author}{Matsumoto, K.},
+  \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Comments on ``{Researcher} bias: The use of machine
+  learning in software defect prediction''}.
+\newblock \bibinfo{journal}{IEEE Transactions on Software Engineering}
+  \bibinfo{volume}{42}, \bibinfo{pages}{1092--1094}.
+\newblock \DOIprefix\doi{10.1109/TSE.2016.2553030}.
+%Type = Article
+\bibitem[{Wilson(1927)}]{wilson1927}
+\bibinfo{author}{Wilson, E.B.}, \bibinfo{year}{1927}.
+\newblock \bibinfo{title}{Probable inference, the law of succession, and
+  statistical inference}.
+\newblock \bibinfo{journal}{Journal of the American Statistical Association}
+  \bibinfo{volume}{22}, \bibinfo{pages}{209--212}.
+\newblock \DOIprefix\doi{10.1080/01621459.1927.10502953}.
+
+\end{thebibliography}

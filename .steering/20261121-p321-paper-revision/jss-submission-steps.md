@@ -1,7 +1,7 @@
 # JSS への投稿の手順（2026-12-16・研究者が行う）
 
-投稿用の一式: `C:\Users\johnd\AppData\Local\Temp\claude\s\071090946826\scratchpad\jss-submission\`（タグ `submission-jss-2026-12-16b` の paper/ から作った。4 つの \input を main.tex に取り込んだ。Tectonic で組んで 29 頁・本文の文字列がタグの PDF と一致）。
-⚠️ scratchpad は消えることがある。投稿の前に別の場所へ写しておく。
+投稿用の一式: このディレクトリの `jss-submission/`（タグ `submission-jss-2026-12-16b` の paper/ から `make_jss_bundle.py` で作った。4 つの \input を main.tex に取り込んだ。Tectonic で組んで 29 頁・本文の文字列がタグの PDF と一致。SHA-256 は decisions.md 判断 35）。
+作り直すときは: タグの zip を展開した先を `make_jss_bundle.py` の SRC に向ける（いまは作った日の scratchpad を指している）。
 
 ## 上げるファイル
 - `main.tex`（原稿・LaTeX ソース。elsarticle と TikZ を使う。図 1 は TikZ で描いてあり別のファイルは無い）
@@ -12,7 +12,7 @@
 
 ## 入力するもの
 - 題: When "no help" is not "solved": unconsulted shares and unaided resolution in two public debugging datasets
-- 要旨: `C:\Users\johnd\AppData\Local\Temp\claude\s\071090946826\scratchpad\v2\abstract.txt`（248 語・記号は U・A・A|R）
+- 要旨: `jss-submission/abstract.txt`（248 語・記号は U・A・A|R）
 - キーワード（6）: Debugging; Help seeking; Measurement; Construct validity; Reanalysis; Reproducibility
 - 著者: Mikoto Miura・Independent researcher, Hiroshima, Japan・ORCID 0009-0000-4196-0508
 - データ: https://doi.org/10.5281/zenodo.25247257（再現一式・CC BY 4.0 / Apache-2.0）

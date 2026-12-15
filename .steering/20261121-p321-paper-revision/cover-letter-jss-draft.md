@@ -2,7 +2,7 @@
 
 - 下書き。研究者が読んで直す（本人の手紙なので、自分の言葉に直してよい）。
 - 公開物と同じ扱い（学術的な英語・GSE に言及しない）。
-- EMSE で査読に回らず不採択になったこと（理由は査読の手不足）を書くかは研究者が決める。投稿画面に「他誌に出したことがあるか」の問いがあれば、正直に答える。下の [ ] の段落は、書く場合の文案。
+- EMSE での経緯（査読に回らず不採択）は書かない（2026-12-16 研究者の決定）。投稿画面に「他誌に出したことがあるか」の問いがあれば、そこでは事実を答える。
 
 ---
 
@@ -26,7 +26,7 @@ I consider the journal a suitable venue because it welcomes replication studies 
 
 The study is a secondary analysis of openly licensed data and publications; no data were collected from human participants. The analysis code, the analysis configuration (first committed before the analysis code and the results, with later changes logged), the transcribed data, an episode-level table derived from the first dataset and all results are archived at https://doi.org/10.5281/zenodo.25247257. Once the coded data of the first dataset have been downloaded from the original replication packages, the package reproduces every result and rebuilds the manuscript. I would be glad to take part in the journal's Open Science Initiative. The use of generative AI is declared in the manuscript.
 
-A preprint of this manuscript is available at https://doi.org/10.5281/zenodo.25247276 under a CC BY 4.0 licence. The manuscript has not been published and is not under consideration elsewhere. [An earlier version was submitted to *Empirical Software Engineering* in September 2026 and was returned without review because of limited reviewer capacity; the present version has been substantially revised.] I have no competing interests to declare.
+A preprint of this manuscript is available at https://doi.org/10.5281/zenodo.25247276 under a CC BY 4.0 licence. The manuscript has not been published and is not under consideration elsewhere. I have no competing interests to declare.
 
 Thank you for considering this submission.
 
