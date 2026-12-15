@@ -187,3 +187,13 @@
 - **次**: `/finish-task`（code-reviewer・security-checker・/cross-review はコードと条件の diff だけ）→ PR を `exp/gse-per-person-weight-eye` へ（判断 3）。attack-me は回さない（任意・凍結の対象ではない）。
 - **完了時のレビュー（追記・2026-12-15）**: code-reviewer（HIGH 1・MEDIUM 5・LOW 3）・security-checker（LOW 5）・Codex（`run-codex-review.sh f11d86c3..c7dbd567 -- run.sh SEED conditions.md scripts`・P1 4・P2 1。summary・notes・結果は渡していない）。どの指摘も一次で照らし、結果を変えたものは無かった（複製 210 本はすべて読める・failed 0・U の種は 20〜24・袋のハッシュ一致）。凍結したコードは直さず、notes の「完了時のレビューで出た点」に書いた。Codex の P2（selftest の小さい較正が 8 人・6 人ではなく 20 人で回っていた）は本当で、凍結の前の開示の訂正として notes に書いた（条件の本文は書き換えない）。
 - **未確定（HIGH）**: tail の包みの環境（スレッド数の固定）を HP Z2 で確かめる（repo の外にあり G-GEAR から見えない）。確かめるまで PR は merge しない。引き継ぎ `next-session-per-person-power-stage1-report.md` の「残り（HP Z2）」に書いた。
+- **merge（追記・2026-12-15）**: 研究者が「PR も緑であれば merge してよい」「必要であれば消してよい」と言った。PR #452 は向け先が main ではないので CI が走らない設定（ci.yml の pull_request は main だけ）で、赤は無く mergeable は CLEAN だったので merge した（b3b94ea8）。HP Z2 の環境の確かめは merge の後に notes への追記で閉じる。G-GEAR のタスク `GSE-stage1-plan-p` と包み `C:\wt\run-plan-p.sh` は中身を見てから消した。次の引き継ぎは `next-session-per-person-power-stage1-after-report.md`。
+
+## 判断 15: 段 1 は論文にする（(a)）（G-GEAR）
+
+- **判断日時**: 2026-12-15（研究者が AskUserQuestion で (a) を選んだ。Claude の推奨も (a)）
+- **材料**: `next-step-options.md`（結果の芯は D8 の範囲の文だけ・弱点 6 つ・選択肢 (a) 論文にする・(b) GSE の内部の設計値だけ・(c) 止める）。notes の全文・条件の「問い」「読まないこと」「D8」・記録した検索のカード・判断 4・5 を読んで書いた。
+- **推奨の理由**: 研究として残る形は (a) だけで、追加の計算は要らない。弱点（名目の偽陽性の水準の違い・R の量の帰無で予測 15/15・R の k = 110 の見分けの FA 4/20・g が見分けと同じ族の量）はすべて凍結の前に「読まないこと」と D8 に書いてある。打鍵での用量の地図は先行（[V582] は種 1 つの単調性・[V583] は実データなし）に無い。(b) の価値は (a) を選んでも失われない（条件が「GSE で人ごとのモデルに上げる価値が出る長さ」を論文の主張にしないと決めているので、設計メモは別に書ける）。
+- **推奨の弱い所**（研究者に示した）: 新しさが狭く、「分かれは作りの帰結」と言われうる。論文 3（TMLR）とほかの原稿と時間を取り合う。実データの確かめは R だけ（取り置きは開けていない・判断 8）。
+- **次**: paper-write の Step 0〜1 を別のセッションで（引き継ぎ `next-session-per-person-power-paper.md`）。先に論文 3 と重みを見る目との関係（重複に見えないか・引き方）を一次で確かめる。
+- **見直しタイミング**: 投稿先の規程を取った後で、この地図の種類の貢献を載せる購読型の雑誌が見つからないとき。
