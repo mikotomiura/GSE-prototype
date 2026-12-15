@@ -27,7 +27,13 @@
 
 1. **Step 0（投稿先の適合）**: 置き場は `.steering/<task>/paper-write/venue-fit.md`。
    - 目的を先に書く: 誰に読ませ、何を変えたいか（例: 打鍵や行動の記録で人ごとのモデルを考える研究者に、「識別できる」から「人ごとのモデルが予測で得をする」を読まないための用量の数字を渡す）。
-   - 条件は memory `feedback_venue_no_talk_zero_cost`（登壇なし・費用ゼロ・購読型の学術誌・OA は選ばない）。候補を 3〜5 誌挙げ、規程（Aims & Scope・記事種別・語数・補足資料の扱い・事前登録や再現の扱い）を原文から逐語で取る。EMSE は 11-21 に別の論文を査読せず不採択にした（memory）。BRM は ScholarOne（memory `reference_brm_scholarone`）。
+   - 条件は memory `feedback_venue_no_talk_zero_cost`（登壇なし・費用ゼロ・購読型の学術誌・OA は選ばない）。ただし TMLR と JEDM（照合の論文は PoPETs で不採択→直して JEDM に投稿・2026-12-15 研究者の言）は費用ゼロの OA なので、「費用ゼロの OA を候補に入れてよいか」を Step 0 の最初に研究者に確かめる（12-15 に聞いたが答えはまだ）。
+   - **投稿先は広く調べてから厳密に判定する（2026-12-15 研究者の指示）。** 12-15 の会話で Claude が記憶から挙げた候補（BRM・UMUAI・Journal of Writing Research）は原文を読まずに出した見立てで、出発点にしない。手順:
+     1. 母集団を先に作る: この論文の読者がいる分野（行動の記録の方法論・個人化とユーザーモデル・打鍵や書く過程の記録・機械学習の評価の方法論・HCI・統計のシミュレーションの方法論など）ごとに、雑誌を広く列挙する。列挙の出どころ（OpenAlex の source の検索・先行 [V559][V560][V582][V583] と論文 3・重みを見る目が引いた文献の掲載誌・同じ種類の論文〔検出力のシミュレーション・識別と個人化〕の掲載誌）を記録する。目安 20 誌以上。
+     2. 1 次の篩い: 費用（APC の有無と購読型の枠の有無）・登壇の要否・記事種別（合成だけの方法論の論文を受けるか）を原文で確かめ、外した理由を 1 誌ずつ書く。
+     3. 2 次の判定: 残った雑誌ごとに Aims & Scope の全文と、最近の論文 5〜10 本（無料で読める版だけ）を読み、同じ種類の貢献（合成の検出力の地図・事前登録・識別と予測の比べ）が載っているかを確かめる。判定の基準（範囲の合い方・読者・同じ種類の論文の有無・分量と補足資料の扱い・事前登録や再現の扱い・査読の期間・同じ研究者の別の論文〔論文 3・照合の論文〕との重なり）を先に書いてから当てる。
+     4. 表にまとめ、推奨の 1 誌と次点を理由つきで出す。1 節や 1 ページだけで雑誌を代表させない（memory `feedback_no_partial_primary_source`）。
+   - 規程（Aims & Scope・記事種別・語数・補足資料の扱い・事前登録や再現の扱い）は原文から逐語で取る。EMSE は 11-21 に別の論文を査読せず不採択にした（memory）。BRM は ScholarOne（memory `reference_brm_scholarone`）。
    - 規程の取得は `curl -sL`（Springer は cookie）。止められたら Chrome（`browser-verification` を先に読む・memory `feedback_chrome_for_unfetchable_papers`）。調べものは subagent に投げてよいが、`references.md` への append はメインが直列で行う（memory `feedback_survey_via_subagent`）。
    - 推奨の 1 誌を、研究として強い方を Claude が選び、理由を書いたうえで AskUserQuestion で研究者に確かめる（推奨を 1 番目に）。
 2. **Step 1（主張と新規性）**: 原稿の外枠 `papers/<slug>/manuscript/outline.md`（slug は投稿先が決まってから。仮は `per-person-power-map`）の先頭に書く。
