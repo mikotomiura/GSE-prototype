@@ -6,8 +6,15 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"; ROOT="$(cd "$HERE/.." && pwd -P)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-# a plain copy of the committed files (no .git), so that the checks see exactly what was committed
-git -C "$ROOT" archive --format=tar HEAD | (mkdir -p "$TMP/clean" && tar -x -C "$TMP/clean")
+# a plain copy of the release: in a git checkout the committed files, otherwise (an unpacked archive) the files as they
+# are, without __pycache__
+if git -C "$ROOT" rev-parse --verify -q HEAD >/dev/null 2>&1 && \
+   [ "$(cd "$(git -C "$ROOT" rev-parse --show-toplevel)" && pwd -P)" = "$ROOT" ]; then
+  git -C "$ROOT" archive --format=tar HEAD | (mkdir -p "$TMP/clean" && tar -x -C "$TMP/clean")
+else
+  mkdir -p "$TMP/clean"
+  (cd "$ROOT" && tar -cf - --exclude=.git --exclude=__pycache__ .) | tar -x -C "$TMP/clean"
+fi
 CHK="$TMP/clean/tools/check_release.py"
 fail=0
 # expect <exit> <label> <dir> <pattern in output or -> [data_dir]
@@ -110,6 +117,11 @@ expect 1 "uncommitted change" "$TMP/p" "uncommitted changes"
 expect 1 "secret in a deleted file of the history" "$TMP/p" "FOUND (history) x.txt: aws-key"
 (cd "$TMP/p" && git checkout -q -- README.md && GIT_COMMITTER_EMAIL="t@host"".lo""cal" git -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m x)
 expect 1 "committer with a local host" "$TMP/p" "FOUND (git log): local-host"
+# a file committed under an identifier-like name and then renamed, content unchanged, to a safe name
+plant; (cd "$TMP/p" && git init -q && git config core.autocrlf false && n="S""123-notes.md" && printf 'a\n' > "$n" \
+  && git add -A && git -c user.name=t -c user.email=t@example.org commit -q -m a && git mv "$n" safe.md \
+  && git -c user.name=t -c user.email=t@example.org commit -q -m b) >/dev/null
+expect 1 "identifier in an older name of a renamed file" "$TMP/p" "FOUND (history path) S.*-notes.md: cs1-2019-subject"
 if [ -n "${1:-}" ]; then
   expect 0 "clean copy, private lists" "$TMP/clean" "0 findings" "$1"
   plant; python3 -I -c '

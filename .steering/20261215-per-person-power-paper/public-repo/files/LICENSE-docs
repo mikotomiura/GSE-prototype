@@ -2,17 +2,17 @@ Copyright (c) 2026 Mikoto Miura
 
 The records, results, figures and documents of this repository are licensed under the Creative Commons Attribution
 4.0 International License (CC BY 4.0): README.md, README.ja.md, CITATION.cff, .zenodo.json, source-commits.tsv,
-source.tsv, preregistration/, paper/ (the manuscript sources and the generated tables), the Markdown, JSON and text
-files under analysis/posthoc/, papers/per-person-learning/kit/symbols/README.md,
-papers/per-person-learning/kit/symbols/constants.json, the tables of hashes under
-papers/per-person-learning/kit/symbols/hashes/ and the synthetic conformance data under
+source.tsv, preregistration/ (except the script run-frozen-2026-11-30.sh), paper/ (the manuscript sources and the
+generated tables), the Markdown, JSON and text files under analysis/posthoc/,
+papers/per-person-learning/kit/symbols/README.md, papers/per-person-learning/kit/symbols/constants.json, the tables of
+hashes under papers/per-person-learning/kit/symbols/hashes/ and the synthetic conformance data under
 papers/per-person-learning/kit/symbols/conformance/data/, and, under experiments/, every file that is not a script
 (conditions.md, notes.md, SEED and the files under results/).
 
 The source code is licensed under either of the MIT License (LICENSE-MIT) or the Apache License, Version 2.0
-(LICENSE-APACHE), at your option: tools/, the Python files under analysis/posthoc/ and under
-papers/per-person-learning/kit/symbols/, the build script paper/build.sh, and the scripts under experiments/ (*.py
-and *.sh).
+(LICENSE-APACHE), at your option: tools/, preregistration/run-frozen-2026-11-30.sh, the Python files under
+analysis/posthoc/ and under papers/per-person-learning/kit/symbols/, the build script paper/build.sh, and the scripts
+under experiments/ (*.py and *.sh).
 
 The public datasets that the code reads (CoAuthor; CS1 for an adapter of the kit) are not part of this repository and
 keep their own terms. The bibliographic records in paper/references.bib describe the works of others. The LaTeX

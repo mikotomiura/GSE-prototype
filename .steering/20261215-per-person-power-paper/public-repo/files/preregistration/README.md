@@ -16,6 +16,13 @@ reported in Supplement S5 of the manuscript). The self-test and the mutation tes
 version just before the freezing commit, which lacks only the last disclosure section; the freezing commit appended
 that section.
 
+The frozen code was committed with the conditions. Addendum 1 also added the stage `plan-r-v2` to `run.sh`; the
+stages run before it (the self-test, base P, and the calibration and null gate of base R) recorded the frozen `run.sh`,
+which is released unchanged as `run-frozen-2026-11-30.sh` (commit `0ed30750`). No script that existed under
+`scripts/` at the freeze changed afterwards; two runners of base R were added, `run_plan_r_v2.py` with addendum 1 and
+`run_plan_r_v2_tail.py` on 11 December 2026 (a second runner that works through the same plan from its end), and both
+call the frozen code.
+
 `conditions.en.md` is an English translation of the released version. The Japanese text is authoritative; where the
 two differ, the Japanese text governs.
 

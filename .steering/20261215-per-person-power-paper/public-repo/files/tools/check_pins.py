@@ -19,6 +19,9 @@ Usage: python3 -I -B tools/check_pins.py
 3. The preregistration: the frozen conditions (preregistration/conditions-frozen-2026-11-30.md) have the SHA-256 of
    the freezing commit and begin the released conditions.md, and every SHA-256 of the conditions in a provenance file
    is that of an earlier version of the same file (the conditions were only ever extended at the end).
+4. Exact paths for the study's own code: every script, run.sh and SEED recorded by a provenance file of the study, and
+   the code recorded by each output of the post hoc computation, must match the file at its own path (run.sh as
+   released, or the frozen run.sh in preregistration/ for the stages run before addendum 1 added a stage to it).
 
 Needs Python 3 and NumPy (the pinned modules import the fitting code). Exit code 0 only if every check passes.
 """
@@ -38,7 +41,7 @@ OUTSIDE = {  # file name -> why it is not in the release
     "bag.pkl": "pool of real sessions built from the CoAuthor data (kept by the author, not released)",
 }
 OUTSIDE_RE = re.compile(r"metadata_(creative|argumentative)\.csv")  # CoAuthor metadata (public, not redistributed)
-UNSAFE_ENV = ("PIN_REPORT_ONLY", "TAU_SCRIPTS", "PYTHONPATH")
+UNSAFE_ENV = ("PIN_REPORT_ONLY", "TAU_SCRIPTS", "PYTHONPATH")  # removed before importing (only PYTHONPATH matters here)
 HEX = re.compile(r"[0-9a-fA-F]{64}")
 FILELIKE = re.compile(r".*\.[A-Za-z0-9]{1,5}$|.*SEED$")
 
@@ -122,7 +125,7 @@ def check_provenance():
                 walk(v, prov)
 
     for prov in provs:
-        with open(os.path.join(ROOT, prov)) as fh:
+        with open(os.path.join(ROOT, prov), encoding="utf-8") as fh:
             walk(json.load(fh), prov)
     for prov, k, why in bad:
         print("FAIL %s records %s: %s" % (prov, k, why))
@@ -134,6 +137,11 @@ def check_provenance():
 STAGE1 = os.path.join(ROOT, "experiments", "20261130-per-person-power-stage1")
 FROZEN = os.path.join(ROOT, "preregistration", "conditions-frozen-2026-11-30.md")
 FROZEN_SHA256 = "9ec43d1a6585e1b84e6be9ea3bbd0dc8f2a03a0e6fea831ac644c9bdf8bc85cb"  # commit 0ed30750 of the development repository
+
+
+# The self-test and the mutation tests were run, by design, before the freeze (the freezing commit appended their
+# results to the conditions). Every other stage must have run under the frozen conditions or a later version.
+BEFORE_FREEZE = {"provenance_selftest.json"}
 
 
 def check_conditions():
@@ -156,10 +164,11 @@ def check_conditions():
     provs = sorted(glob.glob(os.path.join(STAGE1, "results", "**", "provenance*.json"), recursive=True))
     n = 0
     for p in provs:
-        with open(p) as fh:
+        with open(p, encoding="utf-8") as fh:
             v = json.load(fh).get("conditions")
         if v is None:
             continue
+        v = v.lower()
         n += 1
         rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
         if v not in versions:
@@ -167,8 +176,13 @@ def check_conditions():
             ok = False
         else:
             L = versions[v]
-            what = "the frozen version" if L == len(frozen) else ("the released version" if L == len(final) else
-                                                                   "an earlier version (first %d bytes)" % L)
+            if L < len(frozen) and os.path.basename(p) not in BEFORE_FREEZE:
+                print("FAIL %s ran under a version of the conditions before the freeze (first %d bytes)" % (rel, L))
+                ok = False
+                continue
+            what = ("the frozen version" if L == len(frozen) else "the released version" if L == len(final) else
+                    "a version before the freeze (first %d bytes), allowed for this stage" % L if L < len(frozen) else
+                    "a version after the freeze (first %d bytes)" % L)
             print("ok   %s: conditions = %s" % (rel, what))
     if n == 0:
         print("FAIL no provenance file records the conditions")
@@ -176,9 +190,59 @@ def check_conditions():
     return ok
 
 
+GAIN = os.path.join(ROOT, "analysis", "posthoc", "attainable-gain")
+
+
+def check_exact_paths():
+    """Check 2 matches records by file name anywhere in the release. For the study's own code the place is known, so
+    each record must also match the file at that exact path: the scripts, run.sh and SEED recorded by every provenance
+    file of the study, and the code recorded by each output of the post hoc computation (attain.py next to it, the
+    other scripts in the study's scripts/)."""
+    def same(path, v):
+        if not os.path.isfile(path):
+            return False
+        with open(path, "rb") as fh:
+            b = fh.read()
+        crlf = b.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        return v.lower() in (sha(b), sha(crlf))
+
+    ok, n = True, 0
+    checks = []
+    for p in sorted(glob.glob(os.path.join(STAGE1, "results", "**", "provenance*.json"), recursive=True)):
+        with open(p, encoding="utf-8") as fh:
+            d = json.load(fh)
+        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+        for name, v in (d.get("scripts") or {}).items():
+            checks.append((rel, os.path.join(STAGE1, "scripts", name), v))
+        if d.get("run_sh"):
+            # addendum 1 added the stage plan-r-v2 to run.sh; the stages run before it recorded the frozen run.sh
+            frozen_run = os.path.join(ROOT, "preregistration", "run-frozen-2026-11-30.sh")
+            checks.append((rel, os.path.join(STAGE1, "run.sh") if same(os.path.join(STAGE1, "run.sh"), d["run_sh"])
+                           else frozen_run, d["run_sh"]))
+        if d.get("seed_file"):
+            checks.append((rel, os.path.join(STAGE1, "SEED"), d["seed_file"]))
+    for p in sorted(glob.glob(os.path.join(GAIN, "out_*.json"))):
+        with open(p, encoding="utf-8") as fh:
+            d = json.load(fh)
+        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+        for name, v in (d.get("code_sha256") or {}).items():
+            where = GAIN if name == "attain.py" else os.path.join(STAGE1, "scripts")
+            checks.append((rel, os.path.join(where, name), v))
+    for rel, path, v in checks:
+        n += 1
+        if not same(path, v):
+            ok = False
+            print("FAIL %s records %s, which differs at that path"
+                  % (rel, os.path.relpath(path, ROOT).replace(os.sep, "/")))
+    print("exact paths: %d records checked" % n)
+    return ok and n > 0
+
+
 def main():
     ok1, n = check_imports()
-    ok2 = check_provenance()
+    ok2a = check_provenance()
+    ok2b = check_exact_paths()
+    ok2 = ok2a and ok2b
     ok3 = check_conditions()
     print("pinned modules: %d imported%s" % (n, "" if ok1 else " (some failed)"))
     return 0 if ok1 and ok2 and ok3 else 1

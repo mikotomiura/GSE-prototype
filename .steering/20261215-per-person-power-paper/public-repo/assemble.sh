@@ -13,10 +13,13 @@ SRC="$(cd "$1" && pwd -P)"; OUT="$2"
 if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null | grep -v '^\.git$' || true)" ]; then
   echo "output dir is not empty (only .git may exist): $OUT" >&2; exit 2
 fi
+# Windows はパスの大文字と小文字を区別しないので、比べる前にそろえる（code-reviewer M1）
+fold() { case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) printf '%s' "$1" | tr '[:upper:]' '[:lower:]' ;; *) printf '%s' "$1" ;; esac; }
+inside() { case "$(fold "$1")/" in "$(fold "$SRC")"/*) return 0 ;; esac; return 1; }
 parent="$OUT"; while [ ! -e "$parent" ]; do parent="$(dirname "$parent")"; done
-case "$(cd "$parent" && pwd -P)/" in "$SRC"/*) echo "output must be outside the GSE checkout" >&2; exit 2 ;; esac
+inside "$(cd "$parent" && pwd -P)" && { echo "output must be outside the GSE checkout" >&2; exit 2; }
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd -P)"
-case "$OUT/" in "$SRC"/*) echo "output must be outside the GSE checkout" >&2; exit 2 ;; esac
+inside "$OUT" && { echo "output must be outside the GSE checkout" >&2; exit 2; }
 
 BRANCH_NAME=docs/per-person-power-paper
 STEER=.steering/20261215-per-person-power-paper
@@ -51,6 +54,7 @@ PAPER_FILES=(main.tex supplement.tex references.bib build.sh BUILD.md submission
 FILES="$STEER/public-repo/files"
 
 cd "$SRC"
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.quotePath GIT_CONFIG_VALUE_0=false  # 日本語のパスを引用しない
 [ "$(git branch --show-current)" = "$BRANCH_NAME" ] || { echo "the checkout is not on $BRANCH_NAME" >&2; exit 1; }
 # ref は最初に 1 度だけコミットの id に固定する（一覧・写し・来歴の表が同じコミットを見る）
 REF="$(git rev-parse --verify -q 'HEAD^{commit}')" || { echo "HEAD not found" >&2; exit 1; }
@@ -111,6 +115,8 @@ while IFS= read -r f; do dest["$f"]="paper/generated/${f#$PAPER/generated/}"; do
 rmdir "$OUT/$PAPER/submission" "$OUT/$PAPER" "$OUT/papers/per-person-power-map"
 # 公開 repo だけのファイルは根へ
 while IFS= read -r f; do dest["$f"]="${f#$FILES/}"; done < <(git ls-tree -r --name-only "$REF" -- "$FILES")
+clash="$(cd "$OUT/$FILES" && find . -type f | sed 's|^\./||' | while IFS= read -r f; do [ -e "$OUT/$f" ] && echo "$f"; done || true)"
+[ -z "$clash" ] || { echo "files of the release root would overwrite copied files: $clash" >&2; exit 1; }
 (cd "$OUT/$FILES" && tar -cf - .) | tar -xf - -C "$OUT"
 rm -rf "$OUT/.steering"
 # 凍結した条件（事前登録）の原本を、凍結のコミットからそのまま写す（判断 13）
@@ -118,6 +124,9 @@ FREEZE=0ed30750eb27e056c94d47d4731754687ec036b5
 mkdir -p "$OUT/preregistration"
 git cat-file blob "$FREEZE:experiments/20261130-per-person-power-stage1/conditions.md" \
   > "$OUT/preregistration/conditions-frozen-2026-11-30.md"
+# 凍結の run.sh（追記 1 が R の段 plan-r-v2 を足す前の版。凍結の前後の計算の来歴はこの版を記録している）
+git cat-file blob "$FREEZE:experiments/20261130-per-person-power-stage1/run.sh" \
+  > "$OUT/preregistration/run-frozen-2026-11-30.sh"
 [ -z "$(ls -A "$OUT/papers")" ] && { echo "papers/ unexpectedly empty" >&2; exit 1; } || true
 
 # 書き換える 2 ファイル（out_R.json の実際の書き手ごとのセッションの数・notes.md のローカルのパス・判断 14）
@@ -145,7 +154,9 @@ row() {  # <path in the development repo> <path in the release>
     t="$(git log -1 --format='%H%x09%cd' --date=format-local:'%Y-%m-%dT%H:%M:%SZ' "$FREEZE")"
     printf '%s\t%s\t%s\t%s\n' preregistration/conditions-frozen-2026-11-30.md \
       experiments/20261130-per-person-power-stage1/conditions.md "$t" "$t"
+    printf '%s\t%s\t%s\t%s\n' preregistration/run-frozen-2026-11-30.sh \
+      experiments/20261130-per-person-power-stage1/run.sh "$t" "$t"
   } | sort
 } > "$OUT/source-commits.tsv"
-printf 'ref\tcommit\nbranch\t%s\n' "$(git rev-parse "$REF")" > "$OUT/source.tsv"
+printf 'ref\tcommit\n%s\t%s\n%s\t%s\n' "$BRANCH_NAME" "$REF" "freeze" "$FREEZE" > "$OUT/source.tsv"
 echo "copied ${#list[@]} files into $OUT"

@@ -26,7 +26,8 @@ Without the options, anyone can run them:
     message of every commit and the ref names and tag messages pass the identifier, secret and local-path checks; and
     every older or deleted file reachable in the history passes the same checks as the files of the work tree.
 With --private (for the author, who holds the data), it also searches for each writer identifier of the holdout list
-and for the SHA-256 of each identifier (full, or any prefix of 8 or more hex digits).
+and for the SHA-256 of each identifier (full, or any prefix of 8 or more hex digits), in the contents and names of
+the files, the commit messages and the ref names and tag messages.
 
 Exit code: 0 = nothing found / 1 = something found / 2 = usage error, missing root or nothing to check.
 """
@@ -75,7 +76,6 @@ SYNTHETIC = [  # (file, place in the JSON, reason); [#] stands for any index, # 
     (_S1 + r"results/provenance_selftest\.json", r"/uncommitted", "file names changed in the work tree at run time"),
     (_GAIN + r"out_[PR]\.json", r"/agrid", "the grid of pseudo-counts"),
     (KIT + r"constants\.json", r"/key_categories/feature", "list of key categories"),
-    (r"\.zenodo\.json", r"", "archive metadata"),
 ]
 BIG_OBJECTS = [  # (file, place, reason)
     (_S1 + r"results/summary(_r)?\.json", r"/groups", "cells of the design (facet, structure, form and k)"),
@@ -193,7 +193,7 @@ def private_needles(data_dir):
         if not os.path.exists(p):
             missing.append(rel)
             continue
-        with open(p) as fh:
+        with open(p, encoding="utf-8") as fh:
             stack = [json.load(fh)]
         while stack:
             x = stack.pop()
@@ -263,6 +263,7 @@ def csv_findings(rel, text):
 def check_file(rel, b, words, hashes):
     """Findings for the content b of the file at rel (used for the work tree and for every blob in the history)."""
     found = [("(path) " + rel, w) for _, w in text_findings(rel, rel)]
+    found += [("(path) " + rel, w) for _, w in needle_findings(rel, rel, words, hashes)]
     ext = os.path.splitext(rel)[1].lower()
     if ext in RAW_EXT and rel not in ALLOWED_RAW:
         found.append((rel, "raw data extension " + ext))
@@ -295,21 +296,37 @@ def check_file(rel, b, words, hashes):
 
 
 def history_findings(root, words, hashes):
-    """Every blob reachable from any ref that is not a file of the work tree: deleted or older versions."""
+    """Every (path, blob) pair of every commit reachable from any ref that is not a file of the work tree: deleted or
+    older versions, and older names of a file (a blob whose content is current but whose path was different has its
+    path checked)."""
     head = subprocess.run(["git", "-C", root, "ls-files", "-s", "-z"], capture_output=True, check=True).stdout
-    current = {e.split(b" ")[1].decode() for e in head.split(b"\0") if e}
-    objs = subprocess.run(["git", "-C", root, "rev-list", "--all", "--objects"], capture_output=True, text=True,
-                          check=True).stdout.splitlines()
+    current_pairs, current_oids = set(), set()
+    for e in head.split(b"\0"):
+        if e:
+            meta, _, path = e.partition(b"\t")
+            oid = meta.split(b" ")[1].decode()
+            current_pairs.add((path.decode(), oid))
+            current_oids.add(oid)
+    commits = subprocess.run(["git", "-C", root, "rev-list", "--all"], capture_output=True, text=True,
+                             check=True).stdout.split()
+    pairs = set()
+    for c in commits:
+        tree = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-z", c], capture_output=True, check=True).stdout
+        for e in tree.split(b"\0"):
+            if not e:
+                continue
+            meta, _, path = e.partition(b"\t")
+            mode, kind, oid = meta.decode().split(" ")
+            if kind == "blob":
+                pairs.add((path.decode(), oid))
     found, n = [], 0
-    for line in objs:
-        oid, _, path = line.partition(" ")
-        if not path or oid in current:
-            continue
-        kind = subprocess.run(["git", "-C", root, "cat-file", "-t", oid], capture_output=True, text=True, check=True)
-        if kind.stdout.strip() != "blob":
+    for path, oid in sorted(pairs - current_pairs):
+        n += 1
+        if oid in current_oids:  # same content as a current file: only the older name is new
+            found += [("(history path) " + path, w) for _, w in text_findings(path, path)]
+            found += [("(history path) " + path, w) for _, w in needle_findings(path, path, words, hashes)]
             continue
         b = subprocess.run(["git", "-C", root, "cat-file", "blob", oid], capture_output=True, check=True).stdout
-        n += 1
         found += [("(history) " + rel, w) for rel, w in check_file(path, b, words, hashes)]
     return found, n
 
@@ -354,6 +371,7 @@ def main(argv):
         refs = subprocess.run(["git", "-C", root, "for-each-ref", "--format=%(refname)%0a%(contents)"],
                               capture_output=True, text=True, check=True).stdout
         found += [("(git refs)", w) for _, w in text_findings(refs, "(refs)")]
+        found += [("(git refs)", w) for _, w in needle_findings(refs, "(refs)", words, hashes)]
         hist, n_hist = history_findings(root, words, hashes)
         found += hist
     for rel, what in found:
