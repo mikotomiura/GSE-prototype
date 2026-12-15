@@ -247,3 +247,22 @@
 - **2 巡目**（範囲 `27a8ef2..5567594`・今日の差分）: Codex 43,593 トークン・3 件 ／ code-reviewer 8 件。採った: 派生表の検査が不正な値を通す（終わりのコードと 0/1 の旗を検査・変異 2 本）／ 助けの割り当ては利用ではない ／ D2 の "end of observation" の残り 3 か所（128・192・結論）／ 別の版で判定した 2 行 ／ 並べ方の同時刻の扱い ／ 2 回の査読の間の改訂計画 ／ 派生表の検査は分析との照合であってコーディングとの照合ではない ／ "largely" の読み方をコメントに。採らなかった: "positive in both"（0 より大きいという中身のある言明）・Highlight 3（"postponed"＝D1 と "unresolved by the study's end"＝D2 の or）。（`bbd436e`）
 - **Codex 2 巡で同じ指摘が 2 回**: 要旨の "one published instance" が「未解決を解決と読む例」に見える（1 巡目 2・2 巡目 3）。研究者に聞いた → 推奨どおり限定を足す: "Our searches found one published instance, outside debugging, reading unrecorded help as no help."（他を削って 249 語・`84a9eb5`）。判断 26 の「INSTANCE として数える」は変わらない。
 - **検査**: make_results selftest OK・run.sh 緑（結果は不変・provenance の analyze.py の hash だけ変わった）・build 29 頁（上限 35）・Overfull 3 件（前と同じ）。
+
+## 判断 31: 照会への返事なし → 枝 B で投稿へ（2026-12-16・研究者の決定）
+
+- **事実**: 2026-11-21 に送った照会（Alaboudi・LaToza）に、12-16 の時点で返事が無い（研究者の言「著者から返信来ない」）。待つ目安 12-05（判断 5）を過ぎた。RQ4 の "at the time of submission we had not received a reply" はそのまま。
+- **投稿する価値の議論**（研究者の求め）: 返事は RQ1〜3 の前提ではない（共有のコーディングだけで閉じる）。問い 4 の答えがあれば [A, U] を狭められたが、本文はすでに上限として読む形。弱さは返事と別の所にある —— D1 の 11.2pp は 89 件中 10 件・うち DF3 が 8 件（除くと 2.6pp）、D2 は 2 件か 1 件（4 件を打ち切りなら 0）、debugging の誤読の実例は 0 件。いちばん頑健なのは RQ4 の定義に依らない算術（10 + 0.15×79 ≈ 22/89 ≈ 25% ≠ 33%）。主なリスクは「重要性が薄い」での不採択で、返事の欠けではない。原著者が査読者になりうる（RQ4 は査読で問われる）。
+- **選択肢**: A JSS へそのまま ／ B 短い論文に組み直す ／ C プレプリントだけ ／ D 返事を待つ。私の推奨は A＋C（原稿はほぼ完成で追加の費用が小さい）と、止める規則（重要性での不採択なら止めてプレプリントで残す・3 回目の大きな改訂はしない）。
+- **研究者の決定**: 投稿する（「じゃあ投稿するか.進めて」）。→ S9 へ。
+- **Gmail の一次の確認**（2026-12-16・研究者の指示で Chrome から mmiura.network 側を読み取りだけ）: スレッド "A few questions about the consultation figures in \"What constitutes debugging?\" (EMSE 28:117)" は 2 通で、どちらも研究者の送信（11-21 17:36 と、研究者が送った催促 12-14 20:47）。宛先は `tlatoza@gmu.edu`・`aalaboud@gmu.edu`。`in:anywhere`（迷惑メール・ゴミ箱を含む）で 11-20 以後の mailer-daemon・postmaster・gmu.edu・alaboudi・latoza を検索して、該当はこのスレッドだけ。不達の通知・自動応答・返事は無い。→ 2 通とも届いた前提でよい（届いたことの証明ではない）。催促は送り済みなので、追加の再送はしない。
+
+## 判断 32: S9 の前半 —— DOI の予約・原稿の差し替え・タグ（手元）・zip と PDF の検証（2026-12-16）
+
+- **Zenodo**: 自動モードの規則（`Read(//c/zenodo/**)` を拒否）で私は token を読めない → scratchpad の `zen_reserve.py` を研究者が `!` で実行した。1 回目は私の検査の誤り（一覧の API が `status=draft` でも公開済みの 23029603 を返し、それを下書きと数えた）で作成の前に止まった（何も作られていない・`zen_reserve_out.run1-aborted.json`）。`submitted` が偽のものだけを数えるように直して 2 回目: 再現一式の新しい版の下書き **25247257**（予約 DOI `10.5281/zenodo.25247257`・concept 23029602・前の版の zip を引き継いでいる・版は空）／ プレプリントの下書き **25247276**（予約 DOI `10.5281/zenodo.25247276`）。どちらも unsubmitted。
+- **論文用リポジトリ** `66d7383`: Data availability の DOI を 25247257 に。README のバッジ・アーカイブの節（前の版 23029603・concept 23029602・プレプリント 25247276）・引用の bibtex（今の題・版 `submission-jss-2026-12-16`）。`run.sh` exit 0（結果は不変）・`build.sh` exit 0（29 頁・要旨 249 語）。
+- **タグ** `submission-jss-2026-12-16`（注釈付き・`66d7383`・手元だけ・未 push）。
+- **zip**（`git -c core.autocrlf=false archive`）: 179,389 B・SHA-256 `606e6f4a…89c9d5`。展開してファイルの一覧（42）と各 blob のハッシュがタグと一致。`raw/` に D1 を置いて `run.sh` exit 0・`build.sh` exit 0（29 頁）。
+- **プレプリントの PDF** = 展開した zip から組んだ `main-jss.pdf`（29 頁・SHA-256 `0a5fd56e…7742f1`）。脚注 "Preprint submitted to Journal of Systems and Software"・DOI は 25247257 だけ・GSE 0 件。
+- **公開前の履歴の検査**: `origin/main..revision-jss` の 31 コミットを、私の grep（作者のメールの `\ead` だけ・既知）と security-checker（コミットごと・31/31 件）で。止めるもの 0。LOW 1（audit の README に元データのセッション名 "Video8"・人名でも URL でもない → 直さない）。私が派生表の URL 0 件を確かめた。
+- **`/cross-review`**: `66d7383` は DOI と引用の文字列だけ（2 ファイル・7 行）なので回さない。本文の中身は判断 30 の 2 巡の後に変わっていない。
+- **次**（研究者）: `zen_fill.py` を `!` で実行（下書きにファイルとメタデータ・公開しない）→ 下書きの画面を見る → push（`revision-jss` を main へ早送り・タグだけ）→ Zenodo の 2 件を公開 → DOI の解決を確かめる → JSS へ投稿。
