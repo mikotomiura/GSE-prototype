@@ -2,7 +2,7 @@
 # 段 1 の論文の公開 repo（keystroke-two-tests-power）の中身を、GSE のコミット済みの中身から写す（判断 13）。
 # 使い方: assemble.sh <GSE の checkout（枝 docs/per-person-power-paper）> <出力先（空か、.git だけのディレクトリ）>
 # 写す一覧はこのファイルが単一の記録。写した後の検査は出力先の tools/verify.sh。
-# 書き換えるファイルは無い（凍結したコードと記録はバイト単位で写す。論文 3 の公開 repo の判断 1 と同じ）。
+# 凍結したコードと記録はバイト単位で写す（論文 3 の公開 repo の判断 1 と同じ）。書き換えるのは redact.py の 2 ファイルだけ（判断 14）。
 # パスを変えるのは、事後の計算（得られる得・表）と原稿だけ。得られる得の attain.py は自分の 3 つ上を repo の根として
 # 段 1 の scripts を読むので、3 段の深さ（analysis/posthoc/attainable-gain/）に置く。
 # 終了コード: 0 = 写した / 1 = 一覧のファイルが無い / 2 = 使い方
@@ -113,7 +113,17 @@ rmdir "$OUT/$PAPER/submission" "$OUT/$PAPER" "$OUT/papers/per-person-power-map"
 while IFS= read -r f; do dest["$f"]="${f#$FILES/}"; done < <(git ls-tree -r --name-only "$REF" -- "$FILES")
 (cd "$OUT/$FILES" && tar -cf - .) | tar -xf - -C "$OUT"
 rm -rf "$OUT/.steering"
+# 凍結した条件（事前登録）の原本を、凍結のコミットからそのまま写す（判断 13）
+FREEZE=0ed30750eb27e056c94d47d4731754687ec036b5
+mkdir -p "$OUT/preregistration"
+git cat-file blob "$FREEZE:experiments/20261130-per-person-power-stage1/conditions.md" \
+  > "$OUT/preregistration/conditions-frozen-2026-11-30.md"
 [ -z "$(ls -A "$OUT/papers")" ] && { echo "papers/ unexpectedly empty" >&2; exit 1; } || true
+
+# 書き換える 2 ファイル（out_R.json の実際の書き手ごとのセッションの数・notes.md のローカルのパス・判断 14）
+git cat-file blob "$REF:$STEER/public-repo/redact.py" > "$OUT/.redact.py"
+python3 -I "$OUT/.redact.py" "$OUT"
+rm "$OUT/.redact.py"
 
 export TZ=UTC0
 # 開発の repo の来歴（各ファイルを最初と最後に入れたコミットの時刻と id）
@@ -126,10 +136,16 @@ row() {  # <path in the development repo> <path in the release>
 }
 {
   printf 'path\tdev_path\tfirst_commit\tfirst_commit_utc\tlast_commit\tlast_commit_utc\n'
-  for f in "${list[@]}"; do
-    case "$f" in "$FILES"/*) continue ;; esac   # 公開 repo だけのファイルは公開 repo の履歴が来歴
-    row "$f" "${dest[$f]:-$f}"
-  done | sort
+  {
+    for f in "${list[@]}"; do
+      case "$f" in "$FILES"/*) continue ;; esac   # 公開 repo だけのファイルは公開 repo の履歴が来歴
+      row "$f" "${dest[$f]:-$f}"
+    done
+    # 凍結の原本は凍結のコミットの版（最初と最後を同じコミットとして書く）
+    t="$(git log -1 --format='%H%x09%cd' --date=format-local:'%Y-%m-%dT%H:%M:%SZ' "$FREEZE")"
+    printf '%s\t%s\t%s\t%s\n' preregistration/conditions-frozen-2026-11-30.md \
+      experiments/20261130-per-person-power-stage1/conditions.md "$t" "$t"
+  } | sort
 } > "$OUT/source-commits.tsv"
 printf 'ref\tcommit\nbranch\t%s\n' "$(git rev-parse "$REF")" > "$OUT/source.tsv"
 echo "copied ${#list[@]} files into $OUT"

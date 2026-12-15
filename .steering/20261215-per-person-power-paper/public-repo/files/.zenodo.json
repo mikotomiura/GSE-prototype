@@ -1,0 +1,30 @@
+{
+  "upload_type": "software",
+  "title": "Code, preregistration and aggregate results of 'How much record does each of two tests need? Telling writers apart and detecting per-writer predictive gain in a preregistered simulation of keystroke records'",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Miura, Mikoto",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0000-4196-0508"
+    }
+  ],
+  "description": "<p>A preregistered simulation study that compares, on the same simulated panels of keystroke records, an identification test (whether a writer's earlier and later records are closer to each other than to other writers' records) with a test of per-writer predictive gain over a shared sequence model, across record length per writer, the size of a planted difference and, on real sessions with shuffled writer labels from the public CoAuthor dataset, its kind.</p><p>The archive holds the frozen conditions (in Japanese, with an English translation), the frozen code with the reused code it pins by SHA-256, the replicate-level aggregates, calibrations, gates and provenance records, a post hoc computation of the gain attainable at each record length, checks of the release, and the manuscript sources. The data and the values of individual real writers are not included.</p>",
+  "license": "MIT",
+  "notes": "Code (tools/, the Python files under analysis/posthoc/ and under papers/per-person-learning/kit/symbols/, paper/build.sh, and the scripts under experiments/) is licensed under MIT or Apache-2.0 at your option; the records, results, READMEs and manuscript sources are licensed under CC BY 4.0 (see LICENSE-docs).",
+  "keywords": [
+    "keystroke logs",
+    "person-specific models",
+    "statistical power",
+    "simulation study",
+    "identifiability",
+    "preregistration"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.24817852",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}

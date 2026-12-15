@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this archive, please cite it and the manuscript it accompanies."
+type: software
+title: "Code, preregistration and aggregate results of 'How much record does each of two tests need? Telling writers apart and detecting per-writer predictive gain in a preregistered simulation of keystroke records'"
+abstract: >-
+  A preregistered simulation study that compares, on the same simulated panels of keystroke records, an
+  identification test (whether a writer's earlier and later records are closer to each other than to other writers'
+  records) with a test of per-writer predictive gain over a shared sequence model, across record length per writer,
+  the size of a planted difference and, on real sessions with shuffled writer labels from the public CoAuthor dataset,
+  its kind. The archive holds the frozen conditions (in Japanese, with an English translation), the frozen code with
+  the reused code it pins by SHA-256, the replicate-level aggregates, calibrations, gates and provenance records, a
+  post hoc computation of the gain attainable at each record length, checks of the release, and the manuscript
+  sources. The data and the values of individual real writers are not included.
+authors:
+  - family-names: Miura
+    given-names: Mikoto
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0000-4196-0508"
+license:
+  - MIT
+  - Apache-2.0
+  - CC-BY-4.0
+doi: 10.5281/zenodo.25239061
+repository-code: "https://github.com/mikotomiura/keystroke-two-tests-power"
+version: 1.0.0
+keywords:
+  - keystroke logs
+  - person-specific models
+  - statistical power
+  - simulation study
+  - identifiability
+  - preregistration
