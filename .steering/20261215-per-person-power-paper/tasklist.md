@@ -63,6 +63,7 @@
 - [x] 計画を書いてコミット（`attainable-gain/plan.md`・323a3681・計算の前）
 - [x] `attain.py`（自己検査: 手計算・a = ∞ で 0・神託の得の再現は相対誤差 0）と `classify.py`
 - [x] 土台 P を G-GEAR で回した（`out_P.json`・521 秒）。予測が検出しなかった 13 セル = 検出力の不足 4・得られる得がほぼ無い 9。検出した 3 セルはすべて規則を満たす。段 0 は規則を満たさない
-- [ ] 土台 R を袋のある機械（HP Z2 か Mac）で回す（引き継ぎ `_handoff/next-session-per-person-power-paper-attainable-gain-r.md`・計算と push だけ。論文と round 3 は G-GEAR の元のセッションで続ける）
+- [x] 土台 R を袋のある機械（HP Z2 か Mac）で回す（引き継ぎ `_handoff/next-session-per-person-power-paper-attainable-gain-r.md`・計算と push だけ。論文と round 3 は G-GEAR の元のセッションで続ける）
+  - 2026-12-15 HP Z2 で済み（30 並列・134 秒・自己検査は通過・袋の SHA-256 は summary.json と一致）。R の未検出 14 セル = 検出力の不足 5・得られる得がほぼ無い 9。規則で検出 2（(0.03, 50)・(0.03, 110)）。level 0 は得られない。結果は `attainable-gain/classify-out.txt`
 - [ ] 論文に入れる（3.3 の後の段落・補足 S10 の表・主張の文と限界）→ ビルド → measure → length-log
 - [ ] attack-me round 3
