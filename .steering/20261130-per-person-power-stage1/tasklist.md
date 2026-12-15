@@ -39,3 +39,9 @@
   - [x] report → notes（D8 の形）（判断 14・2026-12-15 G-GEAR）
 - [x] `/finish-task`（code-reviewer・security-checker・/cross-review はコードの差分だけ）
 - [x] PR は `exp/gse-per-person-weight-eye` へ（#452・2026-12-15 merge・b3b94ea8）
+
+## 6. 行き先
+- [x] 判断の材料 `next-step-options.md`（2026-12-15・G-GEAR）
+- [x] 研究者が (a) 論文にするを選んだ（判断 15）
+- [x] 次の引き継ぎ `.steering/_handoff/next-session-per-person-power-paper.md`（paper-write の Step 0〜1）
+- [ ] HP Z2 の後ろからの回し手の環境の確かめ（判断 26〜30・`next-session-per-person-power-stage1-after-report.md` の HP Z2 節）

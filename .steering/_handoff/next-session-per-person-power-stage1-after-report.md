@@ -35,6 +35,8 @@ G-GEAR（HP Z2 の後でも前でもよい・本題）:
 
 ## G-GEAR（判断 15〜20）: 段 1 の行き先の判断の材料
 
+> 済み（2026-12-15・判断 15）: 研究者が (a) 論文にするを選んだ。材料は `next-step-options.md`、次は `next-session-per-person-power-paper.md`。残りは上の HP Z2 だけ。
+
 要件（`requirement.md`）は「論文にするかは結果を見てから決める（研究者の決定 2026-11-30）」。この判断の材料を作り、研究者に選んでもらう。決めるのは研究者で、Claude は推奨と理由を添える。
 
 1. `notes.md` を全部読む（1 節だけで代表させない）。`docs/literature/20261130-identifiability-vs-personalization-recorded-search.md`（記録した検索・判断 4 の止める条件）と判断 4・5（主張を地図に絞った理由）も読む。
