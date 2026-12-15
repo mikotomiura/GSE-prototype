@@ -78,8 +78,10 @@ def release_files():
             p = os.path.join(d, f)
             with open(p, "rb") as fh:
                 b = fh.read()
-            crlf = b.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            lf = b.replace(b"\r\n", b"\n")
+            crlf = lf.replace(b"\n", b"\r\n")
             by_name.setdefault(f, []).append((os.path.relpath(p, ROOT).replace(os.sep, "/"), sha(b), sha(crlf)))
+            by_name[f].append((os.path.relpath(p, ROOT).replace(os.sep, "/"), sha(lf), sha(crlf)))
     return by_name
 
 
@@ -203,8 +205,11 @@ def check_exact_paths():
             return False
         with open(path, "rb") as fh:
             b = fh.read()
-        crlf = b.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-        return v.lower() in (sha(b), sha(crlf))
+        lf = b.replace(b"\r\n", b"\n")
+        return v.lower() in (sha(b), sha(lf), sha(lf.replace(b"\n", b"\r\n")))
+
+    def plain(name):  # a record names a file, not a path: no separator, no parent, not absolute
+        return bool(name) and "/" not in name and "\\" not in name and name not in (".", "..") and ":" not in name
 
     ok, n = True, 0
     checks = []
@@ -213,6 +218,10 @@ def check_exact_paths():
             d = json.load(fh)
         rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
         for name, v in (d.get("scripts") or {}).items():
+            if not plain(name):
+                print("FAIL %s records a script by a path, not a file name: %r" % (rel, name))
+                ok = False
+                continue
             checks.append((rel, os.path.join(STAGE1, "scripts", name), v))
         if d.get("run_sh"):
             # addendum 1 added the stage plan-r-v2 to run.sh; the stages run before it recorded the frozen run.sh
@@ -226,6 +235,10 @@ def check_exact_paths():
             d = json.load(fh)
         rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
         for name, v in (d.get("code_sha256") or {}).items():
+            if not plain(name):
+                print("FAIL %s records code by a path, not a file name: %r" % (rel, name))
+                ok = False
+                continue
             where = GAIN if name == "attain.py" else os.path.join(STAGE1, "scripts")
             checks.append((rel, os.path.join(where, name), v))
     for rel, path, v in checks:

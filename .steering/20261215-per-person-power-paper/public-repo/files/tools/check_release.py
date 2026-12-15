@@ -320,15 +320,16 @@ def history_findings(root, words, hashes):
             mode, kind, oid = meta.decode().split(" ")
             if kind == "blob":
                 pairs.add((path.decode(), oid))
-    found, n = [], 0
+    # every (path, blob) pair is checked as a whole file: the rules depend on the path (extensions, allowed places), so
+    # a blob whose content is current is checked again under each older name
+    found, n, cache = [], 0, {}
     for path, oid in sorted(pairs - current_pairs):
         n += 1
-        if oid in current_oids:  # same content as a current file: only the older name is new
-            found += [("(history path) " + path, w) for _, w in text_findings(path, path)]
-            found += [("(history path) " + path, w) for _, w in needle_findings(path, path, words, hashes)]
-            continue
-        b = subprocess.run(["git", "-C", root, "cat-file", "blob", oid], capture_output=True, check=True).stdout
-        found += [("(history) " + rel, w) for rel, w in check_file(path, b, words, hashes)]
+        if oid not in cache:
+            cache[oid] = subprocess.run(["git", "-C", root, "cat-file", "blob", oid], capture_output=True,
+                                        check=True).stdout
+        label = "(history path) " if oid in current_oids else "(history) "
+        found += [(label + rel, w) for rel, w in check_file(path, cache[oid], words, hashes)]
     return found, n
 
 

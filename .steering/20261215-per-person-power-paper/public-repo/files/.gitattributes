@@ -1,0 +1,2 @@
+# Keep every file byte for byte on checkout: the SHA-256 records of the computations fix the bytes.
+* -text
