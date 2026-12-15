@@ -28,4 +28,5 @@
 - [x] outline に節の構成と語数の予算
 - [x] 本文（manuscript）と補足資料（supplement）: main.tex・supplement.tex・references.bib・generated/s-tables.tex（make_tables.py で summary.json から生成）。ビルドはエラー・未定義・overfull とも 0（main 16 頁・supplement 14 頁）
 - [x] length-log に語数・繰り返しの検査（本文 5,423 語・要旨 246 語）
-- [ ] commit → attack-me
+- [x] commit → attack-me round 1（判定 major・研究者が直す一覧を承認・事後の読みを計算済み）
+- [ ] round 1 の直し（次のセッション・_handoff/next-session-per-person-power-paper-revision1.md）
