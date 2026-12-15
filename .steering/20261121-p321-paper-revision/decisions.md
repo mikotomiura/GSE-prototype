@@ -288,3 +288,21 @@
 
 - **研究者の決定**: カバーレターに EMSE の経緯（査読に回らず不採択）は書かない。具体的な投稿は次のセッションから（引き継ぎ `_handoff/next-session-p321-jss-submit.md`）。
 - **写したもの**（scratchpad は消えうるので）: `jss-submission/`（main.tex `4e1d546a…`・refs.bib `262f5dce…`・main.bbl `a38a402a…`・highlights.docx `503087ed…`・highlights.txt・abstract.txt `6668f20d…`・make_jss_bundle.py）／ `zenodo-runs/`（Zenodo のスクリプト 4 本と実行結果の JSON。token は含まない）。`jss-submission-steps.md` の置き場所を写しに直した。
+
+## 判断 36: JSS へ投稿した（2026-12-16・研究者の指示「claude in chrome で一気に進めて」）
+
+- **受付**: 2026-12-15T18:22:34Z（日本時間 12-16 03:22）に受付のメール（件名 "JSSOFTWARE-D-26-03690 - Confirming your submission to The Journal of Systems & Software"・em@editorialmanager.com）。**原稿番号 JSSOFTWARE-D-26-03690**・種別 Research Paper。下書きの段の番号は JSSOFTWARE-S-26-04848（システムが組んだ PDF のファイル名）。
+- **照会**: 投稿の前に Gmail（mmiura.network・`in:anywhere`）を見て、原著者のスレッドは研究者の送信 2 通（11-21・12-14）だけ・返事も不達もない → 本文の RQ4 はそのまま。
+- **操作の分担**: 私が Chrome で入力とファイルの添付をした。研究者がしたこと: Elsevier へのサインイン・雑誌の登録の規約への同意（自動モードの検査が私の同意を止めた）・最後の "I accept" と Approve Submission（1 回目は Edit Submission を押して下書きに戻った → 私が PDF を組み直して承認待ちに戻し、2 回目で受付）。
+- **雑誌の登録**（研究者の承認）: Title "Mr."（研究者の選択）・Independent researcher・Hiroshima・JAPAN・ORCID 0009-0000-4196-0508（結び付け済み）・査読者として登録しない・マーケティングのメールを断った。登録の分類 3 つとキーワード 6 つ（論文と同じ）。
+- **添付した 7 ファイル**（写しは `jss-submission/`、Drive `JSS/JSSOFTWARE-D-26-03690 (submitted 2026-12-16)` に 9 ファイル＝下の 7 ＋ cover-letter.tex ＋ システムが組んだ PDF）:
+  - Manuscript = 公開済みのプレプリントの PDF（Zenodo 25247276 から取得・SHA-256 `defc76c4…76f9f` が判断 33 と一致・29 頁）。⚠️ `jss-submission-steps.md` は「main.pdf は上げない」だったが、JSS の規程の原文は「LaTeX のときは編集できるソース一式と PDF を一緒に」（Chrome で guide-for-authors を読んだ）→ 規程に従った。
+  - LaTeX Source Files = main.tex・refs.bib・main.bbl（判断 35 の SHA-256 と同じもの）。
+  - Highlights = highlights.docx。
+  - Cover Letter = `cover-letter-jss-draft.md` の本文をそのまま LaTeX で 1 頁に（研究者の選択「下書きのまま」・`cover-letter.tex` / `.pdf`）。
+  - Declaration of Interest Statement = 私が作った Word（`make_declaration_docx.py`）。Elsevier の申告ツール（declarations.elsevier.com）は雑誌からのリンクでないと進めなかった。1 版目は ☒/☐ の記号を使ったが、システムが組んだ PDF で記号が消えて「ない」と「ある：」の 2 文が区別できずに並んだ → 記号なしで「ない」の 1 文だけの版に差し替え、組み直した（`63ef48aa…`）。
+- **画面の入力**: 原稿の分類 = Empirical research & measurement／Human/social aspects／Maintenance & Evolution/program analysis/comprehension。題・要旨（abstract.txt と 1 字も違わないことを確かめた）・キーワード 6。著者 1 名・CRediT は原稿と同じ 8 役割。資金 = なし（"Funding information is not available"・原稿の Funding の節と同じ）。
+- **質問票**: 資金を謝辞に書いた確認・著者の承認・未発表の確認 = 確認／Open Science Initiative = Yes（判断 13）／データのリンク = 10.5281/zenodo.25247257／データの申告 = Other ＋ DOI の説明／**SSRN への無料のプレプリント掲載 = No**（Zenodo にプレプリントがあり DOI が二重になる・私の判断）／**採択後に学会から発表に誘われること = No**（登壇しない方針・memory）／ORCID の欄 = "Mikoto Miura (0009-0000-4196-0508)"。推薦の査読者の欄は無かった。
+- **システムが組んだ PDF の確認**（36 頁）: 表紙・カバーレター・Highlights・原稿 29 頁（上げた PDF と文字列が同じ。違いはシステムが足した "Click here to view linked References" の 1 行だけ）・LaTeX へのリンク 3 頁・申告。図 1・表 1〜7・参考文献・ORCID あり・GSE 0 件。システムは上げた PDF をそのまま使い、LaTeX からは組んでいない。
+- **画面の操作の技術メモ**（次に EM を触るとき用）: EM は内側の iframe に画面があり、Chrome の file_upload は届かない → 外側に中継の `<input type=file>` を作って受け、DataTransfer で iframe の入力へ移した。分類とキーワードのポップアップは別ウィンドウ（タブのグループの外）に開く → 同じページに iframe で開くか、送信の応答を fetch で受けて `opener.classids` / `opener.keywordIDs` を自分で入れて `updateClassifications()` / `updateKeywords()` を呼んだ。要旨の「確認が要る」の印は欄を開いて Next を押すと消える（消えないと Build PDF が無反応）。
+- **次**: 編集者からの返事を待つ（引き継ぎ `_handoff/next-session-p321-jss-reply.md`）。
