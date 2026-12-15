@@ -50,3 +50,10 @@ print("cells not near a boundary:", dict(sorted(counts_clear.items())))
 print("marked cells (base, k, level, type, ident, pred, ident crosses, pred crosses):")
 for m in marked:
     print("  ", m)
+
+# Smallest identification-minus-prediction difference per type among marked cells (round 2 correction:
+# the manuscript had generalised the identification-only minimum to all marked cells).
+by_type = {}
+for b, k, lv, t, i, p, ci, cpred in marked:
+    by_type.setdefault(t, []).append(i - p)
+print("difference among marked cells by type (min, max):", {t: (min(v), max(v)) for t, v in sorted(by_type.items())})

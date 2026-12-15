@@ -6,9 +6,9 @@ Status: claims and contributions fixed before drafting (version of 2026-12-15), 
 
 ## 1. Take-home sentence
 
-At the record lengths where the identification test detected planted differences between writers, the prediction test under its fixed rule mostly did not detect the per-writer gain that those differences carried, and in no cell did it detect more often than identification.
+At the record lengths where the identification test detected planted differences between writers, the prediction test under its fixed rule mostly did not detect them, although each carried a positive oracle gain on 100-hour records, and in no cell with a planted difference did it detect more often than identification. Whether a per-writer model fitted to the shorter records can attain a gain is not yet measured (planned post hoc computation, second internal review).
 
-Basis: main map, k = 5 and 15 (about 0.9 and 2.7 to 2.8 hours). The prediction test detected at most 10 of 20 replicates in every cell at these lengths (both bases). The identification test reached 80% detection at a planted gain of 1e-2 (real-session base, k = 5) or 3e-3 (both bases, k = 15) with false alarms at most 1/20. At k = 50 and 110 the prediction test reached 80% only at 3e-2 and, on the parametric base at k = 50, at 1e-2; the identification test reached it at 1e-3 or 3e-3. Every planted difference of the main map carries a positive oracle gain by calibration, so the result is a statement about power, not about whether a gain exists. Post hoc: at short records the procedure chose the shared model (tau = infinity) for most writers below the largest level; without the share condition the prediction test reached 80% at k <= 15 only at 3e-2 with k = 15, and it never detected more replicates than identification.
+Basis: main map, k = 5 and 15 (about 0.9 and 2.7 to 2.8 hours). The prediction test detected at most 10 of 20 replicates in every cell at these lengths (both bases). The identification test reached 80% detection at a planted gain of 1e-2 (real-session base, k = 5) or 3e-3 (both bases, k = 15) with false alarms at most 1/20. At k = 50 and 110 the prediction test reached 80% only at 3e-2 and, on the parametric base at k = 50, at 1e-2; the identification test reached it at 1e-3 or 3e-3. Every level of the main map carries a positive oracle gain by calibration (median over calibration writers, on 100-hour records); the gain attainable at each record length is not measured yet. Post hoc, reading identification at p <= .005 did not change the ordering. Post hoc: at short records the procedure chose the shared model (tau = infinity) for most writers below the largest level; without the share condition the prediction test reached 80% at k <= 15 only at 3e-2 with k = 15, and it never detected more replicates than identification.
 
 ## 2. Contributions
 
@@ -36,7 +36,7 @@ Accompanying resource (one paragraph, not a contribution): the preregistration, 
 
 Identical in the abstract and the introduction:
 
-"With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect the per-writer gain that these differences carried; at every record length, wherever the prediction test reached 80% detection, the identification test did as well."
+"With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect them, although each carried a positive oracle gain on 100-hour records; at every record length, wherever the prediction test reached 80% detection, the identification test did as well."
 
 Paraphrased more briefly at the opening of the discussion and in the conclusion (requested by all reviewers in the first internal review).
 
@@ -48,7 +48,7 @@ Paraphrased more briefly at the opening of the discussion and in the conclusion 
 
 ## 5. Section plan and word budget
 
-Body counted from the first word of the Introduction to the last word of the Conclusion, captions included, table and figure contents excluded. Target 7,000 to 9,000 words (no limit in the journal guidelines; recent original articles in the journal have a median of about 9,200 words). Abstract at most 250 words.
+Body counted from the first word of the Introduction to the last word of the Conclusion, captions included, table and figure contents excluded. Target 7,000 to 9,000 words (no limit in the journal guidelines; recent original articles in the journal have a median of about 9,200 words). Kept below the target on purpose (about 5,900 words after the second internal review): nothing is added to reach it; the evidence needed to evaluate the claim is in the main text and the details are in the supplement. Abstract at most 250 words.
 
 | Section | Reader's question | Main content | Budget (words) | Supplement |
 |---|---|---|---|---|

@@ -49,4 +49,12 @@
 - [x] 15 outline: 持ち帰り・C1〜C3・最も強い主張・four temporal structures・C3 の言い方
 - [x] nit: R1-n1（"both" の内訳）・R3-14（"thus" を外す）
 - [x] ビルド（エラー・未定義・overfull 0）→ measure.py → length-log → commit
-- [ ] round 2 を回すかを研究者に問う → push
+- [x] round 2 を回すかを研究者に問う → push（回すと答え、round 2 を回した）
+
+## attack-me round 2（2026-12-15・3 本目のセッション）
+- [x] context-A/B・panel・carryover・依頼文を作り、5 本を並列に起動（判定 major: R1 major・R2 minor・R3 minor・E 査読に回す）
+- [x] 裏取り・verdict・研究者に問う（判断 8〜10）
+- [x] 見分けを p ≤ .005 で読む事後の表（判断 9・水準は計算の前にコミット）
+- [x] 直す順 3〜13 と nit・主張の文を得の軸の範囲に狭める（計算までの当面の形）
+- [ ] 各 k で得られる得の計算（判断 8・計画を先にコミット → P は G-GEAR・R は HP Z2 か Mac）→ 本文に入れる（次のセッション・_handoff/next-session-per-person-power-paper-attainable-gain.md）
+- [ ] round 3（計算を入れた版で・同じ立場と文献）
