@@ -244,3 +244,13 @@
 - **R の複製の集計を repo に入れた**（判断 25）。引き継ぎでは R の plan.json と複製を repo の外に残す予定だったが、HP Z2 が `results/r/plan.json`・`results/r/calibration.json`（較正の要約のキー `cal`・`struct`・`n_writers`・`code_hash` だけ）・`results/r/replicates/`（210 本）・`results/summary_r.json`・`results/provenance_run_r.json` を入れた。複製は種ごとの集計（E1 の p・予測の量の中央値と分位点など）で、書き手ごとの値と ID は持たない（キーの形を HP Z2 と G-GEAR で確かめた）。D0 が repo に置いてよいとする範囲の中にある。R の較正の本体（書き手ごとの値）とログは HP Z2 の repo の外に残っている。
 - **report を G-GEAR で回した**。D7 は R の計算を Mac か HP Z2 に置くが、report は集計だけを読み、実データを読まない。
 - 届かない水準（R の直しと休止の 3e-2・12 行）は D3 の「事前に決めた探索で届かない」で、止める逸脱ではない。
+
+## 完了時のレビューで出た点（2026-12-15・code-reviewer・security-checker・Codex。凍結したコードは直さない）
+
+- **後ろからの回し手の環境（code-reviewer の HIGH・未確定）**: `run_plan_r_v2_tail.py` は run.sh を通さずに起動するので、run.sh が掛ける `OMP_NUM_THREADS=1` などのスレッド数の固定と `-X utf8` が掛かっていない可能性がある。BLAS のスレッド数が違うと、行列の演算の結果がビットでずれうる。判断 24 では、同じ道具で済んだ複製 000 を回し直し、秒と run_id のほかはすべて同じ値だったが、その回し直しが本番の tail のタスクと同じ環境だったかは repo に記録が無い。包み（HP Z2 の `C:\Users\SDS02\z2-plan-r\run-plan-r-tail*.sh`・repo の外）の環境を HP Z2 で確かめるまで、tail が書いた 58 本（行 269〜326）が本体の環境と同じ値であることは「000 の一致からの推定」にとどまる。tail の run は provenance を残していない（Python と numpy の版・機械は本体と同じ HP Z2）。
+- **同時書き込みの隙（code-reviewer の MEDIUM・security-checker の LOW・Codex の P1）**: 本体は `.claim` を見ず、本体と tail が同じ `NNN.json.tmp` に書く。同じ複製を同時に書き終えると、ファイルが壊れるか、本体が落ちうる。確かめた結果: R の複製 210 本はすべて JSON として読め（壊れた 0）、`failed`・`retried` は空、本体は最後まで回った（判断 25）。値は行番号で決まるので、上書きされても値は同じ。
+- **U の種の選び直し（code-reviewer の MEDIUM・Codex の P1）**: `summarize.u_seeds` は「ある陰性対照の種のうち大きい 5 つ」を取るので、種 20〜24 のどれかが欠けると U に地図の種が入る。今回は欠けが 0 で、summary の `U_seeds` はどこも 20〜24（頑健性の形は 10〜14）。
+- **袋の照らし（Codex の P1・security-checker の LOW）**: `load_bag` は袋の中に書かれた SHA-256 を照らさずに記録し、袋は pickle で読む。今回は R の袋のハッシュが bag_info・plan・summary で b063b74a… に一致し、袋は研究者の機械の repo の外にある。tail は `--bag` と plan の `bag_sha256` を照らさない。
+- **R の出力先（Codex の P1）**: R の出力が repo の外にあることを強制するのは袋だけで、`R_OUT` は検査しない。今回 repo に入った R のファイルは、security-checker が 210 本のキーの和と抜き取り 3 本で、書き手の ID と書き手ごとの値が無いことを確かめた（D0 の範囲。複製の予測の量の分位点 q25・q75 は D0 の列挙に無いが、名札を混ぜた合成の書き手 17 人の分位点で、書き手ごとの値ではない）。
+- **selftest の小さい較正の人数の開示の訂正（Codex の P2・確かめた）**: `oracle.cal_writers(…, n=N_CAL)` の既定は定義の時点で 20 に固まるので、selftest で `OR.N_CAL` を 8・6 に変えても効かない。凍結の前の開示（条件の「凍結の前の最後の開示」ほか）の P-CAL の「書き手 8 人」と P-BAGSPLIT (b) の「書き手 6 人」は、実際には 20 人で回っていた（評価 2 時間・長い 10 時間・評価の池 60 などの他の値は書いたとおり）。門は 20 人で通った。本計算の較正は既定の 20 人で、D3 のとおり。
+- summary は時間の構造と頑健性の群にも `L80_*` を出すが、D8 のとおり使わない（上の節でも使っていない）。

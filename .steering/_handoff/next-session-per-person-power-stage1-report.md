@@ -60,3 +60,16 @@ report は HP Z2 で回す。R の複製は HP Z2 にしかなく（repo の外�
 - `git add -A` や `git add <dir>` を使わない（判断 13 で 1 度踏んだ）。`references.md` の番号を付け替えない。
 - 応答・報告・AskUserQuestion の引数は日本語で書く。★ や ⚠️ を多用しない。
 - サブエージェントには model を明示し、入れ子を禁じ、範囲・禁止事項・締切を書く。
+
+## 残り（2026-12-15 G-GEAR の判断 14 の後）
+
+G-GEAR の手順 1〜4（report・notes・/finish-task・PR）は済んだ。PR は merge していない。
+
+HP Z2（判断 26〜）:
+
+1. 後ろからの回し手の包み `C:\Users\SDS02\z2-plan-r\run-plan-r-tail*.sh` が、run.sh と同じく `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1` を掛けていたかを読む（値は見ない）。判断 24 の 000 の回し直し（`verify.log`）をどの環境で回したかも確かめる。
+   - 掛かっていた: notes の「完了時のレビューで出た点」の 1 つ目を「確かめた」に直し、判断 26 に書いて push。PR を merge してよい。
+   - 掛かっていなかった: tail が書いた複製（行 269〜326 のどれか 1 本）を run.sh と同じ環境で `run_plan_r_v2_tail.py … --verify <番号> <出力>` で回し直し、同じ値かを見る（複製の値そのものは見ず、一致・不一致だけ）。違えば研究者に聞く。
+2. 後片付け（研究者の確認の後）: 無効にしたタスク `GSE-stage1-plan-r*` の 8 本と包みを消す。
+
+G-GEAR の後片付け（研究者の確認の後）: `schtasks /delete /tn GSE-stage1-plan-p /f` と `C:\wt\run-plan-p.sh`。
