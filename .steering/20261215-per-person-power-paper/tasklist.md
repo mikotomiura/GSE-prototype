@@ -68,3 +68,10 @@
 - [x] 論文に入れる（結果 3.4・補足 S10 の段落と表 S14・主張の文と限界・判断 11）→ ビルド（main 18 頁・supplement 19 頁・エラー・未定義・overfull 0）→ measure（本文 6,369 語・要旨 247 語）→ length-log
 - [x] attack-me round 3（判定 minor・R1/R2/R3 minor・E 査読に回す）→ 直し（研究者が 9 セルの 5/4 の分け・非単調は限界・round 4 は回さないを選んだ・判断 12）→ 直しの確かめを verdict の末尾に。本文 6,590 語・要旨 245 語・ビルド 0/0/0
 - [ ] 投稿の準備（原稿の tbd の空欄・公開の置き場・投稿用の版面）
+  - [x] 研究者の判断 3 つ（置き場＝新しい repo＋Zenodo・事前登録＝英訳＋SHA-256・得のコードを写す）→ 判断 13
+  - [x] 著者・所属・ORCID・資金を IME の論文（BRM に投稿済み）の文面に合わせて埋めた
+  - [x] 投稿用の版面（`build.sh --submission`・二重行送り・1 インチ・右上の頁番号）・`submission/title-page.tex`・`BUILD.md`。ビルド 3 本ともエラー・未定義・overfull 0
+  - [x] outline 第 6 節を消した（対応は `paper-write/citation-map.md` にある）
+  - [ ] 公開の repo を手元で組む（凍結のコード＋依存・複製の集計・得の計算・表の script・事前登録の英訳と原本の SHA-256・検査）
+  - [ ] Zenodo の下書きと DOI の予約 → 原稿の残りの tbd（repository・DOI・事前登録）を埋める
+  - [ ] Open Practices Statement と公開物の中身を照らす

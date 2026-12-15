@@ -61,7 +61,3 @@ Body counted from the first word of the Introduction to the last word of the Con
 | 5 Conclusion | | Strongest claim paraphrased | 200 | |
 
 Main text keeps: Table 1 (design), Table 2 (main map: detections, false alarms, L80, divergence type, boundary marks), Table 3 (facets and temporal structures, compressed), Figure 1 (detection rate against planted size, by record length, both tests and bases).
-
-## 6. Mapping of citations to the internal bibliography (kept here only until the bibliography file exists)
-
-Removed before any public release; the mapping lives in the work log.
