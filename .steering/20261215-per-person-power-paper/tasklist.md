@@ -77,5 +77,5 @@
   - [x] Open Practices Statement と公開物の中身を照らした（事前登録・コードとハッシュ・複製の集計・セルの表・得られる得の計算・取り置きは出さない、がそろう）
   - [ ] 補足 S1 の「検索の全記録を公開する」: 12-15 のサブエージェントの検索式の全表が repo に無い。投稿の前の検索の引き直し（判断 5）のときに英語の記録を作って公開物に入れ、S1 の空欄を埋める
   - [ ] references.bib の Miura2026seq を論文 3 の新しい版（年明け）に替える
-  - [ ] レビュー（code-reviewer・security-checker・/cross-review）→ 直し
+  - [x] レビュー（code-reviewer・security-checker・Codex 2 巡）→ 直し（判断 15）。組み直した写しで verify.sh が両方の形で exit 0
   - [ ] 公開（GitHub の repo を作って push は研究者が `!` で・Zenodo の publish は都度確かめる）は投稿の直前

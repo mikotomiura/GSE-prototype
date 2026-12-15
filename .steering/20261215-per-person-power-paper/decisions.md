@@ -132,3 +132,12 @@
 - **書き換える 2 ファイル**（`public-repo/redact.py`・README に明記）: (1) `out_R.json` の n_long_sessions・n_eval_sessions（土台 R の実際の較正の書き手 20 人ごとのセッションの数）を人数・中央値・合計に置き換える。判断 13 で「out_R.json に書き手ごとの値は無い」と書いたのはキーの一覧だけを見た誤りで、check_release.py の配列の検出で見つかった。(2) notes.md の HP Z2 のローカルのパス（利用者名を含む）1 か所を `<local folder>` に。どちらも pinned や来歴の SHA-256 の対象ではない（check_pins.py が通ることで確かめる）。
 - **検査**: 論文 3 の tools を写して直した。check_pins.py に事前登録の照合（凍結の原本の SHA-256・公開の conditions.md の頭が凍結の原本と一致・来歴の conditions の SHA-256 がどれも公開の conditions.md のどこかの行末までの版）と、得られる得の出力（out_*.json）の code_sha256 の照合を足した。verify.sh に補足資料の表 3 つと classify-out.txt を公開の集計から作り直してバイト単位で比べる段を足した。
 - **DOI**: Zenodo の下書き 25239061 で 10.5281/zenodo.25239061 を予約した（unsubmitted・ファイルなし・公開していない）。repo の名は mikotomiura/keystroke-two-tests-power（判断 13 の研究者の答えの例のとおり）。
+
+## 判断 15: 公開 repo のレビューの対応（code-reviewer・security-checker・Codex 2 巡）
+
+- **判断日時**: 2026-12-15（Claude が裏取りして選んだ）
+- **security-checker**: HIGH・MEDIUM 0。LOW のキットのハッシュ表（取り置きが補集合で分かる）は、論文 3 の公開 repo の同じファイルとバイト単位で同じ（a4285ba1…・cea4e407…）なので新しく明かすものは無い。redact.py に利用者名を書かない形に直した（形で探す）。⚠️ 同じパスは元の notes.md（開発の repo・origin に push 済み）と、redact.py の前の版（コミット 5ac8907b）に残る。開発の repo は公開なので、気になるなら研究者が判断する（機械の利用者名だけで、個人の名前ではない）。
+- **code-reviewer**: M1（Windows で大文字と小文字の違いで「出力は checkout の外」をすり抜ける）→ そろえて比べる。M2（本計算が凍結より前の条件で走っても通る）→ selftest 以外は凍結以後の版を必須に。M3（短絡で FAIL の行が出ない）→ 両方を評価。L1 source.tsv に枝と凍結のコミット、L2 日本語のパスを引用しない、L3 根のファイルの上書きを止める、L4 読まれない環境変数の対照を外す、L5 JSON を UTF-8 で読む、L6 効かない許可を外す、L7 原稿の Open Practices の来歴の置き場の書き方を直した。L8（build.sh の中間ディレクトリの後始末）・L9（提出版の 1 頁目の頁番号）は直さない（L8 は IME の論文の build.sh と同じ形で害が無い・L9 は PDF で右上に 1 が出ることを目で確かめた）。
+- **Codex 1 巡目**: P1 履歴の改名前のパス・P2 `--private` をファイル名と ref に・P2 同名の別ファイルで来歴が通る（段 1 の来歴と得の出力を正確なパスで照らす検査を足した。これで凍結の run.sh〔d3163812・0dc0dfce…〕で回った段が分かり、凍結の run.sh を `preregistration/run-frozen-2026-11-30.sh` に写した）・P2 git の無いアーカイブで検査が落ちる → すべて直した。
+- **Codex 2 巡目**: 高 履歴の改名前の名でも全部の検査をかける・中 記録の名をファイル名に限る・中 改行を両向きに比べる → 直した。中 記号のリンクの上書き → 当たらない（assemble.sh は写す前に mode 100644/100755 以外を拒み、files/ も git の木から写す）。加えて `.gitattributes`（`* -text`）を置き、Windows の checkout でもバイトが変わらないようにした。
+- **確かめ**: 6bd089a3 から組み直した写し（512 ファイル）で、git の checkout の形とアーカイブの形の両方で `tools/verify.sh` が exit 0。
