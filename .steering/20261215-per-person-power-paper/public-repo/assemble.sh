@@ -78,18 +78,26 @@ for f in "${PAPER_FILES[@]}"; do list+=("$PAPER/$f"); done
 while IFS= read -r f; do list+=("$f"); done < <(git ls-tree -r --name-only "$REF" -- "$PAPER/generated")
 for m in "${MOVE[@]}"; do list+=("${m%%|*}"); done
 
-for f in "${list[@]}"; do
-  git cat-file -e "$REF:$f" 2>/dev/null || { echo "file not in $REF: $f" >&2; fail=1; }
-done
-# シンボリックリンク（mode 120000）は写さない
-links="$(git ls-tree -r "$REF" -- "${list[@]}" | awk '$1 == "120000" {print $4}')"
-[ -z "$links" ] || { echo "symbolic links are not copied:" >&2; echo "$links" >&2; fail=1; }
-dup="$(printf '%s\n' "${list[@]}" | sort | uniq -d)"
+# 一覧はファイルに書いて照らす（Windows ではパスを引数に並べると長さの上限を超える）
+LIST="$(mktemp)"; TREE="$(mktemp)"; trap 'rm -f "$LIST" "$TREE"' EXIT
+printf '%s\n' "${list[@]}" > "$LIST"
+git ls-tree -r --full-tree "$REF" > "$TREE"
+missing="$(awk -F'\t' 'NR == FNR {have[$2] = 1; next} !($0 in have)' "$TREE" "$LIST")"
+[ -z "$missing" ] || { echo "files not in $REF:" >&2; echo "$missing" >&2; fail=1; }
+# 写すのは通常のファイル（mode 100644 / 100755）だけ。シンボリックリンク（120000）などは写さない
+odd="$(awk -F'\t' 'NR == FNR {want[$0] = 1; next} ($2 in want) {split($1, m, " "); if (m[1] != "100644" && m[1] != "100755") print $2}' "$LIST" "$TREE")"
+[ -z "$odd" ] || { echo "not regular files, not copied:" >&2; echo "$odd" >&2; fail=1; }
+dup="$(sort "$LIST" | uniq -d)"
 [ -z "$dup" ] || { echo "path listed twice: $dup" >&2; fail=1; }
 [ "$fail" -eq 0 ] || exit 1
 
-# コミット済みの中身を写す（作業ツリーの変更は写らない）
-git archive --format=tar "$REF" -- "${list[@]}" | tar -x -C "$OUT"
+# コミット済みの中身を写す（作業ツリーの変更は写らない）。実行の権限は mode 100755 のファイルにだけ付ける
+while IFS= read -r f; do
+  mkdir -p "$OUT/$(dirname "$f")"
+  git cat-file blob "$REF:$f" > "$OUT/$f"
+done < "$LIST"
+awk -F'\t' 'NR == FNR {want[$0] = 1; next} ($2 in want) && ($1 ~ /^100755 /) {print $2}' "$LIST" "$TREE" |
+  while IFS= read -r f; do chmod +x "$OUT/$f"; done
 # 公開のパスへ
 declare -A dest=()
 for m in "${MOVE[@]}"; do
