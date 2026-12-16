@@ -13,6 +13,15 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
+KEY_FILE = "C:/openalex/key.txt"  # 研究者が作った無料の鍵（表示しない・記録に残さない）
+
+
+def api_key():
+    try:
+        with open(KEY_FILE, encoding="utf-8") as fh:
+            return fh.read().strip() or None
+    except FileNotFoundError:
+        return None
 BASE = "https://api.openalex.org"
 FROM, TO = "2022-01-01", "2026-12-31"
 
@@ -66,9 +75,13 @@ JOURNALS = [
 
 def get(path, params):
     url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
+    headers = {"User-Agent": "venue-count/1.0"}
+    key = api_key()
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
     for attempt in range(7):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "venue-count/1.0"}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < 6:
