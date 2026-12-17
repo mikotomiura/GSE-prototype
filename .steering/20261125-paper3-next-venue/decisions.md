@@ -176,3 +176,10 @@
 - 抄録の「新しい数は main.tex の抄録にある数だけ」の検査はそのまま通った（新しい数を抄録に入れていない）。全出力の制御文字の検査を足した。
 - context-B（round 2）の持ち帰り 6・1・7 の訂正を同じファイルの末尾に足した（元の文は残した）。
 - 直さなかったもの（研究者の選択どおり）: own chain の次数・推奨 (3)・実務の数値例・序論の第 1 段落の読者。nit の E-R2-5（繰り返しの削り）と R2 9（記法）は入れていない。
+
+## 判断 21: MBR 版の attack-me round 3（major）への対応の方針（2026-12-17・研究者の選択）
+
+- 判定: major（R1 major・R2 minor・R3 minor・E「直してから回す（軽い直し）」・Codex major）。記録は `attack-me/revision-mbr/round-3/verdict.md`。指摘の中心は判断 20 の直しで書いた文（抄録と結論の比の並べ方・検出の限界と対称の残りの結び付け・"equal smoothing"・4.3 の経験ベイズの文型・S17 の精度の式・「約 1%」の要約）で、新しい計算を求めるものは無い。
+- 研究者の選択: verdict 第 3 節の 1〜11 を全部入れる。題の "vanishes" → "is not recovered"。経験ベイズを S17 へ寄せる（4.6 とデータの入れ替えは本文に残す）。多層の模型への含意の仮説 1〜2 文を考察に足す（順位の検査の数・配備の文は足さない）。
+- 私の誤り（記録）: 判断 20 で S17 に書いた「precision is τ plus the row's base smoothing and 1 per entry」は、S̄ が行ごとに 1 にならない（本文 "sum to 1 within each parameter group"）ので式と合わない。4.7 に足した「recovered about 1% of the planted size」は対照との差（S16 の ar3 の列）で、残りそのものではない。
+- Codex の記帳: worktree の台帳に 82,370 が入ったので、C:/GSE-prototype の台帳にも足した（本日 162,659 / 2 回・注記あり）。
