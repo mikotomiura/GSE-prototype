@@ -127,10 +127,64 @@ C1 の全体の group_by（4,281 本）の上位は Zenodo・Scientific Reports�
 - TMLR と機械学習の側の誌には、C1 も C2 も当たりが無い。TMLR の受理の基準（「その分野の研究者が学べることがある」）は満たせても、その「分野」の研究者が TMLR に居る証拠は C からは出ない。
 - 未照合の誌で C1 の上位 5 に入るのは IMWUT（2）・IEEE TAC（1）・TOCHI（1）。第 3.3 節の規則どおり、これらは Chrome で原文を取る候補。ただし IMWUT・TOCHI は ACM の OA の費用、IEEE TAC は頁の費用を先に確かめる（費用で落ちれば原文の範囲は読まない）。
 
+### 5.2 A・B・D〜I（C の上位と TMLR・2026-12-17 に Chrome で原文を読んだ）
+
+curl で UA を装う取得は止められたので（memory「Chrome for unfetchable papers」）、MBR・Psychological Methods・Meta-Psychology は Chrome で開き、本文から逐語を切り出した。TMLR は 12-16 に curl で取った原文（scratchpad `venue3/main`）を使う。
+
+**MBR**（T&F の About と Instructions）
+- A: "devoted to the dissemination, evaluation, and application of quantitative methods to the behavioral sciences" ・ Regular contributions は "research articles that advance or evaluate current quantitative methods"。
+- B: "a wide audience of quantitative methodologists and substantive researchers who wish to use advanced methods in their work"。C1 の 3 本（個人・下位群・群の模型の比べ）がこの誌の系譜。
+- D: 満たさない。Regular は "judged by their accessibility to a wide audience, potential to change the field, and innovativeness" と、新しさを判定の基準に挙げている。
+- E: "single anonymous peer reviewed by one independent, anonymous expert"。
+- F: "no more than 40 pages, inclusive of: Abstract Tables References Figure or table captions"・"double-spaced"・抄録 200 語・"Additional materials may be submitted as supplementary materials"・"must include a numerical example and software code to replicate the results reported"。本文 8,177 語は二重の行間で 40 頁を超える見込みで、縮めが要る（付録は補足へ）。
+- 費用: 購読の経路は 0（OA は "Open Select" で APC を払う選択肢。選ばない）。
+- G: 段 1 の論文の次点。IME・照合とは重ならない。
+- I: 原文に desk reject の理由を並べた文は無い（Instructions の全文で "reject" を検索して 0 件）。
+
+**Psychological Methods**（APA の誌のページと Submission guidelines）
+- A: "solicits original theoretical, quantitative, empirical, and methodological articles" ・ "The journal welcomes submissions that show the relevance to psychology of procedures developed in other fields."
+- B: C2 の 3 本（集中的縦断データの HMM）が読者の証拠。C1 は 0。
+- D: 明言は無い。判定の基準は "relevance to understanding psychological data, methodological correctness, and accessibility to a wide audience" で、新しさは挙げていない（一方で目的の文に "dissemination of innovations" がある）。
+- E: "Masked reviews are optional"。
+- F: "should generally not exceed 50 double-spaced pages ... including references, tables, figures, and appendixes"。
+- I: "articles of interest to only a single subdiscipline of psychology may typically be more appropriate for a journal devoted to that specialty unless they make an exceptional contribution"。打鍵と書くことの研究と読まれると、これに当たる危険がある。
+- 費用: 購読の経路は 0（OA は任意）。G: 重なりなし。
+
+**Meta-Psychology**（LnuOpen の About）
+- A: "publishes theoretical and empirical contributions that advance psychology as a science through critical discourse related to individual articles, research lines, research areas, or psychological science as a field" ・ "Meta-Psychology welcomes contributions from neighboring fields"。
+- D: 満たす。"Novelty is not considered a criterium, and we welcome studies with null results or negative findings. However, every manuscript should make a unique contribution"。
+- B: 弱い。C1 は 1 本（105 本中）、C2 は 0。
+- E: AE の選別の後に "traditional review by a minimum of two expert peers"。加えて "Manuscripts are also posted on social media in a round of open peer review"。査読の経過は "Peer-review Report" として DOI つきで公表される。投稿中の原稿が公開になる（12-03 に TMLR で論点になった「不採録の記録が公開に残る」とは形が違うが、投稿の事実は公開になる）。
+- 費用: ダイヤモンド OA（0）。G: 重なりなし。
+
+**TMLR**（12-16 の原文）
+- A・D: 満たす（"accounts of applications of existing techniques that shed light on the strengths and weaknesses of the methods"・関心の基準は「その分野の研究者が学べることがある」と示せば満たす）。
+- B・C: 満たさない。C1・C2 とも 0。
+- I: "TMLR having insufficient reviewer expertise to adequately handle" が desk reject の理由にある。B・C が 0 であることと合わせると、この文に当たる危険がいちばん大きい。
+- H: 新規の受付は 2027-01-04 から。
+
 ## 6. 表と推奨
 
-（同上）
+| 誌 | A 範囲 | B 読者 | C 同じ種類（C1/C2） | D 優先の明言 | E 査読 | F 分量 | G 重なり | I desk reject |
+|---|---|---|---|---|---|---|---|---|
+| MBR | 満たす（評価の論文を明記） | 強い | 3 / 0 | 満たさない（新しさが基準） | 単盲・1 人 | 40 頁（縮めが要る） | 段 1 の次点 | 文なし |
+| Psychological Methods | 満たす | 中（HMM の読者） | 0 / 3 | 明言なし（基準は正しさと読者の広さ） | 選べる | 50 頁 | なし | 単一の下位分野の文 |
+| Meta-Psychology | 満たす | 弱い | 1 / 0 | 満たす | 2 人以上＋公開の査読 | 未照合 | なし | 範囲の外・質 |
+| TMLR | 満たす | 証拠なし | 0 / 0 | 満たす | 公開（OpenReview） | 様式で 39 頁 | なし | 査読者の専門の不足 |
+
+第 4 節の規則（A〜D を満たす誌から選ぶ）をそのまま当てると、A〜D をすべて満たす誌は無い。
+- D を満たすのは Meta-Psychology と TMLR で、どちらも B が弱いか証拠が無い。
+- B・C が強いのは MBR と Psychological Methods で、どちらも D を明言していない。
+
+規則で決まらないので、第 0 節の目的（本人ごとの模型を作る研究者とその査読者に、比べの相手の選び方を変えてもらう）に戻って順を決める。
+
+- **推奨: MBR。** 同じ問い（個人の模型と群の模型の比べ）の論文が続いている唯一の誌で、範囲の文が「今ある手法を評価する論文」を名指しで受けている。弱さは D（新しさが判定の基準）で、判断 2 の弱さ（新しい手法が無い）はここで問われる。そのため序論で「比べの相手の選び方がこの分野の結論を変える」こと（"potential to change the field"）を前に出す必要がある。分量は 40 頁に縮め、付録は補足に移す。
+- **次点: Psychological Methods。** 判定の基準に新しさが無く、HMM を集中的縦断データに使う読者がいる。危険は「単一の下位分野」の文で、打鍵の研究ではなく行動の記録一般の評価の問題として書く必要がある。
+- Meta-Psychology は D が最も強いが、この論文の読者が居る証拠が薄い。投稿中の原稿が公開の査読に出る点も、研究者に確かめる必要がある。第 3 の候補として残す。
+- **TMLR は推奨から外す。** 受理の基準は合うが、同じ種類の論文が 0 本で、desk reject の理由にある「査読者の専門の不足」に当たる危険が最も大きい。12-16 に研究者が持った疑いは、数で裏づけられた。
 
 ## 7. 段 1 の論文の判断への波及
 
-（同上）
+- 段 1 の論文の推奨は BRM、次点は MBR（段 1 の venue-fit）。論文 3 を MBR に出しても段 1 の推奨とは重ならないが、段 1 が BRM で不採択になった場合の次点と重なる。
+- 2 本が同じ誌に並ぶと、同じ研究の切り分けと読まれる危険がある。段 1 が次点に回る時期は論文 3 の審査より後になる見込みなので、そのときに段 1 の次点を Psychological Methods などに替える判断を、段 1 の側で改めて行う（今は決めない）。
+- 論文 3 を Psychological Methods に出す場合、段 1 への波及は無い。

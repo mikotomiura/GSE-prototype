@@ -107,3 +107,13 @@
 - 公開（2026-12-04・研究者の選択「今公開する」）: GitHub main 83df4d3・タグ v1.1.0・release。Zenodo 24817852 を publish（v1.1.0・git archive の zip 16,333,290 バイト・md5 57b1dbd7…2b42。publish の前に unsubmitted・版・ファイルと md5 を assert）。公開の後、token なしで記録を取り、zip を落としてタグとファイル単位で同じ（1,252 ファイル）・私用の一覧つきの漏れの検査 0 件・doi.org が 302。全版の DOI は 24395568 のまま。公開前の verify.sh（私用の一覧つき）は全部通過（鎖: 一致 859・CRLF 16・後の書き足し 4・外 26・失敗 0／漏れ 1,252 ファイル 0 件）。写しの原稿は build.sh で誤り 0・はみ出し 0。
 - 匿名の ZIP（TMLR の補足・研究者の選択「名と URL だけ外す」・GSE と gse-replay の名は残す）: `public-repo/make_anon_zip.py` がタグ v1.1.0 から作る。頂のフォルダは `code/`（repo の名は検索できるので使わない）。外す: README.ja.md・CITATION.cff・.zenodo.json・原稿の LaTeX と組み方。書き換え: README（著者名・DOI の札・別の公開物へのリンク・引用の段・"Online Resource 1" を appendix に・匿名の写しである旨と verify.sh の前に git init する旨）・LICENSE の著作権者・check_release の著者のアドレス・ロゴの title（repo の名）。著者を示す語の grep は 0（残る当たりは検査の規則の `.zenodo.json` の型だけ）。1,245 ファイル・16.1 MB。ZIP を展開し、査読者と同じ手順（git init してから tools/verify.sh）で全部通過（鎖の失敗 0・漏れ 0・陽性対照）。1 回目は赤だった: 著者のアドレスを消した後の PUBLIC_EMAILS が 1 要素の括弧式（文字列）になり、検査が本文から 1 文字ずつ消して 40 桁のハッシュを 32 桁に見せていた。末尾のカンマでタプルにし、タプルであることを make_anon_zip.py で assert する。置き場: `papers/per-person-learning/manuscript/tmlr-supplement-code.zip`（追跡しない・SHA-256 625849255ebb11a8…・スクリプトで作り直せる）。
 - TMLR の投稿の時期: 判断 4（27 行目）のとおり年内は投稿できない（保存した TMLR のページの告知では毎年 12 月 2 日〜1 月 5 日ごろに新規の投稿を止める）。今回の引き継ぎに書かれておらず、私は判断 4 を見ないまま進めた（研究者の指摘で確かめた）。ZIP と tmlr.tex は投稿できる日まで置いておき、プレプリントの新しい版も投稿と同じ時期（年明け）。
+
+## 判断 13: 論文 3 の投稿先を MBR にする（2026-12-17・研究者の選択・推奨案）
+
+- 経緯: 12-16 に研究者が「TMLR は本当に合うか」と問い、`paper-write/venue-fit-v2.md` で母集団 70 誌 → 1 次の篩い 15 誌 → 基準 A〜I（当てる前に 5630a038 で固定）を当てた。
+- 基準 C（OpenAlex・2022〜2026・題を読み直した数）: 同じ問いの論文は MBR 3・Meta-Psychology 1・TMLR 0。同じ手法（行動の記録の HMM）は Psychological Methods 3・BRM 2・TMLR 0。
+- 第 4 節の規則（A〜D をすべて満たす誌から選ぶ）では該当が無かった（D を満たす Meta-Psychology・TMLR は読者が弱いか証拠が無く、読者が強い MBR・Psychological Methods は D を明言しない）。第 0 節の目的に戻り、読者に届く方を優先して並べた。
+- 推奨は MBR、次点は Psychological Methods、第 3 は Meta-Psychology、TMLR は外す（desk reject の理由「査読者の専門の不足」に当たる危険が最も大きい）。研究者は MBR を選んだ。
+- 残る弱さ: MBR の Regular は新しさ（innovativeness）を判定の基準に挙げる。判断 2 の弱さ（新しい手法なし）がここで問われる。上限は 40 頁（二重の行間・参考文献込み）で、本文を縮め付録を補足へ移す。
+- 段 1 の論文への波及: 段 1 の推奨（BRM）とは重ならない。次点（MBR）とは重なる。段 1 が次点に回るときに、段 1 の側で次点を見直す（今は決めない）。
+- TMLR の様式（判断 11）と匿名の ZIP は使わなくなる。消さずに残す。
