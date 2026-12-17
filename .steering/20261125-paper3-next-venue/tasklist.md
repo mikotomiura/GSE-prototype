@@ -27,4 +27,6 @@
 - [ ] C1 の上位に入る未照合の誌だけ Chrome で原文を取る — 未実施。IMWUT（2）・IEEE TAC（1）・TOCHI（1）は C1 の当たりが MBR（3）より少なく、推奨を変えないので後回し（費用も未確認）
 - [x] 残った誌の Aims & Scope の全文を読む（MBR・Psychological Methods・Meta-Psychology はメインが Chrome で・TMLR は 12-16 の原文）。最近の近い論文は C1・C2 の題まで（本文は MBR の 3 本を外枠の段で読む）
 - [x] 表と推奨 1 誌・次点、段 1 の論文への波及（第 6・7 節）→ 研究者が MBR を選んだ（12-17・判断 13）
-- [ ] MBR の様式へ移す（40 頁・二重の行間・APA・抄録 200 語・付録は補足へ・数値の例とコード）。序論で "potential to change the field" を前に出す。C1 の MBR の 3 本を本文で読み、関連研究に入れるかを決める
+- [x] MBR の様式へ移す（40 頁・二重の行間・APA・抄録 200 語・付録は補足へ・数値の例とコード）。序論で "potential to change the field" を前に出す。C1 の MBR の 3 本を本文で読み、関連研究に入れるかを決める → to_mbr.py・mbr.pdf 37 頁（図は別）・抄録 198 語・序論に 1 段落・Park ら 2024 の 2 本を引いた（判断 14）
+- [ ] MBR 版を attack-me（stage revision）にかける。編集者の役が本文だけで査読に回すかを判定する
+- [ ] 投稿の前に: 綴り・acknowledgments・匿名の ZIP の作り直し・Submission Portal の上げ方を確かめる（判断 14 の未決）。投稿は研究者

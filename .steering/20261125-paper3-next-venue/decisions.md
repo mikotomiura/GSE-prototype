@@ -117,3 +117,16 @@
 - 残る弱さ: MBR の Regular は新しさ（innovativeness）を判定の基準に挙げる。判断 2 の弱さ（新しい手法なし）がここで問われる。上限は 40 頁（二重の行間・参考文献込み）で、本文を縮め付録を補足へ移す。
 - 段 1 の論文への波及: 段 1 の推奨（BRM）とは重ならない。次点（MBR）とは重なる。段 1 が次点に回るときに、段 1 の側で次点を見直す（今は決めない）。
 - TMLR の様式（判断 11）と匿名の ZIP は使わなくなる。消さずに残す。
+
+## 判断 14: MBR の様式へ移した版（2026-12-17・to_mbr.py）
+
+- 作り: TMLR のとき（判断 11）と同じく、`main.tex` と `supplement.tex` を語の元として変えず、`paper-write/to_mbr.py` が決めた置き換えだけで 4 つのファイルを作る。置き換えはどれも 1 回だけ当たることを確かめ、外れれば止まる。`mbr.tex`（本文・匿名）・`mbr-titlepage.tex`（著者・資金・利益相反・データの所在）・`mbr-figures.tex`（図を本文から分ける）・`mbr-supplement.tex`（S1〜S16・匿名）。組みは apa7 の man（12pt・二重の行間・1 インチの余白）と biblatex-apa（APA 第 7 版）。MBR は "apa6" を案内するが、"may consider" で求めてはいない。apa7 で APA の今の版に合わせた。
+- 匿名にした理由: 規程の全文（venue-fit-v2 第 5.3 節）が本文のファイルを "suitable for blind review" とし、著者の情報など 4 つを title page に分けるよう求めている。引き継ぎの「匿名化は要らない」（第 5.2 節の単盲だけを見た書き方）は改めた。リンクは title page に置き、本文には「公開の repo と保存の版があり、匿名の写しを補足に付ける」とだけ書いた。匿名の写しは TMLR 用の ZIP（判断 12）を使える。ただし README が "Online Resource 1 → appendix" の書き換えを含むので、投稿の前に MBR 向けに作り直すかを確かめる（未決）。
+- 語を変えた所（数は変えていない。抄録の数は main.tex の抄録にある数だけであることを to_mbr.py が確かめる）:
+  1. 抄録を 200 語に書き直した（PDF の空白で数えて 198・スクリプトの数え方で 192）。外したもの: 17% の困惑度・後から足した分析の列挙（「探索的」と「(post hoc)」は残した）・合成での「3e-2 まで確実には検出されない」。最後の一文は main.tex の結論と同じ推奨。
+  2. 序論の第 2 段落の後に 1 段落を足した（約 140 語）。MBR の判定の基準のうち "potential to change the field" と "innovativeness" に答える段落で、新しさを手法ではなく評価に置く（判断 2 の「新しい手法なし」はそのまま書く: "We do not propose a new estimator"）。引用は Molenaar (2004)〔V107〕と MBR の 2 本（Park ら 2024 の 2 本〔V646・V647〕）。2 本はどちらも、人をまたいで情報を束ねる手法を模擬データでの下位群の回復で比べている（抄録を E-utilities の XML でメインが読み、本文に out-of-sample・held-out・cross-valid が 0 件であることを数えた）。C1 で当たった 3 本目（58(1):154–155・2 頁の短報）は 2 本目の短縮版なので引かない。
+  3. 匿名化: 生成 AI の宣言の "the author checked" を受け身に、補足の S1・S3 の "the author" を外し、S15 の枝名とコミットを伏せた（TMLR と同じ）。"Online Resource 1, S<n>" は "Supplementary Material, S<n>" に。補足の題が古い題（"what remains of the gain ..."）のままだったので今の題にした。
+- 形だけ変えた所: 行列を太字に（本文の 2 か所と補足の S4。S14・S16 の A・B は単位の集合か別の記法なので触らない）。節に番号を付けた（APA の見出しは番号なしだが、本文の "Section~\ref" が空になるため。組版で直されてよい）。表は 1 頁に 1 つ・本文は 1 行の行間で一段小さい字（APA 第 7 版は表の本文を 1 行の行間にしてよい）。表 3 の列の幅だけ広げた（sn-jnl の狭い版面で決めた幅で、man では 85pt はみ出した）。図は別のファイルにし、本文の末尾にキャプションの一覧を置いた（図の番号とラベルは元の位置に残すので参照は生きる）。鍵語は MBR の読者に合わせた（idiographic modelling, personalization, model comparison, evaluation design, hidden Markov models, keystroke logs）。
+- 頁: `mbr.pdf` 37 頁（題の頁 1・抄録 1・本文 25・参考文献 5・表 4・キャプションの一覧 1）。図 4 頁は別のファイル。補足 22 頁・title page 3 頁。40 頁の内で、余りは 3 頁。本文を補足へ移す必要は今は無い。
+- 引用の番号: V646・V647 は 12-17 に全枝の最大（docs/per-person-power-paper の V645）の次に取った。この枝では V539〜V645 が欠番に見える（check_citations の違反。V388〜V495 の欠番は前からあり、枝の分かれ方による）。main へ入れるときに埋まる。
+- 未決（研究者が決めるか、投稿の直前に確かめる）: 綴り（英国式の behaviour・modelling のまま。T&F の APA で米国式を求めるかは規程に文が無い）・acknowledgments の節を置くか（今は無し）・匿名の ZIP の作り直し・Submission Portal で図と title page をどう上げるか。

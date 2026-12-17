@@ -163,6 +163,21 @@ curl で UA を装う取得は止められたので（memory「Chrome for unfetc
 - I: "TMLR having insufficient reviewer expertise to adequately handle" が desk reject の理由にある。B・C が 0 であることと合わせると、この文に当たる危険がいちばん大きい。
 - H: 新規の受付は 2027-01-04 から。
 
+### 5.3 MBR の Instructions for Authors を様式のために全文で読み直した（2026-12-17・Chrome・判断 14）
+
+5.2 は範囲と判定の基準を読むための抜き出しだった。様式へ移す前に、同じページの全文（約 28,000 字）を `javascript_tool` で取り、様式に関わる文を逐語で切り出した。
+
+- 並び（Quantitative methods articles, tutorials, reviews）: "title page; abstract; keywords; main text introduction, methods, results, discussion; acknowledgments; declaration of interest statement; references; appendices (as appropriate); table(s) with caption(s) (on individual pages); figures; figure captions (as a list)"。
+- 分量: "Should be no more than 40 pages, inclusive of: Abstract Tables References Figure or table captions" と "Are limited to 40 pages including abstract, tables, references, and figure or table captions"。図そのものは数える物に挙がっていない。下の "Figures should be saved separately from the text" と合わせ、図は別のファイルにする（安全側に、図の 4 頁を足しても 41 頁で、本文側 37 頁は図なしで 40 頁の内）。
+- 抄録と鍵語: "Should contain an unstructured abstract of 200 words. Should contain any number of keywords."
+- 補足と数値の例: "Additional materials may be submitted as supplementary materials"・"Quantitative method articles must include a numerical example and software code to replicate the results reported"。
+- 提出するファイル: "Title page including (a) author details, (b) funding details. (c) disclosure statement, and (d) data availability statement" と "Main document suitable for blind review, i.e., excluding a) to d) above, but including title and an abstract of 200 words." と "(optional) Supplemental online material"。査読は単盲（5.2 の E）でも、本文のファイルは匿名にする。引き継ぎの「匿名化は要らない」はここで改めた。
+- 書式: "LaTex users may consider using the LaTeX class/package “apa6”"・"double-spaced, with one-inch margins on all sides, and all pages should be numbered consecutively. Text should appear in 12-point Times New Roman or other common 12-point font."・参照は "T&F standard APA reference style"。
+- 記号: "Matrices should be boldface type, uppercase Greek or English letters"・"Vectors should be boldface type, lowercase"・"Scalar quantities should be italicized, non-boldface type"。
+- 宣言: Funding details（無ければ無いと書く）・Disclosure statement（例文 "The authors report there are no competing interests to declare."）・"Declaration of generative AI use. Please include a statement disclosing whether and how generative AI has been used in the research and manuscript preparation process."・Data availability statement。
+- 投稿の画面: "This journal uses Routledge's Submission Portal to manage the submission process."（ScholarOne ではない）。Crossref で剽窃の検査がある。
+- プレプリント: "If you have shared an earlier version of your Author’s Original Manuscript on a preprint server, please be aware that anonymity cannot be guaranteed."（共有は禁じていない）。
+
 ## 6. 表と推奨
 
 | 誌 | A 範囲 | B 読者 | C 同じ種類（C1/C2） | D 優先の明言 | E 査読 | F 分量 | G 重なり | I desk reject |
