@@ -13,15 +13,17 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
-KEY_FILE = "C:/openalex/key.txt"  # 研究者が作った無料の鍵（表示しない・記録に残さない）
+KEY_FILES = ["C:/openalex/key.txt", "C:/openalex/key.txt.txt"]  # 研究者が作った無料の鍵（表示しない・記録に残さない）
 
 
 def api_key():
-    try:
-        with open(KEY_FILE, encoding="utf-8") as fh:
-            return fh.read().strip() or None
-    except FileNotFoundError:
-        return None
+    for path in KEY_FILES:
+        try:
+            with open(path, encoding="utf-8-sig") as fh:
+                return fh.read().strip() or None
+        except FileNotFoundError:
+            continue
+    return None
 BASE = "https://api.openalex.org"
 FROM, TO = "2022-01-01", "2026-12-31"
 

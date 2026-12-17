@@ -93,7 +93,39 @@
 
 ## 5. 2 次の判定
 
-（基準を当ててから埋める）
+### 5.1 基準 C（OpenAlex・2026-12-17 11:4x JST・研究者の無料の鍵で取得）
+
+出力は `venue-c/count_c.json`（鍵なしの枠は 12-16・12-17 とも同じ IP の共有で使い切られていた。経緯は `venue-c/run.log` の旧版と b8e94800）。
+誌の照合: 36 誌のうち 35 誌は先頭の候補が正しい誌だった（名前と ISSN-L で確かめた）。DMLR は OpenAlex に source が無い（候補 0 件）ので、C は数えられない（「0 本」ではなく「未計数」）。
+
+C1 の生の数と、題を読み直した数（「本人ごとの模型と共有の模型を比べる」論文か。題で決めきれないものは △）:
+
+| 誌 | 状態 | 論文の総数 | C1 生 | 読み直し |
+|---|---|---|---|---|
+| TMLR | 通過 | 4,868 | 1 | 0（連合学習の大域の模型） |
+| Machine Learning | 通過 | 1,052 | 1 | 0 |
+| JAIR・Statistics and Computing・JDS・ADAC・Psychological Methods・BJMSP・JoWR | 通過 | — | 0 | 0 |
+| BRM | 通過 | 1,417 | 3 | △1（本人内の臨床試験の検出力） |
+| MBR | 通過 | 330 | 3 | 3（個人ごと・下位群・群の VAR を比べる subgrouping の 3 本） |
+| Meta-Psychology | 通過 | 105 | 1 | 1（メディアの効果の個人差） |
+| JBDS | 通過 | 46 | 1 | 0（打鍵の基準データ） |
+| JEDM | 通過 | 47 | 1 | 0 |
+| UMUAI | 参考 | 132 | 2 | 1（"One size does not fit all"） |
+| IMWUT | 未照合 | 1,135 | 5 | 2（個人差の移り・後悔の予測） |
+| IEEE TAC | 未照合 | 999 | 2 | 1（ECG の個人化） |
+| TOCHI | 未照合 | 368 | 1 | 1（通知の好みの個人と全体） |
+| CHB・IEEE TLT・IwC・BIT・Pattern Recognition・Information Sciences | 未照合 | — | 1〜4 | 0 |
+
+C2 の読み直し（"Markov chain" は MCMC に、"typing" は語幹で "type" に当たり、生の数は雑音が多い）:
+Psychological Methods 3（集中的縦断データの連続時間 HMM・多層 HMM の手引き・動的潜在クラス）、BRM 2（不十分な回答の HMM・家庭教師での flow の追跡）、Statistics and Computing 1（パネルの HMM）、ADAC 1、JEDM 1、IEEE TLT 1、CHB 1。TMLR・Machine Learning・JAIR は 0。
+
+C1 の全体の group_by（4,281 本）の上位は Zenodo・Scientific Reports・医学誌で、本人ごとの医療の語に引かれている。この論文の読者の誌はまとまって出てこないので、(e) として母集団に足す誌は無い。
+
+読み取れること:
+- 同じ問いの論文が 2 本以上ある 1 次通過の誌は MBR だけ（個人ごとと群の模型の比べは、この誌で続いている系譜）。
+- 同じ手法（行動の記録の HMM）の読者は Psychological Methods と BRM にいる。
+- TMLR と機械学習の側の誌には、C1 も C2 も当たりが無い。TMLR の受理の基準（「その分野の研究者が学べることがある」）は満たせても、その「分野」の研究者が TMLR に居る証拠は C からは出ない。
+- 未照合の誌で C1 の上位 5 に入るのは IMWUT（2）・IEEE TAC（1）・TOCHI（1）。第 3.3 節の規則どおり、これらは Chrome で原文を取る候補。ただし IMWUT・TOCHI は ACM の OA の費用、IEEE TAC は頁の費用を先に確かめる（費用で落ちれば原文の範囲は読まない）。
 
 ## 6. 表と推奨
 
