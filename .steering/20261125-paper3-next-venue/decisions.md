@@ -200,3 +200,28 @@
 - メインが選んだ置き場（理由）: 4.4 の区間と規則と α=1 の開示は S9 へ移す（本文に規則だけ書くと推論の外見を与え、開示まで書くと伸びる。E m1 と R1 2・R3 6 を同時に閉じ、本文が短くなる）。4.6/4.7 は本文に残す（判断 22 の研究者の決定・縮めると round 3 の R1 m-6 の post hoc の印の議論が戻る）。多層の HMM の仮説は考察に残し、機構を序論の 2 つの源と合成の結果（差を植えないと得はほぼ 0）に合わせる（3 人の査読者が同じ不整合を挙げた。序論へ移すと仮説が主張の側に寄る）。
 - 記録の誤り（逸脱）: 判断 22 の「要素 B_{z_t y_t}・A^{(z_t)}_{…}（本文）…を細字に戻した」は本文について誤り（mbr.tex:117 は太字のまま・直ったのは S4）。round 4 の引き継ぎ（carryover-R1 n-1・R2 n1）にそのまま写した。round 3 の引き継ぎ R3 #4 の「分割をしていないことは限界に書いてある」も誤り。今後、引き継ぎの「対応」は判断の記録ではなく原稿を grep して書く。
 - 費用: Opus 5 本・Codex 1 回（83,256 tokens・本体の台帳に足して本日 245,915 / 3 回）。
+
+## 判断 24: MBR 版の round 4 の直し（verdict 第 3 節の 1〜18 と第 7 節の選択・to_mbr.py の置き換え）（2026-12-17）
+
+- 入れたもの（to_mbr.py に「decision 24」の注で印を付けた。どれも生成した mbr.tex・mbr-supplement.tex を grep して確かめた）:
+  (1) 主張の文（Codex ①）: 考察の第 1 段落を「同じ構造の比べの得は、この 3 状態 HMM を選ぶ理由にならず、他の人で選んだ強い共有モデルを超える人ごとの上積みも示さない」に限定し、本人の 1 次の連鎖（それ自体が人ごとの系列モデル）は「HMM の構造が予測で競えるかの点検」、強い比べは「人ごとの当てはめがその先に何を足すかの点検」と書き分けた。"What was established" の凍結の文 "... mainly because ... not because of this ratio alone" を「連鎖に負けるので HMM を選ぶ理由にならず、強い比べが取り戻さないので上積みとして読まない。比はこれを記述するもので、さらなる理由ではない」に言い換えた（逸脱: main.tex では gain-source の条件が決めた文。判断 22 の先例どおり MBR 版だけ・研究者の選択）。序論の第 4 段落の頭を「人ごとのモデルは本人の連鎖に負け、得の大半は強い比べで取り戻されない」にし、比の段に「違う 2 つの共有モデルに対する差の中央値の比で、結果を記述し説明しない」の句。
+  (2) 題（研究者が案 A を選んだ）: "Per-person sequence models of keystroke behavior: the per-person model loses to each person's own Markov chain, and most of its gain over a shared model is not recovered against stronger comparisons"。title page と補足の題も同じ（生成で確かめた）。shorttitle は "Per-person sequence models" のまま。
+  (3) 抄録: 残りを "at fixed smoothing" と "the symmetric remainder, post hoc" で呼び、first/second をやめた。単位（nats per symbol）・"medians over an order of magnitude below the median gain"・"the symmetric one was not checked against synthetic writers"。"stayed large" は "Synthetic ratios exceeded five even with stable planted differences"（S16 の W の比は 6.1〜60.8）。to_mbr.py の数え方で 200 語。語数のために "with structure and shrinkage"・"training"・"base" を外した（本文に定義がある）。
+  (4) 貢献 (1) の合成の句を外し「比は記述（違う 2 つの共有モデルに対する差の中央値の比）・示さないものは 4.7」に。
+  (5) 対称の当て直しの地位: 限界の第 1 項に「書き手の分割もしていない」。貢献 (3) を「固定の平滑の残りには書き手の分割と合成、対称の残りには入れ替え」と書き分け、"symmetric remainder" を 3.4 と用語表で定義した。考察の designer の段に「この役は結果を見た後に与えた（S8 の (c)）・対称の当て直しの検出の限界は分からない」。
+  (6) 多層の HMM の仮説（考察に残す）: 機構を「持ち越す差や記号の頻度の差が人ごとの母数を安定した差より違って見せうる」に、差を植えない合成で同じ構造の得がほぼ 0（4.7）なので見かけには差が要る（取りこぼしだけでは出ない）、比べは各人の後のデータの本人の連鎖、と書いた。
+  (7) 4.4: 区間・読みの規則・α=1 の開示・τ=100 の内訳を本文から外した（S9 に既にある）。本文は 2 つの比（53.7・33.0）と「一桁以上」と S9 への参照。
+  (8) 約 1%: 推奨 (3) の括弧は "for one generator, Section 4.7" の参照だけに。4.7 に「固定の平滑で当てた・3e-2 の安定した差で約 1%・1e-2 で 0.3 と 1.8%」（S16 の ar3 列の W 行）。S16 に「ar3 列の seed の幅は示さない。保存したのは seed の中央値だけ」（gain-source の summary.json に U_ar3 の中央値しか無いことを確かめた。replicate からの再計算はしない）。
+  (9) 経験ベイズ: 本文は 3.3 の 1 文（推定は格子の端・基の平滑と交絡・書き手の違いの推定ではない・補強に使わない）だけ。4.3 の段落を外し、限界は「経験ベイズの限界は S17」の参照に（事後の一覧の節番号は 3.3 へ）。S17 の読みの規則に「主の読みが推した τ で繰り返すかを見るためで、補強のためではない」、"so it mostly reflects ..." を「平滑による説明と合うが成分は分けていない」に、S14 を反証に使う句を外した。
+  (10) 図 3 のキャプション「k=1 で一桁以上・それより大きい k で二桁以上（違う共有モデルに対する差）」（figdata/fig2_p15.csv: k=1 で 0.012/0.00048 ≒ 25、k≥2 で 132〜402）。表 3 のキャプションの "falls from ... to" を「HMM3 では得・強い構造では残り（違う共有モデルに対する差）」に。
+  (11) 繰り返し: "What was established" の「比は不在を示さない」の文を外した（抄録・4.7・結論に残る）。貢献 (3) から 3e-2 を外した。"as sources of the gain" を「序論で挙げた 2 つのありうる源」に。序論の第 5 段落の機構の文を 2 文に。
+  (12) 4.5: 「生成のモデルを基の平滑 ×0.03 で当てた（手順の当てはめは固定の平滑）」。
+  (13) 3.3: 中央値の選択の理由（典型的な書き手の本人の基準に対する改善を重く見る・パネルの決定の規則で、どの配備にも最適な規則ではない）。
+  (14) S8: 数え方の規則の中に例外（歩みの比べは post hoc の印を付けるが、条件をコードとデータの前に固めたので変更に数えない）を書いた。列挙の項 15 の終わりを ";" に。
+  (15) 補足の版の履歴の語: S14・S15・S16 の見出しを "(Prespecified) sentences relocated from the main text" に、"earlier versions" と "now" を外した。S16 の "decided after review" を "decided after all other results had been seen" に。to_mbr.py に版の履歴の語の検査を足した。
+  (16) 記法: 本文 3.3 の要素 B_{z_t y_t}・A^{(z_t)} を細字（今回は生成物で "mathbf{B}_{z_t" が 0 件と確かめた）。S10 の C_0・C_w・D_w を太字。S16 の遷移を Π、状態の添字を j に（q_j・B_j(s)・B'_j(s)）。S17 の格子の添字を i に。
+  (17) S10: 1 つ目の null の C_0 の作り方（状態 j の行は前の記号を繰り返す重み ρ_j = 0.6・0.8・0.9、残りを一様な Dirichlet の引きで配る・experiments/20261110-per-person-sensitivity/conditions.md:28）と D_w の Dirichlet を文で。2 つ目の null の λ（0.086・0.179・0.387・0.795）と較正の中央値（9.85e-4・3.06e-3・1.00e-2・3.00e-2・40 人・experiments/20261113-null-from-shared/results/calibration.json と conditions.md:53）。パネルの合成の書き手での実現の値はこの生成器では計算していない、と書いた。
+  (18) S3: 生データの検査は解析と同じく取っておいた書き手を読んでいない（.steering/20261111-gse-paper3-round3-computations/decisions.md 未決 5「取っておいた 3 割の書き手は読まない」）。
+  nit: 4.7 の見出しを "What the same-structure gain responds to (post hoc)" に（E n1）。E m5・n2・監査役 1-3 は入れていない。
+- 測った値: 本文 7,629 語（前 7,560 から +69）。mbr.pdf 36 頁＋図 4 頁＝40 頁。補足 27 頁・title page 3 頁。抄録 200 語。7 語の並び 68 件（前 76）。組みは scratchpad（mbr-build）でエラー・未定義の参照なし。
+- 直さなかったもの（研究者の選択どおり）: 4.6/4.7 を縮めない（E m2）・多層の HMM の仮説を序論や推奨へ移さない（E M2）・own chain の次数・推奨 (3)・実務の数値例・序論の第 1 段落の読者・順位の検査の数・配備の文。

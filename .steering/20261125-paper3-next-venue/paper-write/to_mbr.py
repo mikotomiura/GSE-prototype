@@ -62,8 +62,11 @@ body = between(main, "\\maketitle\n", "\\bibliography{references}", "main body")
 # Round 3 (decision 22, verdict item 2, R1 M-1): the gain is "not recovered", not "vanishes"
 # (the stronger comparison also returned little of stable planted differences). The title page
 # and the supplement take the title from here.
+# Round 4 (decision 24, R1 3; researcher's choice of wording A): the loss to each person's own chain
+# enters the title, before the gain that is not recovered (the order of contribution (1)).
 title = once(title, "most of the gain over a shared model vanishes against stronger comparisons",
-             "most of the gain over a shared model is not recovered against stronger comparisons", "title")
+             "the per-person model loses to each person's own Markov chain, and most of its gain over a "
+             "shared model is not recovered against stronger comparisons", "title")
 
 # ---------------------------------------------------------------- words
 # Revision after attack-me revision-mbr round 1 (decision 18): the abstract restores the
@@ -83,17 +86,20 @@ ABSTRACT = (
     "Per-person models are often justified by beating a shared model; in two public keystroke "
     "datasets, this depended on the comparison. "
     "Typing was coded per second as 26 smoothed rhythm symbols over overlapping "
-    "30-second windows. In co-writing data, on writers' later sessions, "
+    "30-second windows. On later co-writing sessions, "
     "a per-writer three-state hidden Markov model beat a same-structure shared model by "
-    "up to 0.19 nats per symbol, yet lost to every writer's own first-order Markov chain. "
-    "Against a stronger shared model with structure and shrinkage chosen on others, "
-    "what remained (the remainder) at five and fifteen training sessions was about "
-    "$5\\times10^{-4}$, or $3.4\\times10^{-3}$ and $5.2\\times10^{-3}$ with base "
-    "smoothing also chosen on others (post hoc), in the median over an order of magnitude "
-    "below the gain. Neither remainder could be attributed to stable writer differences; for the "
-    "first, a synthetic null did not rule out differences up to $3\\times10^{-2}$; the "
-    "second was unchecked. With stable planted differences, synthetic ratios stayed large, "
-    "so the ratio does not show their absence. "
+    "up to 0.19 nats per symbol, yet lost to every writer's own first-order chain. "
+    # Round 4 (decision 24, verdict item 2; audit 2-6, 2-8): the two remainders are named, not
+    # numbered; units; the ratio is one of medians; "not checked against synthetic writers";
+    # "stayed large" goes (the smallest synthetic ratio with stable differences was 6.1, S16).
+    "Against a stronger shared model chosen on others, "
+    "what remained (the remainder) at five and fifteen sessions was about "
+    "$5\\times10^{-4}$ nats per symbol at fixed smoothing, and $3.4\\times10^{-3}$ and "
+    "$5.2\\times10^{-3}$ with smoothing also chosen on others (the symmetric remainder, post "
+    "hoc), medians over an order of magnitude below the median gain. Neither was attributable to "
+    "stable writer differences: at fixed smoothing a synthetic null did not rule out differences up "
+    "to $3\\times10^{-2}$; the symmetric one was not checked against synthetic writers. Synthetic "
+    "ratios exceeded five even with stable planted differences, so ratios do not show their absence. "
     "In programming data, the shared model itself was chosen. "
     "The analyses were exploratory, with grids widened post hoc. Before "
     "crediting per-person modelling, studies should compare with the person's own "
@@ -130,11 +136,12 @@ INTRO_ADD = (
     # possible account that the design does not separate; synthetic writers do more than state
     # the detection limit (Sections 4.5 and 4.7).
     "estimator. The contribution is to the evaluation: a case in which a large per-person gain "
+    # Round 4 (decision 24, E m3, audit 2-2): two sentences; two possible sources, not shown ones.
     "over a same-structure shared model is not recovered by a stronger comparison, and a cheap "
     "check that flags it. A comparison within a structure that misses the dependence between "
     "consecutive symbols can show differences carried over from earlier units, or differences "
-    "in symbol frequencies, as a large gain that a stronger comparison does not recover as a "
-    "difference; this design does not separate the two. The checks we report state what the "
+    "in symbol frequencies, as a large gain. A stronger comparison need not recover such a gain "
+    "as a difference, and this design does not separate these two possible sources. The checks we report state what the "
     "remainder can and cannot be attributed to and what the protocol can detect. "
     "The same reasoning may apply, as a hypothesis not tested "
     "here, wherever consecutive observations are strongly dependent and per-person and shared "
@@ -144,8 +151,10 @@ body = once(body, INTRO_ANCHOR, INTRO_ANCHOR + INTRO_ADD, "intro paragraph")
 
 # ---------------------------------------------------------------- notation
 # MBR: matrices in bold uppercase.
+# Round 4 (decision 24, verdict item 16): the entries B_{z_t y_t} and A^{(z_t)}_{...} are scalars and
+# stay non-bold (decision 22 recorded this wrongly for the main text); only the matrix is bold.
 body = once(body, "transition matrix $\\Pi$, an HMM emits $y_t$ with probability $B_{z_t y_t}$ and an AR-HMM with probability $A^{(z_t)}_{y_{t-1} y_t}$",
-            "transition matrix $\\boldsymbol{\\Pi}$, an HMM emits $y_t$ with probability $\\mathbf{B}_{z_t y_t}$ and an AR-HMM with probability $\\mathbf{A}^{(z_t)}_{y_{t-1} y_t}$",
+            "transition matrix $\\boldsymbol{\\Pi}$, an HMM emits $y_t$ with probability $B_{z_t y_t}$ and an AR-HMM with probability $A^{(z_t)}_{y_{t-1} y_t}$",
             "bold matrices (model)")
 body = once(body, "(Dirichlet priors on every row of $\\Pi$, $B$ and $A^{(j)}$)",
             "(Dirichlet priors on every row of $\\boldsymbol{\\Pi}$, $\\mathbf{B}$ and $\\mathbf{A}^{(j)}$)",
@@ -224,8 +233,10 @@ body = span(body, "(1) A finding: for sequence models of keystroke behaviour,", 
             "comparison chosen on other people does not recover the gain: the median remainder is more than "
             "an order of magnitude smaller, also with the same smoothing multiplier on both sides "
             "(Sections~\\ref{sec:res-hmm} to~\\ref{sec:res-smooth}; the candidate grids were widened after "
-            "seeing results). The ratio is descriptive, as the stronger comparison returned little even of "
-            "stable differences planted in synthetic writers (Section~\\ref{sec:res-source}).",
+            # Round 4 (decision 24, verdict item 3; R1 1, R3 1, audit 2-7): the synthetic clause goes
+            # (it generalized one generator, lost the control, and contradicted S16's status).
+            "seeing results). The ratio is descriptive, a ratio of medians of differences against two "
+            "different shared models (Section~\\ref{sec:res-source} for what it does not show).",
             "contribution 1")
 # Contribution (2): the own chain also needs the person's training data (R3 m3).
 body = once(body, "Designers can fit it next to any per-person sequence model before deciding to collect per-person data;",
@@ -239,11 +250,18 @@ body = once(body, "as here, whereas with non-overlapping windows or, in unsmooth
 # Contribution (3) and the limitations: the detection limit is that of the second null (R1 9).
 # Round 3 (decision 22, verdict item 7, audit 2-D): "neither remainder could be", not "they show
 # that the remainder cannot be"; the detection limit is that of the fixed base smoothing.
+# Round 4 (decision 24, verdict items 4 and 10; R2 m-1, R3 4): which check bears on which remainder,
+# and the value 3e-2 stays in the abstract, Section 4.5 and the limitations.
+body = once(body, "namely a split of the writers between choice and report, smoothing chosen on other writers, a swap "
+                  "of the writer's data and synthetic writers with planted differences",
+            "for the remainder at the fixed base smoothing, a split of the writers between choice and report and "
+            "synthetic writers with planted differences; for the \\emph{symmetric remainder}, with the smoothing "
+            "chosen on other writers, a swap of the writer's data", "contribution 3 checks")
 body = once(body, "Here they show that the remainder cannot be attributed to stable differences between writers and "
                   "that planted differences up to $3\\times10^{-2}$ were not reliably detected;",
-            "Here neither remainder could be attributed to stable differences between writers, and, in the "
-            "second null at the fixed base smoothing, planted differences up to $3\\times10^{-2}$ were not "
-            "reliably detected;", "contribution 3 second null")
+            "Here neither remainder could be attributed to stable differences between writers, and the "
+            "detection limit of the second null at the fixed base smoothing lay above the planted sizes it "
+            "was given (Section~\\ref{sec:res-sens});", "contribution 3 second null")
 body = once(body, "planted differences up to $3\\times10^{-2}$ were not reliably detected at the fixed base smoothing,",
             "planted differences up to $3\\times10^{-2}$ were not reliably detected in the second null at the "
             "fixed base smoothing,", "limits second null")
@@ -251,14 +269,18 @@ body = once(body, "planted differences up to $3\\times10^{-2}$ were not reliably
 body = once(body, "applied to both models (post hoc): more than thirtyfold below the gain.",
             # Round 3 (decision 22, E m1, E M4): two sentences; the caveat of the different shared
             # models stays in Sections 4.4 and 5; the same multiplier, not "equal smoothing".
+            # Round 4 (decision 24, verdict item 1, audit 1-1): the ratio is descriptive (one phrase).
             "applied to both models (post hoc). In the median these are more than an order of magnitude "
             "below the gain, also when the per-person and shared \\hmmthree{} are refitted with the same "
-            "smoothing multiplier (Section~\\ref{sec:res-smooth}).",
+            "smoothing multiplier (Section~\\ref{sec:res-smooth}); this ratio of medians of differences "
+            "against two different shared models describes the result and does not explain it.",
             "intro ratio")
 # Round 3 (decision 22, verdict items 2 and 7): "not recovered" as in the title; the weak comparison
-# is a possibility, not a rule (audit 2-A).
-body = once(body, "Most of the gain vanishes.", "Most of the gain is not recovered by a stronger comparison.",
-            "intro vanishes")
+# is a possibility, not a rule (audit 2-A). Round 4 (decision 24, verdict item 1, R1 3, audit 1-1):
+# the paragraph opens with the loss to the own chain, in the order of contribution (1).
+body = once(body, "Most of the gain vanishes.",
+            "The per-person model loses to the writer's own chain, and most of its gain is not recovered "
+            "by a stronger comparison.", "intro vanishes")
 body = once(body, "is weak whenever that structure misses the dependence between consecutive symbols.",
             "can be weak when that structure misses the dependence between consecutive symbols.",
             "intro weak")
@@ -296,9 +318,12 @@ body = once(body, "The sequence models have no person-level intercept.",
             # precision"; the empirical Bayes check is one sentence here and is reported in S17.
             "\\citep{Altman2007,AartsHaslbeck2025}. Here $\\tau$, a pseudo-sample size that the Dirichlet "
             "prior spreads over the rows in proportion to their shares of $\\bar{\\mathbf{S}}$ (\\Sref{17}), "
+            # Round 4 (decision 24, verdict item 8; R2 m-6, E M1): the empirical Bayes check is stated
+            # here only; the sentence of Section 4.3 and the long clause of the limitations go.
             "is chosen on other writers' predictions. A post hoc conditional empirical Bayes estimate of "
-            "$\\tau$, from a variational bound at the fixed base smoothing on a grid of 0 and 10 to $10^7$, is "
-            "reported in \\Sref{17} and not used as support.", "methods multilevel")
+            "$\\tau$ from a variational bound (\\Sref{17}) lay at the top of its grid ($10^7$) for every "
+            "AR-HMM and is confounded with the base smoothing, which a larger $\\tau$ also removes; it is "
+            "not an estimate of how much writers differ and is not used as support.", "methods multilevel")
 # Status of the analyses (decision 20, verdict item 6): two or three sentences in the main text;
 # the ledger, the counting rule and the reasons for not counting the comparison of steps and the
 # redesign of the ranking check are in S8.
@@ -318,18 +343,8 @@ body = span(body, "The study consists of four analyses designed one after anothe
 
 # Results 4.3: the prespecified sentence of the empirical Bayes check (conditions D5, filled in
 # notes.md), followed by its relation to the smoothing effect.
-body = once(body,
-            "the remainder may reflect how the shared model is smoothed rather than the writer; the next two "
-            "sections test this.",
-            "the remainder may reflect how the shared model is smoothed rather than the writer; the next two "
-            "sections test this.\n\n"
-            # Round 3 (decision 22, verdict item 4): one or two sentences; the ratios, the choice of
-            # structure by the bound (with its reservation) and the table are in S17.
-            "In a post hoc check (\\Sref{17}), the conditional empirical Bayes estimate of $\\tau$ lay at the "
-            "top of its grid ($10^7$) for every AR-HMM; because a larger $\\tau$ also removes the base "
-            "smoothing (Section~\\ref{sec:models}), the estimate is confounded with the smoothing and is not an "
-            "estimate of how much writers differ, and we do not use the check as support for the main result.",
-            "results EB")
+# (Round 4, decision 24, verdict item 8: the empirical Bayes sentence of Section 4.3 left; it is in
+# Section 3.3 only.)
 
 # Section 4.2: the sentence fixed by the step comparison moves to S15.
 MOVED_42 = ("In unsmoothed symbols and in this comparison, with the step's components not separated, the median "
@@ -386,9 +401,12 @@ SUMMARY_47 = (
     # Round 3 (decision 22, verdict items 6 and 8; Codex 2, R2 m2): the 1% is a difference against
     # the control (S16, column ar3), not the remainder itself; the seed reservation belongs to the
     # reading word U, not to the ratio.
+    # Round 4 (decision 24, verdict item 7; R1 5, R2 m-5, R3 7): the 1% holds at 3e-2 and the fixed
+    # base smoothing of the fits; at 1e-2 the column gives 0.3 and 1.8% (S16, column ar3, stable).
     "carry over from earlier sessions (without planted differences it was about $6\\times10^{-5}$), a "
-    "per-person \\arthree{}, the generator's structure, gained over the control only about 1\\% of the "
-    "planted size, and with "
+    "per-person \\arthree{}, the generator's structure, fitted at the fixed base smoothing, gained over "
+    "the control only about 1\\% of a stable planted difference of $3\\times10^{-2}$ (0.3 and 1.8\\% of "
+    "one of $10^{-2}$), and with "
     "stable differences the gain was still 36 and 61 times the remainder at $k=5$ and 15 (6 and 17 times "
     "with differences of $10^{-2}$; the reading word for the gain's response to stable differences is not "
     "stable across seeds at $k=5$ for $3\\times10^{-2}$ and at both $k$ for $10^{-2}$), so a large ratio "
@@ -434,18 +452,29 @@ body = once(body,
 
 # Limitations: which multilevel model was and was not fitted, and the grid edge (decision 17).
 body = once(body, "Multilevel HMMs and second-order chains were not fitted,",
+            # Round 4 (decision 24, verdict item 8): the limits of the empirical Bayes check (Dirichlet
+            # random effects, fixed base smoothing only, grid edge, confounding) are stated in S17.
             "Fully Bayesian multilevel HMMs with normal random effects on a logit scale and second-order "
-            "chains were not fitted; the empirical Bayes "
-            "check used Dirichlet random effects at the fixed base smoothing only, and its estimate of $\\tau$ "
-            "for every AR-HMM lay at the top of its grid ($10^7$), so the bound may still rise beyond it; "
-            # Round 3 (decision 22, R1 m-3; researcher's choice: a limitation, no new computation).
-            "its confounding with the base smoothing comes from how the prior was built and could be removed "
-            "by building it from the smoothed shared model, which was not done (\\Sref{17});",
+            "chains were not fitted, and the limits of the empirical Bayes check are stated in \\Sref{17};",
             "limits multilevel")
 body = once(body, "and the checks of Section~\\ref{sec:res-source} came after seeing results.",
             "and the checks of Section~\\ref{sec:res-source} came after seeing results, as did the empirical "
             "Bayes check and the refit of the gain with the same smoothing multiplier "
-            "(Sections~\\ref{sec:res-protocol} and~\\ref{sec:res-smooth}).", "limits post hoc")
+            "(Sections~\\ref{sec:models} and~\\ref{sec:res-smooth}).", "limits post hoc")
+# Round 4 (decision 24, verdict item 4; R2 m-1, R3 4): the symmetric refit was not split between writers.
+body = once(body, "and the symmetric refit was checked neither against synthetic writers nor against closeness in time "
+                  "or the amount of data.",
+            "and the symmetric refit was checked neither against synthetic writers, nor with a split of the "
+            "writers between choice and report, nor against closeness in time or the amount of data.",
+            "limits symmetric split")
+# Round 4 (decision 24, verdict item 4; audit 3-2): treating the symmetric refit as the comparison that
+# bears on the decision was decided after seeing results, and its detection limit is unknown.
+body = once(body, "The comparison that bears on the decision is the symmetric refit, because the smoothing, like "
+                  "structure and shrinkage, is chosen on other writers and applied to both models.",
+            "The comparison that bears on the decision is the symmetric refit, because the smoothing, like "
+            "structure and shrinkage, is chosen on other writers and applied to both models; this role was "
+            "assigned after seeing results (\\Sref{8}, change (c)), and what the symmetric refit can detect is "
+            "not known (Section~\\ref{sec:limits}).", "discussion symmetric status")
 
 # Conclusion: scope, the ratio, and the synthetic writers (D, E).
 body = once(body, "For overlapping keystroke-rhythm symbols, a per-person sequence model's gain",
@@ -477,16 +506,17 @@ body = once(body, "(other $k$ in \\Sref{9}).\n\n",
             "(other $k$ in \\Sref{9}).\n\n"
             "In a post hoc check, we refitted the per-person and shared \\hmmthree{} with the base smoothing "
             "chosen for the symmetric refit ($\\alpha=0.03$ on both sides, $\\tau$ chosen on other writers as in "
-            "the main analysis). The gain was $+0.181$ and $+0.171$ at $k=5$ and 15, 53.7 [30.9, 74.0] and 33.0 "
+            "the main analysis). The gain was $+0.181$ and $+0.171$ at $k=5$ and 15, 53.7 and 33.0 "
             # Round 3 (decision 22, verdict item 3): the same multiplier, not the same smoothing (its
             # total weight differs between structures, and nine writers moved to tau = 100); the
             # intervals fix the choices and the reading of k = 15 follows a rule (S9).
-            "[12.2, 50.0] times the symmetric remainder, ratios of medians of differences against two "
-            "different shared models (intervals as in Section~\\ref{sec:eval}, the reading of their lower ends "
-            "by a rule fixed before computation; \\Sref{9}). With the same smoothing multiplier on both sides, "
-            "the gain thus exceeded the remainder by more than an order of magnitude; the multiplier was chosen "
-            "for the \\arthree{}, its total weight differs between the two structures, and at it 9 of 17 writers "
-            "were given $\\tau=100$ instead of 0 for the \\hmmthree{}.\n\n",
+            # Round 4 (decision 24, verdict item 6; R1 2, R2 n-2, R3 6, E m1; placement chosen by the
+            # main agent): the intervals, the reading rule, the disclosure on alpha = 1 and the chosen tau
+            # move to S9; the main text keeps the two ratios and "more than an order of magnitude".
+            "times the symmetric remainder (ratios of medians of differences against two different shared "
+            "models). With the same smoothing multiplier on both sides, the gain thus exceeded the remainder by "
+            "more than an order of magnitude; the intervals of these ratios, how they were read, and the "
+            "shrinkage chosen for the \\hmmthree{} at this multiplier are in \\Sref{9}.\n\n",
             "results same smoothing")
 # Section 4.2: the shrinkage-only paragraph becomes a note of the main table (E-R2-12; page limit).
 body = once(body, "In the shrinkage-only row of Table~\\ref{tab:main}, a chain shrunk toward the shared chain beats the "
@@ -530,38 +560,62 @@ if re.search(r"thirtyfold (?:below|less|the median remainder|larger than the med
 # recommendation that repeated recommendation (1) is left to the recommendations.
 body = span(body, "On CoAuthor, for overlapping, smoothed rhythm symbols, the per-person gain that a same-structure",
             "\n\n\\paragraph{What was established and what was not.}",
+            # Round 4 (decision 24, verdict item 1; Codex 1): the own chain is itself a per-person
+            # sequence model, so the claim is limited to this HMM and to an improvement beyond a stronger
+            # shared model; the two comparisons check different things.
             "On CoAuthor, for overlapping, smoothed rhythm symbols, the per-person gain that a same-structure "
-            "comparison shows is not evidence for per-person modelling of sequence structure. The per-person "
-            "\\hmmthree{} loses to the writer's own chain, which checks whether its structure competes in "
-            "prediction, and a stronger shared structure, with structure and shrinkage chosen on other people, "
-            "does not recover the gain: in the median more than an order of magnitude less remains at five and "
-            "fifteen training sessions, also with the same smoothing multiplier on both sides (differences "
-            "against two different shared models; Sections~\\ref{sec:res-hmm} to~\\ref{sec:res-smooth}).",
+            "comparison shows is not a reason to choose this three-state HMM, and it does not show a per-person "
+            "improvement beyond a stronger shared model chosen on other people. The writer's own first-order "
+            "chain, itself a per-person sequence model, checks whether the HMM's structure competes in "
+            "prediction, and the per-person \\hmmthree{} loses to it for every writer. The stronger shared "
+            "structure, with structure and shrinkage chosen on other people, checks what the per-person fit "
+            "adds beyond it, and it does not recover the gain: in the median more than an order of magnitude "
+            "less remains at five and fifteen training sessions, also with the same smoothing multiplier on "
+            "both sides (differences against two different shared models; Sections~\\ref{sec:res-hmm} "
+            "to~\\ref{sec:res-smooth}).",
             "discussion first paragraph")
 # What was established (E M4 (d); audit 1-A, 1-B): the synthetic ratio without its numbers, and what
 # the design does not separate.
 body = once(body, "The ratio of the gain to the remainder does not settle it either: in synthetic writers with stable "
                   "planted differences the gain was still 36 and 61 times the remainder (Section~\\ref{sec:res-source}).",
-            "Nor does this design separate differences carried over from earlier sessions from differences in "
-            "symbol frequencies as sources of the gain. The ratio of the gain to the remainder does not show "
-            "that stable differences are absent, since it stayed large when they were planted in synthetic "
-            "writers (Section~\\ref{sec:res-source}).", "discussion synthetic ratio")
+            # Round 4 (decision 24, verdict items 10 and 11; audit 2-2, E M1): the two sources are
+            # possible ones; "the ratio does not show absence" stays in the abstract, Section 4.7, the
+            # limitations and the conclusion.
+            "Nor does this design separate the two possible sources of the gain named in "
+            "Section~\\ref{sec:intro}, differences carried over from earlier sessions and differences in "
+            "symbol frequencies.", "discussion synthetic ratio")
+# Round 4 (decision 24, verdict item 1; audit 3-1; researcher's choice: reworded in the MBR version only,
+# as in decision 22): a sentence fixed by the gain-source conditions in main.tex, recorded as a deviation.
+body = once(body, "The gain is not read as evidence for per-person modelling of sequence structure mainly because the "
+                  "per-person \\hmmthree{} loses to the own chain, not because of this ratio alone.",
+            "The gain is not read as a reason to choose the per-person \\hmmthree{} because it loses to the own "
+            "chain, and not as an improvement beyond the stronger shared model because that comparison does not "
+            "recover it; the ratio of the gain to the remainder describes this and is not a further reason.",
+            "discussion frozen reason")
 # Relation to earlier findings (E M5; researcher's choice): what the result may imply for multilevel
 # models, as a hypothesis.
 body = once(body, "and the answer depended on the comparison.",
+            # Round 4 (decision 24, verdict item 5; R1 4, R2 m-2, R3 2, audit 2-1): the account follows
+            # the two possible sources of the introduction and the synthetic result without planted
+            # differences; the comparison is on each person's later data.
             "and the answer depended on the comparison. As a hypothesis not tested here, the same appearance "
             "may arise in multilevel HMMs: if the shared structure misses the dependence between consecutive "
-            "observations, person-specific random effects may take it up and look like differences between "
-            "persons, so such models could also be compared with each person's first-order chain.",
+            "observations, differences carried over from earlier units or differences in symbol frequencies "
+            "may make person-specific parameters look more different than stable differences between persons "
+            "would. Our synthetic writers without planted differences gave almost no same-structure gain "
+            "(Section~\\ref{sec:res-source}), so the appearance would need such differences, not the misfit "
+            "alone; such models could also be compared with each person's first-order chain on the person's "
+            "later data.",
             "relation multilevel")
 # Recommendations (1) and (3) (R2 M3; item 6).
+# Round 4 (decision 24, verdict item 7): the 1% stays in Section 4.7; recommendation (3) refers there.
+body = once(body, "in one generator, a per-person fit of the generator's own structure recovered about 1\\% of a stable "
+                  "planted difference, Section~\\ref{sec:res-source};",
+            "for one generator, Section~\\ref{sec:res-source};", "recommendation 3 reference")
 body = once(body, "(in unsmoothed symbols, which of the two wins depends on the step; Section~\\ref{sec:res-step});",
             "(in unsmoothed symbols, which of the two wins depends on the step; Section~\\ref{sec:res-step}); "
             "beating the own chain does not replace the comparison with a stronger shared model;",
             "recommendation 1 one-sided")
-body = once(body, "a per-person fit of the generator's own structure recovered about 1\\% of a stable planted difference,",
-            "a per-person fit of the generator's own structure gained over a control whose differences changed "
-            "with every session only about 1\\% of a stable planted difference,", "recommendation 3 control")
 # Intervals (item 9, E M4 (f)): their status is stated once, in Section 3.4.
 body = once(body, "95\\% bootstrap interval of the median in brackets, conditional on the fits and the choice).",
             "95\\% bootstrap interval of the median in brackets, Section~\\ref{sec:eval}).", "main table intervals")
@@ -590,6 +644,55 @@ for old in ("equal smoothing", "Shrinkage of the gain", "shrinkage of the gain",
             "recovered about 1\\%", "Here they show"):
     if old in body:
         sys.exit(f"{TAG} round 3 wording left in the main text: {old}")
+
+# ---------------------------------------------------------------- revision (decision 24)
+# attack-me revision-mbr round 4, verdict section 3, items 1-18, and the researcher's choices of
+# verdict section 7 (the edits above that carry a decision 24 comment, and the ones below).
+# The two remainders are named (verdict items 2 and 4).
+body = once(body, "and we also call remainder the same difference in the symmetric refit (Section~\\ref{sec:checks-method}),",
+            "and we call the same difference in the symmetric refit (Section~\\ref{sec:checks-method}) the "
+            "\\emph{symmetric remainder};", "eval symmetric remainder")
+body = once(body, "Remainder & Per-person minus same-structure shared model, structure and $\\tau$ chosen jointly on other "
+                  "writers (also in the symmetric refit) \\\\",
+            "Remainder & Per-person minus same-structure shared model, structure and $\\tau$ chosen jointly on other "
+            "writers; at the fixed base smoothing, or in the symmetric refit (symmetric remainder) \\\\",
+            "terms remainder")
+# Section 3.3 (verdict item 13, Codex 2): why the median of differences from the own chain.
+body = once(body, "per-person minus same-structure shared difference (\\Sref{4}, \\Sref{6}).",
+            "per-person minus same-structure shared difference (\\Sref{4}, \\Sref{6}). The median of differences "
+            "from each writer's own chain favors the candidate that improves most on a typical writer's own "
+            "baseline; it is a rule for a decision for the panel, not the best rule for every deployment.",
+            "choice median reason")
+# Section 4.5 (verdict item 12, Codex 4): 0.03 is the smoothing of the generator's fit.
+body = once(body, "The second null (post hoc), with the base smoothing multiplied by 0.03,",
+            "The second null (post hoc), whose generating model was fitted with the base smoothing multiplied "
+            "by 0.03 (the protocol's fits keep the fixed base smoothing),", "4.5 generator smoothing")
+# Figure 3 and Table 3 captions (verdict item 9; R3 3, E m4, audit 2-3): the ratio at k = 1 is about
+# 25 (figdata/fig2_p15.csv), and the two differences are against different shared models.
+body = once(body, "and against the stronger \\arthree{} the margin over the shared model shrinks by over two orders of "
+                  "magnitude at the fixed base smoothing.",
+            "and the stronger \\arthree{} gains far less over its own shared model, by more than one order of "
+            "magnitude at $k=1$ and more than two at larger $k$ (differences against different shared models).",
+            "figure k caption")
+body = once(body, "Against a stronger structure with shrinkage chosen on other writers, per-person minus the "
+                  "same-structure shared model falls from a gain of about $0.2$ to a remainder far below it",
+            "Per-person minus the same-structure shared model is a gain of about $0.2$ with the \\hmmthree{} and, "
+            "with a stronger structure and shrinkage chosen on other writers, a remainder far below it "
+            "(differences against different shared models)", "main table caption")
+# Heading of Section 4.7 (E n1).
+body = once(body, "Two post hoc checks: a large ratio of the gain to the remainder also arose with stable differences "
+                  "between synthetic writers}",
+            "What the same-structure gain responds to (post hoc)}", "heading 4.7")
+if "for the first," in ABSTRACT or "the second" in ABSTRACT:
+    sys.exit(f"{TAG} numbered remainders left in the abstract")
+for old in ("the second was unchecked", "returned little", "as sources of the gain",
+            "stayed large", "not because of this ratio alone", "by a rule fixed before computation",
+            "\\mathbf{B}_{z_t", "\\mathbf{A}^{(z_t)}", "over two orders of magnitude at the fixed",
+            "falls from a gain"):
+    if old in body or old in ABSTRACT:
+        sys.exit(f"{TAG} round 4 wording left in the main text: {old}")
+if body.count("empirical Bayes") > 3:
+    sys.exit(f"{TAG} empirical Bayes named more than in Section 3.3 and the limitations")
 
 # ---------------------------------------------------------------- back matter
 i = body.find("% ---------------------------------------------------------------------------\n\\backmatter")
@@ -848,10 +951,14 @@ _t1 = "\\paragraph{Frequency tilt: checks and results.}"
 _tilt = between(sup, _t0, _t1, "S16 tilt paragraph")
 # Round 3 (decision 22, item 11 G): matrices and vectors bold, entries B_k(s) and v(s) non-bold.
 _new = _tilt
-for _old, _rep in (("transitions $A$ and emissions $B_k$", "transitions $\\mathbf{A}$ and emissions $\\mathbf{B}$ (entry "
-                                                            "$B_k(s)$ for state $k$ and symbol $s$)"),
-                   ("with $q=", "with $\\mathbf{q}="), ("\\pi A^t", "\\pi\\mathbf{A}^t"),
-                   ("keeps $\\pi$ and $A$ and", "keeps $\\pi$ and $\\mathbf{A}$ and"),
+# Round 4 (decision 24, verdict item 16 F): the transitions are Pi (as in S4) and the state index is j
+# (k is the number of training units).
+for _old, _rep in (("transitions $A$ and emissions $B_k$", "transitions $\\boldsymbol{\\Pi}$ and emissions $\\mathbf{B}$ "
+                                                            "(entry $B_j(s)$ for state $j$ and symbol $s$)"),
+                   ("with $q=", "with $\\mathbf{q}="), ("\\pi A^t", "\\pi\\boldsymbol{\\Pi}^t"),
+                   ("keeps $\\pi$ and $A$ and", "keeps $\\pi$ and $\\boldsymbol{\\Pi}$ and"),
+                   ("\\bar m(s)=\\sum_k q_k B_k(s)", "\\bar m(s)=\\sum_j q_j B_j(s)"),
+                   ("B'_k(s)\\propto B_k(s)v(s)", "B'_j(s)\\propto B_j(s)v(s)"),
                    ("with one weight $v$ per symbol", "with one weight $v(s)$ per symbol")):
     _new = once(_new, _old, _rep, "S16 bold " + _old[:20])
 sup = once(sup, _t0 + _tilt + _t1, _t0 + _new + _t1, "S16 bold matrices")
@@ -889,7 +996,8 @@ sup = once(sup, "\\paragraph{Construction quantities} (medians; $k$ does not ent
 sup = once(sup, "The fifteen later checks, counted as listed:", "The seventeen later checks, counted as listed:",
            "S8 later checks")
 sup = once(sup, "two checks counted as one later check (S16).\n\\end{enumerate}",
-           "two checks counted as one later check (S16).\n"
+           # Round 4 (decision 24, verdict item 14 G): the list is one sentence.
+           "two checks counted as one later check (S16);\n"
            "\\item the empirical Bayes estimate of $\\tau$ (S17);\n"
            "\\item the gain at the same smoothing multiplier, with intervals of its ratio to the remainder (S9).\n"
            "\\end{enumerate}", "S8 items 16 17")
@@ -963,6 +1071,37 @@ sup = once(sup, "is within 10\\% of the level $g$ ($\\lambda=0.022$, 0.043, 0.09
            "$3\\times10^{-3}$, $10^{-2}$, $3\\times10^{-2}$; calibration medians \\e{1.00}{-3}, \\e{3.03}{-3}, "
            "\\e{9.97}{-3}, \\e{3.00}{-2}; medians realized among the panels' synthetic writers, which are drawn "
            "separately and have shorter records,", "S10 calibration and realization")
+# Round 4 (decision 24, verdict items 16 and 17; Codex 3): the tables of the first null are matrices
+# (bold); how the common tables are built (experiments/20261110-per-person-sensitivity/conditions.md);
+# lambda and the calibration of the second null (experiments/20261113-null-from-shared/results/
+# calibration.json); the medians realized among its panels' synthetic writers were not computed.
+sup = once(sup, "A writer's symbol-to-symbol tables are $C_w=(1-\\lambda)C_0+\\lambda D_w$ with $D_w\\sim\\text{Dirichlet}(2C_0)$;",
+           "The common symbol-to-symbol tables $\\mathbf{C}_0$ give each row, for state $j$ and previous symbol "
+           "$s$, the weight $\\rho_j$ (0.6, 0.8 and 0.9 for the three states) on repeating $s$ and spread the rest "
+           "by a draw from a flat Dirichlet distribution. A writer's tables are "
+           "$\\mathbf{C}_w=(1-\\lambda)\\mathbf{C}_0+\\lambda\\mathbf{D}_w$, with each row of $\\mathbf{D}_w$ "
+           "drawn from a Dirichlet distribution with parameters twice the row of $\\mathbf{C}_0$;",
+           "S10 first null tables")
+sup = once(sup, "with $\\lambda$ recalibrated for this generator.",
+           "with $\\lambda$ recalibrated for this generator on 40 calibration writers ($\\lambda=0.086$, 0.179, "
+           "0.387 and 0.795 for $10^{-3}$, $3\\times10^{-3}$, $10^{-2}$, $3\\times10^{-2}$; calibration medians "
+           "\\e{9.85}{-4}, \\e{3.06}{-3}, \\e{1.00}{-2}, \\e{3.00}{-2}); the medians realized among the panels' "
+           "synthetic writers were not computed for this generator.", "S10 second null calibration")
+# Round 4 (decision 24, verdict item 18; Codex 5): the raw-data check did not read the writers set
+# aside (.steering/20261111-gse-paper3-round3-computations/decisions.md, open item 5).
+sup = once(sup, "A check on the raw data (CoAuthor: 1,157 sessions,",
+           "A check on the raw data, which like the analysis did not read the writers set aside (S2) "
+           "(CoAuthor: 1,157 sessions,", "S3 set-aside writers")
+# Round 4 (decision 24, verdict item 15; R1 6): no words that read as a history of earlier versions or
+# reviews.
+sup = once(sup, "Rescaling (decided after review, not prespecified):",
+           "Rescaling (decided after all other results had been seen, not prespecified):", "S16 rescaling words")
+# Round 4 (decision 24, verdict item 7): the spread over seeds of the ar3 column is not in the stored
+# summary (only its median over seeds); no new computation.
+sup = once(sup, "The ar3 column is the same paired difference for per-person minus shared \\arthree{} (the generator's structure);",
+           "The ar3 column is the same paired difference for per-person minus shared \\arthree{} (the generator's "
+           "structure, fitted at the fixed base smoothing); its spread over seeds is not shown, because only its "
+           "median over seeds was stored;", "S16 ar3 spread")
 
 # ---------------------------------------------------------------- supplement revision (decision 18)
 # Prespecified main-text sentences moved here without change of words (their British spelling
@@ -977,13 +1116,14 @@ def frozen(tex: str) -> str:
 
 
 MOVED_S15 = (
-    "\\paragraph{Main-text sentences moved here in the MBR version.} The following prespecified sentences "
-    "stood in the main text of earlier versions; they are quoted without change of words, and the main text "
-    "now summarizes them (a change of placement made after the result was read, recorded as a deviation; "
-    "section numbers refer to the main text). The records below describe the placement in earlier versions; "
-    "in this version the main text summarizes the result with its main reservations, and the full sentences "
+    # Round 4 (decision 24, verdict item 15; R1 6): no words that read as a history of earlier versions.
+    "\\paragraph{Prespecified sentences relocated from the main text.} The following prespecified sentences "
+    "were written for the main text; they are quoted without change of words, and the main text summarizes "
+    "them with their main reservations (a change of placement made after the result was read, recorded as a "
+    "deviation; section numbers refer to the main text). Where the records below refer to these sentences in "
+    "the main text, they refer to the sentences quoted here. "
     # Round 3 (decision 22, item 10): the quotations keep the earlier term.
-    "are quoted here. The quoted sentences call the drop of the gain its ``shrinkage''.\n"
+    "The quoted sentences call the drop of the gain its ``shrinkage''.\n"
     "In contribution (1) of Section~1:\n\\begin{quote}\\small " + frozen(MOVED_C1) + "\\end{quote}\n"
     "In Section~4.2:\n\\begin{quote}\\small " + frozen(MOVED_42) + "\\end{quote}\n"
     "In Section~4.6, after its first sentence:\n\\begin{quote}\\small "
@@ -994,8 +1134,8 @@ sup = once(sup, "\\paragraph{Records.} One deviation after the result was read:"
            MOVED_S15 + "\\paragraph{Records.} One deviation after the result was read:", "S15 moved sentences")
 
 MOVED_S14 = (
-    "\\paragraph{Main-text sentences moved here in the MBR version.} The following sentences stood in the "
-    "Discussion of earlier versions of the main text (paragraph ``What was established and what was not''); "
+    "\\paragraph{Sentences relocated from the main text.} The following sentences were written for the "
+    "Discussion of the main text (paragraph ``What was established and what was not''); "
     # Round 3 (decision 22, R3 8): the main text refers to S14 in more than one place.
     "they are quoted without change of words, and the main text now refers here instead (a change "
     "of placement made after the result was read, recorded as a deviation; section numbers refer to the "
@@ -1005,16 +1145,16 @@ sup = once(sup, "\\Ssec{15}{Comparison of steps in unsmoothed symbols}",
            MOVED_S14 + "\\Ssec{15}{Comparison of steps in unsmoothed symbols}", "S14 moved sentences")
 
 MOVED_S16 = (
-    "\n\n\\paragraph{Main-text sentences moved here in the MBR version.} Section~4.7 of earlier versions of the "
-    "main text consisted of the following paragraphs, with the prespecified sentences of these checks; they "
-    "are quoted without change of words, and the main text now summarizes them (a change of placement made "
+    "\n\n\\paragraph{Prespecified sentences relocated from the main text.} Section~4.7 of the main text was "
+    "written as the following paragraphs, with the prespecified sentences of these checks; they are quoted "
+    "without change of words, and the main text summarizes them (a change of placement made "
     "after the results were read, recorded as a deviation; section numbers refer to the main text).\n"
     "\\begin{quote}\\small " + frozen(MOVED_47).replace("\n\n", "\n\n\\noindent ") + "\\end{quote}\n"
 )
 S17 = r"""
 \Ssec{17}{Empirical Bayes estimate of the shrinkage (post hoc)}
 
-\paragraph{Status and model.} This check was added after all other results had been seen; its conditions and reading rules were committed before its code and computation. The per-person prior of the main analysis is read as writer-level Dirichlet random effects. For a row $r$ (the vector $\boldsymbol{\pi}$ or one row of $\boldsymbol{\Pi}$, $\mathbf{B}$, $\mathbf{H}$ or $\mathbf{A}^{(j)}$) with $J_r$ entries, the Dirichlet parameters are $a_{rj}=1+b_{rj}+\tau\bar S_{rj}$, where $b_{rj}$ is the base smoothing and $\bar S_{rj}$ the entry of $\bar{\mathbf{S}}$ from the shared model without the target writer. The mode of this Dirichlet distribution is proportional to $b_{rj}+\tau\bar S_{rj}$, the prior counts that the M step of S4 adds to the expected counts, and its mean is proportional to $a_{rj}$; for finite $\tau$ the two differ, and neither is the shared model's row. The row's precision is $a_{r+}=J_r+\sum_j b_{rj}+\tau\sum_j\bar S_{rj}$. The entries of $\bar{\mathbf{S}}$ sum to 1 within each parameter group, not within each row (S4), so $\tau$ is a total pseudo-sample size that the prior spreads over the rows in proportion to their shares $\sum_j\bar S_{rj}$. Because each writer's prior is built from a different shared model, fitted without that writer and treated as fixed, the summed bound below is a conditional objective, not the marginal likelihood of a single hierarchical model. Instead of choosing $\tau$ on other writers' held-out units, $\hat\tau_s=\arg\max_\tau\sum_v F_v(\tau)$ for each structure $s$ and $k$, where $F_v$ is the variational lower bound on the marginal likelihood of writer $v$'s $k$ training units \citep[variational Bayesian EM for HMMs;][chapter~3]{Beal2003}, summed over the 17 writers of the 15-session panel (training units only, the target writer included). For the \arone{} the bound equals the exact Dirichlet--multinomial marginal likelihood \citep{Minka2000}. Grid: $0$ and $10^{j/4}$ for $j=4,\dots,28$ ($10$ to $10^7$); ties go to the larger $\tau$; the grid is not extended when the estimate lies at an edge. Each variational fit starts from the shared model without $v$ and from $v$'s fit at $\tau=0$, keeping the larger bound. The structure $s^*$ is chosen by the bound at $\hat\tau_s$ among the \hmmthree{} and the \arone{} to \arthree{}. The per-person fit at $\hat\tau$ is the MAP-EM of the main analysis with only $\tau$ replaced; evaluation and summaries are unchanged.
+\paragraph{Status and model.} This check was added after all other results had been seen; its conditions and reading rules were committed before its code and computation. The per-person prior of the main analysis is read as writer-level Dirichlet random effects. For a row $r$ (the vector $\boldsymbol{\pi}$ or one row of $\boldsymbol{\Pi}$, $\mathbf{B}$, $\mathbf{H}$ or $\mathbf{A}^{(j)}$) with $J_r$ entries, the Dirichlet parameters are $a_{rj}=1+b_{rj}+\tau\bar S_{rj}$, where $b_{rj}$ is the base smoothing and $\bar S_{rj}$ the entry of $\bar{\mathbf{S}}$ from the shared model without the target writer. The mode of this Dirichlet distribution is proportional to $b_{rj}+\tau\bar S_{rj}$, the prior counts that the M step of S4 adds to the expected counts, and its mean is proportional to $a_{rj}$; for finite $\tau$ the two differ, and neither is the shared model's row. The row's precision is $a_{r+}=J_r+\sum_j b_{rj}+\tau\sum_j\bar S_{rj}$. The entries of $\bar{\mathbf{S}}$ sum to 1 within each parameter group, not within each row (S4), so $\tau$ is a total pseudo-sample size that the prior spreads over the rows in proportion to their shares $\sum_j\bar S_{rj}$. Because each writer's prior is built from a different shared model, fitted without that writer and treated as fixed, the summed bound below is a conditional objective, not the marginal likelihood of a single hierarchical model. Instead of choosing $\tau$ on other writers' held-out units, $\hat\tau_s=\arg\max_\tau\sum_v F_v(\tau)$ for each structure $s$ and $k$, where $F_v$ is the variational lower bound on the marginal likelihood of writer $v$'s $k$ training units \citep[variational Bayesian EM for HMMs;][chapter~3]{Beal2003}, summed over the 17 writers of the 15-session panel (training units only, the target writer included). For the \arone{} the bound equals the exact Dirichlet--multinomial marginal likelihood \citep{Minka2000}. Grid: $0$ and $10^{i/4}$ for $i=4,\dots,28$ ($10$ to $10^7$); ties go to the larger $\tau$; the grid is not extended when the estimate lies at an edge. Each variational fit starts from the shared model without $v$ and from $v$'s fit at $\tau=0$, keeping the larger bound. The structure $s^*$ is chosen by the bound at $\hat\tau_s$ among the \hmmthree{} and the \arone{} to \arthree{}. The per-person fit at $\hat\tau$ is the MAP-EM of the main analysis with only $\tau$ replaced; evaluation and summaries are unchanged.
 
 \paragraph{Gates.} Before the real data: the bound of the one-state model matched the exact marginal likelihood (largest difference $4.5\times10^{-13}$); for a two-state HMM on short sequences the bound stayed below the exact marginal likelihood obtained by enumerating state paths; with 17 synthetic writers the estimate recovered a planted $\tau$ (1.0 to 1.05 times the planted value); four mutations of the code each turned their named check red. Refitting the main analysis reproduced all 15,365 stored summary values of the 15-session panel (largest difference $3.6\times10^{-15}$). No variational fit failed to converge or decreased its bound.
 
@@ -1037,19 +1177,22 @@ Estimated minus chosen $\tau$, remainder (paired) & \e{+2.2}{-4} (0.82) [\e{1.7}
 \bottomrule
 \end{tabular}
 \end{center}
-Reading (rules fixed before computation): in both cells, the per-person \hmmthree{} at the estimated $\tau$ beats the shared \hmmthree{}, loses to the own chain for every writer, and leaves a remainder below one thirtieth of the gain. Secondary rows: predictions from the variational posterior mean instead of the MAP fit give a gain of 0.171 and 0.160 and a remainder of \e{6.2}{-4} and \e{6.5}{-4}; estimating $\tau$ without the target writer gives the same value as above for 15 and 16 of 17 writers for the \hmmthree{} and $10^7$ for every writer for the AR-HMMs. These secondary rows were not part of the reading rules. As stated in Section~3.3 of the main text, the check is not used as support for the main result.
+Reading (rules fixed before computation, to see whether the readings of the main analysis recur at the estimated $\tau$, not to support them): in both cells, the per-person \hmmthree{} at the estimated $\tau$ beats the shared \hmmthree{}, loses to the own chain for every writer, and leaves a remainder below one thirtieth of the gain. Secondary rows: predictions from the variational posterior mean instead of the MAP fit give a gain of 0.171 and 0.160 and a remainder of \e{6.2}{-4} and \e{6.5}{-4}; estimating $\tau$ without the target writer gives the same value as above for 15 and 16 of 17 writers for the \hmmthree{} and $10^7$ for every writer for the AR-HMMs. These secondary rows were not part of the reading rules. As stated in Section~3.3 of the main text, the check is not used as support for the main result.
 
-\paragraph{Interpretation.} The estimate for every AR-HMM lies at the top of the grid, so the bound may still increase beyond $10^7$. A larger $\tau$ also moves the prior toward the normalized $\bar{\mathbf{S}}$ without the base smoothing (Section~3.3 of the main text), so the bound can rise with $\tau$ through the smoothing alone; the check was run only at $\alpha=1$, and the estimate is not an estimate of how much writers differ. Comparing structures by their bounds also compares how tight the variational approximation is for each structure, which was not measured. At the estimated $\tau$ the remainder equals that of the reference fit at $\tau=10^7$ and is about the size of the smoothing effect (S6), so it mostly reflects smoothing that uses none of the writer's data. The confounding of $\tau$ with the base smoothing comes from building the prior from $\bar{\mathbf{S}}$ without the base smoothing; a prior built from the smoothed shared model would separate them, and for the \arone{}, whose bound is exact, this would be cheap, but it was not done. An estimate at the top of the grid for the \arone{} is therefore not evidence that writers' one-state transition tables do not differ; writers were distinguishable in such tables in the exploratory ranking check (S14). A fully Bayesian multilevel HMM with normal random effects on a logit scale was not fitted.
+\paragraph{Interpretation.} The estimate for every AR-HMM lies at the top of the grid, so the bound may still increase beyond $10^7$. A larger $\tau$ also moves the prior toward the normalized $\bar{\mathbf{S}}$ without the base smoothing (Section~3.3 of the main text), so the bound can rise with $\tau$ through the smoothing alone; the check was run only at $\alpha=1$, and the estimate is not an estimate of how much writers differ. Comparing structures by their bounds also compares how tight the variational approximation is for each structure, which was not measured. At the estimated $\tau$ the remainder equals that of the reference fit at $\tau=10^7$ and is about the size of the smoothing effect (S6), which is consistent with an account by smoothing that uses none of the writer's data, although its components were not separated. The confounding of $\tau$ with the base smoothing comes from building the prior from $\bar{\mathbf{S}}$ without the base smoothing; a prior built from the smoothed shared model would separate them, and for the \arone{}, whose bound is exact, this would be cheap, but it was not done. An estimate at the top of the grid for the \arone{} is therefore not evidence that writers' one-state transition tables do not differ. A fully Bayesian multilevel HMM with normal random effects on a logit scale was not fitted.
 """
 sup = once(sup, "\\bibliographystyle{plainnat}", MOVED_S16.lstrip("\n") + S17 + "\n\\bibliographystyle{plainnat}",
            "S16 moved and S17")
 sup = once(sup, "Readings were committed before computation also for these additions.",
+           # Round 4 (decision 24, verdict item 14; R3 5): the comparison of steps is the one exception to
+           # "marked post hoc = a change", stated inside the rule.
            "Readings were committed before computation also for these additions. Counting rule: the changes are "
-           "the two extensions (a) and (b) and the additions marked post hoc; the ranking check (13) and the "
-           "comparison of steps (14) are counted as later checks but not as changes, because the first was "
-           "redesigned after its first version stopped at synthetic gates, before any real data were read, and "
-           "the second, conceived after the two ends were known, had its conditions committed before its code "
-           "and data and is reported with that status (it is marked post hoc in the paper). "
+           "the two extensions (a) and (b) and the additions marked post hoc, with one exception: the "
+           "comparison of steps (14) is marked post hoc in the paper because it was conceived after the two "
+           "ends were known, but it is not counted as a change, because its conditions were committed before "
+           "its code and data. The ranking check (13) is counted as a later check but not as a change, because "
+           "it was redesigned after its first version stopped at synthetic gates, before any real data were "
+           "read. "
            # Round 3 (decision 22, Codex 5, R1 m-6).
            "The nine changes are a count under this rule, not a count of every decision made after seeing "
            "results.", "S8 counting rule")
@@ -1104,6 +1247,11 @@ for name, text in (("mbr.tex", doc), ("mbr-figures.tex", FIGURES), ("mbr-supplem
     for bad in BAD_ALL + ("Miura", "Hiroshima", "mmiura", "the author ", "The author "):
         if bad.lower() in low:
             sys.exit(f"{TAG} identity or old venue left in {name}: {bad}")
+# Round 4 (decision 24, verdict item 15): no history of versions or reviews in the files.
+for name, text in (("mbr.tex", doc), ("mbr-supplement.tex", sup)):
+    for bad in ("MBR version", "earlier version", r"after (?:a )?review\b"):
+        if re.search(bad, text):
+            sys.exit(f"{TAG} version history left in {name}: {bad}")
 if "\\citep{Molenaar2004}" not in doc:
     sys.exit(f"{TAG} intro paragraph missing")
 
