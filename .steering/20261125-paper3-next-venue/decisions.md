@@ -225,3 +225,17 @@
   nit: 4.7 の見出しを "What the same-structure gain responds to (post hoc)" に（E n1）。E m5・n2・監査役 1-3 は入れていない。
 - 測った値: 本文 7,629 語（前 7,560 から +69）。mbr.pdf 36 頁＋図 4 頁＝40 頁。補足 27 頁・title page 3 頁。抄録 200 語。7 語の並び 68 件（前 76）。組みは scratchpad（mbr-build）でエラー・未定義の参照なし。
 - 直さなかったもの（研究者の選択どおり）: 4.6/4.7 を縮めない（E m2）・多層の HMM の仮説を序論や推奨へ移さない（E M2）・own chain の次数・推奨 (3)・実務の数値例・序論の第 1 段落の読者・順位の検査の数・配備の文。
+
+## 判断 25: MBR 版の attack-me round 5 の判定と直しの方針（2026-12-17）
+
+- 判定: major revision（4b の規則。E「直してから回す・この 2〜3 点を直せば回してよい」）。R1〜R3 は 2 回続けてそろって minor。Codex は初めて minor（別枠）。記録は `attack-me/revision-mbr/round-5/verdict.md`。中心の指摘（題の総称 4/4・3.4 の定義の文と用語表 3/4・多層の HMM の仮説の対比項 3/4）は判断 24 の直しで書いた文から出た。題の案 A はメインが推した語で、選ばれた人ごとの AR3（本人の連鎖に全員で勝つ）まで負けると読ませた（私の誤り）。新しい計算は要らない。
+- 研究者の選択: 直す一覧（verdict 第 3 節の 1〜13）を全部入れる。題は "Per-person sequence models of keystroke behavior: a per-person three-state HMM loses to each writer's own Markov chain, and a stronger shared model leaves a far smaller per-person advantage"。E の保留の論点のうち序論の第 1 段落だけ直す（抄録の数と 4.7 の大きさは保留のまま）。直した後は round 6 を回さずメインの確かめで閉じ、投稿の準備へ進む。
+- Codex の記帳: worktree の台帳に 84,061 が入ったので、C:/GSE-prototype の台帳にも足した（本日 329,976 / 4 回・注記あり）。
+
+## 判断 26: MBR 版の round 5 の直し（verdict 第 3 節の 1〜13 と第 7 節の選択・to_mbr.py の置き換え）と attack-me を閉じる（2026-12-17）
+
+- 入れたもの（to_mbr.py に「decision 26」の注で印を付けた）: 中身と確かめは `attack-me/revision-mbr/round-5/verdict.md` 第 8 節（各項目を生成物で grep して書いた）。要点: 題を案 A（"a per-person three-state HMM loses to each writer's own Markov chain, and a stronger shared model leaves a far smaller per-person advantage"）に、本文から recovery でない "recover" を外した。3.4 の定義の文と用語表・比の定義を 3.4 の 1 か所に・多層の HMM の仮説と「持ち越す差」に安定した差を含める・序論の第 1 段落（MBR の問いで始める）と第 2 段落（第 3 の源を外す）・結論と抄録の範囲・4.7 を 3 文に・経験ベイズを 3.3 の結果の無い 1 文に・4.4 の倍率の句・貢献 (3) の書き分けと検出の限界の言い方・補足 S4（チャンクの目的・実装で確かめた）・S14〜S17 の語と記法。
+- 選ばなかったもの: R1 n4（3.3 に HMM3 の推定 τ を添える）は R2 4a（方法の節に結果を置かない）と向きが逆で、E5-3 の繰り返しを減らす R2 の向きを採った。抄録の数の量（E5-2）・4.7 の大きさ（E5-4 の移し）・用語の数（E5-7）・推奨 (1) の括弧（E n2）は保留のまま（研究者の選択）。
+- 逸脱: 凍結の文に触れた直しは無い（S14〜S16 の引用の外の前書きだけを直した）。to_mbr.py の補足の非太字の π の数の検査を 12 → 13 に（S4 に足した文の 1 つ）。
+- 測った値: 本文 7,656 語（+27）・36＋図 4＝40 頁・抄録 200 語・補足 27 頁・7 語の並び 72 件。
+- attack-me を閉じる（研究者の選択・Step 5）。判定の推移は round 1〜5 すべて major（4b の規則）で、R は round 4・5 と 2 回続けて minor、Codex は round 5 で minor。tmp/ は投稿の準備が済むまで残す（接地の本文の写し・git は無視する）。

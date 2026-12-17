@@ -98,3 +98,27 @@ nit: E5-9（"(not $\tau$)"）・監査役 B-4（後付けの分岐の中身を�
 2. 題の語（3 の 1）: 負けたモデル（三状態 HMM）を名指しし "recovered" を外すか。
 3. E の major のうち保留にしてきた論点（序論の第 1 段落の読者・抄録の数の量・4.7 を縮める）を今回どうするか。
 4. 直した後に round 6 を回すか、メインの確かめで閉じて投稿の準備へ進むか（R1〜R3 は 2 回続けて minor・E は「この 2〜3 点を直せば回してよい」）。
+
+## 7. 研究者の選択（2026-12-17）
+- 直す一覧（3 の 1〜13）を入れる。題は案 A "Per-person sequence models of keystroke behavior: a per-person three-state HMM loses to each writer's own Markov chain, and a stronger shared model leaves a far smaller per-person advantage"（"recovered" を外す。序論の第 4 段落の頭も同じ形に）。
+- E の保留の論点のうち、序論の第 1 段落だけを直す（MBR の問いを頭に置き、適応系は応用の例の 1 句に）。抄録の数の量と 4.7 の大きさは保留のまま（4.7 は直す一覧 6 の文の割りだけ）。
+- 直した後は round 6 を回さず、メインの確かめで閉じる（Step 5・直す一覧の各項目を原稿で 1 行ずつ確かめて第 8 節に書く）。
+
+## 8. 直しの確かめ（メイン・round 6 は回さない・2026-12-17・判断 26）
+各項目を生成した mbr.tex・mbr-supplement.tex・mbr-titlepage.tex で grep して確かめた（to_mbr.py の古い語の検査も通った）。
+1. 題と序論の第 4 段落: 案 A の題が本文・補足の題・title page の 3 か所にある。序論の第 4 段落の頭 "A per-person three-state hidden Markov model (HMM) loses to each writer's own Markov chain, and a stronger shared model leaves a far smaller per-person advantage."。"recover" は本文に 2 か所（MBR の系譜の "recover planted subgroups"・"recovering planted subgroups"）と S17 の "recovered a planted τ" だけで、どれも recovery の意味。貢献 (1)・(3)・考察の第 1 段落・"What was established" から "recover" の句を外した。直った。
+2. 3.4 の文は "...which keeps that structure and chooses only $\tau$, the \emph{symmetric remainder}." の 1 文に。用語表の Remainder の行は「対称の当て直しでは AR3 に固定し τ は結合の選択と同じく選ぶ」。直った。
+3. 多層の HMM の仮説: "differences between persons, stable or not, may make person-specific parameters look more different than the differences are"・合成では差を植えないと得はほぼ 0、安定した 3e-2 で対照に比べ 2.5 と 4 倍（S16 の U 2.47・4.04）。序論の第 5 段落と "What was established" の「持ち越す差」に "stable or not"、2 つの描き方が重なることを「頻度・遷移・両方のどこに出るかは分からない」で書いた。序論の第 2 段落の "repairs a structure" は「単純すぎる構造が人の差を実際より大きく見せる」に。直った。新しい矛盾は見つからない（4.7 の「持ち越す差だけで得が出た」は安定した差を含む語として読める）。
+4. 比の扱い: 定義は 3.4 の 1 か所（"differences against two different shared models" は本文 1 か所・補足 1 か所〔S9〕）。図 3・表 3 のキャプションは "differences against different shared models" のまま。「同じ乗数」は 4.4・"What was established"・結論。序論・結論 "The median remainders are more than an order of magnitude below the median gain"。結論の最初の文を「この 3 状態 HMM を選ぶ理由にならず、強い共有モデルを超える得を示さない」に、抄録の最後を "Before crediting per-person gains" に。直った。
+5. 抄録 "Neither could be attributed"・"synthetic gain-to-remainder ratios still exceeded five"。200 語（to_mbr.py の数え方）。直った。
+6. 4.7: 3 文に割り、"reading word" を外し（"how the gain responded to stable differences was not stable across seeds"）、"(median over seeds; ...)"、"These checks compare sizes; they do not decompose the per-person gain."。直った。
+7. 図 3 のキャプションに "for the \arthree{} line"。直った。
+8. 経験ベイズ: 3.3 は結果を外した 1 文（交絡・書き手の違いの推定ではない・補強に使わない・S17）。限界は事後の一覧の 1 回だけ（"whose limits are stated in S17"）。本文の "empirical Bayes" は 2 か所。R1 n4（HMM3 の推定 τ を添える）は R2 4a の向き（方法の節に結果を置かない）を採ったので入れていない。
+9. 4.4 に "The multiplier was chosen for the \arthree{}, not for the \hmmthree{}; the gain at the fixed base smoothing gives ratios of the same order to the symmetric remainder (55.6 and 31.9)."（S9 の表の値）。"What was established" に "(with the same multiplier, at five and fifteen training sessions)"。直った。
+10. 貢献 (3): 合成（固定の平滑の残り）と入れ替え（対称の残り）を帰属の検査、書き手の分割を選択の楽観の検査と書き分け、"No planted level tested in the second null at the fixed base smoothing met the criterion for reliable detection"・"even when, as here, it was not reached within the levels tested."。直った。
+11. 推奨 (3) の括弧 "(Sections 4.5 and 4.7, for one generator; met here only in part; ...)"。直った。
+12. 補足: S14 の "now" を外した・S16 の前書きを "were prespecified for Section~4.7" に・S16 の $D$ 4 か所を $\mathbf{D}$・$B_{js}$・S16 の地位の文 "they limit how contribution (1) is read but are neither evidence for nor against it"・S17 の行を ℓ、要素を i に（j は A^{(j)} の状態だけ）・S17 の読みの規則に「この規則の比も本文と同じく記述としてだけ読む」。直った。
+13. Codex ②〜⑤: 貢献 (3) の検出の限界（10）・4.7 "Under the evaluation protocol the generator gave a smoothing effect about 2.4 times the real one"・S4 にチャンクの目的（π の期待度数はすべての切れ端の頭を含む・AR の切れ端の頭は本当の前の記号の表・H は本当の系列の頭だけ。experiments/20261104-timeseries-tau-extend/scripts/hmm2.py の make_rows と E 段で確かめた）と本文 3.3 "a MAP estimate for the training sequences cut into chunks"・2 つの源の重なり（3）。直った。
+- E の保留の論点: 序論の第 1 段落を MBR の問い（Molenaar 2004）で始め、適応系は応用の 1 句に（第 5 段落の重複した Molenaar の文は外した）。抄録の数の量と 4.7 の大きさは保留のまま。
+- nit: E5-9 の "(not τ)" を "(a step in seconds, not the shrinkage τ)" に。
+- 測った値: 本文 7,656 語（前 7,629 から +27）・mbr.pdf 36 頁＋図 4 頁＝40 頁（25 頁 314 語・26 頁 75 語）・補足 27 頁・title page 3 頁・エラーと未定義の参照なし・7 語の並び 72 件（前 68）。

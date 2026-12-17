@@ -30,6 +30,10 @@ Strongest claim, limited (Codex 1 of round 4): on CoAuthor, for overlapping, smo
 
 Correction (2026-12-17, decision 23): the record of revision 3 says the synthetic stronger comparison "gained over the control only about 1% of a stable planted difference, and the ratio stayed large"; the 1% holds at 3e-2 and the fixed base smoothing (0.3 and 1.8% at 1e-2), and "stayed large" overstates the ratio at 1e-2 and k = 5 (6.1). Contribution (1) no longer uses this clause.
 
+### MBR revision 5 (2026-12-17; after attack-me revision-mbr round 5; decisions.md 判断 25・26; attack-me closed)
+
+Title: "Per-person sequence models of keystroke behavior: a per-person three-state HMM loses to each writer's own Markov chain, and a stronger shared model leaves a far smaller per-person advantage" (the researcher chose this wording). Correction of revision 4: its title ("the per-person model loses to each person's own Markov chain") was too general, because the per-person AR-HMM chosen by the protocol beats the own chain for every writer; and "not recovered" clashed with "recovery" of planted effects in MBR's literature. Strongest claim as in revision 4, now stated in the same limited words in the introduction, contribution (1), the discussion and the conclusion (not a reason to choose this HMM; no advantage shown beyond a stronger shared model). The ratio is defined once (Section 3.4) as descriptive. The introduction opens with the question of MBR readers (Molenaar 2004); adaptive systems are one application. Differences that carry over from earlier units include stable ones (synthetic stable differences gave a same-structure gain 2.5 and 4 times the planted size against the control). Budget: 36 pages plus 4 figure pages = 40.
+
 ## Rewrite v2 (2026-11-25, after the UMUAI desk decision; numbers unchanged)
 
 Target venue: to be chosen (venue-fit.md in .steering/20261125-paper3-next-venue/paper-write/). Reader assumed until then: researchers who build or evaluate user models from behaviour logs (learning analytics, writing research, HCI), familiar with basic statistics and predictive models, not with HMM estimation.
