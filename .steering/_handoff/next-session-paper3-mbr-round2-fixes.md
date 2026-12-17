@@ -48,3 +48,9 @@ verdict 第 3 節の 1〜10 と (a) の結果。要点:
 - 打鍵の中身・NDJSON・書き手ごとの値・未公開の結果の数を外部の LLM（Codex を含む）に送らない。
 - 有料の DB・本文は使わない。OpenAlex の鍵（`C:/openalex/key.txt.txt`）は表示しない。
 - `git add -A`・`git add <dir>` を使わない。`.steering` と原稿の変更は push だけ（この枝は PR を出していない）。応答は日本語。★ や ⚠️ を多用しない。
+
+## 2026-12-17 追記: (a) は済んだ（G-GEAR）
+
+- 条件 4d14021e・コード fc662ad7・結果 66e7ea52（`experiments/20261217-paper3-ratio-same-smoothing/notes.md`）。P-REPRO の 2 つの門は差 0.0。
+- 両側 α=0.03 の hmm3 の得 +0.181・+0.171、対称版の残りとの比 53.7 [30.9, 74.0]（k=5）・33.0 [12.2, 50.0]（k=15）。読みの規則で見出しの語は「一桁を超える」（"over thirtyfold" は使えない）。本文に入れる文と補足 S9 に並べる副の比は notes.md にある。
+- 次は (b)。入口の文: 「.steering/_handoff/next-session-paper3-mbr-round2-fixes.md を読んで、論文 3 の MBR 版の round 2 の直し (b) から進めて。」
