@@ -821,6 +821,9 @@ code_blind = once(
     "an anonymized copy of the repository is provided as supplementary material).",
     "blind code links",
 )
+# Submission prep (decision 27): the title page cites the archived release that holds the code of
+# all later checks (version 1.2.0); main.tex keeps the earlier archive.
+code_title = once(code, "zenodo.24817852}.", "zenodo.25333608}.", "title page archive DOI")
 ai = once(ai, "the author checked every cited statement against its source and every reported "
               "value against the analysis records,",
           "every cited statement was checked against its source and every reported value "
@@ -959,7 +962,7 @@ TITLEPAGE = (
     "Email: \\texttt{mmiura.network@gmail.com}.\n\n"
     "\\textbf{Funding details.} No funding was received for the work reported in this article.\n\n"
     "\\textbf{Disclosure statement.} The author reports there are no competing interests to declare.\n\n"
-    "\\textbf{Data availability statement.} " + data + " " + code + "}\n"
+    "\\textbf{Data availability statement.} " + data + " " + code_title + "}\n"
     "\\begin{document}\n\\maketitle\n\\end{document}\n"
 )
 TITLEPAGE = re.sub(r"\\Sref\{(\d+)\}", r"the supplementary material, S\1", TITLEPAGE)
