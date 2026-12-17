@@ -65,6 +65,8 @@ body = between(main, "\\maketitle\n", "\\bibliography{references}", "main body")
 # overlapping 30-second windows, the grids widened after seeing results, "not ruled out",
 # and states that the ratio compares medians of differences against two shared models.
 ABSTRACT = (
+    # (control characters are checked after the abstract: a "\t" in a non-raw string once
+    # turned "\times" into a tab)
     "Per-person models are often justified by beating a model shared across people. On "
     "public keystroke logs, this argument depended on the comparison. "
     "Typing was coded per second as one of 26 rhythm symbols over overlapping 30-second "
@@ -73,11 +75,11 @@ ABSTRACT = (
     "up to 0.19 nats per symbol, yet lost to every writer's own first-order Markov chain. "
     "Against a stronger shared model, with structure and shrinkage chosen on other writers, "
     "the remainder at five and fifteen training sessions was about "
-    "$5\times10^{-4}$, or $3.4\times10^{-3}$ and $5.2\times10^{-3}$ when "
+    "$5\\times10^{-4}$, or $3.4\\times10^{-3}$ and $5.2\\times10^{-3}$ when "
     "the smoothing was also chosen so (post hoc): in the median, over thirtyfold "
     "below the gain, a difference against another shared model. It could not be "
     "attributed to stable differences between writers, nor were differences up to "
-    "$3\times10^{-2}$ ruled out; synthetic writers with stable differences also gave "
+    "$3\\times10^{-2}$ ruled out; synthetic writers with stable differences also gave "
     "a thirtyfold ratio. In programming data, the protocol chose the shared model itself. "
     "The analyses were exploratory; grids were widened after seeing results. Before "
     "crediting a gain to per-person modelling, studies should compare with the person's own "
@@ -88,6 +90,8 @@ num = re.compile(r"\d+(?:\.\d+)?")
 missing = set(num.findall(ABSTRACT)) - set(num.findall(old_abstract))
 if missing:
     sys.exit(f"{TAG} abstract has numbers not in main.tex's abstract: {sorted(missing)}")
+if re.search(r"[\x00-\x08\x0b-\x1f]", ABSTRACT):
+    sys.exit(f"{TAG} control character in the abstract")
 n_abs = words(ABSTRACT)
 if n_abs > 200:
     sys.exit(f"{TAG} abstract has {n_abs} words (> 200)")
