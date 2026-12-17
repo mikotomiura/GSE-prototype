@@ -4,6 +4,11 @@
 # 実験 4 つを足した（重みを見る目 v1・v2 は枝 exp/gse-per-person-weight-eye、窓の歩みと gain-source は
 # 枝 exp/gse-per-person-gain-source の origin のコミットから）。
 # 使い方: assemble.sh <GSE の checkout（枝 docs/gse-paper3-per-person-learning）> <出力先（空か、.git だけのディレクトリ）>
+# v1.2.0（2026-12-17）: 補足 S17（経験ベイズ）と S9 の同じ平滑どうしの比の実験 2 つを枝から足した（判断 27）。
+#   重みを見る目の ref は v1.1.0 と同じコミット f11d86c に固定する（origin の枝は先へ進んだが、写すディレクトリの中身は同じ）。
+#   書き換え（v1.2.0）: 2 つの試験の conditions.md の 3 行目の投稿先の名（"MBR 版の"・"revision-mbr"）を
+#   「［公開の写しでは投稿先の名を外した］」に。provenance の conditions_sha256 は置き換える前の版のもの。
+#   Windows（git-bash）で回せるよう git の呼び出しを 300 件ずつに分け、python の書き戻しを LF に固定した。
 # 写す一覧はこのファイルが単一の記録。写した後の検査は出力先の tools/verify.sh。
 # 写さないもの（v1.1.0）: 重みを見る目 v2 の results/realdata/ の main.json・main_before_fix.json・pre.json・
 #   pre_before_fix.json（実データの書き手ごとの値: 並べた AUC と得・書き手ごとの単位の数。Data availability の約束）
@@ -45,9 +50,11 @@ WHOLE=(
   experiments/20261112-selection-split-and-smoothing
   experiments/20261112-sensitivity-ten-seeds
   experiments/20261113-null-from-shared
+  experiments/20261217-paper3-empirical-bayes-shrinkage   # v1.2.0: S17
+  experiments/20261217-paper3-ratio-same-smoothing        # v1.2.0: S9 の同じ平滑どうしの比
 )
 WHOLE_MAIN=(experiments/20261107-structure-deficit-test)
-EYE_NAME=origin/exp/gse-per-person-weight-eye     # S14
+EYE_NAME=f11d86c3867769de77766c19902b86843aaca15a  # S14（origin/exp/gse-per-person-weight-eye の v1.1.0 の時点・v1.2.0 で固定）
 WHOLE_EYE=(experiments/20261122-per-person-weight-eye experiments/20261126-per-person-weight-eye-v2)
 GAIN_NAME=origin/exp/gse-per-person-gain-source   # S15・S16（窓の歩みの木は枝 exp/gse-per-person-window-overlap と同じ）
 WHOLE_GAIN=(experiments/20261127-window-overlap-dose experiments/20261130-gain-source)
@@ -109,8 +116,13 @@ for f in experiments/20261113-null-from-shared/scripts/pinned6.py "$KIT/selftest
 done
 git cat-file -e "$MAIN_REF:experiments/20261107-structure-deficit-test/run.sh" 2>/dev/null || { echo "structure-deficit-test missing in $MAIN_REF" >&2; fail=1; }
 # シンボリックリンク（mode 120000）は写さない
-links="$( { git ls-tree -r "$BRANCH_REF" -- "${list_b[@]}"; git ls-tree -r "$MAIN_REF" -- "${list_m[@]}"
-            git ls-tree -r "$EYE_REF" -- "${list_e[@]}"; git ls-tree -r "$GAIN_REF" -- "${list_g[@]}"; } | awk '$1 == "120000" {print $4}')"
+# v1.2.0: Windows（git-bash）では 1 回の引数が長すぎて git が起動しないので、300 件ずつに分けて呼ぶ
+chunked() {  # <array name> <command...>: command に配列を 300 件ずつ付けて繰り返し呼ぶ
+  local -n arr="$1"; shift; local i
+  for ((i = 0; i < ${#arr[@]}; i += 300)); do "$@" "${arr[@]:i:300}"; done
+}
+links="$( { chunked list_b git ls-tree -r "$BRANCH_REF" --; chunked list_m git ls-tree -r "$MAIN_REF" --
+            chunked list_e git ls-tree -r "$EYE_REF" --; chunked list_g git ls-tree -r "$GAIN_REF" --; } | awk '$1 == "120000" {print $4}')"
 [ -z "$links" ] || { echo "symbolic links are not copied:" >&2; echo "$links" >&2; fail=1; }
 # 同じパスを 2 つの ref から写さない
 dup="$(printf '%s\n' "${list_b[@]}" "${list_m[@]}" "${list_e[@]}" "${list_g[@]}" | sort | uniq -d)"
@@ -118,10 +130,11 @@ dup="$(printf '%s\n' "${list_b[@]}" "${list_m[@]}" "${list_e[@]}" "${list_g[@]}"
 [ "$fail" -eq 0 ] || exit 1
 
 # コミット済みの中身を写す（作業ツリーの変更は写らない）
-git archive --format=tar "$BRANCH_REF" -- "${list_b[@]}" | tar -x -C "$OUT"
-git archive --format=tar "$MAIN_REF" -- "${list_m[@]}" | tar -x -C "$OUT"
-git archive --format=tar "$EYE_REF" -- "${list_e[@]}" | tar -x -C "$OUT"
-git archive --format=tar "$GAIN_REF" -- "${list_g[@]}" | tar -x -C "$OUT"
+extract() { local ref="$1"; shift; git archive --format=tar "$ref" -- "$@" | tar -x -C "$OUT"; }
+chunked list_b extract "$BRANCH_REF"
+chunked list_m extract "$MAIN_REF"
+chunked list_e extract "$EYE_REF"
+chunked list_g extract "$GAIN_REF"
 # kit と原稿は短いパスへ
 mkdir -p "$OUT/kit" "$OUT/paper"
 mv "$OUT/$KIT" "$OUT/kit/symbols"
@@ -145,7 +158,7 @@ s2 = s2.replace(c, "")
 f = "% Online Resource 1 (supplementary information, file ESM_1.pdf) for the manuscript in main.tex.\n"
 assert s2.startswith(f), "first comment line not as expected"
 s2 = s2.replace(f, "% Online Resource 1 (supplementary information) for the manuscript in main.tex.\n", 1)
-open(p, "w", encoding="utf-8").write(s2)
+open(p, "w", encoding="utf-8", newline="\n").write(s2)  # v1.2.0: LF に固定（Windows で CRLF が入った）
 PY
 
 # 書き換え（v1.1.0）: 重みを見る目の自己検査と変異の記録にある作業機のパスの頭（利用者名を含む）
@@ -171,7 +184,7 @@ for p in files:
         t = t.replace(a, b)
     assert t != s, p
     n += sum(s.count(a) for a, _ in subs)
-    open(p, "w", encoding="utf-8").write(t)
+    open(p, "w", encoding="utf-8", newline="\n").write(t)
 print("rewrote local paths: %d places in %d files" % (n, len(files)))
 # 投稿先と査読の状態の記述を外す（どちらもちょうど 1 回当たること）
 p = os.path.join(out, "experiments/20261122-per-person-weight-eye/conditions.md")
@@ -181,8 +194,25 @@ for a, b in (("論文 3（投稿済み）の続きの別の研究", "論文 3 " 
              ("論文 3 は UMUAI で不採録になった（2026-11-25・\"lack sufficient depth\"）。", mark)):
     assert s.count(a) == 1, a
     s = s.replace(a, b)
-open(p, "w", encoding="utf-8").write(s)
+open(p, "w", encoding="utf-8", newline="\n").write(s)
 print("removed the venue and review status from the weight-eye conditions (2 places)")
+# v1.2.0: 2 つの事後の試験の条件の 3 行目にある投稿先の名（"MBR 版の" と作業記録のパス "revision-mbr"）を伏せる
+vmark = "［公開の写しでは投稿先の名を外した］"
+for d, rnd in (("experiments/20261217-paper3-empirical-bayes-shrinkage", "round-1"),
+               ("experiments/20261217-paper3-ratio-same-smoothing", "round-2")):
+    p = os.path.join(out, d, "conditions.md")
+    s = open(p, encoding="utf-8").read()
+    for a, b in (("論文 3 の MBR 版の attack-me", "論文 3 の" + vmark + "attack-me"),
+                 ("`attack-me/revision-mbr/" + rnd + "/verdict.md`", "`attack-me/" + vmark + "/" + rnd + "/verdict.md`")):
+        assert s.count(a) == 1, (d, a)
+        s = s.replace(a, b)
+    if rnd == "round-1":  # 9 行目の「MBR の読者」も投稿先の名なので、読者の分野の語に替える
+        a = "MBR の読者の標準"
+        assert s.count(a) == 1, (d, a)
+        s = s.replace(a, "行動科学の計量の読者の標準" + vmark)
+    assert "MBR" not in s and "mbr" not in s, d
+    open(p, "w", encoding="utf-8", newline="\n").write(s)
+print("removed the venue name from the conditions of the two post hoc checks (2 places each)")
 PY
 
 export TZ=UTC0

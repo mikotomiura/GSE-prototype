@@ -1349,10 +1349,18 @@ sup = american(sup)
 for name, text in (("mbr.tex", doc), ("mbr-figures.tex", FIGURES), ("mbr-titlepage.tex", TITLEPAGE),
                    ("mbr-supplement.tex", sup)):
     check_american(name, text)
+# Submission prep (decision 27): the journal asks for American spelling throughout, so the quoted
+# prespecified sentences take American spelling too; their words are unchanged, and the
+# supplement says so where each quotation is introduced (three places).
 for key, val in FROZEN.items():
-    sup = once(sup, key, val, "restore " + key)
+    sup = once(sup, key, american(val), "restore " + key)
 if "@@FROZEN" in sup:
     sys.exit(f"{TAG} placeholder left in the supplement")
+_nq = sup.count("quoted without change of words")
+if _nq != 3:
+    sys.exit(f"{TAG} expected 3 introductions of quoted sentences, found {_nq}")
+sup = sup.replace("quoted without change of words", "quoted without change of words (in American spelling)")
+check_american("mbr-supplement.tex (with quotations)", sup)
 
 # ---------------------------------------------------------------- checks
 BAD_ALL = ("mikotomiura", "github.com", "10.5281/zenodo", "exp/gse", "gse-per-person",
