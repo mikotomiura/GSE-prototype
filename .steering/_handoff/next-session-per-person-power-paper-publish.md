@@ -8,6 +8,15 @@
 .steering/_handoff/next-session-per-person-power-paper-publish.md を読んで、段 1 の論文の投稿の前の残りを進めて。
 ```
 
+## 12-19 の追記: 論文 3 の投稿が済んだので、ここから再開する
+
+この論文は 12-16 以降、論文 3（per-person sequence models）の MBR 投稿の準備の間止まっていた。論文 3 は 12-19 に MBR へ投稿した（投稿 ID 267050179・枝 `docs/gse-paper3-per-person-learning` の decisions.md 判断 28）。この論文に効くことは次の 4 つ。
+
+- 項目 2（`Miura2026seq` の `\tbd`）: 「識別の検定を含む新しい版」は、論文 3 の MBR 版として存在するが、公開のプレプリントの新しい版はまだ無い（Zenodo のプレプリントは 10.5281/zenodo.24402361 のまま）。公開物に投稿先や投稿の状態は書けないので、引く手は 2 つ: (a) 論文 3 のプレプリントの新しい版を Zenodo に出して（MBR の規程はプレプリントを認める・"anonymity cannot be guaranteed" の注つき）その DOI を引く、(b) 今のプレプリント 24402361 のまま `\tbd` を消し、識別の検定はコードの archive（下）を引く。◆ どちらにするかは研究者。論文 3 の題は MBR 版で "Per-person sequence models of keystroke behavior: what remains of the gain against stronger comparisons"（綴りは behavior）に変わった。
+- `Miura2026seqcode` は 10.5281/zenodo.24817852（v1.1.0）を引いている。論文 3 のコードの最新は v1.2.0（10.5281/zenodo.25333608・全版 24395568・12-18 公開）。この論文が SHA-256 で固定して使ったのが v1.1.0 のコードなら、引くのは v1.1.0 のままが正しい（版を変えるなら、使ったファイルが v1.2.0 で同じかを確かめてから）。
+- 項目 5（投稿先の重なり）: 論文 3 は BRM ではなく MBR なので、BRM での重なりは IME の論文（BR-Org-26-1306・10-10 投稿・12-16 の時点で判定なし）だけ。研究者の受信箱は Chrome で見る（コネクタの Gmail は別のアカウント）。
+- OpenAlex の残り（項目 1）: 12-16 未明の枠切れ以降、日が変わっているので無料の枠は戻っている（鍵は `C:/openalex/key.txt.txt`・表示しない・memory）。
+
 ## ここまでの状態（一次は下のファイル）
 
 - 原稿: 著者・所属・ORCID・資金・Availability・Code availability・Open Practices を埋めた。`build.sh --submission` で二重行送りの版（main-submission.pdf）。title-page.tex の住所と電話は repo の外で埋める。ビルドは 3 本ともエラー・未定義・overfull 0。
