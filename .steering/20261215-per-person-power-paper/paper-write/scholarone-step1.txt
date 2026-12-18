@@ -1,0 +1,8 @@
+Title (158 characters):
+How much record does each of two tests need? Telling writers apart and detecting per-writer predictive gain in a preregistered simulation of keystroke records
+
+Running head (57 characters):
+Record needed by two tests of differences between writers
+
+Abstract (245 words):
+Keystroke records are distinctive enough to tell people apart, sometimes taken as a reason to model each person separately. Whether a per-person model predicts better than a shared model is a different question; how much record each needs has not been compared. On the same simulated panels, we compared an identification test, which asks whether a writer's earlier and later records are closer to each other than to other writers' records, with a prediction test, which asks whether a per-writer sequence model beats a shared model on the writer's later record. Differences were planted in the key presses of synthetic and of real sessions with shuffled writer labels, varying record length (about 1 to 20 hours per writer) and size, and, on real sessions, kind (three facets, four temporal structures). With one to three hours of typing per writer, the identification test reached 80% detection at the larger planted differences, whereas the prediction test, under its fixed rule, did not reliably detect them; at every record length, wherever the prediction test reached 80%, so did the identification test. Post hoc, a shrunk per-writer first-order chain fitted to the same record lengths had a gain to attain in only 9 of the 27 cells the prediction test did not detect, and at one to three hours only at the largest size. The comparison depends on the two rules and on a size axis akin to the identification statistic, and does not estimate real differences between writers.

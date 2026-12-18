@@ -1,0 +1,45 @@
+ScholarOne Step 5 (Details & Comments) - values to paste (prepared 2026-12-19, decision 18; the screen of the
+IME manuscript BR-Org-26-1306 on 2026-10-10 is the model. Read the actual questions on the screen before entering:
+they may have changed. Items marked [author] are the author's choice.)
+
+Cover Letter text box: leave empty (the cover letter PDF is uploaded in Step 2 as "Cover Letter").
+
+Funding: No  (Declarations: "This research received no specific grant from any funding agency ...")
+
+SCiP Paper / Special Issue/Invited Paper (not SCiP)? / Notes/Comments/Reply?: leave unchecked
+
+Number of Tables: 3  (main text; the supplement has 4 more)
+Number of Figures: 1
+Number of Appendices: 0
+Number of Listings: 0
+Number of Items for Archive: 0
+
+I affirm that (a)-(f): check (read each item; (d) asks for variability, effect size and power: the manuscript gives
+detection rates with intervals and Monte Carlo standard errors)
+
+Data deposition: My manuscript has associated data in a data repository
+
+Open Practices Statement: Yes  (immediately before the References)
+
+Data - Reviewers? Yes / Other researchers? Yes
+Data - Comments:
+The replicate-level aggregates, summaries and full cell tables are in a public repository (https://github.com/mikotomiura/keystroke-two-tests-power) archived on Zenodo under DOI 10.5281/zenodo.25239061, under CC BY 4.0. They contain no values for individual real writers. The collaborative-writing sessions used as a base are publicly available from their original source.
+
+Program code - Reviewers? Yes / Other researchers? Yes
+Program code - Comments:
+The code of the study, with the code it reuses fixed by SHA-256, the post hoc computations and the checks of the release, is in the same repository and archive (DOI 10.5281/zenodo.25239061), under the MIT License or the Apache License 2.0. The code of the two tests is archived under DOI 10.5281/zenodo.24817852.
+
+Preregistered? Yes
+Preregistration - Comments:
+The conditions were committed to the author's version-controlled repository and frozen on 30 November 2026 (commit 0ed30750), before any replicate of the main computation was run; an addendum of 9 December 2026 removed the computing budget of the real-session base. The frozen file, unchanged and with its SHA-256, and an English translation are in the archive (DOI 10.5281/zenodo.25239061, folder preregistration). The study was not registered on a registry such as OSF. Analyses added after seeing results are marked as post hoc.
+
+Confirmed in the text with links to the timestamped preregistrations? [author] Yes recommended: the Open Practices
+  Statement gives the archive URL and DOI, the commit and the date; the timestamp is the commit time, not a registry.
+All preregistered analyses reported, or changes disclosed with explanations? Yes
+Preregistered (confirmatory) and exploratory analyses clearly distinguished? Yes
+
+Replication? No
+Reliability information about the variables? [author] No recommended (a simulation; no measured variables or scales)
+Open access to the data or the techniques? Yes
+Topic: [author] choose from the list on the screen (the IME manuscript chose Software); a methods or statistics topic
+  fits this simulation study better if the list has one.
