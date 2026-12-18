@@ -163,3 +163,13 @@ Claude と Codex の両方で、重大な正しさの誤りは 0。code-reviewer
   - `ended`（終了・一時停止で下ろす）は 0 件。この間に開いたカードのまま終了・一時停止した場面が無かった（毎日 13:16 UTC ごろのファイルの切り替えは終了ではない）。記録では確かめられておらず、根拠は単体テスト（`finish_before_end_writes_quit_row_and_drops_probe` ほか）だけ。
 - **関門 2**: `handmark_day` は 9 日分。前期・表示なし 2・`late_first`・表示あり 1・`on`・表示あり 3・`off`・表示なし 3。食い違い 0・SHA の不一致 0・`reveal_count` の無い行 0。12-17（日 20804）は 12-18 4:00 JST に締まる前で、最後の行は途中の値（数えには入っている）。
 - **読み**: 関門 1・2 は本人の記録で満たす。残る穴は `ended` が記録で未確認のことだけ。
+
+## 判断 13: 本人の Mac を v0.1.57 に入れ替えた（2026-12-18）
+
+- **版**: v0.1.57（枝 `release/s1-n3-2-rc`・2e6944b7・タグ v0.1.57・プレリリース）。同意の版は `s1-n3-2` のまま（`submission.rs` に v0.1.55 からの差なし）で、起動時に `consent=true`。
+- **組み立て**: `release/s1-n3-2-rc` のチェックアウト（737c63ba ＝ 2e6944b7 ＋ docs のみ）で `make-common-app-zip.sh --mode s1 --audience participants --tag v0.1.57 --config <本線>/Form_O1/o1_submit.json` が緑。
+- **割付の表**: 台帳 `dist/_s1_persons/ledger.tsv` が消えており、表に種も無いので種から作り直せない。研究者の選択（AskUserQuestion）で、今のフォルダの `handmark_assignment.json`・`.sha256`（SHA-256 0368eeed…ebc44）を共通のフォルダに写し、`make-s1-person-folder.sh` の手順 1・3・4 と同じ形（ditto・zip から __MACOSX を除く・門）で `~/.cache/s1-persons-v0157` に作った。段 1 の門（`--consent .steering/20261203-s1-consent-revision-adr060/consent-draft-s1-n3-2.md --os-only macos`）は通過 31・未達 0。台帳への 1 行は足していない（種が無い）。
+- **入れ替え**: v0.1.55 を 02:19:53 UTC に止めた（SIGTERM）。旧フォルダは `~/Desktop/S1_実施用_macOS_v0155_self/` に名前を替えて残した。新しいフォルダを ditto で写し、署名の検査が通り、初回セットアップは OK。02:20:07 UTC に起動（自動起動の plist は `re-pointed`）。入力監視が無くフックが入らず、研究者が許可を付け直して 02:21:04 に起動し直し、02:21:06 に `CGEventTap installed … input_monitoring=true accessibility=false`・`tray state (initial) -> Measuring`。
+- **記録の無い区間**: 02:19:53〜02:20:07 UTC は記録なし。02:20:07〜02:21:06 UTC（`gse_o1_20261218_022007.ndjson`）はフックが入っていない。v0.1.57 の分は `gse_o1_20261218_022104.ndjson` から（`app_version` 0.1.57・`handmark_day` は日 20805・`assigned` off・`table_sha256` が表と一致）。
+- **気づき**: 止めた v0.1.55 の `gse_o1_20261217_131842.ndjson` は、次の起動の orphan sweep で「きれいに終了しなかった」として閉じられた（`session_end` は v0.1.57 の起動の時刻）。v0.1.55 の最後の数え方では、この本の終わりを 02:19:53 UTC とみなす。
+- **残り**: 一時停止で `ended` の行が書かれるかを、問いのカードを開いたまま一時停止したときの記録で確かめる（まだ）。
