@@ -414,6 +414,19 @@ def nday_sampler(nd):
     return lambda rng: poisson(rng, nd)
 
 
+def redraws(rng: random.Random, n: int, ks) -> dict:
+    """引き直しの腕の行列を K ごとに作る。候補の K は 1 本の乱数列の先頭の行を共有し（v1 と同じ）、
+    基準の K_REF は候補と独立な別の乱数列で引く（v2・判断 8: 先頭を共有すると一致が甘く出る）。"""
+    nrng = np.random.default_rng(rng.getrandbits(63))
+    ref_seed = rng.getrandbits(63)
+    kc = [k for k in ks if k != K_REF]
+    base = nrng.integers(0, 3, size=(max(kc), n)).astype(np.int8) if kc else None
+    out = {k: base[:k] for k in kc}
+    if K_REF in ks:
+        out[K_REF] = np.random.default_rng(ref_seed).integers(0, 3, size=(K_REF, n)).astype(np.int8)
+    return out
+
+
 def run_one(args) -> dict:
     pool, cfg, sc, rep, seed, ks = args
     rng = random.Random(f"{seed}:{sc['name']}:{rep}")
@@ -425,17 +438,16 @@ def run_one(args) -> dict:
     n_arm = int((pp["arm"] == code).sum())
     n_none = int((pp["arm"] == 2).sum())
     truth = true_delta(pp, code, pp["dy"] if code == 0 else pp["db"])
-    nrng = np.random.default_rng(rng.getrandbits(63))
-    kmax = max(ks)
-    redraw_all = nrng.integers(0, 3, size=(kmax, len(pp["arm"]))).astype(np.int8)
+    red = redraws(rng, len(pp["arm"]), ks)
     out = {"n_arm": n_arm, "n_none": n_none, "dropped": pp["dropped"], "truth": truth, "by_k": {}}
     for k in ks:
         t0 = time.perf_counter()
-        e = compare_np(pp, redraw_all[:k], code, o, cfg)
+        e = compare_np(pp, red[k], code, o, cfg)
         j = judge(e, n_arm, n_none, cfg, arm_name, o) if e.get("delta") is not None else "判定不能（p が無い）"
         iv = e.get("interval") or {}
         cov_strict, cov = covers(iv, truth)
         out["by_k"][k] = {"judge": j, "p": e.get("p"), "cover": cov, "cover_strict": cov_strict,
+                          "edge": bool(iv.get("at_grid_edge") or iv.get("noncontiguous")),
                           "width": (iv["hi"] - iv["lo"]) if iv.get("lo") is not None else None,
                           "secs": time.perf_counter() - t0}
     return out
@@ -486,7 +498,8 @@ def summarize(sc: dict, runs: list[dict], k: int, cfg: dict) -> dict:
                           "cover_all": (sum(cov) / len(cov)) if cov else 0.0,
                           "cover_strict_all": (sum(cov_s) / len(cov_s)) if cov_s else 0.0}
     ws = [r["by_k"][k]["width"] for r in runs if r["by_k"][k]["width"] is not None]
-    d["width_mean"] = sum(ws) / len(ws) if ws else None
+    d["width_strict_mean"] = sum(ws) / len(ws) if ws else None  # [下端, 上端] の幅（広げた区間は ＋ 2 刻み）
+    d["edge_share"] = sum(1 for r in runs if r["by_k"][k].get("edge")) / len(runs)  # 被覆には数える（M4）
     d["secs_mean"] = sum(r["by_k"][k]["secs"] for r in runs) / len(runs)
     return d
 
@@ -767,6 +780,16 @@ def selftest() -> None:
     ok((pc["dy"] == 20000).all(), "一定の量の場面は全機会で差 ＝ D")
     ok(true_delta(pc, 0, pc["dy"]) == 20000, "一定の量の場面の真の差 ＝ D")
     ok(((pc["y"] - pp["y"])[pp["arm"] != 0] == 0).all(), "一定の量は (a) 以外の結果を変えない")
+    pz = person(pool, {**sc, "sharp_null_ask": True}, random.Random(3), cfg, 56)
+    ok(((pc["y"] - pz["y"])[pp["arm"] == 0] == 20000).all(), "(a) の結果 ＝ (c) の結果 ＋ D")
+    pb = person(pool, {**sc, "sharp_null_ask": True, "ask_const_ms": 20000}, random.Random(3), cfg, 56)
+    ok(not pb["dy"].any(), "鋭い帰無と一定の量が両方なら鋭い帰無")
+    # 6b. 引き直し: 候補は先頭を共有し、基準は別の乱数列（判断 8）
+    rd = redraws(random.Random(5), 40, (500, 1000, K_REF))
+    ok(rd[500].shape == (500, 40) and (rd[1000][:500] == rd[500]).all(), "候補の K は先頭を共有")
+    ok(rd[K_REF].shape == (K_REF, 40) and not (rd[K_REF][:1000] == rd[1000]).all(), "基準は別の乱数列")
+    rd2 = redraws(random.Random(5), 40, (500, 1000))
+    ok((rd2[1000] == rd[1000]).all(), "基準の有無で候補の乱数は変わらない")
     pn = person(pool, {**sc, "sharp_null_ask": True, "theta": 0.0}, random.Random(3), cfg, 56)
     ok(not pn["dy"].any() and not pn["db"].any(), "鋭い帰無は差 0")
     ok(set(np.unique(pp["s"]).tolist()) == {0, 1, 2}, "56 日は 3 つの層")

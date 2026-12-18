@@ -8,6 +8,7 @@ v1 の効果の揺れる場面を、記録の 56 日・K 2000・R 1000 で回し
   widened: 下端 − 刻み ≤ 真の差 ≤ 上端 ＋ 刻み（棄却された隣の格子点まで広げる・judge_k の「内側」と同じ広げ方）
 真の差が格子点に乗る場面（D 20 000・θ 0.10）と、格子点の間に落ちる場面（D 20 500・θ 0.105）を並べ、
 格子の刻みの影響と効果の揺れの影響を分ける。出すのは集計だけ。
+誘いの一定の効果の場面は (b) のしおりに θ を足すので 0/1 でなくなる（被覆の確かめのためで、しおりの場面ではない）。
 """
 
 from __future__ import annotations
@@ -117,7 +118,8 @@ def main(argv: list[str]) -> int:
                 "edge_or_noncontiguous": sum(r["edge"] for r in runs) / n,
                 "miss_below": sum(r.get("below", False) for r in runs) / n,
                 "miss_above": sum(r.get("above", False) for r in runs) / n,
-                "truth_mean": float(np.mean([r["truth"] for r in runs if r["truth"] is not None])),
+                "truth_n": len(tr := [r["truth"] for r in runs if r["truth"] is not None]),
+                "truth_mean": float(np.mean(tr)) if tr else None,
             }
             print(sc["name"], json.dumps(out["scenarios"][sc["name"]]), file=sys.stderr)
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
