@@ -397,6 +397,9 @@ def part_a_inference(c: dict) -> None:
         if (1 + cnt) / (1 + len(draws)) >= c["alpha"]:
             acc.append(tau)
     check(acc and (acc[0], acc[-1]) == (iv["lo"], iv["hi"]), f"compare の区間が総当たりの区間と一致 {acc[:1]}〜{acc[-1:]}")
+    st = iv["grid"][2]
+    check(iv["reported_95"] == [iv["lo"] - st, iv["hi"] + st], f"報告の区間は隣の格子点まで広げる {iv['reported_95']}")
+    check(A.reported_interval({"lo": None, "hi": None}) is None, "区間が無ければ報告の区間も無い")
     # 飛び飛びの印を計算から出す（p が [1, 0.5, 1]）
     iv3 = A.invert([0.0, 0.5, 1.0], 0.0, 1.0, [1.0], [2.0], 0.75)
     check(iv3["noncontiguous"] and iv3["accepted_points"] == 2, f"飛び飛びの印 {iv3}")
@@ -699,7 +702,7 @@ def part_c(replay_bin: str, quick: bool) -> None:
                           and res["new_card_rule"] == {"kind": "empirical_random", "dist_len": n_ask}
                           and rd["new_cards_total"] > 0 and rd["new_cards_outside_dist"] == 0,
                           f"{label}: 経験分布で引き直す（列 {n_ask}・新しいカード {rd.get('new_cards_total')}）")
-                    check(res["analysis_version"] == "s1-kr-2" and rd["replay_version"],
+                    check(res["analysis_version"] == "s1-kr-3" and rd["replay_version"],
                           "出力に解析の版と再生の版を刻む")
                     # 同じ種で 2 回呼べば new_cards が同じで、長さはすべて列の値（v2）
                     dist = A.empirical_lengths(A.read_records([str(f)]))

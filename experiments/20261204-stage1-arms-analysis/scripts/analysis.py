@@ -10,6 +10,8 @@ realtime_label・day_question・mirror_trial・handmark_day・recording_pause・
 版（`ANALYSIS_VERSION`）: s1-kr-2（2026-12-11・`.steering/20261211-s1-freeze-tools-2/`）。S1-K2 の欠けを
 明示の 4 区間に、S1-K3 の行の無いカードを窓の終わりで閉じるように、S1-K5 の新しいカードを経験分布から
 引くように変え、反転の区間・日の再標本・S1-K6 の最中／区切り・S1-R2 の日の再標本・S1-R3 の PAVA を足した。
+s1-kr-3（2026-12-18・`.steering/20261211-s1-arms-power-sim/` 判断 7）: 反転の区間に、棄却された隣の格子点まで
+広げた報告の 95% 区間 `reported_95`（[下端 − 刻み, 上端 ＋ 刻み]）を足した。判定（judge_k）は変えない。
 
 標準ライブラリだけで書く（numpy に依らない・再現の環境を軽くする）。
 """
@@ -37,7 +39,7 @@ from pathlib import Path
 TAU_STEP_MS = 1000
 
 #: 解析の版。結果に刻む（凍結の後の再現で、どの規則で数えたかを残す）。
-ANALYSIS_VERSION = "s1-kr-2"
+ANALYSIS_VERSION = "s1-kr-3"
 
 #: 設定のキー。どれも必須（既定値を持たない）。`None` を許すキーは判定の閾値だけで、
 #: `None` なら判定をせず量だけを出す（値が §6 で埋まるまで）。
@@ -660,7 +662,17 @@ def compare(obs_units: list, null_units: list | None, rmap: dict, arm: str, o: s
                                arm)["delta"]
         entry["interval"] = invert(tau_grid(o, cfg["window_ms"]), obs["delta"], r_obs, dys, drs,
                                    cfg["alpha"])
+        entry["interval"]["reported_95"] = reported_interval(entry["interval"])
     return entry
+
+
+def reported_interval(iv: dict) -> list[float] | None:
+    """報告する 95% 区間（S1-K5・判断 7）: 棄却された隣の格子点まで広げた [下端 − 刻み, 上端 ＋ 刻み]。
+    真の受け入れの境は隣の格子点との間のどこにでもありうるため（judge_k の「内側」と同じ広げ方）。"""
+    if iv.get("lo") is None:
+        return None
+    step = iv["grid"][2]
+    return [iv["lo"] - step, iv["hi"] + step]
 
 
 def null_deltas(null_units: list, arm: str, o: str) -> list:

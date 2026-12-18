@@ -16,11 +16,11 @@
   "kind": "empirical_random"
  },
  "since_press_mid_ms": 30000,
- "redraws": null,
+ "redraws": 5000,
  "alpha": 0.05,
  "delta_k1_ms": 15000,
  "delta_k2": 0.1,
- "n_k": null,
+ "n_k": 20,
  "mirror_live_bits": 2,
  "mirror_live_window_ms": 2000,
  "epsilon_r": null,
