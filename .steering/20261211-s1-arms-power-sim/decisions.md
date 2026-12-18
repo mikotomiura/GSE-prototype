@@ -94,3 +94,9 @@
 
 - 範囲 7bdef1e1..23d3da5d・analysis.py と selftest.py だけ（Codex にも同じ 2 つだけ）。両者一致の HIGH は無し。採ったもの: (A) 格子の端に届いた区間と飛び飛びの区間でも広げた区間を有限の値で出していた（両者が別の角度から）→ その 2 つでは None にし、印を読ませる。(Codex) キー名の 95 が α に依らない → `reported` に替えた（水準は 1 − α）。(両者) 検査が同語反復 → 既知の値（格子 −2〜2 で受け入れ {−1, 0} → [−2, 1]）と、端・飛び飛びで None の検査を足した。(Claude) notes.md の版の記述 → s1-kr-3 に。
 - 自己検査 A・B が緑（C は回していない・判断 9）。端でも出す変異で落ちる。
+
+## 判断 11: 解析の自己検査 C を回した（2026-12-18）
+
+- 空き 4.5 GiB（スワップ 8 GiB が使用 6.5 GiB）で、研究者の選択（AskUserQuestion）により見張りつきで回した: release の gse-replay を `CARGO_TARGET_DIR=~/.cache/gse-target` に組み、空きが 1 GiB を切ったら cargo を止める見張りを付けた。ビルドは通り、target は 1.3 GiB、空きの最小は 3.4 GiB。
+- `experiments/20261204-stage1-arms-analysis/` で `QUICK=1 bash run.sh` も `bash run.sh`（全体）も「すべて緑」（全体は 196 項目・終了コード 0・約 4 分）。対象は 4c20f105（s1-kr-3）。これで A・B・C がすべて緑。
+- 回した後に `~/.cache/gse-target` を消した（空き 4.2 GiB）。自前ランナーの下限 8 GiB には届いていない。戻す確実な手はスワップを空ける再起動。
