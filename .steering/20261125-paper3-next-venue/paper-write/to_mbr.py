@@ -67,9 +67,10 @@ body = between(main, "\\maketitle\n", "\\bibliography{references}", "main body")
 # Round 5 (decision 26, verdict item 1; R1 M1, R2 1, R3 1, Codex 1; researcher's choice A): the model
 # that loses is named (the chosen per-person AR-HMM beats the own chain), and "recovered" (in MBR, the
 # recovery of planted effects) leaves the title.
+# Submission (decision 28; researcher's choice): the portal limits the title to 20 words (the round-5
+# title has 28), so the title is the one of the public repository and its archive (14 words).
 title = once(title, "most of the gain over a shared model vanishes against stronger comparisons",
-             "a per-person three-state HMM loses to each writer's own Markov chain, and a stronger shared "
-             "model leaves a far smaller per-person advantage", "title")
+             "what remains of the gain against stronger comparisons", "title")
 
 # ---------------------------------------------------------------- words
 # Revision after attack-me revision-mbr round 1 (decision 18): the abstract restores the
@@ -828,6 +829,13 @@ ai = once(ai, "the author checked every cited statement against its source and e
               "value against the analysis records,",
           "every cited statement was checked against its source and every reported value "
           "against the analysis records,", "blind ai")
+# Submission (decision 28): the Taylor & Francis AI policy asks for the full name and version of each
+# tool, how it was used and why (model names as recorded in the commits and the review scripts).
+ai = once(ai, "the editing of the text; every cited statement",
+          "the editing of the text. The tools were Claude Opus 5.5 (Anthropic), used through Claude Code, "
+          "and, for independent review of code changes, GPT-6-astra (OpenAI), used through Codex CLI; they "
+          "were used to make the searches, the coding and the editing faster. Every cited statement",
+          "ai tools named")
 
 # Revision (verdict item 5, R1 7): the data and code statement is on the title page only;
 # versions and hashes needed to reproduce are in S3.
