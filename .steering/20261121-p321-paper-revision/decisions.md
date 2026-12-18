@@ -335,3 +335,12 @@
   - (g) 他の論文の投稿先との重なり（進行中: IME=BRM・照合=JEDM・論文 3=MBR・RMAL＝RMAL-D-26-00674）。
 - **判定の重み**（先に決める）: (a)(e) は門（満たさなければ外す）。残りは (c)(b) を重く、(d)(f)(g) を軽く。2 回の desk reject（EMSE・JSS）を受けて、(c) と (b) で「同じ型が査読に回って載っている誌」を優先する（§1.5-3）。
 - **候補の出し方**: 移送の IST・SCP に、移送の外の購読型・ダイヤモンド OA の SE 誌と実証の手法の誌を加える。EMSE・JSS は外す。洗い出しはサブエージェント、規程の原文は私が Chrome で確かめる。
+
+## 判断 39: 次の投稿先は Programming 誌（2026-12-18・研究者の決定）
+
+- **判定**: `venue-judgement.md`（判断 38 の基準・門 a/e・重い c/b）。候補 16 誌のうち門を通って残ったのは IST・SCP・Programming 誌・JSERD（JSEP は一次が取れず保留）。私の推奨は Programming 誌を第一、SCP（移送）を予備、IST は推奨しない（IST の 2026 年の編集者ノート doi:10.1016/j.infsof.2026.108197 が挙げる事前の選別の門に、公開データ 2 つの再解析・単著・独立研究者がそのまま当たりうるため）。
+- **研究者の決定**（AskUserQuestion・推奨の案）: **The Art, Science, and Engineering of Programming**（AOSA・ダイヤモンド OA・費用ゼロ）。次の締切 **2027-02-01**（AoE）→ 初回の通知 04-01 → 改訂 05-01 → 最終の通知 05-15。
+- **規程の要点**（programming-journal.org・2026-12-18 に取得）: 誌の LaTeX の雛形が必須。本体 22 頁（誌の様式）まで・参考文献と付録は無制限。要旨は 500 語までの平易な文で Context/Inquiry/Approach/Knowledge/Grounding/Importance を含む（形式に合わないと査読なしで落とす）。英語の水準が低いと査読なしで落とす。"Papers whose length is incommensurate with their contribution will be rejected." 論文の型（Art/Science/Engineering）と専門領域を投稿時に申告（ここは Science (Empirical)・Testing and debugging／Programming environments）。全査読は 3 人以上・2 回（1 回目で選ばれた論文に改訂を求める）。ACM の分類が必須。"must not overlap significantly with the authors' previously published work, and must not be under review for another journal" → Zenodo のプレプリント（査読なし）は出版に当たらないと読む（投稿の欄で開示するかは研究者）。arXiv には誌が代わりに載せる（"right to act as 3rd-party uploader"）→ 研究者の arXiv の endorsement は要らない。著作権は著者・既定は CC BY。
+- **移送**: SCP の提案は予備として残す（'Decline all' を押さない）。提案に期限の記載は無い。IST への移送は使わない。
+- **round 3 への影響**: 編集者の役（E）は Programming 誌の Associate Editor の立場で、選定の基準（"Novelty and Importance"・"Scholarship and Clarity"・Science の論文は "describe the methods or formalisms in detail, as well as any data and scripts used to analyze it"）と、査読なしで落とす条件（英語・要旨の形式）と、長さが中身に見合うかで判定させる。査読者の接地は Programming 誌に載った開発者の研究（例: 2025 "Dynamic Program Slices Change How Developers Diagnose Gradual Run-Time Type Errors"）を候補にする。直しは「本体を 22 頁へ絞り、残りを付録へ移す」と要旨の 6 項目への組み替え。
+- **次**: 引き継ぎ `_handoff/next-session-p321-round3-programming.md`。
