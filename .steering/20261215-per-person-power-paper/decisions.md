@@ -154,3 +154,10 @@
 - **残り**: OpenAlex は Q1・Q2（新しい件 0）まで。Q3〜Q8・Q15〜Q19 は、この IP の無料の 1 日の枠を使い切って 429（UTC 0 時＝日本時間 9 時に戻る）。`python -I search-rerun/rerun.py <out> Q3,Q4,Q5,Q6,Q7,Q8,Q15,Q16,Q17,Q18,Q19` で回し、`docs/search-record.md` の PENDING の行を埋める。無料の API キーは研究者のメールを OpenAlex に送ることになるので、使うかは研究者が決める。
 - **IME の論文（項目 5）**: コネクタの Gmail は別のアカウントで、そこには無かった。研究者の指摘で Chrome から mmiura.network の受信箱を見た（12-16）。BR-Org-26-1306 のメールは 3 通だけ: 10-10 の受付（"presently being given full consideration for publication"）・同日のアカウント作成・10-13 の編集室の補足資料の受領（"Received - thank you."）。その後の判定や査読の知らせは無い（投稿から約 2 か月）。最終の投稿先の判断は研究者。
 - **残りの結果（12-19）**: OpenAlex の Q3〜Q8・Q15〜Q19 を鍵なしの無料の枠で回した（途中の 429 は再試行で通った）。新しい件は Q3・Q4 で同じ 1 件・Q5 4 件・Q6 3 件・Q15 78 件（2 ページ目まで取った）・Q17 1 件、ほかは 0 件。題を全部読み、抄録を 6 本読んだ（Q15 の 1 件は OpenAlex に抄録が無く、題で範囲の外）。最も近いのは Q15 のコネクトームの識別（6 年の間の個人の識別）で、個人ごとのモデルの得も検定の検出力も持たない。C1 を崩すものは 0 件。`docs/search-record.md` の PENDING の行を問いごとの行に替え、Round 3 の日付を「12-16 と 12-19」にし、件数の列の名を「走らせた日の件数」にした。組み直して verify.sh は exit 0。
+
+## 判断 17: 論文 3 のプレプリントを v2 にして引く・IME の論文の状態（2026-12-19）
+
+- **研究者の選択（12-19・推奨どおり）**: 項目 2 は (a)。論文 3 の MBR 版をプレプリント（Zenodo 24402361）の新しい版にし、その DOI を `Miura2026seq` に入れて `\tbd` を消す。今の v1 には識別の検定（S14）が無く、main.tex:74 の「2 つの検定を実際の書き手に当てた」と食い違うため。
+- **v2 の中身**: `C:/mbr-submission/` の title page（著者・Author Note・コードの DOI 25333608）・匿名の本文（1 頁目は題だけで "Anonymous" の語なし）・図・補足（S1〜S17）を pypdf でこの順につないだ 70 頁（リンク 248 個は残る）。本文の抽出で誌名・投稿の状態の語を探し、当たったのは引用文献の誌名だけ（Multivariate Behavioral Research の論文 3 本など）。メタデータは v1 の形（Preprint・CC BY 4.0・"Preprint; not peer reviewed."）で、版は "v2 (revised manuscript before peer review)"、題は MBR 版（behavior）、キーワードは mbr.tex の 6 つ、補うものはコード v1.2.0（10.5281/zenodo.25333608）と GitHub。説明は MBR 版の要旨と、v1 からの違い（S14〜S17 の追加・本文と題の改訂・米国式の綴り）。投稿先と状態は書かない。
+- **下書きの作成は研究者が `!` で**: token を読む Python は自動モードの判定で止められた（論文 3 の判断 27 と同じ）。回避しない。スクリプトは scratchpad の `pre/zen_v2_draft.py`（newversion → 写された古いファイルを消す → PDF を上げる → メタデータ → unsubmitted・題・版・ファイル 1 つ・md5 を assert。publish はしない・応答は draft-log.json）。
+- **IME の論文（項目 5）**: 12-19 に Chrome で研究者の受信箱を見た。BR-Org-26-1306 のメールは 10-10 の受付と 10-13 の補足資料の受領だけで、判定も査読の知らせも無い（12-10 以降の psychonomic・BRM・ScholarOne の検索でも BRM の便りは無し）。最終の投稿先は研究者が決める。
