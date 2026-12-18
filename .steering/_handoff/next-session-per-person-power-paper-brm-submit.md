@@ -1,5 +1,7 @@
 # 次のセッション: 段 1 の論文を BRM に投稿する（Claude in Chrome で ScholarOne を段ごとに）
 
+> **12-19 に済み（判断 19）**: BR-Org-26-1787 で投稿し、補足を Contact Journal で送った。残りは項目 7（研究者の判断・急がない）だけ。
+
 > 作成: 2026-12-19（G-GEAR）。枝 `docs/per-person-power-paper`（worktree `C:/wt/per-person-power-paper`）。前の引き継ぎは `next-session-per-person-power-paper-publish.md`（項目 1・2・5 は済み）。投稿先の確定と材料は判断 18（`.steering/20261215-per-person-power-paper/decisions.md`）。
 
 ## 入口の文
