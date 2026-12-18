@@ -12,7 +12,7 @@ case "$MODE" in
   selftest) ;;
   time) python3 -I "$EXP_DIR/scripts/power_sim.py" --time ;;
   records)
-    grep -q '<!-- conditions: fixed -->' "$EXP_DIR/conditions.md" || { echo "conditions.md が固定されていない" >&2; exit 1; }
+    grep -q '<!-- conditions: fixed v2 -->' "$EXP_DIR/conditions.md" || { echo "conditions.md が固定されていない" >&2; exit 1; }
     : "${RECORDS_DIR:?RECORDS_DIR を渡す}"
     : "${NDAY_JSON:?NDAY_JSON を渡す}"
     test -f "$NDAY_JSON" || { echo "NDAY_JSON はファイルのパス" >&2; exit 1; }
@@ -20,8 +20,8 @@ case "$MODE" in
     CACHE="$HOME/.cache/gse-s1-power"
     mkdir -p "$CACHE" && chmod 700 "$CACHE"
     python3 -I "$EXP_DIR/scripts/power_sim.py" --extract "$RECORDS_DIR" "$CACHE/pool.json"
-    python3 -I "$EXP_DIR/scripts/power_sim.py" --run "$CACHE/pool.json" "$NDAY_JSON" "$EXP_DIR/results/summary.json"
-    echo "wrote results/summary.json"
+    python3 -I "$EXP_DIR/scripts/power_sim.py" --run "$CACHE/pool.json" "$NDAY_JSON" "$EXP_DIR/results/summary-v2.json"
+    echo "wrote results/summary-v2.json"
     ;;
   *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac

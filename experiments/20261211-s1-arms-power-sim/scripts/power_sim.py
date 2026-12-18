@@ -33,7 +33,8 @@ ANALYSIS_DIR = EXP.parent / "20261204-stage1-arms-analysis" / "scripts"
 sys.path.insert(0, str(ANALYSIS_DIR))
 import analysis as A  # noqa: E402
 
-SIM_VERSION = "s1-power-1"
+SIM_VERSION = "s1-power-2"
+COND_MARK = "<!-- conditions: fixed v2 -->"
 CONFIG = EXP.parent / "20261204-stage1-arms-analysis" / "config.s1-20261211.json"
 
 # M1
@@ -52,12 +53,13 @@ CAP_N = 2
 POISSON_MEANS = (4.0, 6.3, 8.0)
 # M5
 TAUS_S = (0, 5, 10, 15, 20, 30)
+ASK_CONST_S = (20,)  # v2: (iii) の問いの場面（止まりに一定の量を足す・δ_K1 を確かに超える）
 P0S = (0.02, 0.05, 0.10)
 THETAS = (0.0, 0.05, 0.10, 0.15)
 PERIODS = (14, 28, 42, 56)
 REPS = 1000
-KS = (500, 1000, 2000)
-K_REF = 5000
+KS = (500, 1000, 2000, 5000)  # v2: 5000 を足す
+K_REF = 10000  # v2: 5000 → 10000
 # M7
 NK_CANDIDATES = (20, 30, 40, 50, 60, 80, 100)
 NULL_FALSE_MAX = 0.06
@@ -253,6 +255,8 @@ def person(pool: dict, scen: dict, rng: random.Random, cfg: dict, n_days: int) -
             yc = stall(offs, L, g)
             if scen.get("sharp_null_ask"):
                 ya = yc
+            elif scen.get("ask_const_ms") is not None:
+                ya = yc + scen["ask_const_ms"]
             else:
                 ya = stall(ask_offsets(offs, c, after, scen["tau_ms"], L), L, g)
             bc = 1 if u < scen["p0"] else 0
@@ -352,6 +356,15 @@ def true_delta(pp: dict, code: int, diff: np.ndarray) -> float | None:
     return num / total if total else None
 
 
+def covers(iv: dict, truth: float | None) -> tuple[bool | None, bool | None]:
+    """被覆（v2・判断 7）: strict は [下端, 上端]、widened は棄却された隣の格子点まで広げた
+    [下端 − 刻み, 上端 ＋ 刻み]（judge_k の「内側」と同じ広げ方）。区間か真の差が無ければ None。"""
+    if truth is None or not iv or iv.get("lo") is None:
+        return None, None
+    step = iv["grid"][2]
+    return (iv["lo"] <= truth <= iv["hi"], iv["lo"] - step <= truth <= iv["hi"] + step)
+
+
 def judge(e: dict, n_arm: int, n_none: int, cfg: dict, arm: str, o: str) -> str:
     """analysis.judge_k を n_k ＝ 0 で呼ぶ（n_K は後から当て直す・M6）。"""
     res = {"comparisons": {arm: {o: e}}, "arms_reproduced": True,
@@ -377,6 +390,10 @@ def scenarios(nday_counts: list[int] | None, quick: bool) -> list[dict]:
                 out.append({"name": f"ask:tau{tau}:{nd_name}:{per}d", "cmp": "ask",
                             "tau_ms": tau * 1000, "p0": 0.05, "theta": 0.0, "nd": nd,
                             "days": per})
+            for dc in ASK_CONST_S:
+                out.append({"name": f"ask:const{dc}:{nd_name}:{per}d", "cmp": "ask",
+                            "ask_const_ms": dc * 1000, "tau_ms": 0, "p0": 0.05, "theta": 0.0,
+                            "nd": nd, "days": per})
             out.append({"name": f"ask:sharp_null:{nd_name}:{per}d", "cmp": "ask",
                         "sharp_null_ask": True, "tau_ms": 0, "p0": 0.05, "theta": 0.0, "nd": nd,
                         "days": per})
@@ -386,7 +403,7 @@ def scenarios(nday_counts: list[int] | None, quick: bool) -> list[dict]:
                                 "cmp": "invite", "tau_ms": 0, "p0": p0, "theta": th, "nd": nd,
                                 "days": per})
     if quick:
-        out = [sc for sc in out if sc["days"] == 56 and ("tau15" in sc["name"] or "sharp" in
+        out = [sc for sc in out if sc["days"] == 56 and ("const20:" in sc["name"] or "sharp" in
                sc["name"] or "theta0.1:" in sc["name"])][:4]
     return out
 
@@ -410,17 +427,15 @@ def run_one(args) -> dict:
     truth = true_delta(pp, code, pp["dy"] if code == 0 else pp["db"])
     nrng = np.random.default_rng(rng.getrandbits(63))
     kmax = max(ks)
-    redraw_all = nrng.integers(0, 3, size=(kmax, len(pp["arm"])))
+    redraw_all = nrng.integers(0, 3, size=(kmax, len(pp["arm"]))).astype(np.int8)
     out = {"n_arm": n_arm, "n_none": n_none, "dropped": pp["dropped"], "truth": truth, "by_k": {}}
     for k in ks:
         t0 = time.perf_counter()
         e = compare_np(pp, redraw_all[:k], code, o, cfg)
         j = judge(e, n_arm, n_none, cfg, arm_name, o) if e.get("delta") is not None else "判定不能（p が無い）"
         iv = e.get("interval") or {}
-        cov = None
-        if truth is not None and iv.get("lo") is not None:
-            cov = iv["lo"] <= truth <= iv["hi"]
-        out["by_k"][k] = {"judge": j, "p": e.get("p"), "cover": cov,
+        cov_strict, cov = covers(iv, truth)
+        out["by_k"][k] = {"judge": j, "p": e.get("p"), "cover": cov, "cover_strict": cov_strict,
                           "width": (iv["hi"] - iv["lo"]) if iv.get("lo") is not None else None,
                           "secs": time.perf_counter() - t0}
     return out
@@ -452,6 +467,7 @@ def summarize(sc: dict, runs: list[dict], k: int, cfg: dict) -> dict:
     for nk in (0, *NK_CANDIDATES):
         js = []
         cov = []
+        cov_s = []
         for r in runs:
             b = r["by_k"][k]
             if min(r["n_arm"], r["n_none"]) < nk:
@@ -459,6 +475,7 @@ def summarize(sc: dict, runs: list[dict], k: int, cfg: dict) -> dict:
                 continue
             js.append(b["judge"])
             cov.append(bool(b["cover"]))
+            cov_s.append(bool(b.get("cover_strict")))
         n = len(runs)
         cnt: dict = {}
         for j in js:
@@ -466,7 +483,8 @@ def summarize(sc: dict, runs: list[dict], k: int, cfg: dict) -> dict:
         eligible = sum(1 for r in runs if min(r["n_arm"], r["n_none"]) >= nk)
         d["by_nk"][nk] = {"judge_share": {kk: v / n for kk, v in sorted(cnt.items())},
                           "eligible": eligible,
-                          "cover_all": (sum(cov) / len(cov)) if cov else 0.0}
+                          "cover_all": (sum(cov) / len(cov)) if cov else 0.0,
+                          "cover_strict_all": (sum(cov_s) / len(cov_s)) if cov_s else 0.0}
     ws = [r["by_k"][k]["width"] for r in runs if r["by_k"][k]["width"] is not None]
     d["width_mean"] = sum(ws) / len(ws) if ws else None
     d["secs_mean"] = sum(r["by_k"][k]["secs"] for r in runs) / len(runs)
@@ -480,7 +498,8 @@ def nk_targets(sc: dict, cfg: dict) -> dict:
     """M7 の規則をどの場面に当てるかを、模擬の値だけで前もって決める（結果の揺れで選ばない）。"""
     null = bool(sc.get("sharp_null_ask")) or (sc["cmp"] == "invite" and sc["theta"] == 0)
     if sc["cmp"] == "ask":
-        big = not sc.get("sharp_null_ask") and sc["tau_ms"] >= cfg["delta_k1_ms"]
+        # v2: τ の場面は (iii) に当てない（真の差が δ に届かない・判断 5・6）。一定の量の場面だけ。
+        big = sc.get("ask_const_ms") is not None and sc["ask_const_ms"] >= cfg["delta_k1_ms"]
     else:
         big = sc["theta"] >= cfg["delta_k2"] - 1e-12
     return {"null": null, "big": big}
@@ -517,7 +536,7 @@ def pick_nk(summ: dict, scs: dict, cfg: dict | None = None) -> dict:
 def run(pool_path: str, nday_path: str, out_path: str, quick: bool = False) -> None:
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     cond = (EXP / "conditions.md").read_text(encoding="utf-8")
-    if "<!-- conditions: fixed -->" not in cond:
+    if COND_MARK not in cond:
         raise SystemExit("conditions.md が固定されていない（記録で回すのは固定の後）")
     cfg = load_cfg()
     if cfg["delta_k1_ms"] is None or cfg["delta_k2"] is None:
@@ -699,7 +718,7 @@ def selftest() -> None:
         return {"reps": reps, "by_nk": {nk: {"eligible": eligible, "judge_share": share,
                                               "cover_all": cover} for nk in NK_CANDIDATES}}
     scs = {"n": {"cmp": "ask", "sharp_null_ask": True, "tau_ms": 0, "theta": 0},
-           "b": {"cmp": "ask", "tau_ms": 15000, "theta": 0},
+           "b": {"cmp": "ask", "ask_const_ms": 20000, "tau_ms": 0, "theta": 0},
            "i": {"cmp": "invite", "tau_ms": 0, "theta": 0.10}}
     good = {"n": sm(200, {"あり（Δ > 0）": 0.02}, 0.95), "b": sm(200, {"δ より小さい": 0.01}, 0.95),
             "i": sm(200, {"δ より小さい": 0.01}, 0.95)}
@@ -713,8 +732,27 @@ def selftest() -> None:
     ok(pick_nk({**good, "n": sm(100, {"あり（Δ > 0）": 0.06}, 0.95)}, scs, cfg)["n_k"] is None,
        "割合は使える回で数え直す（0.06 × 200/100）")
     ok(pick_nk({**good, "b": sm(200, {"δ より小さい": 0.5}, 0.95)},
-               {**scs, "b": {**scs["b"], "tau_ms": 10000}}, cfg)["n_k"] == NK_CANDIDATES[0],
+               {**scs, "b": {**scs["b"], "ask_const_ms": 10000}}, cfg)["n_k"] == NK_CANDIDATES[0],
        "δ 未満の場面には (iii) を当てない")
+    ok(pick_nk({**good, "b": sm(200, {"δ より小さい": 0.5}, 0.95)},
+               {**scs, "b": {"cmp": "ask", "tau_ms": 30000, "theta": 0}}, cfg)["n_k"]
+       == NK_CANDIDATES[0], "v2: τ の場面には (iii) を当てない（τ 30 秒でも）")
+    ok(nk_targets({"cmp": "ask", "ask_const_ms": 15000, "tau_ms": 0, "theta": 0}, cfg)["big"],
+       "一定の量 ＝ δ にも (iii) を当てる")
+    ok(not nk_targets({"cmp": "ask", "ask_const_ms": 20000, "tau_ms": 0, "theta": 0}, cfg)["null"],
+       "一定の量の場面は帰無ではない")
+    # 5f. 被覆の数え方（v2・判断 7）: 広げた区間で数え、strict も出す
+    iv_ = {"lo": 3000.0, "hi": 8000.0, "grid": [-180000.0, 180000.0, 1000.0]}
+    ok(covers(iv_, 8500.0) == (False, True), "上端と次の格子点の間は広げた区間で被覆")
+    ok(covers(iv_, 2000.0) == (False, True), "下端の隣の格子点ちょうどは被覆")
+    ok(covers(iv_, 9000.5) == (False, False), "隣の格子点の外は被覆しない")
+    ok(covers(iv_, 5000.0) == (True, True), "内側")
+    ok(covers({"lo": None}, 1.0) == (None, None) and covers(iv_, None) == (None, None), "区間か真の差が無い")
+    runs_c = [{"n_arm": 50, "n_none": 50, "dropped": 0, "truth": 1.0,
+               "by_k": {500: {"judge": "x", "p": 0.5, "cover": True, "cover_strict": False,
+                              "width": 1.0, "secs": 0}}}]
+    smc = summarize({"cmp": "ask"}, runs_c, 500, cfg)["by_nk"][0]
+    ok(smc["cover_all"] == 1.0 and smc["cover_strict_all"] == 0.0, "M7 の (ii) は広げた区間")
     # 6. 模擬 1 人: (b) ≥ (c)・鋭い帰無で真の差 0・決定性
     pool = synth_pool(random.Random(7))
     sc = {"name": "t", "cmp": "ask", "tau_ms": 10000, "p0": 0.05, "theta": 0.10,
@@ -725,6 +763,10 @@ def selftest() -> None:
     ok((p0_["dy"] >= 0).all(), "τ 0 なら代価は負にならない（押下を消すだけ）")
     pp2 = person(pool, sc, random.Random(3), cfg, 56)
     ok(all((pp[k] == pp2[k]).all() for k in ("s", "arm", "y", "bm")), "同じ種で同じ")
+    pc = person(pool, {**sc, "ask_const_ms": 20000}, random.Random(3), cfg, 56)
+    ok((pc["dy"] == 20000).all(), "一定の量の場面は全機会で差 ＝ D")
+    ok(true_delta(pc, 0, pc["dy"]) == 20000, "一定の量の場面の真の差 ＝ D")
+    ok(((pc["y"] - pp["y"])[pp["arm"] != 0] == 0).all(), "一定の量は (a) 以外の結果を変えない")
     pn = person(pool, {**sc, "sharp_null_ask": True, "theta": 0.0}, random.Random(3), cfg, 56)
     ok(not pn["dy"].any() and not pn["db"].any(), "鋭い帰無は差 0")
     ok(set(np.unique(pp["s"]).tolist()) == {0, 1, 2}, "56 日は 3 つの層")
@@ -741,6 +783,15 @@ def selftest() -> None:
     js, cov = mini({**base, "name": "big", "tau_ms": 30000})
     ok(sum(j.startswith("あり") for j in js) >= 40, "τ 30 秒で代価あり")
     ok(sum(cov) / len(cov) >= 0.80, "τ 30 秒の被覆（効果が一定でなくても）")
+    js, cov = mini({**base, "name": "const", "tau_ms": 0, "ask_const_ms": 20000})
+    ok(sum(j.startswith("あり") for j in js) >= 55, "一定の量 20 秒で代価あり")
+    ok(sum(j == "δ より小さい" for j in js) == 0, "一定の量 20 秒で「δ より小さい」は出ない")
+    ok(sum(cov) / len(cov) >= 0.90, "一定の量の被覆（広げた区間）")
+    # v2 の場面の格子: 一定の量の場面が期間ごと・機会の数ごとにあり、K の候補と基準
+    scs_all = scenarios([20] * 7, False)
+    ok(sum(1 for x in scs_all if x.get("ask_const_ms") == 20000) == len(PERIODS) + len(POISSON_MEANS),
+       "一定の量の場面は 4 期間 ＋ Poisson 3 つ")
+    ok(KS == (500, 1000, 2000, 5000) and K_REF == 10000, "K の候補と基準（v2）")
     js, _ = mini({"cmp": "invite", "name": "inv", "tau_ms": 0, "p0": 0.05, "theta": 0.0,
                   "nd": 6.3, "days": 56})
     ok(sum(j.startswith("あり") or j.startswith("逆向き") for j in js) <= 8, "誘いの帰無")
