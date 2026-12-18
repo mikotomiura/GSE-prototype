@@ -1,0 +1,114 @@
+{
+ "IST": {
+  "developers": 18,
+  "developer": 18,
+  "programmers": 2,
+  "practitioners": 11,
+  "total": 661
+ },
+ "SCP": {
+  "developers": 0,
+  "developer": 0,
+  "programmers": 3,
+  "practitioners": 1,
+  "total": 297
+ },
+ "IJHCS": {
+  "developers": 0,
+  "developer": 0,
+  "programmers": 1,
+  "practitioners": 0,
+  "total": 466
+ },
+ "SQJ": {
+  "developers": 2,
+  "developer": 2,
+  "programmers": 0,
+  "practitioners": 2,
+  "total": 140
+ },
+ "JSEP": {
+  "developers": 8,
+  "developer": 8,
+  "programmers": 0,
+  "practitioners": 3,
+  "total": 266
+ },
+ "SPE": {
+  "developers": 5,
+  "developer": 5,
+  "programmers": 0,
+  "practitioners": 0,
+  "total": 231
+ },
+ "TSE": {
+  "developers": 15,
+  "developer": 15,
+  "programmers": 1,
+  "practitioners": 2,
+  "total": 652
+ },
+ "TOSEM": {
+  "developers": 18,
+  "developer": 18,
+  "programmers": 3,
+  "practitioners": 9,
+  "total": 1101
+ },
+ "IEEESW": {
+  "developers": 22,
+  "developer": 22,
+  "programmers": 0,
+  "practitioners": 11,
+  "total": 497
+ },
+ "JSERD": {
+  "developers": 3,
+  "developer": 3,
+  "programmers": 1,
+  "practitioners": 1,
+  "total": 67
+ },
+ "IwC": {
+  "developers": 1,
+  "developer": 1,
+  "programmers": 0,
+  "practitioners": 1,
+  "total": 165
+ },
+ "BIT": {
+  "developers": 2,
+  "developer": 2,
+  "programmers": 0,
+  "practitioners": 0,
+  "total": 788
+ },
+ "ASE": {
+  "developers": 5,
+  "developer": 5,
+  "programmers": 0,
+  "practitioners": 0,
+  "total": 288
+ },
+ "Prog": {
+  "developers": 1,
+  "developer": 1,
+  "programmers": 1,
+  "practitioners": 0,
+  "total": 39
+ },
+ "EMSE(ref)": {
+  "developers": 27,
+  "developer": 27,
+  "programmers": 3,
+  "practitioners": 13,
+  "total": 549
+ },
+ "JSS(ref)": {
+  "developers": 16,
+  "developer": 16,
+  "programmers": 3,
+  "practitioners": 11,
+  "total": 843
+ }
+}

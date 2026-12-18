@@ -1,0 +1,1003 @@
+{
+ "queries": {
+  "debug": "debugging",
+  "help": "(help OR \"help-seeking\" OR \"information seeking\" OR \"information needs\")",
+  "dev_obs": "developers AND (observational OR observe OR \"think-aloud\" OR \"field study\" OR \"eye tracking\" OR behavior OR behaviour)",
+  "replic": "(replication OR reanalysis OR \"re-analysis\" OR reproduction OR \"secondary analysis\")",
+  "validity": "(\"construct validity\" OR measurement OR \"threats to validity\" OR \"research methods\" OR metascience)"
+ },
+ "date_filter": "from_publication_date:2024-01-01,to_publication_date:2026-12-31,type:article",
+ "results": {
+  "IST": {
+   "source_id": "S205010575",
+   "display_name": "Information and Software Technology",
+   "issn_l": "0950-5849",
+   "total_articles": 661,
+   "q": {
+    "debug": {
+     "count": 2,
+     "examples": [
+      [
+       2025,
+       "Newcomers’ experiences during debugging: A cognitive inclusivity perspective using GenderMag",
+       "https://doi.org/10.1016/j.infsof.2025.107932"
+      ],
+      [
+       2026,
+       "How developers experience debugging unfamiliar codebases with code tours generated and evaluated by local LLMS",
+       "https://doi.org/10.1016/j.infsof.2026.108408"
+      ]
+     ]
+    },
+    "help": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "What helps Agile remote teams to be successful in developing software? Empirical evidence",
+       "https://doi.org/10.1016/j.infsof.2024.107593"
+      ],
+      [
+       2026,
+       "How vulnerability explanations help software practitioners confirm and fix code vulnerabilities",
+       "https://doi.org/10.1016/j.infsof.2026.108086"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 3,
+     "examples": [
+      [
+       2025,
+       "Re-evaluating metamorphic testing of chess engines: A replication study",
+       "https://doi.org/10.1016/j.infsof.2025.107679"
+      ],
+      [
+       2024,
+       "Investigating the relationship between personalities and agile team climate: A replicated study",
+       "https://doi.org/10.1016/j.infsof.2024.107407"
+      ],
+      [
+       2024,
+       "Evaluating the understandability and user acceptance of Attack-Defense Trees: Original experiment and replication",
+       "https://doi.org/10.1016/j.infsof.2024.107624"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "Automating modern code review processes with code similarity measurement",
+       "https://doi.org/10.1016/j.infsof.2024.107490"
+      ],
+      [
+       2024,
+       "Software aging oriented trustworthiness measurement based on weighted Boltzmann entropy",
+       "https://doi.org/10.1016/j.infsof.2024.107606"
+      ]
+     ]
+    }
+   }
+  },
+  "SCP": {
+   "source_id": "S21029587",
+   "display_name": "Science of Computer Programming",
+   "issn_l": "0167-6423",
+   "total_articles": 297,
+   "q": {
+    "debug": {
+     "count": 3,
+     "examples": [
+      [
+       2024,
+       "Chamelon : A Delta-Debugger for OCaml",
+       "https://doi.org/10.1016/j.scico.2026.103511"
+      ],
+      [
+       2024,
+       "Evaluating the Effectiveness of Size-Limited Execution Trace with Near-Omniscient Debugging",
+       "https://doi.org/10.1016/j.scico.2024.103117"
+      ],
+      [
+       2026,
+       "Revealing unseen differences: A change metric perspective on deep learning software lifecycle for fine-tuning data debugging",
+       "https://doi.org/10.1016/j.scico.2026.103471"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 1,
+     "examples": [
+      [
+       2026,
+       "Assessing and refining user stories using large language models: a replication study in a real-world organizational software-development setting",
+       "https://doi.org/10.1016/j.scico.2026.103575"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 0,
+     "examples": []
+    }
+   }
+  },
+  "IJHCS": {
+   "source_id": "S4210190811",
+   "display_name": "International Journal of Human-Computer Studies",
+   "issn_l": "1071-5819",
+   "total_articles": 466,
+   "q": {
+    "debug": {
+     "count": 1,
+     "examples": [
+      [
+       2025,
+       "“This is human intelligence debugging artificial intelligence”: Examining how people prompt GPT in seeking mental health support",
+       "https://doi.org/10.1016/j.ijhcs.2025.103555"
+      ]
+     ]
+    },
+    "help": {
+     "count": 5,
+     "examples": [
+      [
+       2026,
+       "Exploring process collapse and compensatory behavior: Profiling and scaffolding help-seeking with an AI tutor",
+       "https://doi.org/10.1016/j.ijhcs.2026.103980"
+      ],
+      [
+       2024,
+       "I'm not upset–I get it: Effects of co-workers' stress cues on help-seekers' social diction and empathy in telecommuting",
+       "https://doi.org/10.1016/j.ijhcs.2024.103218"
+      ],
+      [
+       2024,
+       "Information that matters: Exploring information needs of people affected by algorithmic decisions",
+       "https://doi.org/10.1016/j.ijhcs.2024.103380"
+      ],
+      [
+       2025,
+       "Help please! Deriving social support from Geminoid DK, Pepper, and AIBO as companion robots",
+       "https://doi.org/10.1016/j.ijhcs.2025.103577"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 3,
+     "examples": [
+      [
+       2024,
+       "Development of a measurement instrument for pedestrians’ initial trust in automated vehicles",
+       "https://doi.org/10.1016/j.ijhcs.2024.103344"
+      ],
+      [
+       2024,
+       "Using animation to develop a usability questionnaire: Scale development and psychological measurements",
+       "https://doi.org/10.1016/j.ijhcs.2024.103258"
+      ],
+      [
+       2025,
+       "Should we use the NASA-TLX in HCI? A review of theoretical and methodological issues around Mental Workload Measurement",
+       "https://doi.org/10.1016/j.ijhcs.2025.103515"
+      ]
+     ]
+    }
+   }
+  },
+  "SQJ": {
+   "source_id": "S7504070",
+   "display_name": "Software Quality Journal",
+   "issn_l": "0963-9314",
+   "total_articles": 140,
+   "q": {
+    "debug": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "A source model simplification method to assist model transformation debugging",
+       "https://doi.org/10.1007/s11219-024-09676-2"
+      ],
+      [
+       2025,
+       "Predictive framework of software reliability analysis under multiple change points and imperfect debugging",
+       "https://doi.org/10.1007/s11219-025-09718-3"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Programming languages ranking based on energy measurements",
+       "https://doi.org/10.1007/s11219-024-09690-4"
+      ]
+     ]
+    }
+   }
+  },
+  "JSEP": {
+   "source_id": "S4210172359",
+   "display_name": "Journal of Software: Evolution and Process",
+   "issn_l": "2047-7473",
+   "total_articles": 266,
+   "q": {
+    "debug": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Evaluation of the fixed‐point iteration of minimizing delta debugging",
+       "https://doi.org/10.1002/smr.2702"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 1,
+     "examples": [
+      [
+       2025,
+       "Using Dynamic and Static Techniques to Establish Traceability Links Between Production Code and Test Code on Python Projects: A Replication Study",
+       "https://doi.org/10.1002/smr.70011"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 0,
+     "examples": []
+    }
+   }
+  },
+  "SPE": {
+   "source_id": "S122199241",
+   "display_name": "Software Practice and Experience (FIRST HIT, not exact)",
+   "issn_l": "0038-0644",
+   "total_articles": 231,
+   "q": {
+    "debug": {
+     "count": 0,
+     "examples": []
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 2,
+     "examples": [
+      [
+       2026,
+       "Repository‐Level Developer Behavior Signals From Pull Request Data",
+       "https://doi.org/10.1002/spe.70117"
+      ],
+      [
+       2024,
+       "Analysis of Software Developers' Programming Language Preferences and Community Behavior From Big5 Personality Traits",
+       "https://doi.org/10.1002/spe.3381"
+      ]
+     ]
+    },
+    "replic": {
+     "count": 1,
+     "examples": [
+      [
+       2025,
+       "Concurrency Contracts for Designing Highly Available Replicated Data Types",
+       "https://doi.org/10.1002/spe.3430"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "Application of a Size Measurement Standard for Data Warehouse Projects",
+       "https://doi.org/10.1002/spe.3391"
+      ],
+      [
+       2026,
+       "The Import Tax: A Longitudinal Measurement of Startup Cost in the Python Ecosystem",
+       "https://doi.org/10.1002/spe.70133"
+      ]
+     ]
+    }
+   }
+  },
+  "TSE": {
+   "source_id": "S8351582",
+   "display_name": "IEEE Transactions on Software Engineering",
+   "issn_l": "0098-5589",
+   "total_articles": 652,
+   "q": {
+    "debug": {
+     "count": 7,
+     "examples": [
+      [
+       2026,
+       "ASAD: Adaptive Software Agents for Debugging",
+       "https://doi.org/10.1109/tse.2026.3749479"
+      ],
+      [
+       2024,
+       "Automatic Debugging of Design Faults in MapReduce Applications",
+       "https://doi.org/10.1109/tse.2024.3369766"
+      ],
+      [
+       2025,
+       "Simplifying and Isolating Failure-Inducing Input: A Retrospective on Delta Debugging",
+       "https://doi.org/10.1109/tse.2025.3537167"
+      ],
+      [
+       2024,
+       "Towards a Cognitive Model of Dynamic Debugging: Does Identifier Construction Matter?",
+       "https://doi.org/10.1109/tse.2024.3465222"
+      ]
+     ]
+    },
+    "help": {
+     "count": 2,
+     "examples": [
+      [
+       2025,
+       "How Can ChatGPT Support Human Security Testers to Help Mitigate Supply Chain Attacks?",
+       "https://doi.org/10.1109/tse.2025.3632765"
+      ],
+      [
+       2025,
+       "A Little Help Goes a Long Way: Tutoring LLMs in Solving Competitive Programming Through Hints",
+       "https://doi.org/10.1109/tse.2025.3614204"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 4,
+     "examples": [
+      [
+       2024,
+       "Evaluating Diverse Large Language Models for Automatic and General Bug Reproduction",
+       "https://doi.org/10.1109/tse.2024.3450837"
+      ],
+      [
+       2024,
+       "Mole: Efficient Crash Reproduction in Android Applications With Enforcing Necessary UI Events",
+       "https://doi.org/10.1109/tse.2024.3428543"
+      ],
+      [
+       2026,
+       "From Open Source to Industry: A Replication Study of AAA Test Structure in Envestnet",
+       "https://doi.org/10.1109/tse.2026.3710992"
+      ],
+      [
+       2026,
+       "Mining Feature Requests and Bug Reports from Tweets and App Store Reviews: Are We There Yet? Insights from a Replication Study",
+       "https://doi.org/10.1109/tse.2026.3743853"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 4,
+     "examples": [
+      [
+       2025,
+       "Qualitative Research Methods in Software Engineering: Past, Present, and Future",
+       "https://doi.org/10.1109/tse.2025.3538751"
+      ],
+      [
+       2025,
+       "Toward Measurement-Based Software Engineering",
+       "https://doi.org/10.1109/tse.2025.3541922"
+      ],
+      [
+       2025,
+       "LLM-Based Automation of COSMIC Functional Size Measurement From Use Cases",
+       "https://doi.org/10.1109/tse.2025.3554562"
+      ],
+      [
+       2026,
+       "A Measurement Study of npm Provenance Adoption Around the 2025 Classic-Token Revocation: Coincidence Is Not Identification",
+       "https://doi.org/10.1109/tse.2026.3756475"
+      ]
+     ]
+    }
+   }
+  },
+  "TOSEM": {
+   "source_id": "S142627899",
+   "display_name": "ACM Transactions on Software Engineering and Methodology",
+   "issn_l": "1049-331X",
+   "total_articles": 1101,
+   "q": {
+    "debug": {
+     "count": 8,
+     "examples": [
+      [
+       2025,
+       "Testing and Debugging Quantum Programs: The Road to 2030",
+       "https://doi.org/10.1145/3715106"
+      ],
+      [
+       2024,
+       "Mitigating Debugger-based Attacks to Java Applications with Self-debugging",
+       "https://doi.org/10.1145/3631971"
+      ],
+      [
+       2025,
+       "DREAM: Debugging and Repairing AutoML Pipelines",
+       "https://doi.org/10.1145/3702992"
+      ],
+      [
+       2025,
+       "ROSE: An IDE-Based Interactive Repair Framework for Debugging",
+       "https://doi.org/10.1145/3705306"
+      ]
+     ]
+    },
+    "help": {
+     "count": 3,
+     "examples": [
+      [
+       2024,
+       "Can GitHub Issues Help in App Review Classifications?",
+       "https://doi.org/10.1145/3678170"
+      ],
+      [
+       2024,
+       "Help Them Understand: Testing and Improving Voice User Interfaces",
+       "https://doi.org/10.1145/3654438"
+      ],
+      [
+       2026,
+       "Can Emulating Semantic Translation Help LLMs with Code Translation? A Study Based on Pseudocode",
+       "https://doi.org/10.1145/3790101"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 1,
+     "examples": [
+      [
+       2026,
+       "Developers’ Experience with Generative AI Beyond Productivity Assessment – Insights from an Empirical Mixed-Methods Field Study",
+       "https://doi.org/10.1145/3847122"
+      ]
+     ]
+    },
+    "replic": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Replication in Requirements Engineering: The NLP for RE Case",
+       "https://doi.org/10.1145/3658669"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 7,
+     "examples": [
+      [
+       2024,
+       "Measurement of Embedding Choices on Cryptographic API Completion Tasks",
+       "https://doi.org/10.1145/3625291"
+      ],
+      [
+       2024,
+       "Enhancing Energy-Awareness in Deep Learning through Fine-Grained Energy Measurement",
+       "https://doi.org/10.1145/3680470"
+      ],
+      [
+       2025,
+       "Faster and Better Quantum Software Testing through Specification Reduction and Projective Measurements",
+       "https://doi.org/10.1145/3714468"
+      ],
+      [
+       2025,
+       "Automatically Learning a Precise Measurement for Fault Diagnosis Capability of Test Cases",
+       "https://doi.org/10.1145/3712189"
+      ]
+     ]
+    }
+   }
+  },
+  "IEEESW": {
+   "source_id": "S6725529",
+   "display_name": "IEEE Software",
+   "issn_l": "0740-7459",
+   "total_articles": 497,
+   "q": {
+    "debug": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Testing, Debugging, and Log Analysis With Modern AI Tools",
+       "https://doi.org/10.1109/ms.2023.3339408"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 4,
+     "examples": [
+      [
+       2025,
+       "Is 42 the Answer?: A Practitioner’s Tale of Measurements",
+       "https://doi.org/10.1109/ms.2025.3623659"
+      ],
+      [
+       2024,
+       "Software Size Measurement: Bridging Research and Practice",
+       "https://doi.org/10.1109/ms.2024.3358079"
+      ],
+      [
+       2025,
+       "Energy Consumption of Web Applications: Measurement Challenges in Practice",
+       "https://doi.org/10.1109/ms.2025.3641504"
+      ],
+      [
+       2026,
+       "Engineering Integrated Real-Time Measurement Systems for Track and Field Athletics",
+       "https://doi.org/10.1109/ms.2026.3685066"
+      ]
+     ]
+    }
+   }
+  },
+  "JSERD": {
+   "source_id": "S2490763971",
+   "display_name": "Journal of Software Engineering Research and Development",
+   "issn_l": "2195-1721",
+   "total_articles": 67,
+   "q": {
+    "debug": {
+     "count": 0,
+     "examples": []
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 0,
+     "examples": []
+    }
+   }
+  },
+  "IwC": {
+   "source_id": "S23117883",
+   "display_name": "Interacting with Computers",
+   "issn_l": "0953-5438",
+   "total_articles": 165,
+   "q": {
+    "debug": {
+     "count": 0,
+     "examples": []
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Sentence Completion as a User Experience Research Method: Recommendations From an Experimental Study",
+       "https://doi.org/10.1093/iwc/iwae002"
+      ]
+     ]
+    }
+   }
+  },
+  "BIT": {
+   "source_id": "S123849098",
+   "display_name": "Behaviour and Information Technology",
+   "issn_l": "0144-929X",
+   "total_articles": 788,
+   "q": {
+    "debug": {
+     "count": 0,
+     "examples": []
+    },
+    "help": {
+     "count": 5,
+     "examples": [
+      [
+       2024,
+       "Modeling perceived information needs in human-AI teams: improving AI teammate utility and driving team cognition",
+       "https://doi.org/10.1080/0144929x.2024.2396476"
+      ],
+      [
+       2025,
+       "Extending the planned risk information seeking model (PRISM) in the context of artificial intelligence: from the perspective of individual differences",
+       "https://doi.org/10.1080/0144929x.2025.2517211"
+      ],
+      [
+       2025,
+       "Will you help AI? A longitudinal study on the relationship between interacting with chatbots and altruistic willingness towards AI",
+       "https://doi.org/10.1080/0144929x.2025.2481640"
+      ],
+      [
+       2025,
+       "Towards a strengths-based PEER framework: how peer learning behaviours help develop ICT competencies in older adults",
+       "https://doi.org/10.1080/0144929x.2025.2525304"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 6,
+     "examples": [
+      [
+       2025,
+       "Design and development of a mobile mental health application for individuals with depression and anxiety: design science research methods",
+       "https://doi.org/10.1080/0144929x.2025.2481639"
+      ],
+      [
+       2024,
+       "A measurement model of online privacy cognitions in a sample of U.S. adolescents",
+       "https://doi.org/10.1080/0144929x.2024.2305286"
+      ],
+      [
+       2024,
+       "User-Avatar discrepancy scale: a comparative measurement of self and avatar views",
+       "https://doi.org/10.1080/0144929x.2024.2381603"
+      ],
+      [
+       2026,
+       "Classification, measurement, and antecedents of users’ cyber-incivility on social media",
+       "https://doi.org/10.1080/0144929x.2026.2623945"
+      ]
+     ]
+    }
+   }
+  },
+  "ASE": {
+   "source_id": "S4210177399",
+   "display_name": "Automated Software Engineering",
+   "issn_l": "0928-8910",
+   "total_articles": 288,
+   "q": {
+    "debug": {
+     "count": 3,
+     "examples": [
+      [
+       2026,
+       "Goanna: a novel approach for automated type error debugging",
+       "https://doi.org/10.1007/s10515-026-00656-3"
+      ],
+      [
+       2026,
+       "SolQDebug: Debug solidity quickly for interactive immediacy in smart contract development",
+       "https://doi.org/10.1007/s10515-026-00618-9"
+      ],
+      [
+       2026,
+       "IntentChecker: an intent-model-based debugging assistant for mitigating numeric logic errors in solidity",
+       "https://doi.org/10.1007/s10515-026-00705-x"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 1,
+     "examples": [
+      [
+       2026,
+       "Actionable insights from developer behavior: a practical approach to software defect prediction",
+       "https://doi.org/10.1007/s10515-026-00642-9"
+      ]
+     ]
+    },
+    "replic": {
+     "count": 4,
+     "examples": [
+      [
+       2026,
+       "BugRepro: enhancing android bug reproduction with domain-specific knowledge integration",
+       "https://doi.org/10.1007/s10515-026-00636-7"
+      ],
+      [
+       2024,
+       "Bug reports priority classification models. Replication study",
+       "https://doi.org/10.1007/s10515-024-00432-1"
+      ],
+      [
+       2025,
+       "Causes and effects of fitness landscapes in system test generation: a replication study",
+       "https://doi.org/10.1007/s10515-025-00539-z"
+      ],
+      [
+       2026,
+       "New criteria for test case prioritization for software product lines. A replication and extension study",
+       "https://doi.org/10.1007/s10515-026-00619-8"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 3,
+     "examples": [
+      [
+       2025,
+       "Automating software size measurement from python code using language models",
+       "https://doi.org/10.1007/s10515-025-00571-z"
+      ],
+      [
+       2024,
+       "Test case selection and prioritization approach for automated regression testing using ontology and COSMIC measurement",
+       "https://doi.org/10.1007/s10515-024-00447-8"
+      ],
+      [
+       2026,
+       "Qualifying AI software quality evaluators: a measurement systems analysis protocol for LLM code review and automated quality gates",
+       "https://doi.org/10.1007/s10515-026-00701-1"
+      ]
+     ]
+    }
+   }
+  },
+  "Prog": {
+   "source_id": "S4210199781",
+   "display_name": "The Art Science and Engineering of Programming (FIRST HIT, not exact)",
+   "issn_l": "2473-7321",
+   "total_articles": 39,
+   "q": {
+    "debug": {
+     "count": 2,
+     "examples": [
+      [
+       2025,
+       "PolyDebug: A Framework for Polyglot Debugging",
+       "https://doi.org/10.22152/programming-journal.org/2025/10/13"
+      ],
+      [
+       2024,
+       "LiveRec: Prototyping Probes by Framing Debug Protocols",
+       "https://doi.org/10.22152/programming-journal.org/2024/8/16"
+      ]
+     ]
+    },
+    "help": {
+     "count": 0,
+     "examples": []
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 0,
+     "examples": []
+    },
+    "validity": {
+     "count": 0,
+     "examples": []
+    }
+   }
+  },
+  "EMSE(ref)": {
+   "source_id": "S109852484",
+   "display_name": "Empirical Software Engineering",
+   "issn_l": "1382-3256",
+   "total_articles": 549,
+   "q": {
+    "debug": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "Explainable automated debugging via large language model-driven scientific debugging",
+       "https://doi.org/10.1007/s10664-024-10594-x"
+      ],
+      [
+       2026,
+       "An exploratory eye tracking study on how developers classify and debug Python code in different paradigms",
+       "https://doi.org/10.1007/s10664-025-10774-3"
+      ]
+     ]
+    },
+    "help": {
+     "count": 1,
+     "examples": [
+      [
+       2024,
+       "Does using Bazel help speed up continuous integration builds?",
+       "https://doi.org/10.1007/s10664-024-10497-x"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 1,
+     "examples": [
+      [
+       2026,
+       "An exploratory eye tracking study on how developers classify and debug Python code in different paradigms",
+       "https://doi.org/10.1007/s10664-025-10774-3"
+      ]
+     ]
+    },
+    "replic": {
+     "count": 7,
+     "examples": [
+      [
+       2024,
+       "An extensive replication study of the ABLoTS approach for bug localization",
+       "https://doi.org/10.1007/s10664-024-10537-6"
+      ],
+      [
+       2024,
+       "Examining ownership models in software teams: A systematic literature review and a replication study",
+       "https://doi.org/10.1007/s10664-024-10538-5"
+      ],
+      [
+       2025,
+       "Opportunities and security risks of technical leverage: A replication study on the NPM ecosystem",
+       "https://doi.org/10.1007/s10664-025-10648-8"
+      ],
+      [
+       2024,
+       "Reinforcement learning for online testing of autonomous driving systems: a replication and extension study",
+       "https://doi.org/10.1007/s10664-024-10562-5"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 0,
+     "examples": []
+    }
+   }
+  },
+  "JSS(ref)": {
+   "source_id": "S37879656",
+   "display_name": "Journal of Systems and Software",
+   "issn_l": "0164-1212",
+   "total_articles": 843,
+   "q": {
+    "debug": {
+     "count": 1,
+     "examples": [
+      [
+       2026,
+       "An empirical eye-tracking study of cross-lingual program comprehension and debugging",
+       "https://doi.org/10.1016/j.jss.2026.112793"
+      ]
+     ]
+    },
+    "help": {
+     "count": 3,
+     "examples": [
+      [
+       2024,
+       "Information needs in bug reports for web applications",
+       "https://doi.org/10.1016/j.jss.2024.112230"
+      ],
+      [
+       2026,
+       "Investigating the potential of using worked examples to help resolve issues in a GitHub project",
+       "https://doi.org/10.1016/j.jss.2026.112810"
+      ],
+      [
+       2026,
+       "How can large language models help novice programmers? An exploratory study in educational setting",
+       "https://doi.org/10.1016/j.jss.2026.113073"
+      ]
+     ]
+    },
+    "dev_obs": {
+     "count": 0,
+     "examples": []
+    },
+    "replic": {
+     "count": 2,
+     "examples": [
+      [
+       2024,
+       "On the effectiveness of developer features in code smell prioritization: A replication study",
+       "https://doi.org/10.1016/j.jss.2024.111968"
+      ],
+      [
+       2026,
+       "Application monitoring for bug reproduction in web applications: An action research study",
+       "https://doi.org/10.1016/j.jss.2026.113061"
+      ]
+     ]
+    },
+    "validity": {
+     "count": 1,
+     "examples": [
+      [
+       2025,
+       "Automating software size measurement with language models: Insights from industrial case studies",
+       "https://doi.org/10.1016/j.jss.2025.112638"
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
