@@ -306,3 +306,13 @@
 - **システムが組んだ PDF の確認**（36 頁）: 表紙・カバーレター・Highlights・原稿 29 頁（上げた PDF と文字列が同じ。違いはシステムが足した "Click here to view linked References" の 1 行だけ）・LaTeX へのリンク 3 頁・申告。図 1・表 1〜7・参考文献・ORCID あり・GSE 0 件。システムは上げた PDF をそのまま使い、LaTeX からは組んでいない。
 - **画面の操作の技術メモ**（次に EM を触るとき用）: EM は内側の iframe に画面があり、Chrome の file_upload は届かない → 外側に中継の `<input type=file>` を作って受け、DataTransfer で iframe の入力へ移した。分類とキーワードのポップアップは別ウィンドウ（タブのグループの外）に開く → 同じページに iframe で開くか、送信の応答を fetch で受けて `opener.classids` / `opener.keywordIDs` を自分で入れて `updateClassifications()` / `updateKeywords()` を呼んだ。要旨の「確認が要る」の印は欄を開いて Next を押すと消える（消えないと Build PDF が無反応）。
 - **次**: 編集者からの返事を待つ（引き継ぎ `_handoff/next-session-p321-jss-reply.md`）。
+
+## 判断 37: JSS は査読に回さず不採択・Elsevier から移送の提案（2026-12-18・枝 B-T）
+
+- **事実**（逐語は `jss-reply-2026-12-18.md`）: 2026-12-17T21:05Z に編集長（D. C. Shepherd）から不採択。理由の文は "This paper is not yet ready for publication in a leading journal. Please consider getting feedback from workshops or conferences prior to submitting to JSS." だけで、Comments to Authors は空。35 秒前に Elsevier の Transfer Your Manuscript から移送の提案（5 誌）。原著者の照会の返事は無い（RQ4 はそのまま）。
+- **分け方**: 範囲（scope）の理由ではなく、出来（readiness・quality）の理由。ただし個別の指摘が無い定型の文で、何が足りないかは分からない。査読者が集まらなかった件ではない（事前の選別の段で落ちた）。EMSE（11-21・査読の手不足）に続いて 2 度目の desk reject。
+- **編集者の勧め（workshop・会議で意見をもらう）**は、登壇しない方針（memory `feedback_venue_no_talk_zero_cost`）と合わない。
+- **移送の候補**: 費用なしで出せるのは HYBRID の IST と SCP だけ（購読型の道。規程の原文は未確認）。Array・High-Confidence Computing・J. Web Semantics は APC のある完全 OA なので外れる。
+- **未決（研究者が決める）**: (a) attack-me の round 3 を先に回すか、(b) 次の投稿先（移送で IST／SCP、移送を断って別の雑誌）。
+- **研究者の決定**（2026-12-18・AskUserQuestion、どちらも推奨の案）: (a) 先に attack-me の round 3 を回して原稿を直す（編集者の役は事前の選別の 4 基準 = 科学的な質・新しさ・英語と体裁・範囲に絞る）。(b) 次の投稿先は Elsevier の移送で IST（購読型）。移送は直した原稿を移送の先で差し替えてから出す。
+- **次**: 引き継ぎ `_handoff/next-session-p321-round3-ist.md`。移送の提案は受けるまで保留（'Decline all' は押さない）。
