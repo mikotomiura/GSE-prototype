@@ -76,7 +76,7 @@
   - [x] Zenodo の下書き 25239061 で DOI 10.5281/zenodo.25239061 を予約 → 原稿の Availability・Code availability・Open Practices の空欄を埋めた（ビルド 0/0/0）
   - [x] Open Practices Statement と公開物の中身を照らした（事前登録・コードとハッシュ・複製の集計・セルの表・得られる得の計算・取り置きは出さない、がそろう）
   - [x] 補足 S1 の検索の全記録: `docs/search-record.md` を公開物に入れ S1 を埋めた（判断 16）
-  - [ ] 投稿の前の引き直し: arXiv・Google Scholar は済み（新しい先行 0 件）。OpenAlex の Q3〜Q8・Q15〜Q19 が残る（枠の 429・判断 16）
+  - [x] 投稿の前の引き直し: arXiv・Google Scholar は 12-16、OpenAlex の Q3〜Q8・Q15〜Q19 は 12-19 に済み（新しい先行 0 件・判断 16）
   - [ ] references.bib の Miura2026seq を論文 3 の新しい版（年明け）に替える
   - [x] レビュー（code-reviewer・security-checker・Codex 2 巡）→ 直し（判断 15）。組み直した写しで verify.sh が両方の形で exit 0
   - [ ] 公開（GitHub の repo を作って push は研究者が `!` で・Zenodo の publish は都度確かめる）は投稿の直前

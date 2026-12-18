@@ -26,7 +26,7 @@
 
 ## 残っていること（研究者の判断が要るものに ◆）
 
-1. （12-16 に一部済み・判断 16）検索の全記録 `docs/search-record.md` を公開物に入れ、S1 を埋めた。arXiv と Google Scholar の引き直しは済み（新しい先行 0 件）。**残り: OpenAlex の Q3〜Q8・Q15〜Q19**（12-16 未明に無料の枠を使い切った）。`python -I .steering/20261215-per-person-power-paper/search-rerun/rerun.py <out> Q3,Q4,Q5,Q6,Q7,Q8,Q15,Q16,Q17,Q18,Q19` → 新しい件の題を読む → search-record.md の PENDING の行を埋める → 組み直して verify.sh。
+1. **（12-19 に済み・判断 16 の追記）** OpenAlex の残りも回し、PENDING を埋めた（新しい先行 0 件・verify.sh は exit 0）。以下は元の文。（12-16 に一部済み・判断 16）検索の全記録 `docs/search-record.md` を公開物に入れ、S1 を埋めた。arXiv と Google Scholar の引き直しは済み（新しい先行 0 件）。**残り: OpenAlex の Q3〜Q8・Q15〜Q19**（12-16 未明に無料の枠を使い切った）。`python -I .steering/20261215-per-person-power-paper/search-rerun/rerun.py <out> Q3,Q4,Q5,Q6,Q7,Q8,Q15,Q16,Q17,Q18,Q19` → 新しい件の題を読む → search-record.md の PENDING の行を埋める → 組み直して verify.sh。
 2. references.bib の `Miura2026seq` を論文 3 の新しい版（年明け）に替える（`\tbd` が残っている）。
 3. ◆ 公開の時期: 投稿の直前。GitHub の repo を作って push するのは研究者が `!` で打つ（自動モードは新しい repo への push を止める・memory）。組み直した写しのコミットは 1 つにまとめ、メッセージは "Version 1.0.0"。タグ v1.0.0。
 4. ◆ Zenodo の publish: .zenodo.json のメタデータを下書きに入れ、v1.0.0 の git archive の zip を上げ、unsubmitted・題・版・ファイル 1 つと md5 を assert してから、研究者に確かめて publish（memory の Zenodo の注・出力はファイルに保存して 1 回だけ）。
