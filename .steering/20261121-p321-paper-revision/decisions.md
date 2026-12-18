@@ -344,3 +344,15 @@
 - **移送**: SCP の提案は予備として残す（'Decline all' を押さない）。提案に期限の記載は無い。IST への移送は使わない。
 - **round 3 への影響**: 編集者の役（E）は Programming 誌の Associate Editor の立場で、選定の基準（"Novelty and Importance"・"Scholarship and Clarity"・Science の論文は "describe the methods or formalisms in detail, as well as any data and scripts used to analyze it"）と、査読なしで落とす条件（英語・要旨の形式）と、長さが中身に見合うかで判定させる。査読者の接地は Programming 誌に載った開発者の研究（例: 2025 "Dynamic Program Slices Change How Developers Diagnose Gradual Run-Time Type Errors"）を候補にする。直しは「本体を 22 頁へ絞り、残りを付録へ移す」と要旨の 6 項目への組み替え。
 - **次**: 引き継ぎ `_handoff/next-session-p321-round3-programming.md`。
+
+## 判断 40: 論文としては止め、引き継ぎの ZIP にまとめる（2026-12-19・研究者の決定）
+
+- **研究者の言**: 「これは論文として書く価値自体があるのかがわからない」→ 私の評価（正す相手の誤読の実例が 1 件だけ・中心の差は恒等式から出る・データが小さい・DF3 を打ち切りとすると D1 の差は 2.6 pp・2 誌で desk reject）を伝えた。推奨は「止める（C）、続けるなら短い論文（B）」。研究者「B もあんま面白くなさそう」→ **論文としては止め、発見の概要をつけて他の人に引き継げる形で渡す**。
+- **作ったもの**: `C:\p321-handover\p321-handover-2026-12-19.zip`（392,314 バイト）。中身は 4 つ。
+  - README.md（英語・発見・弱み・経緯・次の一手）
+  - summary-ja.md（日本語の概要）
+  - preprint.pdf（Zenodo 25247276 から取り直した・SHA-256 `defc76c4…576f9f` が判断 33 と一致）
+  - 再現用リポジトリのタグ `submission-jss-2026-12-16b` の git archive
+  - GSE への言及は 0 件。私信（JSS の通知の全文・照会のメール）は入れていない（JSS の理由の 1 文だけを引いた）。
+- **判断 39 の扱い**: Programming 誌への投稿はしない。round 3 は回さない。引き継ぎ `_handoff/next-session-p321-round3-programming.md` と `next-session-p321-round3-ist.md` は不要になった。Elsevier の移送の提案は放置する（受けない。'Decline all' を押すかは研究者）。
+- **残るもの**: Zenodo の公開物（25247257・25247276）と GitHub の公開リポジトリはそのまま。原著者から返事が来たら、ZIP の README の "Possible next steps" に沿って渡す相手に知らせる。
