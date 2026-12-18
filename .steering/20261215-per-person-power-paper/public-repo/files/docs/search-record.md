@@ -167,25 +167,37 @@ the value given by Zenodo) was also read: its simulations compute expected gains
 model with person means, contain no hypothesis test, permutation or p value, and vary the series length only without a
 difference between people.
 
-## Round 3 (2026-12-16): update of Q1 to Q19 and G1 to G5
+## Round 3 (2026-12-16 and 2026-12-19): update of Q1 to Q19 and G1 to G5
 
 Before submission, every recorded query of rounds 1 and 2 (Q1 to Q19 and G1 to G5) was run again, restricted to works added since the
 first search (2026-11-30). OpenAlex queries added `from_publication_date:2026-11-30` to the filter; arXiv queries added
 `AND submittedDate:[202611300000 TO 202612312359]`; Google Scholar queries were sorted by date (articles added in the
 last year, all types), and the results added on or after 2026-11-30 were counted. All titles of these new results were
-read, and abstracts were read where the title could bear on question (a), (b) or (c).
+read, and abstracts were read where the title could bear on question (a), (b) or (c). Q1, Q2, Q9 to Q14 and G1 to G5
+were run on 2026-12-16; OpenAlex Q3 to Q8 and Q15 to Q19 were run on 2026-12-19, after the daily request limit of the
+free OpenAlex service had been reached on 2026-12-16.
 
-| # | Source | Count on 2026-12-16 (all dates) | New since 2026-11-30 | Titles read / abstracts read |
+| # | Source | Count on the day of the run (all dates) | New since 2026-11-30 | Titles read / abstracts read |
 |---|---|---|---|---|
 | Q1 | OpenAlex | 82 | 0 | 0 / 0 |
 | Q2 | OpenAlex | 141 | 0 | 0 / 0 |
-| Q3 to Q8, Q15 to Q19 | OpenAlex | PENDING | PENDING | PENDING |
+| Q3 | OpenAlex | 66 | 1 | 1 / 0 |
+| Q4 | OpenAlex | 240 | 1 | 1 / 0 |
+| Q5 | OpenAlex | 530 | 4 | 4 / 0 |
+| Q6 | OpenAlex | 69 | 3 | 3 / 2 |
+| Q7 | OpenAlex | 12 | 0 | 0 / 0 |
+| Q8 | OpenAlex | 115 | 0 | 0 / 0 |
 | Q9 | arXiv | 15 | 0 | 0 / 0 |
 | Q10 | arXiv | 875 | 12 | 12 / 3 |
 | Q11 | arXiv | 565 | 4 | 4 / 1 |
 | Q12 | arXiv | 122 | 0 | 0 / 0 |
 | Q13 | arXiv | 4 | 0 | 0 / 0 |
 | Q14 | arXiv | 2,197 | 28 | 28 / 5 |
+| Q15 | OpenAlex | 3,136 | 78 | 78 / 4 |
+| Q16 | OpenAlex | 7 | 0 | 0 / 0 |
+| Q17 | OpenAlex | 130 | 1 | 1 / 0 |
+| Q18 | OpenAlex | 34 | 0 | 0 / 0 |
+| Q19 | OpenAlex | 2 | 0 | 0 / 0 |
 | G1 | Google Scholar | about 44 | 0 | 0 / 0 |
 | G2 | Google Scholar | about 2,760 | 1 | 1 / 0 |
 | G3 | Google Scholar | about 37 | 1 | 1 / 0 |
@@ -196,4 +208,16 @@ The new arXiv results of Q10, Q11 and Q14 overlap (33 distinct records in all). 
 2612.00115, 2612.03187, 2612.04306, 2612.06753 and 2612.21787). The closest, arXiv 2612.00115, reports that individual
 calibration ratings improve the prediction of an individual's fear ratings, with gains from 5 to 10 ratings; it
 measures neither the identification of individuals nor the detection rate of a test. The two new Google Scholar
-results were outside the topic by their titles. No new result bears on the claim.
+results were outside the topic by their titles.
+
+The new OpenAlex results of Q3 and Q4 are the same record (a study of biases in musical taste profiles written by
+language models). Q15 returned 78 new records, mostly from statistics, medicine and mathematics; one of them, a reliability
+audit for small-sample predictive systems (Expert Systems with Applications), has no abstract in OpenAlex and was judged
+outside the topic by its title. Six abstracts were read: two for Q6 (doi:10.1016/j.jad.2026.122799, a multilevel
+analysis of suicidal ideation in ecological momentary assessment data; doi:10.1002/alz71967_009347, day-to-day memory
+fluctuations in mild cognitive impairment) and four for Q15 (doi:10.64898/2026.11.28.769900, functional connectome
+fingerprinting across six years of adolescence; doi:10.64898/2026.11.27.769739, the number of epigenetic age tests needed
+to separate an intervention effect from noise in cohorts and individuals; doi:10.15126/thesis.902352, sleep dynamics
+from activity tracking; doi:10.5281/zenodo.25016533, population identifiability in tomography). The closest,
+the connectome study, measures the identification of individuals across visits but neither the predictive gain of
+per-person models nor the detection rate of a test. No new result bears on the claim.
