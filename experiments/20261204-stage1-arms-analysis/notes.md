@@ -4,7 +4,7 @@
 - どちらの X/Y か: 検証の X2（介入機会の妥当性・MRT の形を 1 人に当てたもの）。MhD の X/Y ではない。推定器（`p_stuck`）は使わない（ADR-060 D7）
 - 借用した手法: 人の中の時点ごとの無作為の比べ [V58]、causal excursion effect を 1 人に当てた推定量 [V304]、個人の効果の限界 [V305]、Wilson の区間 [V179]
 - 作業記録: `.steering/20261204-s1-freeze-tools/`（判断 1〜）・`.steering/20261211-s1-freeze-tools-2/`（12-10〜11 の判断に合わせた直し・判断 1・2）
-- 解析の版: `ANALYSIS_VERSION` ＝ `s1-kr-2`（2026-12-11）。結果に版・設定・SEED・`gse-replay` の版を刻む
+- 解析の版: `ANALYSIS_VERSION` ＝ `s1-kr-3`（2026-12-18・報告の区間 `reported` を足した・判定は s1-kr-2 と同じ。s1-kr-2 は 2026-12-11）。結果に版・設定・SEED・`gse-replay` の版を刻む
 
 ## 何を出すか
 

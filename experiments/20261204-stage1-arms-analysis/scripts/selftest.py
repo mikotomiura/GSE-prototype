@@ -398,11 +398,16 @@ def part_a_inference(c: dict) -> None:
             acc.append(tau)
     check(acc and (acc[0], acc[-1]) == (iv["lo"], iv["hi"]), f"compare の区間が総当たりの区間と一致 {acc[:1]}〜{acc[-1:]}")
     st = iv["grid"][2]
-    check(iv["reported_95"] == [iv["lo"] - st, iv["hi"] + st], f"報告の区間は隣の格子点まで広げる {iv['reported_95']}")
+    check(iv["reported"] == [iv["lo"] - st, iv["hi"] + st], f"報告の区間は隣の格子点まで広げる {iv['reported']}")
     check(A.reported_interval({"lo": None, "hi": None}) is None, "区間が無ければ報告の区間も無い")
+    # 既知の値: 格子 −2〜2（刻み 1）で p ＝ [0.5, 1, 1, 0.5, 0.5] → 受け入れ {−1, 0} → 報告 [−2, 1]
+    ivk = A.invert([-2.0, -1.0, 0.0, 1.0, 2.0], -0.5, 1.0, [1.0], [0.0], 0.75)
+    check((ivk["lo"], ivk["hi"]) == (-1.0, 0.0) and not ivk["at_grid_edge"]
+          and A.reported_interval(ivk) == [-2.0, 1.0], f"報告の区間の既知の値 {ivk}")
     # 飛び飛びの印を計算から出す（p が [1, 0.5, 1]）
     iv3 = A.invert([0.0, 0.5, 1.0], 0.0, 1.0, [1.0], [2.0], 0.75)
     check(iv3["noncontiguous"] and iv3["accepted_points"] == 2, f"飛び飛びの印 {iv3}")
+    check(A.reported_interval(iv3) is None, "飛び飛びなら報告の区間を出さない")
     eb = A.compare(obs, draws, rmap, "invite", "bookmark", c, "t")
     check(eb["interval"]["grid"] == [-1.0, 1.0, eb["interval"]["grid"][2]]
           and abs(eb["interval"]["grid"][2] - 0.01) < 1e-12, "しおりの格子は −1〜＋1 を 0.01 おき")
@@ -411,6 +416,7 @@ def part_a_inference(c: dict) -> None:
     # 区間の印: 受け入れた点が飛び飛び・端
     iv2 = A.invert([-2.0, -1.0, 0.0, 1.0, 2.0], 0.0, 1.0, [0.0], [0.0], 0.5)
     check(iv2["at_grid_edge"] and not iv2["noncontiguous"], f"格子の端に届いた印 {iv2}")
+    check(A.reported_interval(iv2) is None, "格子の端に届いたら報告の区間を出さない")
     # 定まらない引き直しがあれば p も区間も出さない
     bad = [*draws, [u for u in draws[0] if u[1] != "ask"]]
     eb2 = A.compare(obs, bad, rmap, "ask", "stall_ms", c, "t")

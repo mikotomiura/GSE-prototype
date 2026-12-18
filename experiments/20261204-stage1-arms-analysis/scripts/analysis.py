@@ -11,7 +11,8 @@ realtime_label・day_question・mirror_trial・handmark_day・recording_pause・
 明示の 4 区間に、S1-K3 の行の無いカードを窓の終わりで閉じるように、S1-K5 の新しいカードを経験分布から
 引くように変え、反転の区間・日の再標本・S1-K6 の最中／区切り・S1-R2 の日の再標本・S1-R3 の PAVA を足した。
 s1-kr-3（2026-12-18・`.steering/20261211-s1-arms-power-sim/` 判断 7）: 反転の区間に、棄却された隣の格子点まで
-広げた報告の 95% 区間 `reported_95`（[下端 − 刻み, 上端 ＋ 刻み]）を足した。判定（judge_k）は変えない。
+広げた報告の区間 `reported`（[下端 − 刻み, 上端 ＋ 刻み]・水準は 1 − α）を足した。格子の端に届いたときと飛び飛びの
+ときは None（印を読む）。判定（judge_k）は変えない。
 
 標準ライブラリだけで書く（numpy に依らない・再現の環境を軽くする）。
 """
@@ -662,14 +663,15 @@ def compare(obs_units: list, null_units: list | None, rmap: dict, arm: str, o: s
                                arm)["delta"]
         entry["interval"] = invert(tau_grid(o, cfg["window_ms"]), obs["delta"], r_obs, dys, drs,
                                    cfg["alpha"])
-        entry["interval"]["reported_95"] = reported_interval(entry["interval"])
+        entry["interval"]["reported"] = reported_interval(entry["interval"])
     return entry
 
 
 def reported_interval(iv: dict) -> list[float] | None:
-    """報告する 95% 区間（S1-K5・判断 7）: 棄却された隣の格子点まで広げた [下端 − 刻み, 上端 ＋ 刻み]。
-    真の受け入れの境は隣の格子点との間のどこにでもありうるため（judge_k の「内側」と同じ広げ方）。"""
-    if iv.get("lo") is None:
+    """報告する 1 − α の区間（S1-K5・判断 7）: 棄却された隣の格子点まで広げた [下端 − 刻み, 上端 ＋ 刻み]。
+    真の受け入れの境は隣の格子点との間のどこにでもありうるため（judge_k の「内側」と同じ広げ方）。
+    格子の端に届いたとき（外側が棄却されたか分からない）と飛び飛びのときは None にし、印を読ませる。"""
+    if iv.get("lo") is None or iv.get("at_grid_edge") or iv.get("noncontiguous"):
         return None
     step = iv["grid"][2]
     return [iv["lo"] - step, iv["hi"] + step]
