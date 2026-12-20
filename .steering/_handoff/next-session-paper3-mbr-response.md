@@ -1,6 +1,6 @@
 # 次のセッション: MBR から論文 3 の返事が来たら（受付・desk・査読の結果）
 
-> 作成: 2026-12-19（Surface・Windows）。枝 `docs/gse-paper3-per-person-learning`（worktree `C:/wt/gse-paper3`）。
+> 作成: 2026-12-19（Surface・Windows）。12-21 に更新（12-20 の差し戻しと出し直し・40 頁の未決を足した）。枝 `docs/gse-paper3-per-person-learning`（worktree `C:/wt/gse-paper3`）。
 > 前の引き継ぎ `next-session-paper3-mbr-submit-prep.md` は済んだ（_used へ）。投稿の経過は `.steering/20261125-paper3-next-venue/decisions.md` の判断 27・28。
 
 ## 入口の文
@@ -14,7 +14,9 @@
 - 投稿: MBR（Multivariate Behavioral Research・Taylor & Francis・Routledge Submission Portal `rp.tandfonline.com`）、**投稿 ID 267050179**、Research Article、2026-12-19 に投稿。確認は mmiura.network@gmail.com に届く（コネクタの Gmail は別のアカウント。受信箱は Chrome で見る・memory）。問い合わせ先は journalshelpdesk@taylorandfrancis.com（件名に投稿 ID）。
 - 題（ポータルの 20 語の上限のため、判断 28）: "Per-person sequence models of keystroke behavior: what remains of the gain against stronger comparisons"。main.tex の題は round 5 の長い題のまま。MBR 用の組みは `to_mbr.py` の置き換えだけで作る（main.tex は変えない）。
 - 出したもの: `C:/mbr-submission/portal/`（ポータルに上げた形そのまま 9 ファイル＋README.txt＋figures.pdf）。Drive の `1kunxto8iRsKYUIwmqnWaeDr7tcN-y0_P` に書類の zip（`mbr-submission-267050179-documents.zip`）と README。コードの zip は 16 MB で Claude からは上げられない（1 回 10 MB まで）→ 研究者が手で入れる。
-- ソース: `papers/per-person-learning/manuscript/mbr.tex`・`mbr-titlepage.tex`・`mbr-supplement.tex`・`mbr-figures.tex`（`to_mbr.py` の出力）。組みは scratchpad に写して `pdflatex → biber → pdflatex ×2`（補足は bibtex）。36・3・27・4 頁。
+- ソース: `papers/per-person-learning/manuscript/mbr.tex`・`mbr-titlepage.tex`・`mbr-supplement.tex`・`mbr-figures.tex`（`to_mbr.py` の出力）。組みは scratchpad に写して `pdflatex → biber → pdflatex ×2`（補足は bibtex）。12-20 の出し直しの後は 43・3・27・4 頁（著者情報つき 46 頁）。⚠ 組みのログを `mbr.out` に書かない（hyperref のしおりのファイルと同名で壊れる）。
+- 行間（判断 29）: 12-19 に編集室から「double space your manuscript」で差し戻し → to_mbr.py で本文と title page を `\linespread{2}`・`\def\@@spacing{2}` に（apa7 の man の既定 1.655 は 1 頁 28 行で、ダブルに見えない）。表は単行間のまま。12-20 に出し直した（同じ投稿 ID）。前の版は `C:/mbr-submission/portal/v1-submitted-2026-12-19/`。
+- 未決の 40 頁（判断 29）: 規程は 40 頁まで（抄録・表・文献・キャプションを含む。図は列挙に無い）。今は本文 43 頁で超えている。研究者は「このまま出す」を選んだ。編集室から頁の指摘が来たら、約 3 頁（800〜900 語）を減らす: 匿名版の題だけの 1 頁目をなくす（形式だけで −1 頁）＋本文の一部を補足へ移す（候補は 4.7 節の後付けの確かめなど）→ to_mbr.py の置き換え → 短い attack-me → 出し直し。凍結した結果と主張は変えない。
 - 公開物: GitHub `mikotomiura/per-person-keystroke-models` の v1.2.0、Zenodo 10.5281/zenodo.25333608（全版 24395568）。匿名の zip は `public-repo/make_anon_zip.py` でタグから作る。
 - 査読は single anonymous だが、本文は blind で出してある（規程）。プレプリントは Zenodo 10.5281/zenodo.24402361（カバーレターで開示済み）。
 
@@ -36,7 +38,8 @@
 - ファイル名は英数字と `_` だけ（ハイフン不可）。図の分類は EPS を受けない（600 dpi の PNG を図の PDF から pdftoppm で作り、余白を切った）。zip は "Supplementary Material - not for review" しか受けない。
 - 題は 20 語まで、抄録は 200 語まで、キーワードは 5 つまで、分類は 5 つまで。
 - Claude in Chrome の file_upload は 1 回 10.4 MB まで。それを超えるファイルは研究者がドラッグするか、`!` で `pick_file.ps1`（scratchpad・ネイティブのファイル選択の窓に Alt+N でパスを打つ）を走らせる。自動モードはこのスクリプトを Claude が走らせるのを止めた。
-- ページの並べ替えは cdk の drag で、JS で mousedown → mousemove を 20 歩 → mouseup を送ると動いた。
+- ページの並べ替えは cdk の drag で、JS で mousedown → mousemove を 20 歩 → mouseup を送ると動いた。12-20 のファイルの並べ替えは JS の合成イベントでは動かず、computer の left_click_drag で動いた（画面の外の行は先に scroll して両端を画面に入れる）。
+- 差し戻しの後の出し直し（12-20 に実測）: ダッシュボードの RESUME → File Upload で、行ごとの delete file で旧いファイルを消し、hidden の file-input に file_upload → 出る窓で種類を選ぶ（独自のドロップダウン・select ではない）→ UPLOAD → 前と同じ順に並べ直す。他の段は前の入力が残っている。著者の段の Next で「全員の著者を入れたか」の確認が出る（単著なので Yes, I have）。Preview で PDF の proof を 2 つとも開くまで Submit は押せない（proof は blob のタブで、拡張からは読めない）。Submit → Accept の後に "Thank you for your submission" と同じ投稿 ID。
 - 夜をまたぐと接続が切れて Submit がエラー画面になる。そのときは先に My submissions で状態（Submission Incomplete か）を見て、二重に出さない。
 - 同意・宣言のチェックと Submit／Accept は研究者の明示の許可を取ってから押す（今回は「代わりに押してよい」「Submit押して」）。
 
