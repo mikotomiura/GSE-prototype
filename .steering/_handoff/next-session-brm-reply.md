@@ -21,8 +21,13 @@
 ## 始める前に
 
 - Skill `browser-verification` を読む（最初の Chrome の操作の前に）。Chrome とターミナルを左右に並べてもらう。
-- 返事は研究者の受信箱（mmiura.network）に届く。コネクタの Gmail は別のアカウントなので使わない。Chrome で受信箱を開き、`BR-Org-26-1306` と `BR-Org-26-1787` で探す。ScholarOne（`https://mc.manuscriptcentral.com/brmic`）の Author Dashboard の状態も見る。ログインは研究者が行う。
-- メールを最後まで読む（決定・理由・期限・添付・査読の数）。1 文だけを抜き出して要約しない。決定の文は逐語で研究者に見せる（判定の語と理由の文を、対句のまま引く）。
+- **一次はジャーナルのサイト（ScholarOne・`https://mc.manuscriptcentral.com/brmic`）**。メールは知らせにすぎない。決定の手紙・査読のコメント・添付・改訂の期限は ScholarOne に残り、メールには添付が付かないことや、届かないことがある。ログインは研究者が行い、Claude が Chrome で読む。
+  - Author Dashboard で 2 本の置かれた列と状態を見る。決定が出ると、原稿は「Submitted Manuscripts」から「Manuscripts with Decisions」のような列に移る（列や操作の名前は ScholarOne の一般の形。画面の表示を正とする）。
+  - 決定のある原稿は、決定の手紙（view decision letter のような操作）を開いて最後まで読む。査読者のコメント、添付のファイル（査読者が上げた PDF や注釈つきの原稿）、改訂の期限も見る。添付は scratchpad に保存して読む（保存するときは名前と大きさを研究者に言う）。
+  - 改訂のときは、ダッシュボードの改訂の操作（create a revision のような操作）と期限を見る。まだ押さない。押すと改訂の下書きが作られ、元に戻せない場合がある。押すのは改訂の原稿ができてから、研究者の承認を得て行う。
+  - Contact Journal への返事がダッシュボードの中に出るかも見る（12-20 の問い合わせの返事）。
+- **メールは補う**: 研究者の受信箱（mmiura.network）を Chrome で開き、`BR-Org-26-1306` と `BR-Org-26-1787` で探す。コネクタの Gmail は別のアカウントなので使わない。12-20 の問い合わせの返事は、事務の人からメールだけで来ることが多い。ScholarOne とメールの中身が違うときは ScholarOne を正とし、違いを研究者に伝える。
+- 手紙は最後まで読む（決定・理由・期限・添付・査読の数）。1 文だけを抜き出して要約しない。決定の文は逐語で研究者に見せる（判定の語と理由の文を、対句のまま引く）。
 
 ## 手順
 
@@ -40,7 +45,7 @@
    - 1306 の次の先は IME の論文の記録（判断 8・13・234 あたり）の候補から始める。1787 の次の先は段 1 の論文の判断 3（未照合の 15 誌を取り直す）から始める。
 
 2-c. **査読の結果のとき。**
-   - 新しいタスクを `/start-task` で作る（たとえば `.steering/2027MMDD-brm-1787-revision/`）。期限（ScholarOne の revision の期限）を requirement.md の頭に書く。
+   - 新しいタスクを `/start-task` で作る（たとえば `.steering/2027MMDD-brm-1787-revision/`）。期限（ScholarOne のダッシュボードに出る改訂の期限）を requirement.md の頭に書く。決定の手紙と査読のコメントは ScholarOne から写し、タスクの中に置く（公開しない・外部の LLM に送るのは指摘の文だけにする）。
    - 指摘を 1 つずつ番号を付けて表にする（査読者・逐語の要旨・対応・直した場所）。Skill `paper-write` の改訂の手順に従う。直しは足すより移す。対応を採るか採らないかは研究者が決める。
    - 改訂の後、Skill `attack-me` をかけてから再投稿する。
    - 原稿のソース: 1787 は `papers/per-person-power-map/manuscript`（`bash build.sh <tpl> <out> --submission`）。1306 は枝 `docs/ime-release-1.0.2-published` の `papers/ime-observation`。
