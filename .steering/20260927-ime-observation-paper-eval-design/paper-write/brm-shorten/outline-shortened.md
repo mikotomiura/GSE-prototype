@@ -95,3 +95,24 @@ Declarations と Open Practices Statement は分量の外だが、Open Practices
 - 目標の長さ: A で 12,000 語以下（推奨どおり）。
 - 主張の軸: 「約束など関係なしに一番研究・論文として強く出れる所にしよう」→ 第 1 節の軸にした（Claude が選んだ。理由は decisions.md 判断 239）。
 - 貢献を 3 つにまとめる・推奨の節を考察に吸収する・表を補遺へ移す、は軸に合わせてこのまま進める。
+
+## 7. 移したものの表（2026-12-22・f2abb0bf）
+
+提出した版（10-10）の本文の節は、補遺 S1〜S12 に全文を写した（参照の接頭辞のほかは変えていない・`supplement/full-*.tex`）。縮めた本文はそれを要約し、番号で参照する。補遺の番号は第 4 節の案と違い、次のとおりになった。
+
+| 提出した版の節 | 補遺 | 縮めた本文 |
+|---|---|---|
+| What can be logged without reading text | S1（＋文書の一覧） | 第 3 節（表 2 は本文に残した） |
+| Background and related work（表 1） | S2 | 第 2 節 |
+| The logger（表 4 計算できる指標） | S3 | 第 4 節（表 3 は本文に残した） |
+| Validation method（表 5 場面・凍結の表・逸脱の表） | S4 | 第 5 節（図 1 は本文に残した） |
+| Results: detection and per-session agreement（試行の表・参照の確かめの表・キーの行の計時の表） | S5 | 第 6 節（検出の表と図・セッションの表と図は本文に残した） |
+| Results: per-text agreement（表と図） | S6 | 第 6.5 節（1 段落） |
+| Results: text recoverability（近似の偶然の規則の表・開いた集合の表） | S7 | 第 7 節（閉じた集合の表と図は本文に残した） |
+| Results: runtime cost | S8 | 第 8 節（コストの表は本文に残した） |
+| The dataset（表 13） | S9 | 第 9 節 |
+| Discussion | S10 | 第 10 節 |
+| Recommendations for researchers | S11 | 第 10 節の最後の段落（示唆 3 つ） |
+| Limitations | S12 | 第 11 節 |
+
+生成した層別の表と出どころの節（番号なし）は S12 の後に、提出した版と同じ順で残る。生成した表のうち参照し合うもの（図 2 と表 8、図 5 と閉じた集合の表、テキストごとの図と表、参照の確かめの表とキーの行の計時の表）は同じ側に置いた。参照の確かめの表（補遺）が本文の検出の表とセッションの表を名指しする所は、補遺の前置きの `\aliaslabel` で本文の番号に解決させた。
