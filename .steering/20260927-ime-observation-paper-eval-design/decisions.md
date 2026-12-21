@@ -2458,3 +2458,16 @@ Codex 2 巡目は今日足した規則の境界（`ba89bcbd..HEAD` の `delivery
 - **返事**（2026-12-21 までに研究者の受信箱へ。件名 "Re: BR-Org-26-1306: status inquiry"・Psychonomic の journal managing editors から）: 遅れを詫び、編集者の手元に大量の未処理の原稿があるが、この原稿は査読に回すかの判断を待つ列に入っていて、その位置は 299 本中の 9 番目だという内容。判定や中身への言及はない。
 - **読み**: 不採択でも範囲の判断でもない。段 1 の論文の判断 3 の追記の切り替えの条件（IME の論文が範囲の理由で不採択）には当たらない。299 本の未処理があるので、同じ誌に 12-19 に出した段 1 の論文 BR-Org-26-1787 も、AE が付くまで長く待つ見込み。
 - **対応**: 返信はしない（求められていない）。次の返事への手順は枝 `docs/per-person-power-paper` の `.steering/_handoff/next-session-brm-reply.md`。
+
+## 判断 238: 本文を縮めた版への差し替えを BRM に申し出た（2026-12-21・G-GEAR・研究者の判断「長すぎるし、今の paper-write・attack-me から見ても要修正」・期限「年末まで」・送信は研究者の指示で Claude が Chrome で）
+
+- **理由**: 提出した本文は 90 頁・約 34,800 語（pypdf で数えた・参考文献を含む）で、補遺は 174 頁。判断 237 のとおり、判断を待つ列の 9 番目にいるので、編集者が判断する前に差し替えたい。取り下げて出し直すと列の後ろ（299 本）に回るので、取り下げはしない。
+- **送ったもの**: ScholarOne の Contact Journal（1306）から送った。宛先は固定の psychonomicjournals@paeditorial.co.uk で、CC なし。件名は "BR-Org-26-1306: request to replace the manuscript with a shortened version"。本文は 565 字で、入った値が手元の文と一致することを確かめてから送った。中身は次のとおり。
+  - 本文が必要より長い（90 頁）こと。
+  - 研究・データ・結論は変えずに、細部を補足資料へ移して大きく縮める作業をもう始めていること。
+  - 同意があれば、2026 年 12 月 31 日までに直したファイルを返信で送ること（ScholarOne に上げるほうがよければそうする）。
+  - 列の位置を残してほしいこと。
+  - 結びは Kind regards。
+- 画面に "Success! Your message has been sent." が出た。1 回目の Send は Chrome の道具の誤りで押されておらず（ダイアログが開いたままで、成功の表示もなかった）、送ったのは 1 通だけ。研究者の指摘で、Gmail からの返信ではなく ScholarOne から送った（記録が原稿に残る）。
+- **決めたこと**（研究者）: Sam さんの OK が来てから、差し替えのファイルを送る。修正は OK を待たずに進める。編集部に約束したので、研究・データ・結論は変えない。
+- **次**: `.steering/_handoff/next-session-ime-paper-brm-shorten.md`（枝 `docs/ime-brm-shorten`）。

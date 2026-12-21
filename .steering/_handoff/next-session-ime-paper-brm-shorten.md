@@ -1,6 +1,6 @@
 # 次のセッション: IME の論文（BR-Org-26-1306）の本文を縮めて、BRM に差し替えを出す
 
-> 作成: 2026-12-21（G-GEAR）。枝 `docs/ime-brm-shorten`（worktree `C:/wt/ime-brm-shorten`・`origin/docs/ime-release-1.0.2-published` から切った）。記録は `.steering/20260927-ime-observation-paper-eval-design/decisions.md`（最後は判断 237・次は 238）。BRM の返事の全体の手順は枝 `docs/per-person-power-paper` の `.steering/_handoff/next-session-brm-reply.md`。
+> 作成: 2026-12-21（G-GEAR）。枝 `docs/ime-brm-shorten`（worktree `C:/wt/ime-brm-shorten`・`origin/docs/ime-release-1.0.2-published` から切った）。記録は `.steering/20260927-ime-observation-paper-eval-design/decisions.md`（最後は判断 238・次は 239）。BRM の返事の全体の手順は枝 `docs/per-person-power-paper` の `.steering/_handoff/next-session-brm-reply.md`。
 
 ## 入口の文
 
@@ -12,7 +12,7 @@
 
 - 2026-10-10 に BRM へ投稿した（判断 236）。12-20 に状況を問い合わせ、12-21 に journal managing editors（Sam Ponton）から返事が来た。判断を待つ列の 9 番目（299 本中）だった（判断 237）。
 - 研究者の判断（12-21）: 提出した版は長すぎる。今の paper-write と attack-me の目で見ても直すべきなので、編集者が判断する前に差し替えたい。
-- 12-21 に、差し替えてよいかを ScholarOne の Contact Journal から尋ねた（送ったかどうかと送った文は判断 238 で確かめる）。
+- 12-21 に、差し替えてよいかを ScholarOne の Contact Journal から尋ねた（送信済み・件名 "BR-Org-26-1306: request to replace the manuscript with a shortened version"・判断 238）。次の記録は判断 239。
   - 文の要旨: 本文が必要より長い（90 頁）。研究・データ・結論は変えずに、細部を補足資料へ移して大きく縮める作業をもう始めている。同意をもらえれば、2026 年 12 月 31 日までに直したファイルを返信で送る（ScholarOne に上げるほうがよければそうする）。列の位置は残してほしい。
   - **研究者の決定: Sam さんの OK が来てからファイルを送る**。OK が来る前でも修正は進める（「もう始めている」と書いたので）。
 
@@ -59,7 +59,7 @@
    - 12-31 に間に合わないときは、その前に遅れと新しい日付を Contact Journal で知らせる（研究者の承認を得て）。
    - 断られたとき（今の版で判断する、と言われたとき）は送らずに止め、研究者に聞く。
 7. **公開物**: 公開 repo（v1.0.2）と Zenodo のプレプリントは 10-10 の原稿を持っている。差し替えた原稿を新しい版として出すかは研究者が決める（急がない。出すなら v1.0.3 で、Zenodo の newversion のスクリプトは token を表示せず、研究者に `!` で流してもらう）。
-8. **記録**: 判断 238 以降に、差し替えの問い合わせ・目標の長さ・移したものの表・送ったファイルを書く。.steering だけのコミットは push だけ。原稿の変更は PR にする（CI は papers/ では軽い。git-workflow ルール 6）。
+8. **記録**: 判断 239 以降に、Sam さんの返事・目標の長さ・移したものの表・送ったファイルを書く。.steering だけのコミットは push だけ。原稿の変更は PR にする（CI は papers/ では軽い。git-workflow ルール 6）。
 
 ## してはいけないこと
 
