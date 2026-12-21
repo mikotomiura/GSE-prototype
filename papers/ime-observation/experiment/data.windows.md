@@ -215,6 +215,25 @@ listed above; `plan.jsonl` and `obs.jsonl` have the SHA-256 given for the closed
   `v1.0.0`.
 - **Output SHA-256.** `a20f46303be8f800cac4bed7e922e6e5f647061b1af41702e316782f697b95f4`.
 
+## Exploratory closed set with length-matched decoys (run on 2026-12-22 on the second Windows machine)
+
+Not registered; recorded before it was run, as for the macOS cells (`data.md`, "Exploratory closed set with
+length-matched decoys"). The archive `windows-msime-tsf-2.zip` (SHA-256 of the table of deposits) was unpacked into the
+run directory `<run>`, whose `run.json`, `plan.jsonl` and `obs.jsonl` have the SHA-256 given above. Python 3.11.9.
+
+- **Command.** `python kit/e2/explore_length_matched.py --obs <run>/obs.jsonl --plan <run>/plan.jsonl --corpus
+  kit/corpus/data/phrases.jsonl --recipes kit/gen/recipes.json --config experiment/plan_config.windows.json
+  --registered experiment/results/windows/e2_closed_set_windows-msime-tsf.json --seed 20260929 --bootstrap 2000
+  --markers-in-obs --skip-scenario S12 --out
+  experiment/results/exploratory/closed_set_length_matched_windows-msime-tsf.json`. Exit status 0 after about 90 s;
+  the registered values were reproduced before anything was written, and a second run gave a byte-identical file. The
+  values equal those of the macOS cell with live conversion off, as the registered values of the two cells do: the
+  attack reads only the order of the key categories, and the two plans send the same letters, digits and punctuation
+  in the same trials.
+- **Code.** As recorded in the output (`code_sha256`); `kit/e2/explore_length_matched.py`
+  `e0ea5e84ab76bba8c38c2f885fabef214901ab85c2fbb02705a57eb7f9c94950`.
+- **Output SHA-256.** `e67e0867719443812a71259d1485729dbcf3c680e2d86a09ddbf604d25648eaa`.
+
 ## Machine that ran the deposit check
 
 Record, for every archive, the machine on which `--pack` was run and whether `--also-user` and `--also-home` were

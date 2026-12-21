@@ -158,6 +158,52 @@ runs was run for both macOS cells with `kit/e2/explore_run_lengths.py`, on the x
 - **Output SHA-256.** on `2877f46e8fa152f27b57d50a1cc1c1fbd1ec2e03f4df8afb9455dd796d675a2f`, off
   `9828814eeda4fb22936fcf64cb885957022e6b65150f25af1d9e6a18dbd6e1c7`.
 
+## Exploratory session rules for the macOS cells (run on 2026-12-22 on a Windows machine)
+
+Not registered; the procedure and the way of reading it were recorded before it was run. The reference sessions were
+compared with the rows of four other session rules, predicted from what was sent, with `kit/analysis/explore_alt_rules.py`
+on the x86-64 desktop computer of `data.windows.md` (Windows 11 Home build 26300, Python 3.11.9). `<cell>` is
+`macos-standard-live-on` or `macos-standard-live-off`, and paths are relative to the top of the repository.
+
+- **Inputs.** The two archives of the table of deposits above (SHA-256 as given there), each unpacked into its own
+  directory `<run>`, whose `run.json` has the SHA-256 of the list at the top of this file. `experiment/config.json`
+  `25733be6e52dbe0274f5d763cb06be9cd089d3de5cb4255f7a2a9abc338b6cf4`, `experiment/gt_rules.json`
+  `b9a483755a33f14a29c402b82975d4b3317546e62adbb084aa137df98b6954ab`, the registered result file
+  `experiment/results/e1_detection.json` `ce595253043bddf460aba173420c994f256341fba8119afe573d7a7bc8fefd1b`. The
+  observation of the runs is not read.
+- **Command.** `python kit/analysis/explore_alt_rules.py --run <run> --config experiment/config.json --seed 20260929
+  --seed-file experiment/SEED --registered experiment/results/e1_detection.json --out
+  experiment/results/exploratory/alt_rules_<cell>.json`. Exit status 0 for both cells, about 30 s each. Before anything
+  was written, the specified rules reproduced the registered comparison of the reference with the specified rows
+  (`macos_def`, `gt_pred`, `under_limit` and `all_trials`): every count, string and flag exactly, and every float to
+  within 2.2e-16 (the last digit of some Wilson bounds; the registered file was computed with Python 3.14). A second run
+  gave byte-identical files.
+- **Code.** The SHA-256 of the seven files the script runs are recorded in the output (`code_sha256`); among them
+  `kit/analysis/explore_alt_rules.py` `b70d6baab340c0b2ef6903efac9b319d895458dffe6b8f36b98c816d0a0c61d9` and
+  `kit/analysis/match.py` `6f817228e2e7d5f17f65895c7a00a721c28c00df24c46df0c8bd4b237ad72cff` (that of release
+  `v1.0.0`).
+- **Output SHA-256.** on `f50e3c41312e4ed6409063e6d539f4328bce5225ea17da2a38533ef9fdba3b3c`, off
+  `1b042d2071a4197a1c1aaa6fc08de64d96a1c690f99c777996927b63525c565e`.
+
+## Exploratory closed set with length-matched decoys for the macOS cells (run on 2026-12-22 on a Windows machine)
+
+Not registered; the procedure and the way of reading it were recorded before it was run. The closed-set attack was
+repeated with decoys whose typed readings have as many letter keys as the true one (exactly at K = 10, as nearly as
+possible at K = 100) with `kit/e2/explore_length_matched.py`, on the machine of the previous section. `<cell>` and
+`<run>` are as there; the procedure files are those of the macOS freezing tag, as for deviation D13 above.
+
+- **Command.** `python kit/e2/explore_length_matched.py --obs <run>/obs.jsonl --plan <run>/plan.jsonl --corpus
+  kit/corpus/data/phrases.jsonl --recipes <procedure file of the tag> --config experiment/plan_config.macos.json
+  --registered experiment/results/e2_closed_set_<cell>.json --seed 20260929 --bootstrap 2000 --markers-in-obs
+  --skip-scenario S12 --out experiment/results/exploratory/closed_set_length_matched_<cell>.json`. Exit status 0 for
+  both cells, about 90 s each. Before anything was written, `no_time` and `counts_only` reproduced every value of the
+  registered result file at K = 10 and K = 100, and the copy of the evaluation with the registered decoys gave the
+  values of `explore_run_lengths.evaluate` at K = 10 for all four sets. A second run gave byte-identical files.
+- **Code.** As recorded in the output (`code_sha256`); `kit/e2/explore_length_matched.py`
+  `e0ea5e84ab76bba8c38c2f885fabef214901ab85c2fbb02705a57eb7f9c94950`, `kit/e2/closed_set.py` that of release `v1.0.0`.
+- **Output SHA-256.** on `228df094b0145f8cb1d131ff0d4869998908baefe34ca1d91109813894d886da`, off
+  `ced635ed79d36f2f034b8f2232063dbcbecd3cc644d79e09a06900a0bf75702e`.
+
 ## Deposit procedure
 
 1. Right after every attempt, also one that the runner aborted, before the next run of the order (section 3.2 of
