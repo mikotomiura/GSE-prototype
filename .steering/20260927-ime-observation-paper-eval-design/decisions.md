@@ -2494,3 +2494,15 @@ Codex 2 巡目は今日足した規則の境界（`ba89bcbd..HEAD` の `delivery
 - **Declarations**: Open Practices に「12 月に結果を見た後で縮めて組み直した・解析は足していない・提出した版の全文は補遺 S1〜S12」を書いた。AI の宣言に、短縮の版を Claude が下書きしたことと、軸は研究者の求めで選んだことを書いた。その文の「the author checked and approved it」は、研究者が読んで承認するまで事実ではない（送る前に研究者が読むこと）。
 - **研究者に確かめてもらうこと**: 考察の 2 つの主張の言い方（"Validity is bounded by what can be observed" と "Privacy is not implied by the absence of text"）、示唆 3 つ、序論の論の立て方。
 - **次**: attack-me（stage `revision`）。Sam さんの返事はまだ無い（12-21 の時点）。
+
+## 判断 241: attack-me round 3 の採否と、Sam さんの返事（差し替えは勧めない）（2026-12-22・G-GEAR）
+
+- **attack-me round 3**（`attack-me/manuscript-ime-observation/round-3/verdict.md`）: 判定 major（R1〜R3 major・E「直してから回す」・Codex major）。中心は、論の軸 "bounds" の言い過ぎ、縮めて落ちた round 2 の限定、抄録と結論の値の羅列。新しい解析が要るという指摘は無かった。
+- **研究者の採否**（AskUserQuestion・12-22）:
+  - 抄録: 事前登録 §6.1 の範囲で書き直す（推奨どおり）。outline.md の選び方（層ごとの区間の端）から外れたことは Open Practices に開示する。outline.md は書き換えない。
+  - 結論: 値の列をやめ、範囲を限った論・根拠の節・適用の範囲だけにする（推奨どおり）。round 2 の「結論に軸の芯を足さない」（判断 204 の Y24）は、この決定で改めた。
+  - 比例誤差の図（R1）: 「一旦保留」。限界にも書き足していない。
+  - 残りの直し（Z1〜Z32）は全部入れて round 4 を回す（推奨どおり）。
+- **直しの版**: 原稿の commit `71d0d8f1`。本文 11,854 語（pypdf・Declarations の前まで）・雑誌の体裁 40 頁・投稿の体裁 42 頁・抄録 248 語（値を入れたソースから数えた）。build のエラー・未定義・`\rv` の未生成は 0。
+- **Sam さんの返事**（研究者が会話に貼った・12-22）: 差し替えは勧めない。査読の後に修正を求められたら、そのときに直してほしい（"we would recommend waiting to make any revisions to the submitted manuscript, which can be carried out if it's sent back to you for revisions following review"）。→ 引き継ぎの手順 6 のとおり、差し替えのファイルは送らない。提出した版（10-10）のまま判断を待つ。
+- **これからの縮めた版の扱い**: 査読の後に修正を求められたときの改訂の土台にする。不採択になったときは、ほかの誌に出す版の土台にする。編集部に「研究・データ・結論を変えない」と約束したのは差し替えの申し出の中でのことなので、差し替えをしないなら、その約束は改訂の版を縛らない（新しい解析は探索として開示すれば足せる）。研究者の問い「分析とかも足してもよい気がする？」への答えは会話で返し、決まったことを次の判断に書く。
