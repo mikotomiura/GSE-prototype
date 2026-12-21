@@ -76,7 +76,10 @@ esac
 
 sep=":"
 if [ "$windows" = 1 ]; then sep=";"; fi
-export TEXINPUTS="${template}${sep}"
+# The output directory is on the search path so that each document can read the other's .aux file (package xr): the
+# manuscript names the sections and tables of the supplement by their numbers, and the supplement those of the
+# manuscript.
+export TEXINPUTS="${template}${sep}${out}${sep}"
 export BSTINPUTS="${template}/bst${sep}"
 export BIBINPUTS="${here}${sep}"
 
@@ -93,14 +96,25 @@ latex() {
   fi
 }
 
-# The manuscript: one pass to write the citations, BibTeX, and two passes for the references and cross-references.
 # BibTeX exits with 1 when it only warns; the warnings are counted below.
+bib() {
+  (cd "$out" && bibtex "$1" > "$1.bibtex.log") || [ $? -eq 1 ] || {
+    echo "build.sh: bibtex failed; see $out/$1.blg" >&2
+    exit 1
+  }
+}
+
+# Each document refers to the other (package xr), so the two are run in turn: the manuscript once and BibTeX, the
+# supplement with BibTeX and twice more, then the manuscript twice, then the supplement once more with the
+# manuscript's final numbers.
 cd "$here"
 latex main.tex
-(cd "$out" && bibtex main > main.bibtex.log) || [ $? -eq 1 ] || {
-  echo "build.sh: bibtex failed; see $out/main.blg" >&2
-  exit 1
-}
+bib main
+cd "$here/supplement"
+latex supplement.tex
+bib supplement
+latex supplement.tex
+cd "$here"
 latex main.tex
 latex main.tex
 
@@ -115,18 +129,13 @@ if [ "$submission" = 1 ]; then
     fi
   }
   sub
-  (cd "$out" && bibtex main-submission > main-submission.bibtex.log) || [ $? -eq 1 ] || {
-    echo "build.sh: bibtex failed; see $out/main-submission.blg" >&2
-    exit 1
-  }
+  bib main-submission
   sub
   sub
   names="main main-submission supplement"
 fi
 
-# The supplement has no citations.
 cd "$here/supplement"
-latex supplement.tex
 latex supplement.tex
 
 for name in $names; do

@@ -1,11 +1,14 @@
 % Supplementary material of the manuscript, built as a separate document with the same template as the manuscript
-% (see BUILD.md in the parent directory). The per-stratum tables are generated from the result files.
+% (see BUILD.md in the parent directory). Sections S1 to S12 reproduce the sections of the version of the article
+% submitted on 10 October 2026, which the shortened article summarises; the per-stratum tables after them are
+% generated from the result files.
 \documentclass[pdflatex,sn-apa]{sn-jnl}
 
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 % The class expects amsmath (it calls \allowdisplaybreaks at the start of the document).
 \usepackage{amsmath}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{longtable}
@@ -13,10 +16,50 @@
 % Long URLs in narrow columns may break after any character.
 \usepackage{xurl}
 
+% The figures and their styles (shared with the manuscript).
+\input{../figure-styles}
+
 % A ragged-right paragraph column whose width, given as a fraction of the line, includes the space between columns.
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
 
+% The caption of a long table that continues on the next page, as in the manuscript.
+\makeatletter
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols l{\hbox to\z@{\hskip-\tabcolsep
+    \parbox[t]{\dimexpr\linewidth-2\tabcolsep\relax}{\@tablecaption{#1{#2}}{#3}\vskip\belowcaptionskip}\hss}}}
+\makeatother
+\newcommand{\tablecontinued}[1]{\multicolumn{#1}{@{}l}{\tablecaptionfont\textbf{\tablename~\thetable}\hskip2mm
+  (continued)}\\[\belowcaptionskip]}
+
+% The reference list prints a URL as "Retrieved from <url>", as in the manuscript.
+\makeatletter
+\AtBeginDocument{%
+  \renewenvironment{APACrefURL}[1][]{%
+    \ifx\@empty#1\@empty\BRetrievedFrom\else\BRetrieved{#1}\fi\url}{}}
+\makeatother
+
 \hypersetup{bookmarksdepth=2}
+
+% The manuscript's sections, tables and figures are referred to with the prefix M- (package xr; build.sh runs the two
+% documents in turn). The sections, tables and figures of the supplement are numbered S1, S2, ...
+\usepackage{xr}
+\externaldocument[M-]{main}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+% The generated tables of the supplement name two tables that are in the manuscript by their unprefixed labels; those
+% labels are made to resolve to the manuscript's.
+\makeatletter
+\newcommand{\aliaslabel}[2]{\expandafter\let\csname r@#1\expandafter\endcsname\csname r@#2\endcsname}
+\makeatother
+\aliaslabel{tab:detection}{M-tab:detection}
+\aliaslabel{tab:session}{M-tab:session}
+
+% Result values are read from the same generated file as in the manuscript.
+\newcommand{\tbd}[1]{\textbf{[#1]}}
+\newcommand{\rv}[1]{\ifcsname rv:#1\endcsname\csname rv:#1\endcsname\else\tbd{#1}%
+  \PackageWarningNoLine{results}{Result value #1 not generated}\fi}
+\input{../generated/values}
 
 \begin{document}
 
@@ -24,7 +67,25 @@
 
 \maketitle
 
+Sections S1 to S12 reproduce, in full, the sections of the version of the article that was submitted on 10 October
+2026; the article summarises them and refers to them by number. They hold every detail of the method, the
+registration and its deviations, the runs and their checks, and the results that the article does not repeat. The
+tables after Section S12 are generated from the result files by the script released with the manuscript, as in the
+article. Sections, tables and figures numbered with S are in this supplement; the others are in the article.
+
+\input{full-observability}
 \input{observability-documents}
+\input{full-related}
+\input{full-logger}
+\input{full-method}
+\input{full-results-agreement}
+\input{full-results-text}
+\input{full-recoverability}
+\input{full-cost}
+\input{full-dataset}
+\input{full-discussion}
+\input{full-recommendations}
+\input{full-limitations}
 
 \clearpage
 % Generated from the result files by ../tools/results_tables.py.
@@ -56,5 +117,7 @@
 
 \clearpage
 \input{../generated/closed-set-posthoc}
+
+\bibliography{references}
 
 \end{document}
