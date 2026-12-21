@@ -26,19 +26,22 @@ recoverability attacks do not expect, so the identification is expected to be lo
 is not known (Section~\ref{S-sec:full-limitations}).
 
 \paragraph{One machine and one version per system.} One input method was measured per system, on one machine, and its
-learning was not reset. Choosing a candidate with the mouse was not evaluated, and on macOS the kana typed with symbol
+learning was not reset. Other programs ran on the measuring machines and their load was not controlled, and whether
+network time synchronisation was off during the runs, as the registration asks, was not recorded. Choosing a candidate with the mouse was not evaluated, and on macOS the kana typed with symbol
 keys, which also close a session, were not represented.
 
 \paragraph{Analyses.} The prediction models the macOS rules but not the collection of rows or the delay of dispatch.
 The primary scope sets aside the trials whose sessions are cut off, and the trials that remain differ between speeds.
 Wilson intervals of pooled proportions, and the Wilson interval of the near-chance rule, treat trials as independent,
-and the block bootstrap does not cover dependence across blocks. One defect of the frozen code was corrected and three
-changes were made after the results had been seen (Section~\ref{sec:deviations}). The stopping rule has stated blind
+so with positive dependence within a block the rule can be met more easily than it should be; the block bootstrap does
+not cover dependence across blocks. One defect of the frozen code was corrected (D10) and three
+changes were made after the results had been seen (D11 to D13; Section~\ref{sec:deviations}). The stopping rule has stated blind
 spots, and on Windows it could also stop a run for an error of the logger, so the analysed runs may be selected for the
 absence of such errors.
 
 \paragraph{Recoverability.} The rule judges the identification of one phrase among $K$ candidates in one trial; combining
-the trials of a writer, the session rows, the release rows and records that keep time were not judged, the decoys were
+the trials of a writer, the session rows, the release rows, records that keep time and the identification of a writer
+were not judged, the decoys were
 not matched in length, and the attacks are not claimed to be the strongest possible. The attacker's knowledge of the
 generator and the absence of typing errors are expected to favour identification. The battery use of the logger was not
 measured.

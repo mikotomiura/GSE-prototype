@@ -11,7 +11,7 @@ The logger was evaluated by comparing its session rows with the sessions assembl
 field received from the input method, while a program typed according to a plan whose intent was known. The protocol,
 the analysis code and its settings were registered and frozen before any measurement, first for the two macOS cells
 \citep{prereg-macos} and then, in an addendum frozen before the first Windows measurement, for the Windows cell
-\citep{prereg-windows}. The study estimates and tests no hypothesis. Section~\ref{S-sec:full-method} gives the protocol
+\citep{prereg-windows}. The study estimates agreement; it tests no hypothesis. Section~\ref{S-sec:full-method} gives the protocol
 in full.
 
 \subsection{Records, cells and reference}
@@ -53,7 +53,7 @@ Section~\ref{sec:limitations}.
 Fifteen scenarios covered the ways a conversion can begin and end: committing with and without conversion, cycling and
 choosing candidates, cancelling with and without the candidate window, deleting the reading, choosing a predictive
 candidate with Tab, typing with the kana layout, a session longer than 20~s, switching the input mode, and switching to
-another application (Table~\ref{S-tab:scenarios}). Choosing a candidate with the mouse (S9) had no procedure and was not
+another application (Table~\ref{tab:scenarios}). Choosing a candidate with the mouse (S9) had no procedure and was not
 run, and S11 applies only with live conversion on, so a cell had 13 or 14 scenarios. The interval between presses was
 drawn independently of the keys from a log-normal distribution with a median of 480, 240 or 120~ms (slow, middle and
 fast), which spans the range of typing speeds reported for transcription typing \citep{dhakal2018} without estimating
@@ -62,8 +62,36 @@ that sessions fell on both sides of the cut-off. The readings came from 1{,}800 
 public-domain works \citep{aozora}, read with a morphological analyser \citep{takaoka2018}. Each cell had one plan
 generated from a seed, with 75 trials per scenario and speed in blocks of 25 trials of one speed: 3{,}150 trials with
 live conversion on and 2{,}925 in each of the other two cells. The number of trials was set for the precision of the
-per-stratum proportions and was not revised when the cut-off turned out to set many trials aside
-(Section~\ref{S-sec:method-plans}).
+per-stratum proportions: near a proportion of 0.95, the half-width of a 95\% Wilson interval is about 5 percentage
+points with 75 trials. It was not revised when the cut-off turned out to set many trials aside, so the strata of the
+primary scope are smaller (Section~\ref{S-sec:method-plans}).
+
+\begin{table}[t]
+\caption{Scenarios and their procedures (macOS, live conversion on). The last column gives the differences in the other
+two cells}
+\label{tab:scenarios}
+\begin{tabular}{L{0.08}L{0.52}L{0.40}}
+\toprule
+& Procedure & Live conversion off; Windows \\
+\midrule
+S1 & Type the reading, Space, pause, Return twice (commit) & One Return \\
+S2 & Type the reading, Space two to five times (cycling the candidates), pause, Return twice & Windows: one Return \\
+S3 & Type the reading, Return (commit without conversion) & \\
+S4 & Type the reading, Space, pause, Escape twice (cancel with the candidate window shown) & Windows: three Escapes \\
+S5 & Type the reading, Escape four times (cancel without conversion) & One Escape \\
+S6 & Type the reading, Backspace once per kana typed (delete everything) & \\
+S7 & Type the reading, Space, right arrow one to three times, pause, Return twice & One Return \\
+S8 & Type the reading, Space twice, pause, a digit choosing a candidate, Return & \\
+S9 & Choose a candidate with the mouse & Not run in any cell \\
+S10 & Type the first half of the reading, Tab (a predictive candidate), pause, Return & \\
+S11 & Type the reading, Return (live conversion converts without Space) & Not run \\
+S12 & Type a kana string with the kana keyboard layout, Space, Return twice & One Return \\
+S13 & Type the reading, Space, wait 21~s, Return twice (a session over 20~s) & One Return \\
+S14 & Type the reading, Space, switch the input mode off and on & Windows: with the virtual keys \\
+S15 & Type the reading, Space, bring another application to the front for 1~s, return, Return twice & One Return \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Calibration pilots and blinding.}
 \label{sec:method-pilots}
@@ -101,7 +129,8 @@ so that no person's typing entered the data; each cell was run to one completed 
 off at 20~s (on Windows, when its presses span at least 20~s). The primary scope holds the trials that are not long;
 results are also given over all trials. The scope is decided from what was sent, not from the observation. Trials
 overlapped by a reference session that ran from one trial into the next (carry-over) were excluded, as were trials
-after a step of the wall clock. Every estimate in the primary scope is given with the fractions that the scope and
+after a step of the wall clock and trials with a reference session still open when the reference log ends. Every
+estimate in the primary scope is given, in the text or in the supplement, with the fractions that the scope and
 carry-over set aside and with the estimate over all trials.
 
 \paragraph{Matching and measures.} Reference sessions and session rows were matched one to one in descending order of
@@ -112,7 +141,8 @@ limits of agreement \citep{blandaltman1986} and median absolute difference), by 
 the session's outcome (raw agreement and Cohen's kappa \citep{cohen1960}) and by that of \texttt{nav} with the arrow presses sent;
 per-text agreement by four aggregates over texts of eight trials (conversions per trial, mean conversion time,
 abandonment rate and fraction of time converting), with the Bland--Altman bias and limits and ICC(A,1)
-\citep{mcgrawwong1996}. These are the effect sizes of the study; no threshold of adequate agreement was set.
+\citep{mcgrawwong1996}, from a two-way mixed model for the absolute agreement of a single measurement, computed by the
+analysis code of the kit. These are the effect sizes of the study; no threshold of adequate agreement was set.
 
 \paragraph{Intervals.} Proportions carry 95\% Wilson intervals \citep{wilson1927} per stratum of cell, scenario and
 speed. Continuous measures, kappa and the ICC carry 95\% percentile bootstrap intervals from 2{,}000 resamples of whole
@@ -124,15 +154,18 @@ uncertainty, and they are not estimates for natural typing, which has another mi
 \label{sec:deviations}
 
 Unless marked otherwise, every analysis in this article is registered and was run from the freezing tags, which fix the
-code, the plans and the settings (Table~\ref{S-tab:freezes}). Analyses marked \emph{exploratory} are not registered.
+code, the plans and the settings (Table~\ref{S-tab:freezes}). Analyses marked \emph{exploratory} are not registered,
+and neither are the analysis of what can be logged (Section~\ref{sec:observability}), the implications for researchers
+and the statements that name the strata at the ends of ranges (Open Practices Statement).
 Thirteen deviations were recorded (Table~\ref{S-tab:deviations}). Those that the results depend on are: on Windows a
 long trial is defined from the span of its presses (D3); a defect of the frozen code that stopped the macOS analysis was
 corrected, and the corrected merge rate is reported next to the registered one (D10); the closed-set attack of the
 recoverability study leaves out the trials of S12, without which the frozen code stopped (D8); and three changes were
-made after
-all results had been seen, two of reporting (D11, an ICC whose reference is constant is reported without a value; D12,
-the Windows detection under the definition common to both systems) and one that describes three feature sets of the
+made after all results had been seen: two of reporting, prompted by a simulated review of the article before its
+submission (D11, an ICC whose reference is constant is reported without a value next to the registered value; D12, the
+Windows detection under the definition common to both systems), and one that describes three feature sets of the
 recoverability study as the code computed them and adds an exploratory analysis (D13). The others concern the procedures,
 the checks and the order of the runs (Section~\ref{S-sec:deviations} gives each with its reason). Result values are
-copied from the result files by a script released with the code, never typed by hand.
+copied from the result files, or computed from them, by a script released with the code; statements that name strata
+or compare values are written by hand from the generated values and were checked against them.
 

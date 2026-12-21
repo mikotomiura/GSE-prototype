@@ -93,39 +93,37 @@ synthetic-input validation}
 \author*[1]{\fnm{Mikoto} \sur{Miura}~\orcid{https://orcid.org/0009-0000-4196-0508}}\email{mmiura.network@gmail.com}
 \affil*[1]{\orgname{Independent researcher}, \orgaddress{\city{Hiroshima}, \country{Japan}}}
 
-% The abstract follows the rule fixed in outline.md before the results (section 6.1 of the registration): item (i)
-% for each cell and item (iii), the recommendation. Items (iv), the CPU of the logger, and (ii), the bias of the
-% session duration, are left to the text (Sections sec:cost and sec:results-session), in this order, because the
-% abstract does not fit 250 words with them. Every value is read with \rv{} from the generated values; the words that
-% state the judgement of question 4 ("no", "in any cell", "none") and the exploratory judgement of deviation D13
-% ("nor did two that drop run lengths": q4x.judgement and q4x.windows; the sentence was to be there whatever its
-% result, as fixed before that analysis) and the strata that set the lower ends ("lowest where
-% the logger's rules predict disagreement": S6 and S10 in both macOS cells; "lowest in a scenario built to outlast the
-% 20-s cut-off": S13, the only stratum over all trials whose intervals start at 0, in every cell) follow from the values
-% and the supplement and are corrected by hand if the result files change.
-\abstract{Keystroke loggers record Japanese input-method conversion either not at all or with text: key names spelling
-the reading, or the composition or screen text. We examined which documented Windows and
-macOS interfaces let a program log conversion without reading text, built a logger writing key categories, times and
-one row per conversion session, and estimated, in a pre-registered study with synthetic input, its agreement with the
-sessions a reference input field received. On macOS, with live conversion off and on, over the strata keeping at least
-30 trials in the primary scope, Wilson intervals of recall spanned \rv{macos-standard-live-off.primary.recall.range} and
-\rv{macos-standard-live-on.primary.recall.range} and those of precision
-\rv{macos-standard-live-off.primary.precision.range} and \rv{macos-standard-live-on.primary.precision.range} (strata
-left out: \rv{macos-standard-live-off.primary.recall.strata.left} and \rv{macos-standard-live-on.primary.recall.strata.left};
-\rv{macos-standard-live-off.primary.precision.strata.left} and \rv{macos-standard-live-on.primary.precision.strata.left}),
-lowest where the logger's rules predict disagreement; the scope set aside
-\rv{macos-standard-live-off.scope.setaside.pct} and \rv{macos-standard-live-on.scope.setaside.pct} of trials and
-carry-over excluded \rv{macos-standard-live-off.carryover.pct} and \rv{macos-standard-live-on.carryover.pct}. Over all
-trials recall spanned \rv{macos-standard-live-off.all.recall.range} and \rv{macos-standard-live-on.all.recall.range} and
-precision \rv{macos-standard-live-off.all.precision.range} and \rv{macos-standard-live-on.all.precision.range}, lowest
-in a scenario built to outlast the 20-s cut-off. On Windows, where the logger's sessions (input-method windows) differ in
-construct from the reference's compositions, recall spanned \rv{windows-msime-tsf.primary.recall.range} and
-precision \rv{windows-msime-tsf.primary.precision.range} (\rv{windows-msime-tsf.primary.recall.strata.left} and
-\rv{windows-msime-tsf.primary.precision.strata.left} strata left out; \rv{windows-msime-tsf.scope.setaside.pct} set
-aside; \rv{windows-msime-tsf.carryover.pct} carried over; over all trials \rv{windows-msime-tsf.all.recall.range} and
-\rv{windows-msime-tsf.all.precision.range}). For identifying the typed phrase among $K$ candidates, no granularity of
-the key rows without times met the registered near-chance rule in any cell, so none is recommended; nor did two that
-drop run lengths (exploratory). Omitting text thus settles neither validity nor privacy.}
+% The abstract follows section 6.1 of the registration: estimates are given with their intervals and without evaluative
+% words, and each estimate in the primary scope is given with the fractions that the scope and carry-over set aside and
+% with the estimate over all trials. The shortened version of December 2026 gives the pooled estimates of each cell
+% instead of the ranges of the per-stratum intervals that the rule of outline.md selected; outline.md is not changed,
+% and the departure is stated in the Open Practices Statement (the selection beyond section 6.1 is not registered).
+% Every value is read with \rv{} from the generated values; the words that state the judgement of question 4 ("no",
+% "either macOS cell", "none") follow from the values (q4.recommendation) and are corrected by hand if the result files
+% change.
+\abstract{Keystroke loggers record Japanese input-method conversion either not at all or with text. We examined which documented Windows and macOS interfaces let a
+program log conversion without reading text, built a logger writing key categories, times and one row per conversion
+session, and estimated, in a pre-registered study with synthetic input, its agreement with the sessions a reference
+input field received. On macOS, where no interface that works in any application reports a conversion, the logger
+infers sessions from keys; with live conversion off and on, pooled recall in the primary scope was
+\rv{macos-standard-live-off.pooled.gtobs.underlimit.recall} and \rv{macos-standard-live-on.pooled.gtobs.underlimit.recall}
+and precision \rv{macos-standard-live-off.pooled.gtobs.underlimit.precision} and
+\rv{macos-standard-live-on.pooled.gtobs.underlimit.precision} (scope set aside
+\rv{macos-standard-live-off.scope.setaside.pct} and \rv{macos-standard-live-on.scope.setaside.pct}; carry-over
+\rv{macos-standard-live-off.carryover.pct} and \rv{macos-standard-live-on.carryover.pct}; over all trials recall
+\rv{macos-standard-live-off.pooled.gtobs.alltrials.recall} and \rv{macos-standard-live-on.pooled.gtobs.alltrials.recall}
+and precision \rv{macos-standard-live-off.pooled.gtobs.alltrials.precision} and
+\rv{macos-standard-live-on.pooled.gtobs.alltrials.precision}),
+and the disagreement lay mainly in how its rules delimit sessions rather than in their execution. On Windows, where it
+records input-method windows rather than compositions, pooled recall was
+\rv{windows-msime-tsf.pooled.gtobs.underlimit.recall} and precision
+\rv{windows-msime-tsf.pooled.gtobs.underlimit.precision} (\rv{windows-msime-tsf.scope.setaside.pct} set aside;
+\rv{windows-msime-tsf.carryover.pct} carry-over; over all trials recall
+\rv{windows-msime-tsf.pooled.gtobs.alltrials.recall} and precision
+\rv{windows-msime-tsf.pooled.gtobs.alltrials.precision}). From key categories alone, without times, the typed phrase was
+identified among 10 candidates with accuracy \rv{macos-standard-live-off.q4.no_time.k10.acc} and
+\rv{macos-standard-live-on.q4.no_time.k10.acc}; no granularity without times met the registered near-chance rule in
+either macOS cell, so none is recommended. Leaving out the text does not by itself make such a log valid or private.}
 
 \keywords{Japanese input method, keystroke logging, writing research, observability, method validation,
 reproducibility}
@@ -146,9 +144,9 @@ reproducibility}
 \input{sections/results-agreement}
 \input{sections/recoverability}
 \input{sections/cost}
-\input{sections/dataset}
 \input{sections/discussion}
 \input{sections/limitations}
+\input{sections/dataset}
 \input{sections/conclusions}
 \input{sections/declarations}
 

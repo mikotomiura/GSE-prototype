@@ -1,59 +1,25 @@
-% Section 14 of the manuscript: conclusions. Estimates are quoted under the rule for the abstract (outline.md, section
-% 6.1 of the registration): items (i) to (iv) for each cell and system, as the ranges of their intervals, with the
-% fractions that the scope sets aside and the estimates over all trials. Every value is read with \rv{}.
+% Section 12: conclusions. In the shortened version of December 2026 the conclusions state the argument with its scope
+% and point to the sections that give the estimates; they quote no estimate, so the wording of section 6.1 of the
+% registration (estimates as the ranges of their intervals, with the fractions set aside and the estimates over all
+% trials) applies to the abstract and to the results, where the estimates are given. The submitted conclusions, which
+% quoted the estimates under the rule of outline.md, are reproduced in the supplement.
 
 \section{Conclusions}
 \label{sec:conclusions}
 
-On Windows, among the documented interfaces examined that do not depend on the application, those that carry no text report the windows of the input method, which the logger follows; on macOS none reports a conversion, so the logger infers it from key presses (Section~\ref{sec:observability}). On macOS the logger's rows followed the rows that its rules specify, and its disagreement with the reference lay mainly in how the rules delimit a session (Section~\ref{sec:results-prediction}).
+Among the documented interfaces examined that do not depend on the application, Windows reports the windows of the input
+method without text, whereas on macOS none reports a conversion, so a logger meant to work in any application has to
+infer the sessions from key presses (Section~\ref{sec:observability}). In the primary scope of the macOS cells, the
+pooled agreement of the logger's rows with the rows that its rules specify was higher than that of either with the
+reference, and the disagreement with the reference lay mainly in how the rules delimit a session rather than in how the logger carries them
+out (Section~\ref{sec:results-prediction}); on Windows the agreement includes the difference between a visible window and
+a composition (Section~\ref{sec:results}). From the categories of the key presses alone, without times, the typed phrase
+was identified among a few candidates that were not matched in length, and no granularity of the key rows without times
+met the registered near-chance rule (Section~\ref{sec:recoverability}). Leaving out the text therefore does not by
+itself make a keystroke log of conversion valid or private: what can be logged is defined by what the system exposes,
+and what the log reveals has to be estimated at the granularity that is to be kept or shared.
 
-The logger's rows were compared with the sessions that a reference input field received from the input method, under
-synthetic input. On macOS with live conversion off, in the strata that keep at least 30 trials in the primary scope, the
-Wilson intervals of recall spanned \rv{macos-standard-live-off.primary.recall.range} and those of precision
-\rv{macos-standard-live-off.primary.precision.range} (\rv{macos-standard-live-off.primary.recall.strata.left} and
-\rv{macos-standard-live-off.primary.precision.strata.left} strata left out); the scope set aside
-\rv{macos-standard-live-off.scope.setaside}, and carry-over excluded \rv{macos-standard-live-off.carryover}; over all
-trials the two spanned \rv{macos-standard-live-off.all.recall.range} and
-\rv{macos-standard-live-off.all.precision.range} (\rv{macos-standard-live-off.all.recall.strata.left} and
-\rv{macos-standard-live-off.all.precision.strata.left} strata left out). With live conversion on, recall spanned
-\rv{macos-standard-live-on.primary.recall.range} and precision \rv{macos-standard-live-on.primary.precision.range}
-(\rv{macos-standard-live-on.primary.recall.strata.left} and \rv{macos-standard-live-on.primary.precision.strata.left}
-strata left out); the scope set aside \rv{macos-standard-live-on.scope.setaside}, and carry-over excluded
-\rv{macos-standard-live-on.carryover}; over all trials the two spanned \rv{macos-standard-live-on.all.recall.range} and
-\rv{macos-standard-live-on.all.precision.range} (\rv{macos-standard-live-on.all.recall.strata.left} and
-\rv{macos-standard-live-on.all.precision.strata.left} strata left out). In both cells the lowest intervals of the
-primary scope came from the scenarios whose disagreement the logger's rules predict, and over all trials only the
-scenario built to outlast the 20-s cut-off had intervals that start at zero (Section~\ref{sec:results-detection}).
-The per-speed intervals of the bias of \texttt{dwell\_ms} spanned \rv{macos-standard-live-off.primary.dwellbias.range}
-with live conversion off and \rv{macos-standard-live-on.primary.dwellbias.range} with it on, and over all trials
-\rv{macos-standard-live-off.all.dwellbias.range} and \rv{macos-standard-live-on.all.dwellbias.range}; the differences
-have long tails (Section~\ref{sec:results-session}).
-
-On Windows, where the logger's sessions are windows of the input method and the reference's are compositions, recall
-spanned \rv{windows-msime-tsf.primary.recall.range} and precision \rv{windows-msime-tsf.primary.precision.range}
-(\rv{windows-msime-tsf.primary.recall.strata.left} and \rv{windows-msime-tsf.primary.precision.strata.left} strata left
-out); the scope set aside \rv{windows-msime-tsf.scope.setaside}, and carry-over excluded
-\rv{windows-msime-tsf.carryover}; over all trials the two spanned \rv{windows-msime-tsf.all.recall.range} and
-\rv{windows-msime-tsf.all.precision.range} (\rv{windows-msime-tsf.all.recall.strata.left} and
-\rv{windows-msime-tsf.all.precision.strata.left} strata left out). The per-speed intervals of the bias of \texttt{dwell\_ms}
-spanned \rv{windows-msime-tsf.primary.dwellbias.range}, and over all trials \rv{windows-msime-tsf.all.dwellbias.range}.
-
-For identifying the typed phrase among $K$ candidates, neither granularity of the key rows that keeps no time met the
-registered near-chance rule in either macOS cell, so the recommended granularity is \rv{q4.recommendation}; on Windows,
-under the same judgement, \rv{q4.windows.qualification}. From the key rows that keep no time, the phrase was identified
-among 10 candidates with accuracy \rv{macos-standard-live-off.q4.no_time.k10.acc} and
-\rv{macos-standard-live-on.q4.no_time.k10.acc}, and among 100 with \rv{macos-standard-live-off.q4.no_time.k100.acc}
-and \rv{macos-standard-live-on.q4.no_time.k100.acc}, using only the category of every key press in order: a log
-that records no text can still reveal which of a few known texts was typed, among candidates that were not matched in
-length. The registered granularity meant to drop the lengths of runs of letter keys had kept them (deviation D13); in an
-exploratory analysis of two granularities without times that drop the lengths of runs, \rv{q4x.judgement} under the
-same rule (\rv{q4x.byk}), and on Windows \rv{q4x.windows}. The rule is
-not a criterion of privacy, and
-records that keep time were not judged.
-
-The mean CPU of the logger, with one core as 100, was \rv{macos.e3.idle.cpu.mean} with the machine idle and
-\rv{macos.e3.working.cpu.mean} with scripted typing on macOS, and \rv{windows.e3.idle.cpu.mean} and
-\rv{windows.e3.working.cpu.mean} on Windows, each read within its own system because the samplers differ
-(Section~\ref{sec:cost}).
-
-Omitting text from a keystroke log therefore settles neither its validity nor its privacy. These estimates hold for one input method per system, the reference input fields and synthetic input; whether they hold for other input methods, for the applications in which people write and for human typing is left to other studies, and the dataset allows other rules that infer sessions from key presses to be evaluated against the same ground truth without new measurement.
+These conclusions hold for one input method per system, the reference input fields and synthetic input. Whether they
+hold for other input methods, for the applications in which people write and for human typing is left to other studies;
+the dataset allows other rules that infer sessions from key presses to be evaluated against the same ground truth
+without new measurement (Section~\ref{sec:dataset}).

@@ -22,8 +22,9 @@ The reference sessions disagreed with the plan's intent in \rv{macos-standard-li
 live conversion off, \rv{macos-standard-live-on.plan.disagree} with it on (most of them trials of S10 without a session)
 and \rv{windows-msime-tsf.plan.disagree} on Windows; such trials stay in the evaluation. The logger wrote a key row for
 every press other than the input-mode keys (\rv{macos-standard-live-off.delivery.obs.nomode.reach},
-\rv{macos-standard-live-on.delivery.obs.nomode.reach} and \rv{windows-msime-tsf.delivery.obs.nomode.reach}). On the
-software path from the injection of a press to its row, the median delay of the key rows was
+\rv{macos-standard-live-on.delivery.obs.nomode.reach} and \rv{windows-msime-tsf.delivery.obs.nomode.reach}). The rows
+hold whole milliseconds. On the software path from the injection of a press to its row, the median delay of the key
+rows was
 \rv{macos-standard-live-off.kt.obs.delay.all.median} and \rv{macos-standard-live-on.kt.obs.delay.all.median} on macOS
 and \rv{windows-msime-tsf.kt.obs.delay.all.median} on Windows, with 95th percentiles of
 \rv{macos-standard-live-off.kt.obs.delay.all.p95}, \rv{macos-standard-live-on.kt.obs.delay.all.p95} and
@@ -54,7 +55,8 @@ those of precision \rv{macos-standard-live-off.primary.precision.range}
 \rv{windows-msime-tsf.all.recall.range}, and those of precision \rv{macos-standard-live-off.all.precision.range},
 \rv{macos-standard-live-on.all.precision.range} and \rv{windows-msime-tsf.all.precision.range}, because no row paired
 with a session of S13, which was built to outlast the 20-s cut-off; no other stratum had an interval that starts at
-zero. Pooled over the primary scope, recall
+zero. Pooled over the primary scope (pooled
+values, whose Wilson intervals ignore the blocks; Section~\ref{sec:method-analysis}), recall
 was \rv{macos-standard-live-off.pooled.gtobs.underlimit.recall}, \rv{macos-standard-live-on.pooled.gtobs.underlimit.recall}
 and \rv{windows-msime-tsf.pooled.gtobs.underlimit.recall}, and precision
 \rv{macos-standard-live-off.pooled.gtobs.underlimit.precision},
@@ -88,27 +90,27 @@ sessions with recall intervals spanning \rv{macos-standard-live-off.gtpred.prima
 \rv{macos-standard-live-on.gtpred.primary.precision.range}, with their lowest intervals in the same strata as the
 comparison of the reference with the logger, S6 and S10 at the fast speed. In the trials outside every layer that the
 prediction marks (a session carried across trials, a closing key inside the reading), the reference agreed with the
-logger with recall \rv{macos-standard-live-off.layer.none.gtobs.primary.recall} and precision
+logger with pooled recall \rv{macos-standard-live-off.layer.none.gtobs.primary.recall} and precision
 \rv{macos-standard-live-off.layer.none.gtobs.primary.precision} with live conversion off, and
 \rv{macos-standard-live-on.layer.none.gtobs.primary.recall} and
 \rv{macos-standard-live-on.layer.none.gtobs.primary.precision} with it on, and the specified rows and the logger's rows
 agreed with recall \rv{macos-standard-live-off.layer.none.predobs.primary.recall} and
-\rv{macos-standard-live-on.layer.none.predobs.primary.recall}. The disagreement of the macOS logger with the reference
-thus lies mainly where the sessions that its rules define differ from those of the reference, not in how it carries the
-rules out. The three comparisons are read side by side; no arithmetic relation between them is claimed, and the
-specified rows and the logger's rows departed most in S12 at the middle and the fast speed
-(Section~\ref{S-sec:results-detection}).
+\rv{macos-standard-live-on.layer.none.predobs.primary.recall}. In the primary scope, the disagreement of the macOS
+logger with the reference thus lies mainly where the sessions that its rules define differ from those of the reference,
+rather than in how it carries the rules out. The three comparisons are read side by side and no arithmetic relation
+between them is claimed; the specified rows and the logger's rows departed most in S12 at the middle and the fast speed,
+and the layers do not mark the sessions closed by Tab in S10 (Section~\ref{S-sec:results-detection}).
 
 \paragraph{The Windows definition and the cut-off.} On Windows the definition of the analysis and the definition common
 to both systems did not hold the same sessions; under the common definition (deviation D12) the ends of the ranges of
 the per-stratum intervals were the same, while single strata and the pooled merge rate moved with the definition
-(Section~\ref{S-sec:results-detection}). No session row of 20~s or more was written in any cell, so the Windows rows
+(the strata that moved were counted after the ranges had been seen; Section~\ref{S-sec:results-detection}). No session row of 20~s or more was written in any cell, so the Windows rows
 give no indication of which of the logger's two paths drove the input method.
 
 \subsection{Per-session agreement}
 \label{sec:results-session}
 
-Over the paired sessions of the primary scope, the per-speed intervals of the bias of \texttt{dwell\_ms} against the
+Over the paired sessions of the primary scope (so conditional on pairing), the per-speed intervals of the bias of \texttt{dwell\_ms} against the
 reference duration spanned \rv{macos-standard-live-off.primary.dwellbias.range} with live conversion off,
 \rv{macos-standard-live-on.primary.dwellbias.range} with it on and \rv{windows-msime-tsf.primary.dwellbias.range} on
 Windows (a negative bias is a shorter row), and over all trials \rv{macos-standard-live-off.all.dwellbias.range},
@@ -125,7 +127,7 @@ speeds). On macOS the durations of the logger's rows against the specified rows 
 over the speeds, and those of the specified rows against the reference
 \rv{macos-standard-live-off.gtpred.primary.dwell.loa.span} and
 \rv{macos-standard-live-on.gtpred.primary.dwell.loa.span}. Table~\ref{tab:session} also gives the agreement of
-\texttt{abandon} and \texttt{nav}; on Windows these count presses in any application and are upper bounds, an excess
+\texttt{abandon} (raw agreement and kappa per speed) and \texttt{nav}; on Windows these count presses in any application and are upper bounds, an excess
 that this design, in which only the executor typed, does not exercise.
 
 \input{generated/table-session}
@@ -144,5 +146,11 @@ of time converting were negative, with intervals below zero, at every speed in e
 conversions per trial differed in sign between speeds on macOS and was positive at every speed on Windows. Because the
 design gives most trials one session, the reference's conversions per trial were constant across texts in
 \rv{q3.conversions_per_trial.constant.strata} of the \rv{q3.conversions_per_trial.constant.of} strata, where the ICC is
-reported without a value (deviation D11). The limits of agreement and the ICCs hold for this design's numbers of trials
-per text (Table~\ref{S-tab:text-agreement}, Figure~\ref{S-fig:text-agreement}).
+reported without a value next to the registered value of 0.000 (deviation D11). The ICC(A,1) of the mean conversion
+time was \rv{macos-standard-live-off.l2.mean_dwell_ms.slow.icc}, \rv{macos-standard-live-off.l2.mean_dwell_ms.mid.icc}
+and \rv{macos-standard-live-off.l2.mean_dwell_ms.fast.icc} with live conversion off,
+\rv{macos-standard-live-on.l2.mean_dwell_ms.slow.icc}, \rv{macos-standard-live-on.l2.mean_dwell_ms.mid.icc} and
+\rv{macos-standard-live-on.l2.mean_dwell_ms.fast.icc} with it on, and \rv{windows-msime-tsf.l2.mean_dwell_ms.slow.icc},
+\rv{windows-msime-tsf.l2.mean_dwell_ms.mid.icc} and \rv{windows-msime-tsf.l2.mean_dwell_ms.fast.icc} on Windows. The
+limits of agreement and the ICCs hold for this design's numbers of trials per text, and the estimates over all trials
+are given with them (Table~\ref{S-tab:text-agreement}, Figure~\ref{S-fig:text-agreement}).

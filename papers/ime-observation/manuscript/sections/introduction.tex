@@ -20,8 +20,9 @@ settles neither of the two questions on which such a log depends. Whether it is 
 system lets a program learn about the conversion without reading text: if nothing reports the conversion, it has to be
 inferred, and the inference defines what is recorded. Whether it is private depends on how much of the text the
 remaining records still reveal. This article examines both questions for a logger that writes neither text nor key
-names, on Windows and macOS, and argues that what each system exposes without text bounds how closely conversion
-sessions can be logged, while the categories of keys alone still reveal which of a few known phrases was typed.
+names, on Windows and macOS. It shows that what each system exposes without text defines what such a logger can
+record, and with it where its agreement with an input field is decided, and that the categories of keys alone still
+reveal which of a few known phrases was typed.
 
 The article makes three contributions.
 \begin{enumerate}
@@ -35,8 +36,8 @@ summary row for every conversion session.
 and~\ref{sec:results}). The logger's session rows were compared with the sessions assembled from the calls that a
 reference input field received from the input method, under synthetic input, in three cells (macOS with live
 conversion on and off; Windows with the Microsoft input method). On macOS the rows that the logger's rules specify for
-the presses sent separate the validity of the rules from their execution, and the disagreement was found mainly in the
-rules. On Windows the agreement includes the difference between a visible window and a composition. These estimates
+the presses sent separate the validity of the rules from their execution, and in the primary scope the disagreement was
+found mainly in the rules. On Windows the agreement includes the difference between a visible window and a composition. These estimates
 of agreement are the primary, registered outcome.
 \item \emph{An estimate of how much text the key rows still reveal} (Section~\ref{sec:recoverability}). An attacker
 who knows the candidate phrases identified the typed phrase from the order of the key categories alone, and no
