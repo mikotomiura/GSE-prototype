@@ -35,6 +35,13 @@ without marker times as not computed. It writes:
   deviation D10 next to the registered one, for the supplement (a cell that was not measured is stated as such);
 - closed-set-all.tex: every feature set at every K per cell, with the raw accuracy per speed and scenario, for the
   supplement;
+- closed-set-posthoc.tex: the exploratory closed set of deviation D13, for the supplement;
+- table-alt-rules.tex and explore-alt-rules.tex (exploratory, December 2026): the reference sessions of the two macOS
+  cells against the rows of other session rules (experiment/results/exploratory/alt_rules_<cell>.json, made by
+  kit/analysis/explore_alt_rules.py), as a table of the article and as tables of the supplement;
+- explore-length-matched.tex (exploratory, December 2026): the closed set with length-matched decoys
+  (experiment/results/exploratory/closed_set_length_matched_<cell>.json, made by kit/e2/explore_length_matched.py), for
+  the supplement;
 - fig-detection.tex, fig-dwell.tex, fig-text-agreement.tex and fig-closed-set.tex: Figures 2 to 5 (recall and
   precision per stratum; the difference of dwell_ms per stratum; the per-text agreement; the closed-set accuracy
   against K), as pgfplots code with the coordinates inline, drawn with the styles defined in main.tex.
@@ -895,6 +902,610 @@ def posthoc_supplement(cells, pdocs):
                 row = [s, fmt_int(K)]
                 for f in POSTHOC_SETS:
                     e = (doc["results"][str(K)][f].get("by_scenario") or {}).get(s) or {}
+                    row.append("%s (%s)" % (fmt_p(e.get("acc")), fmt_int(e.get("n", 0))))
+                lines.append(" & ".join(row) + " \\\\\n")
+        lines += ["\\bottomrule\n", "\\end{longtable}\n", "}\n\n"]
+    return "".join(lines)
+
+
+# ---------------------------------------------------------------- exploratory: other session rules (macOS)
+
+# Exploratory, not registered (decided before it was run, December 2026): the reference sessions of the two macOS cells
+# against the rows of other session rules, predicted from what was sent (kit/analysis/explore_alt_rules.py). R0 is the
+# specified rules and reproduces the registered comparison gt_pred; each other rule changes the transition of one key
+# that section 6.4 of the registration listed as a source of predicted disagreement. The logger, its observation and
+# every registered value are unchanged.
+ALTRULES_DIR = "exploratory"
+ALTRULES_FORMAT = "alt-rules/1"
+ALTRULES_RULES = ("R0", "R_punct", "R_bs", "R_tab", "R_all")
+ALTRULES_TARGETS = {"R_punct": "layer closing_key_in_reading", "R_bs": "scenario S6", "R_tab": "scenario S10"}
+ALTRULES_TARGET_RULES = ("R_punct", "R_bs", "R_tab")
+ALTRULES_MEASURES = ("recall", "precision")
+ALTRULES_NAMES = {"R0": "Specified rules", "R_punct": "Minus, comma and period as reading keys",
+                  "R_bs": "Backspace that empties the reading abandons", "R_tab": "Tab in a session as Space",
+                  "R_all": "All three changes"}
+ALTRULES_TARGET_NAMES = {"R_punct": "closing key in reading", "R_bs": "S6", "R_tab": "S10"}
+
+
+def altrules_name(label):
+    return "alt_rules_%s.json" % label
+
+
+def _rel_close(a, b, tol=1e-12):
+    """Equal within a relative tolerance (the registered values were computed with another version of Python)."""
+    return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+
+
+def _check_proportion_entry(e, where):
+    """An entry {"x", "n", "value", "lo", "hi"} of a proportion with its Wilson interval; n may be zero only without a
+    value."""
+    x, n = e["x"], e["n"]
+    if not (is_count(x) and is_count(n) and x <= n):
+        raise ValueError("%s: not a count over a count" % where)
+    if n == 0:
+        if e["value"] is not None:
+            raise ValueError("%s: a value without a denominator" % where)
+        return
+    if not _rel_close(e["value"], x / n):
+        raise ValueError("%s: the value is not x / n" % where)
+    w = _wilson95(x, n)
+    if not (_rel_close(e["lo"], w[0]) and _rel_close(e["hi"], w[1])):
+        raise ValueError("%s: the interval is not the Wilson interval of x / n" % where)
+
+
+def read_altrules(results_dir, cell):
+    """The exploratory result of the other session rules for a macOS cell, or None when the file has not been made (or
+    the cell is not a macOS cell). The file must have been made against the registered detection file of the cell (by
+    its SHA-256), have reproduced the registered comparison gt_pred with R0, hold every rule with consistent counts and
+    Wilson intervals, compare every rule on the trials of R0, and its rule R0 must give the registered pooled values."""
+    if cell.label not in MACOS_CELLS:
+        return None
+    name = altrules_name(cell.label)
+    p = os.path.join(results_dir, ALTRULES_DIR, name)
+    if not os.path.isfile(p):
+        return None
+    doc = load(p)
+    src = "%s/%s" % (ALTRULES_DIR, name)
+    try:
+        _check_altrules(doc, cell, src)
+    except (KeyError, TypeError, AttributeError, IndexError) as e:
+        raise ValueError("%s: not of the expected structure (%s: %s)" % (src, type(e).__name__, e))
+    doc["src"] = src
+    return doc
+
+
+def _check_altrules(doc, cell, src):
+    """The checks of read_altrules; a missing key or a value of another type raises KeyError or TypeError."""
+    if doc.get("format") != ALTRULES_FORMAT:
+        raise ValueError("%s: not a result of the exploratory analysis of other session rules (%s)"
+                         % (src, ALTRULES_FORMAT))
+    if doc.get("cell") != cell.label or doc.get("definition") != "macos_def" or doc.get("comparison") != "gt_pred":
+        raise ValueError("%s: not the comparison gt_pred of cell %s under macos_def" % (src, cell.label))
+    chk = doc.get("registered_check") or {}
+    if (chk.get("rule") != "R0" or chk.get("scopes") != list(SCOPES)
+            or not str(chk.get("result", "")).startswith("identical counts")
+            or not isinstance(chk.get("max_abs_float_difference"), (int, float))
+            or isinstance(chk.get("max_abs_float_difference"), bool)
+            or not 0 <= chk["max_abs_float_difference"] <= 1e-12):
+        raise ValueError("%s: R0 did not reproduce the registered comparison gt_pred" % src)
+    if chk.get("registered_sha256") != sha256_of(os.path.join(cell.directory, "e1_detection.json")):
+        raise ValueError("%s: made against another detection file than %se1_detection.json" % (src, cell.prefix))
+    if sorted(doc.get("rules") or {}) != sorted(ALTRULES_RULES):
+        raise ValueError("%s: the rules are not %s" % (src, ", ".join(ALTRULES_RULES)))
+    if doc.get("targets") != ALTRULES_TARGETS or doc.get("scope_long_trials_from") != "R0":
+        raise ValueError("%s: the targets or the long trials are not those decided before the run" % src)
+    res = doc["results"]
+    if sorted(res) != sorted(ALTRULES_RULES):
+        raise ValueError("%s: the results are not those of %s" % (src, ", ".join(ALTRULES_RULES)))
+    reg = cell.det_by["gt_pred"]
+    for scope in SCOPES:
+        r0 = res["R0"]["scopes"][scope]
+        for m in ALTRULES_MEASURES:
+            a, b = r0["pooled"][m], reg[scope]["metrics"]["pooled"][m]
+            if not (a["x"] == b["x"] and a["n"] == b["n"] and all(_rel_close(a[k], b[k]) for k in ("value", "lo",
+                                                                                                    "hi"))):
+                raise ValueError("%s: R0 does not give the registered pooled %s of gt_pred, %s" % (src, m, scope))
+        for rule in ALTRULES_RULES:
+            sc = res[rule]["scopes"][scope]
+            where = "%s: %s, %s" % (src, rule, scope)
+            if sc["pooled"]["n_gt"] != r0["pooled"]["n_gt"] or sc["used"]["n_gt"] != r0["used"]["n_gt"]:
+                raise ValueError("%s: not compared on the reference sessions of R0" % where)
+            for m in ALTRULES_MEASURES:
+                _check_proportion_entry(sc["pooled"][m], "%s, pooled %s" % (where, m))
+            if sc["pooled"]["recall"]["n"] != sc["pooled"]["n_gt"] or sc["pooled"]["recall"]["x"] != sc["pooled"][
+                    "n_pairs"] or sc["pooled"]["precision"]["x"] != sc["pooled"]["n_pairs"]:
+                raise ValueError("%s: the pooled counts do not agree with the pairs" % where)
+            if sorted(sc["targets"]) != sorted(ALTRULES_TARGET_RULES):
+                raise ValueError("%s: the targets are not those of %s" % (where, ", ".join(ALTRULES_TARGET_RULES)))
+            for t in ALTRULES_TARGET_RULES:
+                for m in ALTRULES_MEASURES:
+                    _check_proportion_entry(sc["targets"][t][m], "%s, target of %s, %s" % (where, t, m))
+            if sorted(sc["layers"]) != sorted(k for k, _ in LAYERS):
+                raise ValueError("%s: the layers are not those of the registration" % where)
+            for lay in sc["layers"]:
+                for m in ALTRULES_MEASURES:
+                    _check_proportion_entry(sc["layers"][lay][m], "%s, layer %s, %s" % (where, lay, m))
+            if rule == "R0":
+                continue
+            d = res[rule]["difference_from_R0"][scope]
+            if not (is_count(d["n_blocks"]) and d["n_blocks"] > 0):
+                raise ValueError("%s: no block for the interval of the difference" % where)
+            for m in ALTRULES_MEASURES:
+                diff, ci = d[m]["diff"], d[m]["ci_block"]
+                if not _rel_close(diff, sc["pooled"][m]["value"] - r0["pooled"][m]["value"]):
+                    raise ValueError("%s: the difference of %s is not that of the pooled values" % (where, m))
+                if not (isinstance(ci, list) and len(ci) == 2 and all(
+                        isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and -1 <= v <= 1
+                        for v in ci) and ci[0] <= ci[1]):
+                    raise ValueError("%s: the interval of the difference of %s is not two numbers in order" % (where,
+                                                                                                             m))
+
+
+def fmt_diff_ci(diff, ci):
+    """A difference with its interval, every number signed: "+0.003 [$-$0.002, +0.008]"."""
+    def sgn(x):
+        s = fmt_signed(x)
+        return s if s.startswith("$-$") or s == "0.000" else "+" + s
+    return "%s [%s, %s]" % (sgn(diff), sgn(ci[0]), sgn(ci[1]))
+
+
+def altrules_excludes_zero(d):
+    """The block interval of a difference does not contain zero."""
+    return d["ci_block"][0] > 0 or d["ci_block"][1] < 0
+
+
+def altrules_values(cells, adocs):
+    """Values of the exploratory analysis of other session rules: per macOS cell, rule and scope the pooled recall and
+    precision; per rule other than R0 the difference from R0 with its block interval and whether that interval excludes
+    zero; the value of each target under R0 and under its own rule (primary scope); and, over both macOS cells in the
+    primary scope, the differences whose interval contains zero (altrules.includeszero, a clause)."""
+    vals = {}
+    analysed = [c for c in MACOS_CELLS if adocs.get(c) is not None]
+    # The clause reads both macOS cells, whichever cells the values are written for.
+    zero = [(rule, m, c) for c in analysed for rule in ALTRULES_RULES[1:] for m in ALTRULES_MEASURES
+            if not altrules_excludes_zero(adocs[c]["results"][rule]["difference_from_R0"][PRIMARY_SCOPE][m])]
+    for cell in cells:
+        doc = adocs.get(cell.label)
+        if doc is None:
+            continue
+        src = doc["src"]
+        for rule in ALTRULES_RULES:
+            for scope in SCOPES:
+                tag = scope.replace("_", "")
+                pooled = doc["results"][rule]["scopes"][scope]["pooled"]
+                for m in ALTRULES_MEASURES:
+                    e = pooled[m]
+                    vals["%s.altrules.%s.%s.%s" % (cell.label, rule, tag, m)] = {
+                        "text": est_ci(e["value"], e["lo"], e["hi"]), "value": [e["value"], e["lo"], e["hi"]],
+                        "source": "%s:results/%s/scopes/%s/pooled/%s" % (src, rule, scope, m)}
+                    if rule == "R0":
+                        continue
+                    d = doc["results"][rule]["difference_from_R0"][scope][m]
+                    dsrc = "%s:results/%s/difference_from_R0/%s/%s" % (src, rule, scope, m)
+                    vals["%s.altrules.%s.%s.diff.%s" % (cell.label, rule, tag, m)] = {
+                        "text": fmt_diff_ci(d["diff"], d["ci_block"]), "value": [d["diff"]] + list(d["ci_block"]),
+                        "source": dsrc}
+                    ex = altrules_excludes_zero(d)
+                    vals["%s.altrules.%s.%s.diff.%s.excludeszero" % (cell.label, rule, tag, m)] = {
+                        "text": yes_no(ex), "value": ex, "source": dsrc}
+        for t in ALTRULES_TARGET_RULES:
+            for rule in ("R0", t):
+                e0 = doc["results"][rule]["scopes"][PRIMARY_SCOPE]["targets"][t]
+                for m in ALTRULES_MEASURES:
+                    e = e0[m]
+                    vals["%s.altrules.%s.target.%s.%s" % (cell.label, rule, t, m)] = {
+                        "text": est_ci(e["value"], e["lo"], e["hi"]), "value": [e["value"], e["lo"], e["hi"]],
+                        "source": "%s:results/%s/scopes/%s/targets/%s/%s" % (src, rule, PRIMARY_SCOPE, t, m)}
+    cond = {"macos-standard-live-off": "with live conversion off", "macos-standard-live-on": "with live conversion on"}
+    if len(analysed) < len(MACOS_CELLS):
+        clause = "not decided (a macOS cell was not analysed)"
+    elif not zero:
+        clause = "none"
+    else:
+        clause = "; ".join("the %s of %s %s" % (m, "\\texttt{%s}" % tex_escape(r), cond[c]) for r, m, c in zero)
+    vals["altrules.includeszero"] = {
+        "text": clause, "value": [list(z) for z in zero] if len(analysed) == len(MACOS_CELLS) else None,
+        "source": ", ".join("%s/%s:results/*/difference_from_R0/%s/*/ci_block" % (ALTRULES_DIR, altrules_name(c),
+                                                                                 PRIMARY_SCOPE) for c in MACOS_CELLS)}
+    return vals
+
+
+def table_alt_rules(cells, adocs):
+    """The table of the article: per macOS cell and rule, the pooled recall and precision in the primary scope with the
+    difference from the specified rules, and the recall of each rule's target scenario or layer."""
+    lines = [GENERATED_NOTE,
+             "\\begin{table}[t]\n", "\\footnotesize\n",
+             "\\caption{Exploratory: the reference sessions on macOS against the rows that other session rules specify "
+             "for the same presses, primary scope, pooled (Wilson intervals). $\\Delta$: difference from the specified "
+             "rules with the 95\\%% percentile interval that resamples blocks. Target: the recall of the scenario or "
+             "layer that the change addresses, under the specified rules and under the rule; %s: not analysed}\n"
+             % NO_VALUE,
+             "\\label{tab:alt-rules}\n",
+             "\\begin{tabular}{L{0.17}L{0.155}L{0.18}L{0.155}L{0.18}L{0.16}}\n",
+             "\\toprule\n",
+             "Rule & Recall & $\\Delta$ recall & Precision & $\\Delta$ precision & Target recall \\\\\n",
+             "\\midrule\n"]
+    for cell in cells:
+        if cell.label not in MACOS_CELLS:
+            continue
+        doc = adocs.get(cell.label)
+        lines.append("\\multicolumn{6}{l}{\\emph{%s}} \\\\\n" % cell_name(cell.label))
+        if doc is None:
+            lines.append("\\multicolumn{6}{l}{%s} \\\\\n" % NO_VALUE)
+            continue
+        for rule in ALTRULES_RULES:
+            sc = doc["results"][rule]["scopes"][PRIMARY_SCOPE]
+            row = [ALTRULES_NAMES[rule]]
+            for m in ALTRULES_MEASURES:
+                e = sc["pooled"][m]
+                row.append(est_ci(e["value"], e["lo"], e["hi"]))
+                if rule == "R0":
+                    row.append(NO_VALUE)
+                else:
+                    d = doc["results"][rule]["difference_from_R0"][PRIMARY_SCOPE][m]
+                    row.append(fmt_diff_ci(d["diff"], d["ci_block"]))
+            if rule in ALTRULES_TARGET_RULES:
+                before = doc["results"]["R0"]["scopes"][PRIMARY_SCOPE]["targets"][rule]["recall"]["value"]
+                row.append("%s: %s $\\rightarrow$ %s" % (ALTRULES_TARGET_NAMES[rule], fmt_p(before),
+                                                        fmt_p(sc["targets"][rule]["recall"]["value"])))
+            else:
+                row.append(NO_VALUE)
+            lines.append(" & ".join(row) + " \\\\\n")
+    lines += ["\\bottomrule\n", "\\end{tabular}\n", "\\end{table}\n"]
+    return "".join(lines)
+
+
+def altrules_supplement(cells, adocs):
+    """Supplement: the exploratory analysis of other session rules, per macOS cell: pooled values and differences in
+    both scopes, the value of every target under every rule, and the values per layer of the prediction."""
+    lines = [GENERATED_NOTE,
+             "\\section*{Exploratory: other session rules on macOS}\n\\label{sec:supp-alt-rules}\n\n",
+             "Not registered; the procedure and the reading were recorded before the analysis was run. A program applied "
+             "to every press sent the session rules of the macOS logger (R0, the specified rules of the comparison of "
+             "the reference with the specified rows) and four variants, each changing the transition of keys that "
+             "section 6.4 of the registration listed before the results as a source of disagreement: R\\_punct treats "
+             "minus, comma and period as keys of the reading (the readings split at a closing key); R\\_bs closes the "
+             "session as abandoned at the Backspace, before any Space, that deletes the last character of the reading, "
+             "with the characters counted from the letter keys by the romanisation table of the plan generator (S6); "
+             "R\\_tab gives Tab inside a session the transition of Space (S10); R\\_all makes the three changes. The "
+             "reference sessions, the matching and the measures are those of the registered comparison, the long "
+             "trials of the primary scope are those of R0 for every rule, and R0 reproduced the registered comparison "
+             "(counts identical, other values within a relative $10^{-12}$) before any value was written. Differences "
+             "carry the 95\\%% percentile interval of 2{,}000 resamples of blocks; the other intervals are Wilson "
+             "intervals of pooled proportions. The rules were chosen for the disagreements that this design produced "
+             "and are evaluated on the same data; R\\_bs reads the kind of each letter key in memory, which the "
+             "logger receives but does not record. %s: no value.\n\n" % NO_VALUE]
+    for cell in cells:
+        if cell.label not in MACOS_CELLS:
+            continue
+        doc = adocs.get(cell.label)
+        if doc is None:
+            lines.append("Cell %s: not analysed.\n\n" % cell_name(cell.label))
+            continue
+        lines += ["{\\footnotesize\n",
+                  "\\begin{longtable}{L{0.12}L{0.12}L{0.10}L{0.17}L{0.16}L{0.17}L{0.16}}\n",
+                  "\\caption{Exploratory session rules, cell %s: pooled recall and precision}"
+                  "\\label{tab:alt-rules-%s}\\\\\n" % (cell_name(cell.label), cell.label),
+                  "\\toprule\n",
+                  "Rule & Scope & Sessions / rows & Recall & $\\Delta$ recall & Precision & $\\Delta$ precision \\\\\n",
+                  "\\midrule\n\\endhead\n"]
+        for scope in SCOPES:
+            for rule in ALTRULES_RULES:
+                sc = doc["results"][rule]["scopes"][scope]
+                row = [rule.replace("_", "\\_"), scope_name(scope),
+                       "%s / %s" % (fmt_int(sc["pooled"]["n_gt"]), fmt_int(sc["pooled"]["n_obs"]))]
+                for m in ALTRULES_MEASURES:
+                    e = sc["pooled"][m]
+                    row.append(est_ci(e["value"], e["lo"], e["hi"]))
+                    if rule == "R0":
+                        row.append(NO_VALUE)
+                    else:
+                        d = doc["results"][rule]["difference_from_R0"][scope][m]
+                        row.append(fmt_diff_ci(d["diff"], d["ci_block"]))
+                lines.append(" & ".join(row) + " \\\\\n")
+        lines += ["\\bottomrule\n", "\\end{longtable}\n", "}\n\n"]
+        lines += ["{\\footnotesize\n",
+                  "\\begin{longtable}{L{0.12}L{0.24}L{0.32}L{0.32}}\n",
+                  "\\caption{Exploratory session rules, cell %s: the targets and the layers of the prediction, primary "
+                  "scope (reference sessions / rows)}\\label{tab:alt-rules-targets-%s}\\\\\n"
+                  % (cell_name(cell.label), cell.label),
+                  "\\toprule\n", "Rule & Target or layer & Recall & Precision \\\\\n", "\\midrule\n\\endhead\n"]
+        for rule in ALTRULES_RULES:
+            sc = doc["results"][rule]["scopes"][PRIMARY_SCOPE]
+            items = [("target: " + ALTRULES_TARGET_NAMES[t], sc["targets"][t]) for t in ALTRULES_TARGET_RULES]
+            items += [("layer: " + name, sc["layers"][k]) for k, name in LAYERS]
+            first = True
+            for label, e in items:
+                lines.append(" & ".join([rule.replace("_", "\\_") if first else "", label] + [
+                    "%s (%s / %s)" % (est_ci(e[m]["value"], e[m]["lo"], e[m]["hi"]), fmt_int(e["n_gt"]),
+                                      fmt_int(e["n_obs"])) for m in ALTRULES_MEASURES]) + " \\\\\n")
+                first = False
+        lines += ["\\bottomrule\n", "\\end{longtable}\n", "}\n\n"]
+    return "".join(lines)
+
+
+# ---------------------------------------------------------------- exploratory: closed set with length-matched decoys
+
+# Exploratory, not registered (decided before it was run, December 2026): the closed-set attack with decoys whose typed
+# readings have as many letter keys as the true one, exactly at K = 10 (trials without nine such decoys left out) and
+# as nearly as possible at K = 100 (kit/e2/explore_length_matched.py). The attack, the distance, the tie-breaking and
+# the intervals are those of the registered attack; the registered near-chance rule is applied as an exploratory
+# judgement from the two macOS cells. The registered values and recommendation do not change.
+LENMATCH_DIR = "exploratory"
+LENMATCH_FORMAT = "e2-closed-length-matched/1"
+LENMATCH_SETS = ("no_time", "counts_only", "letter_runs_unit", "all_runs_unit")
+LENMATCH_CLOSURE = {"no_time": ["no_time", "counts_only"], "counts_only": ["counts_only"],
+                    "letter_runs_unit": ["letter_runs_unit", "all_runs_unit"], "all_runs_unit": ["all_runs_unit"]}
+# (K, mode of the length-matched decoys, mode of the registered decoys) as the result file names them.
+LENMATCH_MODES = ((10, "length_matched", "registered_decoys_same_trials"), (100, "length_nearest", "registered_decoys"))
+
+
+def lenmatch_name(label):
+    return "closed_set_length_matched_%s.json" % label
+
+
+def read_lenmatch(results_dir, cell, closed_doc):
+    """The exploratory closed-set result with length-matched decoys for a cell, or None when the file has not been made.
+    The file must have been made against the registered closed-set file of the cell (by its SHA-256), have reproduced
+    no_time and counts_only at K = 10 and 100, hold the trials of the registered analysis (at K = 10 less those left out
+    for want of decoys), every set with the accuracy the maximum over the set and the sets derived from it, and at
+    K = 100 the registered accuracies of no_time and counts_only with the registered decoys."""
+    name = lenmatch_name(cell.label)
+    p = os.path.join(results_dir, LENMATCH_DIR, name)
+    if not os.path.isfile(p):
+        return None
+    doc = load(p)
+    src = "%s/%s" % (LENMATCH_DIR, name)
+    if closed_doc is None:
+        raise ValueError("%s: the registered closed-set file of the cell is missing" % src)
+    try:
+        _check_lenmatch(doc, closed_doc, cell, src)
+    except (KeyError, TypeError, AttributeError, IndexError) as e:
+        raise ValueError("%s: not of the expected structure (%s: %s)" % (src, type(e).__name__, e))
+    doc["src"] = src
+    return doc
+
+
+def _check_set_entry(r, K, where):
+    """One feature set at K: chance 1/K, scored trials, proportions and intervals, and the raw accuracy a count over
+    the trials with its Wilson interval."""
+    if abs(r["chance"] - 1.0 / K) > 1e-12:
+        raise ValueError("%s: the chance level is not 1/K" % where)
+    n = r["n"]
+    if not is_count(n) or n == 0:
+        raise ValueError("%s: no scored trial" % where)
+    if CLOSED_SET_SKIPPED in (r.get("by_scenario") or {}):
+        raise ValueError("%s: %s still has trials (deviation D8)" % (where, CLOSED_SET_SKIPPED))
+    for key in ("acc_raw", "acc"):
+        if not _proportion(r[key]):
+            raise ValueError("%s: %s is not a proportion" % (where, key))
+    for key, may_be_null in (("acc_ci_raw", False), ("acc_ci", False), ("acc_ci_block", True),
+                             ("acc_ci_raw_block", True)):
+        if not _interval(r[key], may_be_null):
+            raise ValueError("%s: %s is not an interval of two proportions in order" % (where, key))
+    x = round(r["acc_raw"] * n)
+    if abs(x - r["acc_raw"] * n) > 1e-6 or any(abs(a - b) > 1e-12 for a, b in zip(r["acc_ci_raw"], _wilson95(x, n))):
+        raise ValueError("%s: the raw accuracy is not a count over the trials with its Wilson interval" % where)
+
+
+def _check_lenmatch(doc, closed_doc, cell, src):
+    """The checks of read_lenmatch; a missing key or a value of another type raises KeyError or TypeError."""
+    if doc.get("format") != LENMATCH_FORMAT:
+        raise ValueError("%s: not a result of the exploratory closed set with length-matched decoys (%s)"
+                         % (src, LENMATCH_FORMAT))
+    chk = doc.get("registered_check") or {}
+    if (chk.get("result") != "identical" or chk.get("sets") != list(RULE_SETS)
+            or chk.get("K") != [str(K) for K in RULE_KS]
+            or not str(chk.get("copy_check", "")).endswith("identical")):
+        raise ValueError("%s: no_time and counts_only were not reproduced at K = 10 and 100" % src)
+    if chk.get("registered_sha256") != sha256_of(os.path.join(cell.directory, closed_set_name(cell.label))):
+        raise ValueError("%s: made against another closed-set file than %s" % (src, cell.prefix
+                                                                               + closed_set_name(cell.label)))
+    for key in ("alignment", "skipped_scenarios", "n_sessions", "n_trials", "seed", "bootstrap", "corpus_sha256",
+                "recipes_sha256", "config_sha256", "params"):
+        if doc.get(key) != closed_doc.get(key):
+            raise ValueError("%s: %s differs from the registered closed-set file" % (src, key))
+    if doc.get("closure") != LENMATCH_CLOSURE:
+        raise ValueError("%s: the sets derived from each set are not %r" % (src, LENMATCH_CLOSURE))
+    if sorted(doc.get("results") or {}) != sorted(str(K) for K, _, _ in LENMATCH_MODES):
+        raise ValueError("%s: the values of K are not %s" % (src, ", ".join(str(K) for K, _, _ in LENMATCH_MODES)))
+    for K, matched, registered in LENMATCH_MODES:
+        res = doc["results"][str(K)]
+        reg = closed_doc["results"][str(K)]
+        n_reg = reg["no_time"]["n"]
+        ns = set()
+        for mode in (matched, registered):
+            block = res[mode]
+            if sorted(block) != sorted(LENMATCH_SETS):
+                raise ValueError("%s: K = %d, %s: the sets are not %s" % (src, K, mode, ", ".join(LENMATCH_SETS)))
+            for f in LENMATCH_SETS:
+                _check_set_entry(block[f], K, "%s: K = %d, %s, %s" % (src, K, mode, f))
+                ns.add(block[f]["n"])
+            for f in LENMATCH_SETS:
+                r = block[f]
+                srcset = r["acc_source"]
+                if (srcset not in LENMATCH_CLOSURE[f]
+                        or r["acc"] != max(block[g]["acc_raw"] for g in LENMATCH_CLOSURE[f])
+                        or block[srcset]["acc_raw"] != r["acc"] or r["acc_ci"] != block[srcset]["acc_ci_raw"]):
+                    raise ValueError("%s: K = %d, %s: the accuracy of %s is not the maximum over the sets derived "
+                                     "from it" % (src, K, mode, f))
+        if len(ns) != 1:
+            raise ValueError("%s: K = %d: the sets or the two kinds of decoys hold different trials" % (src, K))
+        n = ns.pop()
+        left = res["n_left_out_short"]
+        if not is_count(left) or n + left != n_reg:
+            raise ValueError("%s: K = %d: the trials attacked and those left out do not make the registered trials"
+                             % (src, K))
+        dl = res["max_dl"]
+        if not (dl["n"] == n and is_count(dl["n_zero"]) and dl["n_zero"] <= n and 0 <= dl["median"] <= dl["max"]):
+            raise ValueError("%s: K = %d: the differences of length of the decoys are not those of the trials" % (src,
+                                                                                                                K))
+        if K == 10 and (dl["max"] != 0 or dl["n_zero"] != n):
+            raise ValueError("%s: K = 10: a decoy differs from the true phrase in length" % src)
+        if K == 100:
+            if left != 0:
+                raise ValueError("%s: K = 100: trials were left out" % src)
+            for f in RULE_SETS:
+                a, b = res[registered][f], reg[f]
+                if not (_rel_close(a["acc"], b["acc"]) and all(_rel_close(x, y) for x, y in zip(a["acc_ci"],
+                                                                                                 b["acc_ci"]))):
+                    raise ValueError("%s: K = 100: the registered decoys do not give the registered accuracy of %s"
+                                     % (src, f))
+
+
+def lenmatch_judgement(ldocs):
+    """The exploratory judgement with length-matched decoys, from the two macOS cells: for each set of the rule, near
+    chance (True / False / None) at each K and at both. None when a macOS cell was not analysed."""
+    if any(ldocs.get(c) is None for c in MACOS_CELLS):
+        return None
+    out = {}
+    for f in RULE_SETS:
+        byk = {}
+        for K, matched, _ in LENMATCH_MODES:
+            js = [near_chance_at(ldocs[c]["results"][str(K)][matched][f], K) for c in MACOS_CELLS]
+            byk[str(K)] = None if any(j is None for j in js) else all(js)
+        both = None if any(v is None for v in byk.values()) else all(byk.values())
+        out[f] = {"byk": byk, "both": both}
+    return out
+
+
+def lenmatch_values(cells, ldocs):
+    """Values of the exploratory closed set with length-matched decoys: per cell, set and K the accuracy with the
+    length-matched decoys and with the registered decoys on the same trials, the near-chance judgement at each K, the
+    trials attacked and left out at K = 10, and the differences of length at K = 100; over the two macOS cells, the
+    judgement of no_time and counts_only per K (lenmatch.byk, a clause) and for the rule (lenmatch.judgement)."""
+    vals = {}
+    jd = lenmatch_judgement(ldocs)
+    macos_src = ", ".join("%s/%s" % (LENMATCH_DIR, lenmatch_name(c)) for c in MACOS_CELLS)
+    names = dict((f, "\\texttt{%s}" % tex_escape(f)) for f in RULE_SETS)
+    if jd is None:
+        byk_text = judgement_text = "not decided (a macOS cell was not analysed)"
+    else:
+        parts = []
+        for K, _, _ in LENMATCH_MODES:
+            judged = [jd[f]["byk"][str(K)] is True for f in RULE_SETS]
+            if all(judged):
+                part = "both were near chance"
+            elif not any(judged):
+                part = "neither was"
+            else:
+                part = "only %s was near chance" % " and ".join(names[f] for f, j in zip(RULE_SETS, judged) if j)
+            parts.append("among %s%s %s" % (fmt_int(K), "" if parts else " candidates", part))
+        byk_text = ", ".join(parts)
+        judgement_text = sets_clause(dict((f, jd[f]["both"]) for f in RULE_SETS), RULE_SETS) + (
+            " at both $K = %d$ and $K = %d$ in both macOS cells" % RULE_KS)
+    vals["lenmatch.byk"] = {"text": byk_text, "value": jd, "source": macos_src + ":results/*/length_*/*/acc_ci"}
+    vals["lenmatch.judgement"] = {"text": judgement_text, "value": jd,
+                                  "source": macos_src + ":results/*/length_*/*/acc_ci"}
+    for cell in cells:
+        doc = ldocs.get(cell.label)
+        if doc is None:
+            continue
+        src = doc["src"]
+        for K, matched, registered in LENMATCH_MODES:
+            res = doc["results"][str(K)]
+            for mode, tag in ((matched, "k%d" % K), (registered, "k%dreg" % K)):
+                for f in LENMATCH_SETS:
+                    r = res[mode][f]
+                    vals["%s.lenmatch.%s.%s.acc" % (cell.label, tag, f)] = {
+                        "text": est_ci(r["acc"], r["acc_ci"][0], r["acc_ci"][1]),
+                        "value": [r["acc"]] + list(r["acc_ci"]),
+                        "source": "%s:results/%d/%s/%s/acc|acc_ci" % (src, K, mode, f)}
+                    if mode == matched:
+                        vals["%s.lenmatch.%s.%s.near" % (cell.label, tag, f)] = {
+                            "text": yes_no(near_chance_at(r, K)), "value": near_chance_at(r, K),
+                            "source": "%s:results/%d/%s/%s/acc_ci" % (src, K, mode, f)}
+            n = res[matched]["no_time"]["n"]
+            vals["%s.lenmatch.k%d.n" % (cell.label, K)] = {
+                "text": fmt_int(n), "value": n, "source": "%s:results/%d/%s/no_time/n" % (src, K, matched)}
+            vals["%s.lenmatch.k%d.leftout" % (cell.label, K)] = {
+                "text": fmt_int(res["n_left_out_short"]), "value": res["n_left_out_short"],
+                "source": "%s:results/%d/n_left_out_short" % (src, K)}
+            dl = res["max_dl"]
+            for key in ("median", "max", "n_zero"):
+                v = dl[key]
+                vals["%s.lenmatch.k%d.maxdl.%s" % (cell.label, K, key.replace("_", ""))] = {
+                    "text": fmt_int(int(v)) if float(v).is_integer() else "%.1f" % v, "value": v,
+                    "source": "%s:results/%d/max_dl/%s" % (src, K, key)}
+    return vals
+
+
+def lenmatch_supplement(cells, ldocs):
+    """Supplement: the exploratory closed set with length-matched decoys, per cell: every set at K = 10 and 100 with
+    both kinds of decoys, the judgement, and the raw accuracy per scenario."""
+    jd = lenmatch_judgement(ldocs)
+    lines = [GENERATED_NOTE,
+             "\\section*{Exploratory: closed set with length-matched decoys}\n\\label{sec:supp-length-matched}\n\n",
+             "Not registered; the procedure and the reading were recorded before the analysis was run. The closed-set "
+             "attack of question 4 with decoys whose typed readings have as many letter keys (a to z) as the true one. "
+             "At $K = 10$ the nine decoys are drawn, with the registered procedure and seed of the trial, from the "
+             "phrases of the scenario whose typed reading differs from the true one and has the same number of letter "
+             "keys; trials without nine such phrases are left out. At $K = 100$ there are too few such phrases, so the "
+             "99 decoys are the phrases with the smallest difference in the number of letter keys (ties in the random "
+             "order of the trial), and the lengths are matched only as nearly as possible. $K = 1{,}000$ is not run. "
+             "The predicted logs, the distance, the tie-breaking, the scoring and the intervals are those of the "
+             "registered attack, and every run reproduced the registered \\texttt{no\\_time} and "
+             "\\texttt{counts\\_only} at $K = 10$ and $100$ before it wrote these values. For comparison the attack "
+             "with the registered decoys is given on the same trials. The registered near-chance rule is applied as an "
+             "exploratory judgement from the two macOS cells; the Windows cell is reported apart and shares its key "
+             "presses with the macOS cell with live conversion off. %s: no value.\n\n" % NO_VALUE]
+    lines += ["\\begin{landscape}\n", "{\\footnotesize\n",
+              "\\begin{longtable}{L{0.17}L{0.14}L{0.05}L{0.07}L{0.17}L{0.15}L{0.17}L{0.08}}\n",
+              "\\caption{Exploratory closed set with length-matched decoys: accuracy (the maximum over the set and the "
+              "sets derived from it) per cell, set and K}\\label{tab:length-matched}\\\\\n",
+              "\\toprule\n",
+              "Cell & Feature set & K & Trials & Length-matched & Block interval & Registered decoys & Near chance "
+              "\\\\\n", "\\midrule\n\\endhead\n"]
+    for cell in cells:
+        doc = ldocs.get(cell.label)
+        if doc is None:
+            lines.append("%s & \\multicolumn{7}{l}{not analysed} \\\\\n" % cell_name(cell.label))
+            continue
+        first = True
+        for f in LENMATCH_SETS:
+            for K, matched, registered in LENMATCH_MODES:
+                r = doc["results"][str(K)][matched][f]
+                g = doc["results"][str(K)][registered][f]
+                blk = r.get("acc_ci_block") or [None, None]
+                lines.append(" & ".join([
+                    cell_name(cell.label) if first else "", "\\texttt{%s}" % tex_escape(f), fmt_int(K), fmt_int(r["n"]),
+                    est_ci(r["acc"], r["acc_ci"][0], r["acc_ci"][1]),
+                    "%s, %s" % (fmt_p(blk[0]), fmt_p(blk[1])) if blk[0] is not None else NO_VALUE,
+                    est_ci(g["acc"], g["acc_ci"][0], g["acc_ci"][1]), yes_no(near_chance_at(r, K))]) + " \\\\\n")
+                first = False
+        r10, r100 = doc["results"]["10"], doc["results"]["100"]
+        lines.append("\\multicolumn{8}{l}{%s: left out at $K = 10$ for want of decoys %s; at $K = 100$ the largest "
+                     "difference of length among the decoys of a trial had median %s and maximum %s (%s trials with "
+                     "every decoy of the same length)} \\\\\n" % (
+                         cell_name(cell.label), fmt_int(r10["n_left_out_short"]),
+                         ("%g" % r100["max_dl"]["median"]), fmt_int(r100["max_dl"]["max"]),
+                         fmt_int(r100["max_dl"]["n_zero"])))
+    if jd is None:
+        jt = "not decided (a macOS cell was not analysed)"
+    else:
+        jt = "; ".join("\\texttt{%s}: %s" % (tex_escape(f), ", ".join(
+            "$K = %s$ %s" % (K, yes_no(jd[f]["byk"][K])) for K in sorted(jd[f]["byk"], key=int))) for f in RULE_SETS)
+    lines += ["\\midrule\n",
+              "\\multicolumn{8}{l}{Near chance with length-matched decoys in both macOS cells: %s} \\\\\n" % jt,
+              "\\bottomrule\n", "\\end{longtable}\n", "}\n", "\\end{landscape}\n\n"]
+    for cell in cells:
+        doc = ldocs.get(cell.label)
+        if doc is None:
+            continue
+        scen = sorted(set(s for K, m, _ in LENMATCH_MODES for f in RULE_SETS
+                          for s in (doc["results"][str(K)][m][f].get("by_scenario") or {})), key=scenario_order)
+        lines += ["{\\footnotesize\n",
+                  "\\begin{longtable}{L{0.16}L{0.12}" + "L{0.30}" * len(RULE_SETS) + "}\n",
+                  "\\caption{Exploratory closed set with length-matched decoys, cell %s: raw accuracy per scenario "
+                  "(trials)}\\label{tab:length-matched-scenario-%s}\\\\\n" % (cell_name(cell.label), cell.label),
+                  "\\toprule\n",
+                  "Scenario & K & " + " & ".join("\\texttt{%s}" % tex_escape(f) for f in RULE_SETS) + " \\\\\n",
+                  "\\midrule\n\\endhead\n"]
+        for K, matched, _ in LENMATCH_MODES:
+            for s in scen:
+                row = [s, fmt_int(K)]
+                for f in RULE_SETS:
+                    e = (doc["results"][str(K)][matched][f].get("by_scenario") or {}).get(s) or {}
                     row.append("%s (%s)" % (fmt_p(e.get("acc")), fmt_int(e.get("n", 0))))
                 lines.append(" & ".join(row) + " \\\\\n")
         lines += ["\\bottomrule\n", "\\end{longtable}\n", "}\n\n"]
@@ -3004,6 +3615,8 @@ def build(results_dir):
     clocks = dict((c.label, read_clock_sync(c)) for c in cells)
     dwellx = dict((c.label, read_dwell_explore(results_dir, c)) for c in cells)
     posthoc = dict((c.label, read_posthoc(results_dir, c, docs[c.label])) for c in cells)
+    altrules = dict((c.label, read_altrules(results_dir, c)) for c in cells)
+    lenmatch = dict((c.label, read_lenmatch(results_dir, c, docs[c.label])) for c in cells)
     values = {}
     for cell in cells:
         values.update(abstract_values(cell))
@@ -3020,6 +3633,8 @@ def build(results_dir):
     values.update(l2_constant_values(cells))
     values.update(closed_set_values(cells, docs))
     values.update(posthoc_values(cells, posthoc))
+    values.update(altrules_values(cells, altrules))
+    values.update(lenmatch_values(cells, lenmatch))
     values.update(e3_values(e3))
     files = {
         "values.json": (json.dumps({"min_trials": MIN_TRIALS, "cells": [c.label for c in cells], "values": values},
@@ -3032,6 +3647,9 @@ def build(results_dir):
         "table-cost.tex": table_cost(e3).encode("utf-8"),
         "closed-set-all.tex": table_closed_set_all(cells, docs).encode("utf-8"),
         "closed-set-posthoc.tex": posthoc_supplement(cells, posthoc).encode("utf-8"),
+        "table-alt-rules.tex": table_alt_rules(cells, altrules).encode("utf-8"),
+        "explore-alt-rules.tex": altrules_supplement(cells, altrules).encode("utf-8"),
+        "explore-length-matched.tex": lenmatch_supplement(cells, lenmatch).encode("utf-8"),
         "table-text-agreement.tex": table_text_agreement(cells).encode("utf-8"),
         "text-agreement.tex": text_agreement_supplement(cells).encode("utf-8"),
         "table-reference.tex": table_reference(cells, clocks).encode("utf-8"),
@@ -4240,6 +4858,334 @@ def _selftest_posthoc(check):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _prop(x, n):
+    w = _wilson95(x, n)
+    return {"x": x, "n": n, "value": x / n, "lo": w[0], "hi": w[1]}
+
+
+def _det_entry(pairs, n_gt, n_obs, extra=None):
+    e = {"n_gt": n_gt, "n_obs": n_obs, "n_pairs": pairs, "recall": _prop(pairs, n_gt),
+         "precision": _prop(pairs, n_obs)}
+    e.update(extra or {})
+    return e
+
+
+def _altrules_doc(label, sha, pairs_of):
+    """A result of the other session rules: pairs_of[rule] is the number of pairs (of 1,000 reference sessions and
+    1,000 rows) in the primary scope; all trials add 100 sessions, rows and pairs."""
+    def scope_block(pairs, more):
+        p = pairs + more
+        return {"pooled": _det_entry(p, 1000 + more, 1000 + more, {"stratum": "all"}),
+                "used": {"n_gt": 1000 + more, "n_obs": 1000 + more},
+                "targets": dict((t, _det_entry(min(100, p // 10), 100, 100, {"target": ALTRULES_TARGETS[t]}))
+                                for t in ALTRULES_TARGET_RULES),
+                "layers": dict((k, _det_entry(min(50, p // 20), 50, 50, {"stratum": "layer"})) for k, _ in LAYERS),
+                "by_stratum": [], "set_aside": {"n_gt": 0, "n_obs": 0}}
+    results = {}
+    for rule in ALTRULES_RULES:
+        r = {"scopes": dict((s, scope_block(pairs_of[rule], 0 if s == PRIMARY_SCOPE else 100)) for s in SCOPES)}
+        if rule != "R0":
+            r["difference_from_R0"] = {}
+            for s in SCOPES:
+                d = {"n_blocks": 10}
+                for m in ALTRULES_MEASURES:
+                    diff = r["scopes"][s]["pooled"][m]["value"] - results["R0"]["scopes"][s]["pooled"][m]["value"]
+                    d[m] = {"diff": diff, "ci_block": sorted([diff * 0.5, diff * 1.5])}
+                r["difference_from_R0"][s] = d
+        results[rule] = r
+    return {"format": ALTRULES_FORMAT, "cell": label, "definition": "macos_def", "comparison": "gt_pred",
+            "registered_check": {"rule": "R0", "scopes": list(SCOPES), "result": "identical counts; floats within "
+                                 "1e-12 relative", "max_abs_float_difference": 2e-16, "registered_sha256": sha},
+            "rules": dict((r, "x") for r in ALTRULES_RULES), "targets": dict(ALTRULES_TARGETS),
+            "scope_long_trials_from": "R0", "results": results}
+
+
+def _selftest_altrules(check):
+    """The exploratory analysis of other session rules: reading, the values and the table, and the refusals."""
+    check("altrules: a difference is written with signs and a typeset minus",
+          fmt_diff_ci(0.003, [-0.002, 0.008]) == "+0.003 [$-$0.002, +0.008]"
+          and fmt_diff_ci(-0.0001, [-0.01, 0.0]) == "0.000 [$-$0.010, 0.000]")
+    check("altrules: an interval excludes zero only when both ends lie on one side",
+          altrules_excludes_zero({"ci_block": [0.001, 0.2]}) and altrules_excludes_zero({"ci_block": [-0.2, -0.001]})
+          and not altrules_excludes_zero({"ci_block": [-0.001, 0.2]})
+          and not altrules_excludes_zero({"ci_block": [0.0, 0.2]}))
+    tmp = tempfile.mkdtemp(prefix="results_tables_altrules_")
+    try:
+        cell_dir = os.path.join(tmp, "cell")
+        os.makedirs(cell_dir)
+        with open(os.path.join(cell_dir, "e1_detection.json"), "w", encoding="utf-8") as f:
+            f.write("{}")
+        sha = sha256_of(os.path.join(cell_dir, "e1_detection.json"))
+        label = MACOS_CELLS[1]
+        pairs = {"R0": 900, "R_punct": 905, "R_bs": 950, "R_tab": 930, "R_all": 990}
+        good = _altrules_doc(label, sha, pairs)
+        cell = _FakeCell(label, [], [], {}, cell_dir)
+        cell.prefix = ""
+        cell.det_by = {"gt_pred": dict((s, {"metrics": {"pooled": json.loads(json.dumps(
+            good["results"]["R0"]["scopes"][s]["pooled"]))}}) for s in SCOPES)}
+        check("altrules: a cell without the file has no exploratory result", read_altrules(tmp, cell) is None)
+        os.makedirs(os.path.join(tmp, ALTRULES_DIR))
+        p = os.path.join(tmp, ALTRULES_DIR, altrules_name(label))
+
+        def write(d):
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+
+        write(good)
+        got = read_altrules(tmp, cell)
+        check("altrules: a good file is read, with its source", got is not None and got["src"].endswith(
+            altrules_name(label)))
+        win = _FakeCell(WINDOWS_CELL, [], [], {}, cell_dir)
+        check("altrules: the Windows cell has no result of other rules", read_altrules(tmp, win) is None)
+        other = MACOS_CELLS[0]
+        v = altrules_values([cell], {label: got, other: got})
+        check("altrules: the values of a rule are its pooled estimate and its difference from R0",
+              v["%s.altrules.R_bs.underlimit.recall" % label]["text"] == est_ci(0.95, *_wilson95(950, 1000))
+              and v["%s.altrules.R_bs.underlimit.diff.recall" % label]["text"] == "+0.050 [+0.025, +0.075]"
+              and v["%s.altrules.R_bs.underlimit.diff.recall.excludeszero" % label]["value"] is True
+              and v["%s.altrules.R0.target.R_bs.recall" % label]["text"] == est_ci(0.9, *_wilson95(90, 100)),
+              str(v.get("%s.altrules.R_bs.underlimit.diff.recall" % label)))
+        check("altrules: with every interval away from zero the clause is none",
+              v["altrules.includeszero"]["text"] == "none" and v["altrules.includeszero"]["value"] == [])
+        near0 = json.loads(json.dumps(good))
+        near0["results"]["R_punct"]["difference_from_R0"][PRIMARY_SCOPE]["recall"]["ci_block"] = [-0.002, 0.012]
+        write(near0)
+        v = altrules_values([cell], {label: read_altrules(tmp, cell), other: got})
+        check("altrules: an interval that contains zero is named in the clause, with its cell",
+              v["altrules.includeszero"]["text"] == "the recall of \\texttt{R\\_punct} with live conversion off"
+              and v["%s.altrules.R_punct.underlimit.diff.recall.excludeszero" % label]["text"] == "no",
+              v["altrules.includeszero"]["text"])
+        v = altrules_values([cell], {label: got})
+        check("altrules: without both macOS cells the clause is not decided",
+              v["altrules.includeszero"]["value"] is None and v["altrules.includeszero"]["text"].startswith(
+                  "not decided"))
+        t = table_alt_rules([cell], {label: got})
+        check("altrules: the table holds every rule of the cell, with the targets",
+              all(ALTRULES_NAMES[r] in t for r in ALTRULES_RULES) and "S6: 0.900 $\\rightarrow$ 0.950" in t
+              and "tab:alt-rules" in t, t[:400])
+        s = altrules_supplement([cell], {label: got})
+        check("altrules: the supplement is labelled as not registered and holds both scopes",
+              "Not registered" in s and "tab:alt-rules-%s" % label in s and s.count("R\\_all & ") == 3, s[:200])
+
+        def changed(path, value):
+            d = json.loads(json.dumps(good))
+            x = d
+            for k in path[:-1]:
+                x = x[k]
+            x[path[-1]] = value
+            return d
+        R0p = ("results", "R0", "scopes", PRIMARY_SCOPE, "pooled")
+        not_r0 = changed(R0p + ("recall",), _prop(899, 1000))
+        not_r0["results"]["R0"]["scopes"][PRIMARY_SCOPE]["pooled"]["n_pairs"] = 899
+        not_r0["results"]["R0"]["scopes"][PRIMARY_SCOPE]["pooled"]["precision"] = _prop(899, 1000)
+        bad_wilson = changed(("results", "R_bs", "scopes", PRIMARY_SCOPE, "pooled", "recall", "lo"), 0.9)
+        bad_value = changed(("results", "R_bs", "scopes", PRIMARY_SCOPE, "pooled", "recall", "value"), 0.951)
+        other_gt = changed(("results", "R_tab", "scopes", PRIMARY_SCOPE, "used", "n_gt"), 999)
+        bad_diff = changed(("results", "R_tab", "difference_from_R0", PRIMARY_SCOPE, "precision", "diff"), 0.5)
+        for name, bad in (("of another format", changed(("format",), "alt-rules/0")),
+                          ("of another cell", changed(("cell",), MACOS_CELLS[0])),
+                          ("of another comparison", changed(("comparison",), "gt_obs")),
+                          ("that did not reproduce gt_pred", changed(("registered_check", "result"), "different")),
+                          ("with a float difference above the tolerance",
+                           changed(("registered_check", "max_abs_float_difference"), 1e-9)),
+                          ("checked on one scope", changed(("registered_check", "scopes"), [PRIMARY_SCOPE])),
+                          ("made against another detection file",
+                           changed(("registered_check", "registered_sha256"), "0" * 64)),
+                          ("without a rule", changed(("rules",), {"R0": "x", "R_bs": "x"})),
+                          ("with other targets", changed(("targets", "R_tab"), "scenario S9")),
+                          ("whose R0 was changed without the differences", not_r0),
+                          ("whose interval is not the Wilson interval", bad_wilson),
+                          ("whose value is not x / n", bad_value),
+                          ("compared on other reference sessions", other_gt),
+                          ("whose difference is not that of the pooled values", bad_diff),
+                          ("with a difference interval out of order",
+                           changed(("results", "R_all", "difference_from_R0", PRIMARY_SCOPE, "recall", "ci_block"),
+                                   [0.2, 0.1])),
+                          ("without a layer", changed(("results", "R_bs", "scopes", PRIMARY_SCOPE, "layers"),
+                                                      {"none": good["results"]["R_bs"]["scopes"][PRIMARY_SCOPE][
+                                                          "layers"]["none"]})),
+                          ("without the difference of a rule", changed(("results", "R_punct", "difference_from_R0"),
+                                                                       {})),
+                          ("without a target", changed(("results", "R_tab", "scopes", "all_trials", "targets"), {}))):
+            write(bad)
+            try:
+                read_altrules(tmp, cell)
+                check("altrules: a file %s is refused" % name, False)
+            except ValueError:
+                check("altrules: a file %s is refused" % name, True)
+            except Exception as ex:
+                check("altrules: a file %s is refused" % name, False, repr(ex))
+        # The file stays good; the registered pooled value of the cell differs (one pair fewer, same denominators).
+        write(good)
+        reg = cell.det_by["gt_pred"][PRIMARY_SCOPE]["metrics"]["pooled"]
+        kept = reg["recall"]
+        reg["recall"] = _prop(899, 1000)
+        try:
+            read_altrules(tmp, cell)
+            check("altrules: a file whose R0 is not the registered pooled value of the cell is refused", False)
+        except ValueError:
+            check("altrules: a file whose R0 is not the registered pooled value of the cell is refused", True)
+        reg["recall"] = kept
+        check("altrules: with the registered value restored the file is read", read_altrules(tmp, cell) is not None)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _lenmatch_set(x, n, K, src=None):
+    ci = _wilson95(x, n)
+    return {"acc": x / n, "acc_raw": x / n, "acc_ci": list(ci), "acc_ci_raw": list(ci), "acc_ci_block": list(ci),
+            "acc_ci_raw_block": list(ci), "acc_source": src, "chance": 1.0 / K, "n": n, "mean_rank": 2.0,
+            "by_scenario": {"S1": {"acc": x / n, "n": n}}, "by_speed": {"slow": {"acc": x / n, "n": n}}}
+
+
+def _lenmatch_block(hits, n, K):
+    """Every set at K with hits[set] correct of n, each accuracy the maximum over the set and those derived from it."""
+    block = dict((f, _lenmatch_set(hits[f], n, K, f)) for f in LENMATCH_SETS)
+    for f in LENMATCH_SETS:
+        best = min(LENMATCH_CLOSURE[f], key=lambda g: (-hits[g], g))
+        block[f].update(acc=block[best]["acc_raw"], acc_ci=list(block[best]["acc_ci_raw"]), acc_source=best)
+    return block
+
+
+def _selftest_lenmatch(check):
+    """The exploratory closed set with length-matched decoys: reading, the judgement from the two macOS cells, the
+    values and the refusals."""
+    n_reg, left = 2000, 40
+    n10 = n_reg - left
+    # Near chance at K = 10 (upper end below 0.2 at n = 1960), not at K = 100 (upper end above 0.02).
+    matched = {10: {"no_time": 280, "counts_only": 250, "letter_runs_unit": 260, "all_runs_unit": 200},
+               100: {"no_time": 110, "counts_only": 100, "letter_runs_unit": 36, "all_runs_unit": 35}}
+    registered = {10: {"no_time": 1760, "counts_only": 1770, "letter_runs_unit": 330, "all_runs_unit": 200},
+                  100: {"no_time": 830, "counts_only": 840, "letter_runs_unit": 72, "all_runs_unit": 33}}
+    top = {"alignment": {"n_blocks_unscored": 0, "n_trials_unscored": 0}, "skipped_scenarios": {"S12": 9},
+           "n_sessions": 1, "n_trials": n_reg + 9, "seed": 7, "bootstrap": 40, "corpus_sha256": "c" * 64,
+           "recipes_sha256": "r" * 64, "config_sha256": "g" * 64,
+           "params": {"pause_ms": 600, "phase_step_ms": 100, "tau_ms": 1000, "w_time": 0.5}}
+    reg100 = _lenmatch_block(registered[100], n_reg, 100)
+    closed = dict(top, results={"10": {"no_time": {"n": n_reg, "acc": 0.89}, "counts_only": {"n": n_reg, "acc": 0.89}},
+                                "100": dict((f, dict(reg100[f])) for f in RULE_SETS),
+                                "1000": {"no_time": {"n": n_reg, "acc": 0.1}, "counts_only": {"n": n_reg, "acc": 0.1}}})
+    tmp = tempfile.mkdtemp(prefix="results_tables_lenmatch_")
+    try:
+        cell_dir = os.path.join(tmp, "cell")
+        os.makedirs(cell_dir)
+        label = MACOS_CELLS[0]
+        with open(os.path.join(cell_dir, closed_set_name(label)), "w", encoding="utf-8") as f:
+            json.dump(closed, f)
+        sha = sha256_of(os.path.join(cell_dir, closed_set_name(label)))
+        good = dict(top, format=LENMATCH_FORMAT, closure=LENMATCH_CLOSURE,
+                    registered_check={"result": "identical", "sets": list(RULE_SETS), "K": ["10", "100"],
+                                      "registered_sha256": sha,
+                                      "copy_check": "registered decoys, K = 10, every set: identical"},
+                    results={"10": {"length_matched": _lenmatch_block(matched[10], n10, 10),
+                                    "registered_decoys_same_trials": _lenmatch_block(registered[10], n10, 10),
+                                    "n_left_out_short": left, "max_dl": {"n": n10, "n_zero": n10, "median": 0,
+                                                                         "max": 0}},
+                             "100": {"length_nearest": _lenmatch_block(matched[100], n_reg, 100),
+                                     "registered_decoys": reg100, "n_left_out_short": 0,
+                                     "max_dl": {"n": n_reg, "n_zero": 61, "median": 1.0, "max": 7}}})
+        cell = _FakeCell(label, [], [], {}, cell_dir)
+        cell.prefix = ""
+        check("lenmatch: a cell without the file has no exploratory result", read_lenmatch(tmp, cell, closed) is None)
+        os.makedirs(os.path.join(tmp, LENMATCH_DIR))
+        p = os.path.join(tmp, LENMATCH_DIR, lenmatch_name(label))
+
+        def write(d):
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+
+        write(good)
+        got = read_lenmatch(tmp, cell, closed)
+        check("lenmatch: a good file is read, with its source", got is not None and got["src"].endswith(
+            lenmatch_name(label)))
+        both = dict((c, got) for c in MACOS_CELLS)
+        jd = lenmatch_judgement(both)
+        check("lenmatch: near chance at K = 10 only is not near chance for the rule",
+              jd["no_time"] == {"byk": {"10": True, "100": False}, "both": False}, str(jd))
+        v = lenmatch_values([cell], both)
+        check("lenmatch: the clauses state the judgement per K and for the rule",
+              v["lenmatch.byk"]["text"] == "among 10 candidates both were near chance, among 100 neither was"
+              and v["lenmatch.judgement"]["text"] == "neither \\texttt{no\\_time} nor \\texttt{counts\\_only} was near "
+              "chance at both $K = 10$ and $K = 100$ in both macOS cells", str(v["lenmatch.byk"]))
+        check("lenmatch: the values per cell give the accuracies, the trials left out and the lengths of the decoys",
+              v["%s.lenmatch.k10.no_time.acc" % label]["value"][0] == 280 / n10
+              and v["%s.lenmatch.k10reg.no_time.acc" % label]["value"][0] == 1770 / n10
+              and v["%s.lenmatch.k10.no_time.near" % label]["value"] is True
+              and v["%s.lenmatch.k100.no_time.near" % label]["value"] is False
+              and v["%s.lenmatch.k10.leftout" % label]["text"] == "40"
+              and v["%s.lenmatch.k100.maxdl.median" % label]["text"] == "1"
+              and v["%s.lenmatch.k100.maxdl.nzero" % label]["value"] == 61, str(v["%s.lenmatch.k10.leftout" % label]))
+        mixed = json.loads(json.dumps(got))
+        mixed["results"]["10"]["length_matched"] = _lenmatch_block(dict(matched[10], no_time=600, counts_only=600),
+                                                                  n10, 10)
+        v = lenmatch_values([cell], {MACOS_CELLS[0]: got, MACOS_CELLS[1]: mixed})
+        check("lenmatch: a set near chance in one macOS cell only is not near chance in the clause per K",
+              v["lenmatch.byk"]["text"] == "among 10 candidates neither was, among 100 neither was",
+              v["lenmatch.byk"]["text"])
+        v = lenmatch_values([cell], {label: got})
+        check("lenmatch: without both macOS cells the judgement is not decided",
+              v["lenmatch.judgement"]["value"] is None and v["lenmatch.byk"]["text"].startswith("not decided"))
+        s = lenmatch_supplement([cell], {label: got})
+        check("lenmatch: the supplement is labelled as not registered and holds both K for every set",
+              "Not registered" in s and "tab:length-matched-scenario-%s" % label in s
+              and s.count("\\texttt{all\\_runs\\_unit} & ") == 2 and "left out at $K = 10$ for want of decoys 40" in s,
+              s[:200])
+
+        def changed(path, value):
+            d = json.loads(json.dumps(good))
+            x = d
+            for k in path[:-1]:
+                x = x[k]
+            x[path[-1]] = value
+            return d
+        not_max = json.loads(json.dumps(good))
+        nm = not_max["results"]["10"]["length_matched"]["no_time"]
+        nm.update(acc=nm["acc_raw"], acc_ci=list(nm["acc_ci_raw"]), acc_source="no_time")
+        not_max["results"]["10"]["length_matched"]["counts_only"] = _lenmatch_set(300, n10, 10, "counts_only")
+        other_n = json.loads(json.dumps(good))
+        other_n["results"]["10"]["registered_decoys_same_trials"] = _lenmatch_block(registered[10], n10 - 1, 10)
+        other_reg = json.loads(json.dumps(good))
+        other_reg["results"]["100"]["registered_decoys"] = _lenmatch_block(dict(registered[100], counts_only=841),
+                                                                           n_reg, 100)
+        bad_wilson = changed(("results", "100", "length_nearest", "all_runs_unit", "acc_ci_raw"), [0.0, 0.5])
+        for name, bad in (("of another format", changed(("format",), "e2-closed-posthoc/1")),
+                          ("that did not reproduce the registered sets", changed(("registered_check", "result"),
+                                                                                  "different")),
+                          ("whose copy of the attack was not checked", changed(("registered_check", "copy_check"),
+                                                                              "not run")),
+                          ("made against another registered file",
+                           changed(("registered_check", "registered_sha256"), "0" * 64)),
+                          ("with another corpus", changed(("corpus_sha256",), "d" * 64)),
+                          ("with other parameters of the attack", changed(("params", "w_time"), 0.4)),
+                          ("with another closure", changed(("closure", "no_time"), ["no_time"])),
+                          ("with K = 1,000", changed(("results", "1000"), good["results"]["100"])),
+                          ("without a set", changed(("results", "10", "length_matched"),
+                                                    {"no_time": good["results"]["10"]["length_matched"]["no_time"]})),
+                          ("whose accuracy is not the maximum over the derived sets", not_max),
+                          ("whose two kinds of decoys hold different trials", other_n),
+                          ("whose trials and those left out do not make the registered trials",
+                           changed(("results", "10", "n_left_out_short"), left + 1)),
+                          ("with a decoy of another length at K = 10", changed(("results", "10", "max_dl", "max"), 1)),
+                          ("with trials left out at K = 100", changed(("results", "100", "n_left_out_short"), 1)),
+                          ("with a median above the maximum", changed(("results", "100", "max_dl", "median"), 8)),
+                          ("whose registered decoys do not give the registered accuracy at K = 100", other_reg),
+                          ("whose raw interval is not the Wilson interval of the count", bad_wilson),
+                          ("with trials of S12", changed(("results", "10", "length_matched", "no_time", "by_scenario"),
+                                                         {"S12": {"acc": 0.1, "n": 3}})),
+                          ("with a chance level other than 1/K",
+                           changed(("results", "100", "length_nearest", "no_time", "chance"), 0.1))):
+            write(bad)
+            try:
+                read_lenmatch(tmp, cell, closed)
+                check("lenmatch: a file %s is refused" % name, False)
+            except ValueError:
+                check("lenmatch: a file %s is refused" % name, True)
+            except Exception as ex:
+                check("lenmatch: a file %s is refused" % name, False, repr(ex))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _selftest_dwell_explore(check):
     tmp = tempfile.mkdtemp(prefix="results_tables_dwellx_")
     try:
@@ -4675,6 +5621,8 @@ def selftest():
     _selftest_spread(check)
     _selftest_dwell_explore(check)
     _selftest_posthoc(check)
+    _selftest_altrules(check)
+    _selftest_lenmatch(check)
     _selftest_definitions(check)
     _selftest_decomposition(check)
 
