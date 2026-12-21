@@ -15,7 +15,7 @@
 | BR-Org-26-1306 | IME の変換を本文なしで記録する論文 | 2026-10-10 | Awaiting AE Assignment（2 か月あまり変わらない） | 枝 `docs/ime-release-1.0.2-published` の `.steering/20260927-ime-observation-paper-eval-design/decisions.md`。最後は判断 236（投稿） |
 | BR-Org-26-1787 | 段 1 の論文（two tests の検出力の地図・事前登録したシミュレーション） | 2026-12-19 JST（画面は 18-Dec-2026） | 投稿したばかり | `.steering/20261215-per-person-power-paper/decisions.md` 判断 19 |
 
-- **1306 の状況の問い合わせ**: 2026-12-20 に ScholarOne の Contact Journal から送った（件名 "BR-Org-26-1306: status inquiry"）。12-21 までに journal managing editors から返事が来た。編集者の手元に大量の未処理があり、この原稿は判断を待つ列の 9 番目（299 本中）とのこと。判定ではない。IME の decisions.md 判断 237 に書いた（コミット f54ad59f）。したがって IME の次の番号は判断 238。1787 も同じ列に並ぶので、AE が付くまで長く待つ見込み。
+- **1306 の状況の問い合わせ**: 2026-12-20 に ScholarOne の Contact Journal から送った（件名 "BR-Org-26-1306: status inquiry"）。12-21 までに journal managing editors から返事が来た。編集者の手元に大量の未処理があり、この原稿は判断を待つ列の 9 番目（299 本中）とのこと。判定ではない。IME の decisions.md 判断 237 に書いた（コミット f54ad59f）。12-21 に本文を縮めた版への差し替えも申し出た（判断 238・枝 `docs/ime-brm-shorten`・引き継ぎ `next-session-ime-paper-brm-shorten.md`）。IME の次の番号は判断 239。1787 も同じ列に並ぶので、AE が付くまで長く待つ見込み。
 - 年末年始なので、返事は 2027 年 1 月になるかもしれない。
 
 ## 始める前に
@@ -56,7 +56,7 @@
    - OA は選ばない（有料）。カラーの印刷が有料なら白黒にする。著作権の書類と校正は研究者が確かめる。費用のかかる項目が出たら止めて研究者に聞く。
 
 3. **記録する。**
-   - 1306 の返事: 枝 `docs/ime-release-1.0.2-published` の IME の decisions.md に次の番号（12-21 の時点では判断 238）で書く。その枝の worktree は今はないので、`git worktree add` で切ってから書く。書く前に fetch して番号を数え直す（並行セッションで番号がぶつかったことがある）。
+   - 1306 の返事: 枝 `docs/ime-release-1.0.2-published` の IME の decisions.md に次の番号（12-21 の時点では判断 239。差し替えの件は枝 `docs/ime-brm-shorten` にある）で書く。その枝の worktree は今はないので、`git worktree add` で切ってから書く。書く前に fetch して番号を数え直す（並行セッションで番号がぶつかったことがある）。
    - 1787 の返事: `.steering/20261215-per-person-power-paper/decisions.md` の次の番号（12-20 の時点では判断 20）に書く。
    - memory `feedback_venue_no_talk_zero_cost` の投稿先の行に結果を足す（不採択・改訂・採択と日付）。
    - .steering だけの変更は push だけでよい（PR は出さない）。
