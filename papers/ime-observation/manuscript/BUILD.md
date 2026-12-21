@@ -29,6 +29,14 @@ references and citations, of result values that the text reads but that were not
 value, printed in bold as a value still to be filled in), of overfull boxes and of floats too large for the page, and
 the number of BibTeX warnings. References to sections and figures that are not written yet are reported as undefined.
 
+The manuscript and the supplement refer to each other's sections, tables and figures by number (package `xr`, part of
+the usual distributions): the manuscript writes `\ref{S-<label>}` for a label of the supplement, and the supplement
+`\ref{M-<label>}` for a label of the manuscript. The script therefore runs the two documents in turn (the manuscript
+and BibTeX, the supplement with BibTeX twice, the manuscript twice, and the supplement once more), with the output
+directory on the search path so that each reads the other's `.aux` file. Both documents read the figure styles from
+`figure-styles.tex`. Sections S1 to S12 of the supplement reproduce the sections of the version submitted on 10 October
+2026, which the shortened manuscript of December 2026 summarises.
+
 LaTeX does not always warn when a table runs off the page: a sideways float taller than the rotated page was set past
 both edges of the paper with no overfull box, and a table taller than the page printed over the page number. The
 script therefore also reads each PDF with `tools/check_page_bounds.py` and prints the number of pages with text or

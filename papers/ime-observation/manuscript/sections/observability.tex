@@ -1,133 +1,64 @@
-% Section 3 of the manuscript: what can be logged without reading text.
-% This analysis is not part of the registration. Every statement rests on a document listed in the supplement
-% (with its URL, an archived copy, its date and the date it was retrieved) or is marked as an observation.
+% Section 3: what can be logged without reading text, shortened in December 2026. This analysis is not part of the
+% registration. Every statement rests on a document listed in the supplement (with its URL, archived copy and dates) or
+% is marked as an observation; the full text of the analysis is in the supplement (Section S1).
 
 \section{What can be logged without reading text}
 \label{sec:observability}
 
-A program that logs the conversion of another application without reading text needs an interface through which
-it can learn, from outside that application, when a conversion begins and ends. This section examines which of the
-documented public interfaces of Windows and macOS offer this. It is an analysis of documents, not part of the
-registration, and its claims are stated for the interfaces examined.
+A program that logs the conversion of another application without reading text needs an interface through which it
+can learn, from outside that application, when a conversion begins and ends. We examined the documented public
+interfaces of Windows and macOS that concern text input, input methods, accessibility, event hooks and windows,
+together with those that earlier loggers use, as published on 5 October 2026 (the documents, with archived copies, are
+listed in the supplement after Section~\ref{S-sec:full-observability}). The criterion for each interface was whether a
+program running outside the target application can learn through it when a conversion is open without receiving the
+composition, the candidates or any other text; an interface that requires code to be loaded into the target
+application fails it, because such code can read the application's text. The analysis is not part of the registration,
+and its claims hold for the interfaces examined (Table~\ref{tab:interfaces}).
 
-\subsection{Method}
-\label{sec:observability-method}
-
-The interfaces were chosen from the sections of each system's developer documentation on text input, input methods,
-accessibility, event hooks and windows, and from the interfaces that earlier loggers use (the low-level keyboard
-hooks of keystroke loggers and the plug-ins inside particular applications of the hybrid logger;
-Section~\ref{sec:related}). On Windows the interfaces examined were the Text Services Framework, the input-method
-manager, message hooks and the low-level keyboard hook, accessibility events and the accessible objects of the input
-method's windows, UI Automation, and the desktop compositor. On macOS they were the text-input client protocol, the
-accessibility attributes and notifications of both the C interface and the AppKit framework, the Input Method Kit,
-the window list, the text input sources and event taps.
-
-Each document was read in the version published on the developer site on 5 October 2026, when it was retrieved and
-an archived copy of it was made; the list of documents in the supplement gives, for each, its URL, the URL of the
-archived copy, the date of its last update as the site states it (the Apple documentation states none, but gives the
-system version in which each item was introduced) and the date of retrieval. The documents describe the current
-systems; the measurement used Windows 11 25H2 and macOS 27.0.1. For each interface the
-criterion was whether a program that runs outside the target application can learn through it when a conversion is
-open, without receiving the composition, the candidates or any other text. An interface that requires code to be
-loaded into the target application does not meet the criterion, because such code runs inside the application and
-can read its text. A statement that rests on observing a system rather than on a document is marked as an
-observation, with the system and its version as far as they were recorded.
-
-\subsection{Windows}
+\paragraph{Windows.}
 \label{sec:observability-windows}
+The Text Services Framework, through which the Microsoft input method delivers its composition, is activated for the
+calling thread, and its sinks are installed on objects of the calling process \citep{ms-tsf-activate,ms-tsf-advisesink};
+the documentation for assistive technology states that access to the composition string requires creating the thread
+manager inside the target application \citep{ms-ime-tsf-accessibility}. The input-method manager and the message hooks
+that would intercept the input-method messages of other windows either deliver the composition string or load a
+library into the target process \citep{ms-imm-getcompositionstring,ms-setwindowshookex}. Two routes remain that load no
+code and carry no text. Accessibility events report that a window of the input method has become visible, changed or
+hidden, and when they are received out of context the arguments of the callback hold handles, identifiers and a time
+but no string \citep{ms-eventconstants,ms-outofcontext,ms-wineventproc}. Accessibility events and the desktop
+compositor also report that a window has been cloaked or uncloaked \citep{ms-eventconstants,ms-dwm-attribute}; during
+the development of the logger the candidate window of the Microsoft input method was shown by uncloaking it, and the
+window events did not arrive (an observation on Windows~11, build not recorded). The logger follows both routes.
 
-The Text Services Framework is the interface through which the Microsoft input method delivers its composition to
-an application. Its thread manager is activated for the calling thread \citep{ms-tsf-activate}, and its sinks are
-installed on a source obtained from the thread manager or from a context of the calling process
-\citep{ms-tsf-advisesink}; no parameter of these calls names another process. The documentation for assistive
-technology states that ``to access the composition string managed in TSF, the assistive technology products must
-create the ITfThreadMgr in the process of creating the target TSF-enabled applications''
-\citep{ms-ime-tsf-accessibility}. The text services of the framework, which provide text to applications, are
-implemented as in-process servers registered with the framework \citep{ms-tsf-architecture}, so code that takes this
-route runs inside the application. The input-method manager assigns an input context to each thread by default, and
-an application retrieves the context associated with a specified window \citep{ms-imm-inputcontext}; its
-composition string is the text being converted \citep{ms-imm-getcompositionstring}.
-Message hooks that would intercept the input-method messages of other windows load a library into the target
-processes \citep{ms-setwindowshookex}.
-
-Two documented routes remain that do not load code into the target and do not carry text. First, accessibility
-events report that a window of the input method has become visible, has changed its size or position, or has become
-hidden \citep{ms-eventconstants}. A program can receive these events out of context, so that its hook
-function is not mapped into the address space of the application that raised them \citep{ms-outofcontext,
-ms-setwineventhook}, and the arguments of the callback are the handle of the hook, the event, a window handle, two
-object identifiers, a thread identifier and a time \citep{ms-wineventproc}: none of them is a string. The
-documentation for assistive technology, written for Windows XP, describes the other direction: following the events
-of the candidate window to its accessible objects reads the candidate strings, and the composition string can be read
-in the same way where the input method draws it \citep{ms-ime-tsf-accessibility}. Second, accessibility events
-report that a window has been cloaked or uncloaked \citep{ms-eventconstants}, and the desktop compositor tells whether a window is cloaked
-\citep{ms-dwm-attribute}. During the development of the logger, on a Windows~11 machine whose build was not recorded,
-the candidate window of the Microsoft input method was shown and hidden by uncloaking and cloaking it, and the window
-events of the input method did not arrive (an observation made in August 2026). The logger follows both routes
-(Section~\ref{sec:logger}).
-
-\subsection{macOS}
+\paragraph{macOS.}
 \label{sec:observability-macos}
+The marked text is held by the text view of the target application, which receives it through the text-input client
+protocol \citep{apple-nstextinputclient}, and the documentation describes no call by which another program can query
+that protocol; an input method runs as a program of its own that serves the input sessions of client applications
+\citep{apple-imkinputcontroller}. None of the C constants of the accessibility interface concerns marked text, in the
+documentation or in the header files of the macOS 27.0 development kit \citep{apple-ax-attributes,apple-sdk-27}. The
+window list can only be polled and lists windows rather than marked text \citep{apple-cgwindowlist}, and the current
+input source gives the input source and the input mode only \citep{apple-textinputsources}. The logger therefore
+infers sessions from the key presses, which an event tap delivers \citep{apple-cgevent-tapcreate}, and from the input
+source.
 
-On macOS the marked text, the reading being converted, is held by the text view of the target application, which
-implements the text-input client protocol to receive it \citep{apple-nstextinputclient}; the documentation examined
-describes no call by which a program outside the application can query that protocol. An input method is a program of its own that creates an input
-controller for each input session of a client application \citep{apple-imkinputcontroller}, and the Input Method Kit
-is integrated with the system's text services \citep{apple-imk}; the documentation examined describes no part of an
-input method that runs inside the client application. Assistive applications reach other applications through the accessibility interface
-\citep{apple-axuielement}. Of its C constants listed in the documentation (101 attributes, 9 parameterized attributes
-and 25 notifications), none concerns marked text or a composition
-\citep{apple-ax-attributes,apple-ax-parameterized,apple-ax-notifications}; the header files of the software
-development kit of macOS 27.0 define more of them (138 attributes, 14 parameterized attributes and 37 notifications,
-counted by the ending of their names), and none of these concerns marked text either \citep{apple-sdk-27}. The
-constants of the AppKit framework (131 attributes, 18 parameterized attributes and 42 notifications, the same counts
-in the documentation and in the header file of the kit) include three that do: an attribute for the marked
-range of a text input and two notifications for the beginning and end of a marking session, available since macOS
-10.6 and listed without a description
-\citep{apple-nsaccessibility-attribute,apple-nsaccessibility-parameterized,apple-nsaccessibility-notification}. They
-are taken up below.
-
-The list of windows is returned as it stands when it is requested, with information about each window such as its
-bounds and its identifier \citep{apple-cgwindowlist}, so a program can follow it only by polling. It lists windows, not marked text: the reading
-that is typed before conversion is shown by the application's text view, and a window of the input method exists only
-when the input method shows one. The current keyboard input source \citep{apple-textinputsources} identifies the
-selected input source and input mode, and none of its properties describes a composition; in the header file of
-the kit of macOS 27.0 none of its functions or constants concerns a composition either \citep{apple-sdk-27}. An event tap receives the
-key-down and key-up events of the session \citep{apple-cgevent-tapcreate}. The logger therefore infers sessions from
-the key presses and the input source (Section~\ref{sec:logger}).
-
-\subsection{Routes that depend on the application}
+\paragraph{Routes that depend on the application.}
 \label{sec:observability-application}
+On both systems an application's own accessibility implementation can report a conversion without text: on Windows the
+conversion-target event of the text-edit pattern of UI Automation \citep{ms-uia-textedit}, and on macOS an AppKit
+attribute for the marked range and two notifications for the beginning and end of a marking session, which the WebKit
+engine provides \citep{apple-nsaccessibility-attribute,apple-nsaccessibility-notification,webkit2026}. Whether they are
+provided depends on the application, so a logger meant to work in any application cannot rely on them, and this logger
+does not use them.
 
-On both systems an application's own accessibility implementation can report a conversion without text. On Windows
-the text-edit pattern of UI Automation defines an event for a change of the conversion target, which the elements that
-support the pattern are required to raise \citep{ms-uia-textedit}, and the corresponding accessibility event carries
-no string \citep{ms-eventconstants,ms-wineventproc}; the same pattern's event for a finished composition, however, carries the
-finalized string \citep{ms-uia-textedit}. On macOS the attribute and the two notifications named above report the
-range of the marked text (a location and a length) and the beginning and end of a marking session; the source code of
-the WebKit engine posts the two notifications when a composition begins and ends and reports the marked range as a
-location and a length \citep{webkit2026}. Whether these items are provided depends on the application and its
-toolkit: on Windows the events are raised by the elements of an application that support the pattern
-\citep{ms-uia-textedit}, and the macOS documentation does not state which elements provide the three items. A
-logger meant to work in any application cannot rely on them, and the logger does not use them. Whether they report
-the sessions of the reference input fields, or of the applications that writing research uses, was not examined.
-
-The routes that do not depend on the application therefore differ between the systems. On Windows they are the window
-events of the input method and the cloaking of its windows; on macOS none of the documented interfaces examined
-reports a conversion, and the logger infers it from key presses. The registration states more broadly that no public
-interface of macOS reports the conversion state of another application; the documents support the narrower
-statement made here. Whether a remaining route works depends on the input method and the application as well: the
-cloaking path follows windows of the input method's class, and an application that draws the candidates itself may
-show no window of the input method (Section~\ref{sec:limitations}).
-
-\subsection{Consequence}
+\paragraph{Consequence.}
 \label{sec:observability-consequence}
-
 The two systems log different constructs: on Windows a period during which a window of the input method is visible,
-and on macOS a segment of kana input inferred from the keys. Their measures are therefore defined differently, they
-are validated separately against references of their own system (Section~\ref{sec:method-reference}), and they are not
-compared as equal. Table~\ref{tab:interfaces} summarises the interfaces examined.
+and on macOS a segment of kana input inferred from the keys. Their measures are defined differently, are validated
+against references of their own system, and are not compared with each other. The registration states more broadly
+that no public interface of macOS reports the conversion state of another application; the documents support the
+narrower statement made here.
 
-% A landscape long table (main.tex): a sideways float of this length runs off the rotated page.
 \begin{landscape}
 {\tablebodyfont
 \begin{longtable}{L{0.26}L{0.35}L{0.08}L{0.18}L{0.11}}

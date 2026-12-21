@@ -147,6 +147,6 @@ done
 for name in $names; do
   "${PYTHON:-python3}" "$here/tools/check_page_bounds.py" "$out/$name.pdf" || true
 done
-for blg in main $( [ "$submission" = 1 ] && echo main-submission ); do
+for blg in main $( [ "$submission" = 1 ] && echo main-submission ) supplement; do
   echo "bibtex ($blg): $(grep -c '^Warning--' "$out/$blg.blg" || true) warnings"
 done

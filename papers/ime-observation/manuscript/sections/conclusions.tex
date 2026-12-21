@@ -5,13 +5,7 @@
 \section{Conclusions}
 \label{sec:conclusions}
 
-Among the documented interfaces examined that do not depend on the application, Windows reports the display and the
-cloaking of the input method's windows without text, and the logger follows both, whereas on macOS none reports a
-conversion, so the logger infers it from key presses (Section~\ref{sec:observability}). Which of the two Windows routes
-drove the measured input method was not determined, the cloaking route depends on the class of the input method's
-windows, and the agreement on Windows was estimated for the input method measured only. On both systems an application
-can report a conversion without text through its own accessibility implementation, but whether it does depends on the
-application.
+On Windows, among the documented interfaces examined that do not depend on the application, those that carry no text report the windows of the input method, which the logger follows; on macOS none reports a conversion, so the logger infers it from key presses (Section~\ref{sec:observability}). On macOS the logger's rows followed the rows that its rules specify, and its disagreement with the reference lay mainly in how the rules delimit a session (Section~\ref{sec:results-prediction}).
 
 The logger's rows were compared with the sessions that a reference input field received from the input method, under
 synthetic input. On macOS with live conversion off, in the strata that keep at least 30 trials in the primary scope, the
@@ -30,10 +24,6 @@ strata left out); the scope set aside \rv{macos-standard-live-on.scope.setaside}
 \rv{macos-standard-live-on.all.precision.strata.left} strata left out). In both cells the lowest intervals of the
 primary scope came from the scenarios whose disagreement the logger's rules predict, and over all trials only the
 scenario built to outlast the 20-s cut-off had intervals that start at zero (Section~\ref{sec:results-detection}).
-Pooled over the strata of the primary scope, recall was \rv{macos-standard-live-off.pooled.gtobs.underlimit.recall}
-with live conversion off and \rv{macos-standard-live-on.pooled.gtobs.underlimit.recall} with it on, and precision
-\rv{macos-standard-live-off.pooled.gtobs.underlimit.precision} and
-\rv{macos-standard-live-on.pooled.gtobs.underlimit.precision}; a pooled value is not an estimate for natural typing.
 The per-speed intervals of the bias of \texttt{dwell\_ms} spanned \rv{macos-standard-live-off.primary.dwellbias.range}
 with live conversion off and \rv{macos-standard-live-on.primary.dwellbias.range} with it on, and over all trials
 \rv{macos-standard-live-off.all.dwellbias.range} and \rv{macos-standard-live-on.all.dwellbias.range}; the differences
@@ -45,9 +35,7 @@ spanned \rv{windows-msime-tsf.primary.recall.range} and precision \rv{windows-ms
 out); the scope set aside \rv{windows-msime-tsf.scope.setaside}, and carry-over excluded
 \rv{windows-msime-tsf.carryover}; over all trials the two spanned \rv{windows-msime-tsf.all.recall.range} and
 \rv{windows-msime-tsf.all.precision.range} (\rv{windows-msime-tsf.all.recall.strata.left} and
-\rv{windows-msime-tsf.all.precision.strata.left} strata left out); pooled over the primary scope, recall was
-\rv{windows-msime-tsf.pooled.gtobs.underlimit.recall} and precision
-\rv{windows-msime-tsf.pooled.gtobs.underlimit.precision}. The per-speed intervals of the bias of \texttt{dwell\_ms}
+\rv{windows-msime-tsf.all.precision.strata.left} strata left out). The per-speed intervals of the bias of \texttt{dwell\_ms}
 spanned \rv{windows-msime-tsf.primary.dwellbias.range}, and over all trials \rv{windows-msime-tsf.all.dwellbias.range}.
 
 For identifying the typed phrase among $K$ candidates, neither granularity of the key rows that keeps no time met the
@@ -68,7 +56,4 @@ The mean CPU of the logger, with one core as 100, was \rv{macos.e3.idle.cpu.mean
 \rv{windows.e3.working.cpu.mean} on Windows, each read within its own system because the samplers differ
 (Section~\ref{sec:cost}).
 
-These estimates hold for one input method per system, the reference input fields and synthetic input. Whether the
-agreement holds for other input methods, for the applications in which people write, and for human typing is left to
-other studies; the dataset allows other rules that infer sessions from key presses to be evaluated against the same
-ground truth without new measurement.
+Omitting text from a keystroke log therefore settles neither its validity nor its privacy. These estimates hold for one input method per system, the reference input fields and synthetic input; whether they hold for other input methods, for the applications in which people write and for human typing is left to other studies, and the dataset allows other rules that infer sessions from key presses to be evaluated against the same ground truth without new measurement.

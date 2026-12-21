@@ -1,7 +1,9 @@
 % Manuscript for Behavior Research Methods, built with the Springer Nature LaTeX template (class sn-jnl with the
 % APA reference style). The template files are not part of this directory; they are obtained from the publisher.
 % The sections are kept in separate files while the manuscript is written and are combined into one file for
-% submission. The structure and the evidence for each claim are fixed in outline.md.
+% submission. The rules for reporting and the evidence for each claim were fixed in outline.md before the results; the
+% shortened version of December 2026 reorganises the sections around the paper's argument, and the sections of the
+% version submitted on 10 October 2026 are reproduced in the supplement (Sections S1 to S12).
 % The version for submission (build.sh --submission) is double spaced, with 1-inch margins and the page number in the
 % upper right corner, as the journal asks; the public version keeps the layout of the template.
 \providecommand{\imsubmission}{0}
@@ -101,8 +103,8 @@ synthetic-input validation}
 % the logger's rules predict disagreement": S6 and S10 in both macOS cells; "lowest in a scenario built to outlast the
 % 20-s cut-off": S13, the only stratum over all trials whose intervals start at 0, in every cell) follow from the values
 % and the supplement and are corrected by hand if the result files change.
-\abstract{Keystroke loggers for writing research record the conversion of a Japanese input method either not at all or
-with text: key names spelling the reading, or the composition or screen text. We examined which documented Windows and
+\abstract{Keystroke loggers record Japanese input-method conversion either not at all or with text: key names spelling
+the reading, or the composition or screen text. We examined which documented Windows and
 macOS interfaces let a program log conversion without reading text, built a logger writing key categories, times and
 one row per conversion session, and estimated, in a pre-registered study with synthetic input, its agreement with the
 sessions a reference input field received. On macOS, with live conversion off and on, over the strata keeping at least
@@ -123,7 +125,7 @@ precision \rv{windows-msime-tsf.primary.precision.range} (\rv{windows-msime-tsf.
 aside; \rv{windows-msime-tsf.carryover.pct} carried over; over all trials \rv{windows-msime-tsf.all.recall.range} and
 \rv{windows-msime-tsf.all.precision.range}). For identifying the typed phrase among $K$ candidates, no granularity of
 the key rows without times met the registered near-chance rule in any cell, so none is recommended; nor did two that
-drop run lengths (exploratory). The registrations, code and data are public.}
+drop run lengths (exploratory). Omitting text thus settles neither validity nor privacy.}
 
 \keywords{Japanese input method, keystroke logging, writing research, observability, method validation,
 reproducibility}
@@ -142,12 +144,10 @@ reproducibility}
 \input{sections/logger}
 \input{sections/method}
 \input{sections/results-agreement}
-\input{sections/results-text}
 \input{sections/recoverability}
 \input{sections/cost}
-\input{sections/discussion}
 \input{sections/dataset}
-\input{sections/recommendations}
+\input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusions}
 \input{sections/declarations}
