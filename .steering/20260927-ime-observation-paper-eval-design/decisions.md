@@ -2451,3 +2451,10 @@ Codex 2 巡目は今日足した規則の境界（`ba89bcbd..HEAD` の `delivery
 - **住所と電話が公開されないことの確かめ**（研究者の問い）: Zenodo のプレプリント（PDF と記録）・公開 repo の v1.0.2（タイトル頁の雛形は空欄のまま）・`main-submission.pdf` に住所・郵便番号・電話は無い。住所と電話があるのはタイトル頁と ScholarOne のアカウントだけで、上の注記のとおり編集者と査読者は査読用の PDF でタイトル頁を見る（公開ではないが、ゼロでもない）。掲載のときに番地と電話が載らないことは一次で確かめていない → 校正の段階で確かめる。
 - **投稿したファイルの SHA-256**（先頭 16 桁）: `title-page.pdf` `08bb1317e4c4591c`・`main-submission.pdf` `708efa7152b0ba62`・`cover-letter.pdf` `ae5d7c425dd2a83e`・`supplement.pdf` `4c9a802445cc6e33`。
 - **残り**（研究者）: 編集部の受付と査読の結果を待つ。掲載が決まったら Zenodo のプレプリントの記録に掲載版の DOI と URL を足す（Springer の方針）。校正で住所と電話が載っていないことを確かめる。
+
+## 判断 237: BRM に状況を問い合わせ、査読の前の待ち行列の 9 番目（299 本中）と返事が来た（2026-12-20〜21・G-GEAR・研究者の言「今問い合わせてもいいんじゃね」・送信は研究者の指示で Claude が Chrome で）
+
+- **問い合わせ**: 2026-12-20 JST、ScholarOne の Contact Journal から送った。宛先は固定の psychonomicjournals@paeditorial.co.uk で、CC なし。件名は "BR-Org-26-1306: status inquiry"。本文は 3 文で、10 月 10 日に投稿し、action editor の割り当て待ち（Awaiting AE Assignment）と表示されていることを書き、状況を尋ねた。結びは研究者の選択で Kind regards。画面の "Success! Your message has been sent." を確かめた。
+- **返事**（2026-12-21 までに研究者の受信箱へ。件名 "Re: BR-Org-26-1306: status inquiry"・Psychonomic の journal managing editors から）: 遅れを詫び、編集者の手元に大量の未処理の原稿があるが、この原稿は査読に回すかの判断を待つ列に入っていて、その位置は 299 本中の 9 番目だという内容。判定や中身への言及はない。
+- **読み**: 不採択でも範囲の判断でもない。段 1 の論文の判断 3 の追記の切り替えの条件（IME の論文が範囲の理由で不採択）には当たらない。299 本の未処理があるので、同じ誌に 12-19 に出した段 1 の論文 BR-Org-26-1787 も、AE が付くまで長く待つ見込み。
+- **対応**: 返信はしない（求められていない）。次の返事への手順は枝 `docs/per-person-power-paper` の `.steering/_handoff/next-session-brm-reply.md`。
