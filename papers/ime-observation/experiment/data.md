@@ -161,7 +161,7 @@ runs was run for both macOS cells with `kit/e2/explore_run_lengths.py`, on the x
 ## Exploratory session rules for the macOS cells (run on 2026-12-22 on a Windows machine)
 
 Not registered; the procedure and the way of reading it were recorded before it was run. The reference sessions were
-compared with the rows of four other session rules, predicted from what was sent, with `kit/analysis/explore_alt_rules.py`
+compared with the rows of three other session rules and their combination, predicted from what was sent, with `kit/analysis/explore_alt_rules.py`
 on the x86-64 desktop computer of `data.windows.md` (Windows 11 Home build 26300, Python 3.11.9). `<cell>` is
 `macos-standard-live-on` or `macos-standard-live-off`, and paths are relative to the top of the repository.
 
@@ -176,7 +176,9 @@ on the x86-64 desktop computer of `data.windows.md` (Windows 11 Home build 26300
   experiment/results/exploratory/alt_rules_<cell>.json`. Exit status 0 for both cells, about 30 s each. Before anything
   was written, the specified rules reproduced the registered comparison of the reference with the specified rows
   (`macos_def`, `gt_pred`, `under_limit` and `all_trials`): every count, string and flag exactly, and every float to
-  within 2.2e-16 (the last digit of some Wilson bounds; the registered file was computed with Python 3.14). A second run
+  within 2.2e-16 (the last digit of some Wilson bounds; the registered file was computed with Python 3.14). The check
+  had been written as identity; after the first run, which differed only in these digits, it was relaxed to identical
+  counts, strings and flags with floats within a relative 1e-12, and no other part of the procedure was changed. A second run
   gave byte-identical files.
 - **Code.** The SHA-256 of the seven files the script runs are recorded in the output (`code_sha256`); among them
   `kit/analysis/explore_alt_rules.py` `b70d6baab340c0b2ef6903efac9b319d895458dffe6b8f36b98c816d0a0c61d9` and

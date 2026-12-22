@@ -44,8 +44,7 @@ observation.
 \subsection{Results}
 \label{sec:recoverability-results}
 
-Every block of every cell was scored (\rv{macos-standard-live-off.q4.unscored}, \rv{macos-standard-live-on.q4.unscored}
-and \rv{windows-msime-tsf.q4.unscored} unscored). From the key rows without times (\texttt{no\_time}), the typed phrase
+Every block of every cell was scored (\rv{macos-standard-live-off.q4.unscored} unscored in each cell). From the key rows without times (\texttt{no\_time}), the typed phrase
 was identified among 10 candidates with accuracy \rv{macos-standard-live-off.q4.no_time.k10.acc} with live conversion off
 and \rv{macos-standard-live-on.q4.no_time.k10.acc} with it on, and among 100 with
 \rv{macos-standard-live-off.q4.no_time.k100.acc} and \rv{macos-standard-live-on.q4.no_time.k100.acc}
@@ -73,9 +72,13 @@ Among 10 candidates, where the lengths could be matched exactly (\rv{macos-stand
 with the registered decoys on the same trials; among 100, with the nearest lengths (median of the largest difference
 \rv{macos-standard-live-off.lenmatch.k100.maxdl.median} letter key with live conversion off), it was
 \rv{macos-standard-live-off.lenmatch.k100.no_time.acc} and \rv{macos-standard-live-on.lenmatch.k100.no_time.acc}. Under
-the registered rule, \rv{lenmatch.byk}. Most of the accuracy therefore came from the length of the reading; whether the
-remainder among 100 came from residual differences of length or from other cues, such as the positions of symbol keys,
-cannot be told here.
+the registered rule, \rv{lenmatch.byk}: with the length matched, the identification among 100 candidates remained
+above the registered margin, while among 10 it fell within it. The accuracy thus depended strongly on how the decoys
+were composed in length. Read after the run, the accuracy above chance that remained among 10 candidates was
+concentrated in S6, in which Backspace deletes the reading
+(Tables~\ref{S-tab:length-matched-scenario-macos-standard-live-off}
+and~\ref{S-tab:length-matched-scenario-macos-standard-live-on}); whether the remainder
+among 100 came from residual differences of length or from other cues cannot be told here.
 
 In the open set, with the number of segments known, the attacker that knew the genre reduced the character error rate
 relative to the model without the log by \rv{macos-standard-live-off.q4.open.K1.count.gain} with live conversion off and

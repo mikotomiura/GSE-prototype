@@ -39,12 +39,13 @@ changes were made after the results had been seen (D11 to D13; Section~\ref{sec:
 spots, and on Windows it could also stop a run for an error of the logger, so the analysed runs may be selected for the
 absence of such errors. The other session rules were chosen for this design's disagreements and evaluated on the same
 data, so they show that the rules set the agreement, not that these rules are better; in natural typing Tab may move
-between fields or a reading may be retyped after Backspace, and \texttt{R\_bs} reads in memory the kind of each letter
-key, which the logger receives but does not record.
+between fields or a reading may be retyped after Backspace. \texttt{R\_punct} and \texttt{R\_bs} need distinctions that
+the logger does not record (minus among the symbols, the letters typed), so they cannot be applied to its key rows, and
+\texttt{R\_bs} counts the characters of the reading with the romanisation table of the plan generator.
 
 \paragraph{Recoverability.} The rule judges the identification of one phrase among $K$ candidates in one trial; combining
-the trials of a writer, the session rows, the release rows, records that keep time and the identification of a writer
-were not judged, the decoys were
+the trials of a writer, matching a log against known final texts, the session rows, the release rows, records that
+keep time and the identification of a writer were not judged, the decoys were
 matched in length only in an exploratory analysis (exactly among 10 candidates, as nearly as possible among 100), and
 the attacks are not claimed to be the strongest possible. The attacker's knowledge of the
 generator and the absence of typing errors are expected to favour identification. The battery use of the logger was not

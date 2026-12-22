@@ -483,6 +483,14 @@ def abstract_values(cell):
                                                                    "source": src}
         vals["%s.%s.dwellbias.speeds.left" % (cell.label, tag)] = {"text": str(len(SPEEDS) - len(cis)),
                                                                    "value": len(SPEEDS) - len(cis), "source": src}
+        # The range of the point estimates of the kappa of abandon over the speeds (added in December 2026, round 4 of
+        # the simulated review: the text reads the kappa that the session table gives).
+        kap = [sp[s]["abandon"]["kappa"] for s in SPEEDS
+               if s in sp and (sp[s].get("abandon") or {}).get("kappa") is not None]
+        vals["%s.%s.abandonkappa.range" % (cell.label, tag)] = {
+            "text": "%s--%s" % (fmt_p(min(kap)), fmt_p(max(kap))) if kap else NO_VALUE,
+            "value": [min(kap), max(kap)] if kap else [None, None],
+            "source": cell.path("e1_l1.json", scope, "metrics/by_speed/*/abandon/kappa")}
     return vals
 
 
@@ -1113,7 +1121,9 @@ def table_alt_rules(cells, adocs):
     lines = [GENERATED_NOTE,
              "\\begin{sidewaystable}[p]\n",
              "\\caption{Exploratory: the reference sessions on macOS against the rows of other session rules, primary "
-             "scope, pooled (Wilson intervals). R0: the specified rules; \\texttt{R\\_punct}: minus, comma and period "
+             "scope, pooled (Wilson intervals). R0: the specified rules (the comparison of the reference with the "
+             "specified rows, not with the logger); every rule is compared on the same trials and reference sessions "
+             "as R0; \\texttt{R\\_punct}: minus, comma and period "
              "as keys of the reading; \\texttt{R\\_bs}: the Backspace that empties the reading abandons; "
              "\\texttt{R\\_tab}: Tab in a session as Space; \\texttt{R\\_all}: the three changes. $\\Delta$: difference "
              "from R0 (block bootstrap interval). Target: recall of the scenario or layer that the change addresses, "
@@ -1160,12 +1170,16 @@ def altrules_supplement(cells, adocs):
              "\\section*{Exploratory: other session rules on macOS}\n\\label{sec:supp-alt-rules}\n\n",
              "Not registered; the procedure and the reading were recorded before the analysis was run. A program applied "
              "to every press sent the session rules of the macOS logger (R0, the specified rules of the comparison of "
-             "the reference with the specified rows) and four variants, each changing the transition of keys that "
+             "the reference with the specified rows), three variants and their combination, each variant changing the "
+             "transition of keys that "
              "section 6.4 of the registration listed before the results as a source of disagreement: \\texttt{R\\_punct} treats "
              "minus, comma and period as keys of the reading (the readings split at a closing key); \\texttt{R\\_bs} closes the "
              "session as abandoned at the Backspace, before any Space, that deletes the last character of the reading, "
              "with the characters counted from the letter keys by the romanisation table of the plan generator (S6); "
-             "\\texttt{R\\_tab} gives Tab inside a session the transition of Space (S10); \\texttt{R\\_all} makes the three changes. The "
+             "\\texttt{R\\_tab} gives Tab inside a session the transition of Space (S10); \\texttt{R\\_all} makes the three changes. "
+             "The fourth source that section 6.4 listed, the second Return or the Escape with live conversion on, is "
+             "not addressed: a rule that resolves it needs the setting of live conversion, which the logger does not "
+             "observe. The "
              "reference sessions, the matching and the measures are those of the registered comparison, the long "
              "trials of the primary scope are those of R0 for every rule, and R0 reproduced the registered comparison "
              "(counts identical, other values within a relative $10^{-12}$) before any value was written. Differences "
@@ -3077,7 +3091,7 @@ def table_cost(e3):
              "\\caption{Runtime cost of the logger per system and condition: CPU of the logger (one core is 100) over "
              "the samples, its final resident memory (macOS) or working set (Windows) and the least-squares slope of "
              "it. The samplers of the two systems measure differently, so the values are read within each system and "
-             "not compared between systems; %s: not measured, or not to be quoted (section 6.10)}\n" % NO_VALUE,
+             "not compared between systems; %s: not measured, or not to be quoted (section 6.10 of the registration)}\n" % NO_VALUE,
              "\\label{tab:cost}\n",
              "\\begin{tabular}{L{0.10}L{0.09}L{0.18}L{0.07}L{0.09}L{0.10}L{0.10}L{0.07}L{0.10}L{0.10}}\n",
              "\\toprule\n",

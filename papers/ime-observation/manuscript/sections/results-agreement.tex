@@ -26,10 +26,7 @@ every press other than the input-mode keys (\rv{macos-standard-live-off.delivery
 milliseconds. On the software path from the injection of a press to its row, the signed error of the intervals between
 consecutive rows had 5th and 95th
 percentiles of \rv{macos-standard-live-off.kt.obs.interval.all.p05} and
-\rv{macos-standard-live-off.kt.obs.interval.all.p95} with live conversion off,
-\rv{macos-standard-live-on.kt.obs.interval.all.p05} and \rv{macos-standard-live-on.kt.obs.interval.all.p95} with it on,
-and \rv{windows-msime-tsf.kt.obs.interval.all.p05} and \rv{windows-msime-tsf.kt.obs.interval.all.p95} on Windows
-(Table~\ref{S-tab:key-timing}, with the delays). Table~\ref{S-tab:reference} gives every check of the instruments.
+\rv{macos-standard-live-off.kt.obs.interval.all.p95} in every cell (Table~\ref{S-tab:key-timing}, with the delays). Table~\ref{S-tab:reference} gives every check of the instruments.
 
 \subsection{Detection}
 \label{sec:results-detection}
@@ -45,10 +42,8 @@ and \rv{windows-msime-tsf.primary.recall.range} on Windows (\rv{windows-msime-ts
 those of precision \rv{macos-standard-live-off.primary.precision.range}
 (\rv{macos-standard-live-off.primary.precision.strata.left}), \rv{macos-standard-live-on.primary.precision.range}
 (\rv{macos-standard-live-on.primary.precision.strata.left}) and \rv{windows-msime-tsf.primary.precision.range}
-(\rv{windows-msime-tsf.primary.precision.strata.left}). Over all trials the ranges of recall were
-\rv{macos-standard-live-off.all.recall.range}, \rv{macos-standard-live-on.all.recall.range} and
-\rv{windows-msime-tsf.all.recall.range}, and those of precision \rv{macos-standard-live-off.all.precision.range},
-\rv{macos-standard-live-on.all.precision.range} and \rv{windows-msime-tsf.all.precision.range}, because no row paired
+(\rv{windows-msime-tsf.primary.precision.strata.left}). Over all trials the ranges of recall and of precision were
+\rv{macos-standard-live-off.all.recall.range} in every cell, because no row paired
 with a session of S13, which was built to outlast the 20-s cut-off; no other stratum had an interval that starts at
 zero. Pooled over the primary scope (pooled
 values, whose Wilson intervals ignore the blocks; Section~\ref{sec:method-analysis}), recall
@@ -97,15 +92,17 @@ between them is claimed; the specified rows and the logger's rows departed most 
 and the layers do not mark the sessions closed by Tab in S10 (Section~\ref{S-sec:results-detection}).
 
 \paragraph{Other session rules (exploratory).} If the rules set the agreement, changing them should change it while
-the reference and the presses stay the same. Three variants, each addressing one disagreement that the registration
-listed, were applied to the presses sent and compared with the reference like the specified rows: minus, comma and period as keys of the reading (\texttt{R\_punct}, the readings split at a
+the reference and the presses stay the same. Three variants, each addressing one of the disagreements that the
+registration listed (the fourth, at the second Return or the Escape with live conversion on, needs the setting of live
+conversion, which the logger does not observe), were applied to the presses sent and compared with the reference like the specified rows: minus, comma and period as keys of the reading (\texttt{R\_punct}, the readings split at a
 closing key), the Backspace that empties the reading closing the session as abandoned (\texttt{R\_bs}, S6), and Tab inside a
-session taking the transition of Space (\texttt{R\_tab}, S10). With all three changes, pooled recall in the primary scope rose
-from \rv{macos-standard-live-off.altrules.R0.underlimit.recall} to
+session taking the transition of Space (\texttt{R\_tab}, S10). With all three changes, the pooled recall of the
+specified rows (R0) against the reference in the primary scope rose from \rv{macos-standard-live-off.altrules.R0.underlimit.recall} to
 \rv{macos-standard-live-off.altrules.R_all.underlimit.recall} with live conversion off and from
 \rv{macos-standard-live-on.altrules.R0.underlimit.recall} to \rv{macos-standard-live-on.altrules.R_all.underlimit.recall}
 with it on, and precision rose likewise (Table~\ref{tab:alt-rules}). Each change raised the recall
-of the scenario or layer that it addresses, and the block interval of every difference from the specified rules
+of the scenario or layer that it addresses, while \texttt{R\_punct} and \texttt{R\_tab} gave lower point estimates of
+the recall of S6 in both cells; in the primary scope, the block interval of every difference from the specified rules
 excluded zero except for \rv{altrules.includeszero}. Tables~\ref{S-tab:alt-rules-macos-standard-live-off}
 to~\ref{S-tab:alt-rules-targets-macos-standard-live-on} give every rule over both scopes and per layer, with the
 procedure.
@@ -133,7 +130,9 @@ Tables~\ref{S-tab:dwell-explore-macos-standard-live-off} to~\ref{S-tab:dwell-exp
 over the speeds, and those of the specified rows against the reference
 \rv{macos-standard-live-off.gtpred.primary.dwell.loa.span} and
 \rv{macos-standard-live-on.gtpred.primary.dwell.loa.span}. Table~\ref{tab:session} also gives the agreement of
-\texttt{abandon} (raw agreement and kappa per speed) and \texttt{nav}; on Windows these count presses in any application and are upper bounds, an excess
+\texttt{abandon} (raw agreement and kappa per speed; kappa \rv{macos-standard-live-off.primary.abandonkappa.range}
+and \rv{macos-standard-live-on.primary.abandonkappa.range} on macOS and
+\rv{windows-msime-tsf.primary.abandonkappa.range} on Windows) and \texttt{nav}; on Windows these count presses in any application and are upper bounds, an excess
 that this design, in which only the executor typed, does not exercise.
 
 \input{generated/table-session}
