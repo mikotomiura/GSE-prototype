@@ -2642,3 +2642,15 @@ Codex 2 巡目は今日足した規則の境界（`ba89bcbd..HEAD` の `delivery
 ### 次
 
 引き継ぎ `.steering/_handoff/next-session-ime-paper-round4-fixes.md`（直す一覧の適用・探索の分析 3・round 5 の判断・出荷）。
+
+## 判断 248: 探索の分析 3 を走らせる前に、判断 247 の手順に足した細部と確かめたこと（2026-12-23・G-GEAR・メインの選択・研究者が覆せる）
+
+値は見ていない（スクリプトは selftest と変異だけで確かめ、実データではまだ走らせていない）。ここに書いた細部は、判断 247 の手順が決めていなかったところを埋めたもので、比べる量と読み方は変えていない。
+
+- **スクリプト**: `kit/analysis/explore_dwell_proportional.py`（Sonnet の作業用エージェントが書き、メインが読んだ）。`explore_dwell_quantiles.py` の再現の照合（組の数・bias・中央絶対差・登録の match の SHA-256）をそのまま使う。selftest 39 本が緑。変異 22 個はすべて赤（最初は 2 個が緑で、selftest の穴〔再標本の値を直接見ていない・組の値が整数だけ〕だったので selftest を足した）。変異の道具は scratchpad の `mutate.py`。
+- **足した細部**:
+  1. 再標本で m がすべて同じになり傾きが定まらないとき、その再標本の値は 0（傾きなし）とし、回数を `n_degenerate_resamples` に出す。全標本で傾きが定まらなければ傾きと区間は null。ブロックが 2 つ未満なら区間は null。
+  2. 回帰は `dwell_ms` が 0 の組を外した登録の組すべてで行う（参照の長さが 0 以下の組も回帰には残し、比の尺度だけから外して数を出す）。
+  3. 比の尺度は速度をまとめた値に加えて速度ごとにも出す。
+  4. 速度ごとの bootstrap は、その速度の組を持つブロックだけを再標本する。種は `_sub_seed(20260929, "dwell_proportional", <cell>, <scope>, <speed か "pooled">)`。
+- **走らせる前に確かめたこと**: `C:/ime-deposit/` の 3 つのアーカイブの SHA-256 が `data.md`・`data.windows.md` の表と一致（on `77bd8a8e…`・off `e1cdf2e8…`・Windows `f2287a74…`）。展開した `run.json` の SHA-256 も一致（`0257755c…`・`4ac581cb…`・`5c74a1fa…`）。書き出し: macOS は凍結のタグ `ime-observation-prereg-macos` の `git archive` に v1.0.0 の `match.py`（`6f817228…`）を入れたもの、Windows はタグ `ime-observation-prereg-windows` の `git archive` のまま（`match.py` `66881f86…`）。どちらも、解析のモジュールの SHA-256 が前の分位点の探索（`dwell_quantiles_<cell>.json` の `analysis_modules_sha256`）とすべて一致した。Windows の分位点の探索の実行の記録が `data.windows.md` に無いことに気づいた（結果のファイルはある・今回の記録と一緒に足す）。
