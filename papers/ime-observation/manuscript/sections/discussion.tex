@@ -8,9 +8,8 @@
 Leaving out the text does not by itself make a keystroke log of conversion valid or private. Among the interfaces
 that work in any application, what each system exposes without text defines what such a log records, and how closely it
 agrees with what an input field receives then depends on how the sessions are defined from it; and the categories of
-the keys alone still identified which of a few known phrases was typed. These results concern researchers who log
-writing in languages that pass through an input method, and anyone who plans to keep or share keystroke data on the
-grounds that they hold no text.
+the keys alone still identified which of a few known phrases was typed. These results concern anyone who logs writing
+that passes through an input method, or keeps or shares keystroke data because they hold no text.
 
 \paragraph{What is logged is defined by what can be observed.} Among the documented interfaces examined that do not
 depend on the application, none on macOS reports a conversion, so a logger meant to work in any application records the
@@ -39,10 +38,8 @@ in length: in exploratory analyses, dropping the lengths of the runs of letter k
 decoys to the true phrase in the number of letter keys, brought it within the registered margin of $2/K$ among 10
 candidates but not among 100. A log that writes no text can still reveal which of a few known texts was typed.
 
-\paragraph{What was not established.} The spread of the duration differences on macOS is consistent with differences
-in where the rules and the reference place the beginning and the end of a session and, with live conversion on, with
-the commits that the input method makes while a reading is typed; these mechanisms were not tested, and the beginnings
-and the ends were not compared separately. On the software path, the intervals between key rows differed from those
+\paragraph{What was not established.} The mechanisms behind the spread of the duration differences on macOS were not
+tested (Section~\ref{S-sec:full-discussion}). On the software path, the intervals between key rows differed from those
 between the injected presses by no more than 1~ms at the 5th and 95th percentiles (Section~\ref{sec:results-reference}),
 enough to resolve differences between writing tasks of the size reported for the mean time between keys (10 and
 25~ms) \citep[Table~1]{conijn2019}; the path from a physical key, which a USB keyboard sampled every 8~ms limits
@@ -57,19 +54,16 @@ a route that depends on the application (Table~\ref{S-tab:measures}). Three reco
 agreement is enough depends on the analysis intended and is best fixed in advance against the per-stratum values or on
 the dataset. (a) Conversion measures should not be compared across systems: a count of conversions, a conversion time or
 an abandonment rate means a different thing on macOS and on Windows, and on macOS a reading that contains a long-vowel
-mark or punctuation counts as several conversions. On Windows the mean conversion time of a text was shorter than the
-reference's by more than a second at every speed, with ICCs of \rv{windows-msime-tsf.l2.mean_dwell_ms.slow.icc},
-\rv{windows-msime-tsf.l2.mean_dwell_ms.mid.icc} and \rv{windows-msime-tsf.l2.mean_dwell_ms.fast.icc}
-(Section~\ref{sec:results-text}), so there it describes the visible windows, not the compositions, and follows the
-differences between texts only in part. (b) The cut-off leaves out the longest conversions on macOS and on the
+mark or punctuation counts as several conversions. On Windows the mean conversion time of a text was more than a second
+shorter than the reference's at every speed, with ICCs between \rv{windows-msime-tsf.l2.mean_dwell_ms.mid.icc} and
+\rv{windows-msime-tsf.l2.mean_dwell_ms.slow.icc}
+(Section~\ref{sec:results-text}), so it follows the differences between texts only in part. (b) The cut-off leaves out the longest conversions on macOS and on the
 Windows cloaking path, which lowers the mean conversion time and the fraction of time spent converting; the size of the
 change depends on the writing, and a session that was cut off cannot be confirmed from a researcher's own key rows. (c)
 The recoverability judgement is used as registered: under the registered rule no granularity of the key rows without
 times is recommended, and no log is described here as safe to publish. A log that keeps the inter-key intervals has
 one row per press and so also keeps the lengths of the runs, so this study does not show that such a log can be
 shared, and a log that drops the lengths no longer gives the intervals; these statements assume records without times,
-known candidates, one trial and synthetic input. On Windows,
-the registered 39-trial check lets a researcher confirm on their own machine and versions that the procedures drive the
-input method as planned, and agreement in a researcher's own application cannot be measured with this kit
-(Section~\ref{S-sec:full-recommendations}). Because the logger counts the keys of every application, a study with people
+known candidates, one trial and synthetic input. Agreement in a researcher's own application cannot be measured with
+this kit (Section~\ref{S-sec:full-recommendations}). Because the logger counts the keys of every application, a study with people
 has to control what runs during a session, and its participants should know that every key is counted.

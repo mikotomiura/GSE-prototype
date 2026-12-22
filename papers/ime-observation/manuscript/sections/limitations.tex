@@ -34,14 +34,15 @@ keys, which also close a session, were not represented.
 The primary scope sets aside the trials whose sessions are cut off, and the trials that remain differ between speeds.
 Wilson intervals of pooled proportions, and the Wilson interval of the near-chance rule, treat trials as independent,
 so with positive dependence within a block the rule can be met more easily than it should be; the block bootstrap does
-not cover dependence across blocks. One defect of the frozen code was corrected (D10) and three
+not cover dependence across blocks. The registered limits of agreement assume a difference that does not depend on the
+length of the session, which the exploratory slopes did not support in every stratum
+(Section~\ref{sec:results-session}). One defect of the frozen code was corrected (D10) and three
 changes were made after the results had been seen (D11 to D13; Section~\ref{sec:deviations}). The stopping rule has stated blind
 spots, and on Windows it could also stop a run for an error of the logger, so the analysed runs may be selected for the
 absence of such errors. The other session rules were chosen for this design's disagreements and evaluated on the same
 data, so they show that the rules set the agreement, not that these rules are better; in natural typing Tab may move
 between fields or a reading may be retyped after Backspace. \texttt{R\_punct} and \texttt{R\_bs} need distinctions that
-the logger does not record (minus among the symbols, the letters typed), so they cannot be applied to its key rows, and
-\texttt{R\_bs} counts the characters of the reading with the romanisation table of the plan generator.
+the logger does not record, and \texttt{R\_bs} counts the characters of the reading with the plan generator's table.
 
 \paragraph{Recoverability.} The rule judges the identification of one phrase among $K$ candidates in one trial; combining
 the trials of a writer, matching a log against known final texts, the session rows, the release rows, records that

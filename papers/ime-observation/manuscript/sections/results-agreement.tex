@@ -58,9 +58,8 @@ In both macOS cells the lowest intervals of the primary scope belonged to S6 and
 scenarios whose disagreement the registration expected from the logger's rules: in S6 the logger keeps the session open
 while Backspace deletes the reading, and in S10 it closes the session at the Tab that chooses a predictive candidate. On
 Windows the lowest recall belonged to S8 at the fast speed, which chooses a candidate with a digit, and the lowest
-precision to S8 at the fast speed and to S2, which cycles the candidates. A miss can come from the timing of a row or
-from a difference of length between the two constructs as well as from a session that the logger did not see, because
-a pair needs an overlap of 0.5.
+precision to S8 at the fast speed and to S2, which cycles the candidates. Because a pair needs an overlap of 0.5, a
+miss can also come from the timing or the length of a row.
 
 \input{generated/table-detection}
 \input{generated/fig-detection}
@@ -88,13 +87,13 @@ agreed with recall \rv{macos-standard-live-off.layer.none.predobs.primary.recall
 \rv{macos-standard-live-on.layer.none.predobs.primary.recall}. In the primary scope, the disagreement of the macOS
 logger with the reference thus lies mainly where the sessions that its rules define differ from those of the reference,
 rather than in how it carries the rules out. The three comparisons are read side by side and no arithmetic relation
-between them is claimed; the specified rows and the logger's rows departed most in S12 at the middle and the fast speed,
-and the layers do not mark the sessions closed by Tab in S10 (Section~\ref{S-sec:results-detection}).
+between them is claimed; the specified rows and the logger's rows departed most in S12 at the middle and the fast speed
+(Section~\ref{S-sec:results-detection}).
 
 \paragraph{Other session rules (exploratory).} If the rules set the agreement, changing them should change it while
 the reference and the presses stay the same. Three variants, each addressing one of the disagreements that the
-registration listed (the fourth, at the second Return or the Escape with live conversion on, needs the setting of live
-conversion, which the logger does not observe), were applied to the presses sent and compared with the reference like the specified rows: minus, comma and period as keys of the reading (\texttt{R\_punct}, the readings split at a
+registration listed (the fourth needs the setting of live conversion, which the logger does not observe), were
+applied to the presses sent and compared with the reference like the specified rows: minus, comma and period as keys of the reading (\texttt{R\_punct}, the readings split at a
 closing key), the Backspace that empties the reading closing the session as abandoned (\texttt{R\_bs}, S6), and Tab inside a
 session taking the transition of Space (\texttt{R\_tab}, S10). With all three changes, the pooled recall of the
 specified rows (R0) against the reference in the primary scope rose from \rv{macos-standard-live-off.altrules.R0.underlimit.recall} to
@@ -109,10 +108,9 @@ procedure.
 
 \input{generated/table-alt-rules}
 
-\paragraph{The Windows definition and the cut-off.} Under the definition common to both systems (deviation D12) the
-ends of the Windows ranges were unchanged, while single strata and the pooled merge rate moved
-(Section~\ref{S-sec:results-detection}). No session row of 20~s or more was written in any cell, so the Windows rows
-do not show which of the logger's two paths drove the input method.
+\paragraph{The Windows definition and the cut-off.} The definition common to both systems (deviation D12) left the
+ends of the Windows ranges unchanged, and no session row of 20~s or more was written in any cell
+(Section~\ref{S-sec:results-detection}).
 
 \subsection{Per-session agreement}
 \label{sec:results-session}
@@ -125,7 +123,15 @@ Windows (a negative bias is a shorter row), and over all trials \rv{macos-standa
 (Table~\ref{tab:session}, Figure~\ref{fig:dwell}). The differences have long tails: in every cell and at every speed the
 median absolute difference was less than a tenth of the distance between the limits of agreement, so the limits
 describe neither the typical pair nor the largest differences (an exploratory description of their distribution is in
-Tables~\ref{S-tab:dwell-explore-macos-standard-live-off} to~\ref{S-tab:dwell-explore-windows-msime-tsf}). On macOS the durations of the logger's rows against the specified rows had limits of agreement spanning
+Tables~\ref{S-tab:dwell-explore-macos-standard-live-off} to~\ref{S-tab:dwell-explore-windows-msime-tsf}). An
+exploratory regression of the difference on the mean of the two durations gave slopes over the speeds of
+\rv{macos-standard-live-off.dwellprop.pooled.slope}, \rv{macos-standard-live-on.dwellprop.pooled.slope} and
+\rv{windows-msime-tsf.dwellprop.pooled.slope}; with intervals that exclude zero, the slope was
+\rv{macos-standard-live-off.dwellprop.slope.sign} at the
+\rv{macos-standard-live-off.dwellprop.slope.excludeszero.speeds} speeds in both macOS cells and
+\rv{windows-msime-tsf.dwellprop.slope.sign} at every speed on Windows
+(Tables~\ref{S-tab:dwell-proportional-macos-standard-live-off} to~\ref{S-tab:dwell-proportional-windows-msime-tsf},
+Figure~\ref{S-fig:dwell-proportional}). On macOS the durations of the logger's rows against the specified rows had limits of agreement spanning
 \rv{macos-standard-live-off.predobs.primary.dwell.loa.span} and \rv{macos-standard-live-on.predobs.primary.dwell.loa.span}
 over the speeds, and those of the specified rows against the reference
 \rv{macos-standard-live-off.gtpred.primary.dwell.loa.span} and

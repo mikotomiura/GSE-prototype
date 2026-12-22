@@ -912,6 +912,84 @@
    "text": "1",
    "value": 1
   },
+  "macos-standard-live-off.dwellprop.all.pooled.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/all_trials/pooled/slope|ci95_block",
+   "text": "$-$0.014 [$-$0.027, 0.001]",
+   "value": [
+    -0.013622736488640054,
+    -0.027322928184058144,
+    0.0014044657240654644
+   ]
+  },
+  "macos-standard-live-off.dwellprop.fast.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/by_speed/fast/slope|ci95_block",
+   "text": "0.072 [0.042, 0.104]",
+   "value": [
+    0.07178878410600877,
+    0.04205896290348103,
+    0.10381020257527707
+   ]
+  },
+  "macos-standard-live-off.dwellprop.mid.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/by_speed/mid/slope|ci95_block",
+   "text": "0.036 [0.022, 0.053]",
+   "value": [
+    0.036415091473315106,
+    0.0217657210027223,
+    0.05278903869433587
+   ]
+  },
+  "macos-standard-live-off.dwellprop.pairs": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/n_pairs",
+   "text": "1{,}981",
+   "value": 1981
+  },
+  "macos-standard-live-off.dwellprop.pooled.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/pooled/slope|ci95_block",
+   "text": "0.005 [$-$0.006, 0.018]",
+   "value": [
+    0.005154679581914383,
+    -0.006276477180549983,
+    0.017619264573846553
+   ]
+  },
+  "macos-standard-live-off.dwellprop.ratio.median": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/ratio/pooled/log_ratio_median",
+   "text": "1.00",
+   "value": 0.9952542372881356
+  },
+  "macos-standard-live-off.dwellprop.ratio.p2.5": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/ratio/pooled/log_ratio_p2.5",
+   "text": "0.64",
+   "value": 0.6399717170693239
+  },
+  "macos-standard-live-off.dwellprop.ratio.p97.5": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/ratio/pooled/log_ratio_p97.5",
+   "text": "1.40",
+   "value": 1.4011345179429195
+  },
+  "macos-standard-live-off.dwellprop.slope.excludeszero.speeds": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/by_speed/*/ci95_block",
+   "text": "middle and fast",
+   "value": [
+    "mid",
+    "fast"
+   ]
+  },
+  "macos-standard-live-off.dwellprop.slope.sign": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/by_speed/*/slope|ci95_block",
+   "text": "positive",
+   "value": "positive"
+  },
+  "macos-standard-live-off.dwellprop.slow.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/by_speed/slow/slope|ci95_block",
+   "text": "0.002 [$-$0.015, 0.018]",
+   "value": [
+    0.002141983118711514,
+    -0.014513374495232816,
+    0.018209956194718855
+   ]
+  },
   "macos-standard-live-off.dwellx.fast.p25": {
    "source": "exploratory/dwell_quantiles_macos-standard-live-off.json:cells/macos-standard-live-off/under_limit/fast/percentiles/p2.5",
    "text": "$-$814",
@@ -4797,6 +4875,84 @@
    "text": "0",
    "value": 0
   },
+  "macos-standard-live-on.dwellprop.all.pooled.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/all_trials/pooled/slope|ci95_block",
+   "text": "$-$0.008 [$-$0.024, 0.007]",
+   "value": [
+    -0.008354285470966718,
+    -0.02386468211509476,
+    0.007098237605384669
+   ]
+  },
+  "macos-standard-live-on.dwellprop.fast.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/by_speed/fast/slope|ci95_block",
+   "text": "0.071 [0.044, 0.099]",
+   "value": [
+    0.07125666315863174,
+    0.044195490601987075,
+    0.09933021097697264
+   ]
+  },
+  "macos-standard-live-on.dwellprop.mid.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/by_speed/mid/slope|ci95_block",
+   "text": "0.045 [0.026, 0.067]",
+   "value": [
+    0.04543246734583504,
+    0.026389825740423898,
+    0.06716038613331603
+   ]
+  },
+  "macos-standard-live-on.dwellprop.pairs": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/n_pairs",
+   "text": "2{,}058",
+   "value": 2058
+  },
+  "macos-standard-live-on.dwellprop.pooled.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/pooled/slope|ci95_block",
+   "text": "0.000 [$-$0.015, 0.015]",
+   "value": [
+    -0.00012378703196285422,
+    -0.015486524046191228,
+    0.01455807278976808
+   ]
+  },
+  "macos-standard-live-on.dwellprop.ratio.median": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/ratio/pooled/log_ratio_median",
+   "text": "0.99",
+   "value": 0.9850079712901822
+  },
+  "macos-standard-live-on.dwellprop.ratio.p2.5": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/ratio/pooled/log_ratio_p2.5",
+   "text": "0.65",
+   "value": 0.6480511162702592
+  },
+  "macos-standard-live-on.dwellprop.ratio.p97.5": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/ratio/pooled/log_ratio_p97.5",
+   "text": "1.40",
+   "value": 1.4026014030466656
+  },
+  "macos-standard-live-on.dwellprop.slope.excludeszero.speeds": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/by_speed/*/ci95_block",
+   "text": "middle and fast",
+   "value": [
+    "mid",
+    "fast"
+   ]
+  },
+  "macos-standard-live-on.dwellprop.slope.sign": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/by_speed/*/slope|ci95_block",
+   "text": "positive",
+   "value": "positive"
+  },
+  "macos-standard-live-on.dwellprop.slow.slope": {
+   "source": "exploratory/dwell_proportional_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/by_speed/slow/slope|ci95_block",
+   "text": "$-$0.013 [$-$0.054, 0.016]",
+   "value": [
+    -0.013067847765199373,
+    -0.053790730110851656,
+    0.0156522046494636
+   ]
+  },
   "macos-standard-live-on.dwellx.fast.p25": {
    "source": "exploratory/dwell_quantiles_macos-standard-live-on.json:cells/macos-standard-live-on/under_limit/fast/percentiles/p2.5",
    "text": "$-$901",
@@ -8549,6 +8705,85 @@
    "source": "windows/e1_delivery.json:cells/windows-msime-tsf/reference/reach/excluding_mode_keys/trials_with_loss",
    "text": "2{,}925",
    "value": 2925
+  },
+  "windows-msime-tsf.dwellprop.all.pooled.slope": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/all_trials/pooled/slope|ci95_block",
+   "text": "$-$0.202 [$-$0.227, $-$0.177]",
+   "value": [
+    -0.2022804585720498,
+    -0.22730691936494457,
+    -0.1769572389049539
+   ]
+  },
+  "windows-msime-tsf.dwellprop.fast.slope": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/by_speed/fast/slope|ci95_block",
+   "text": "$-$0.150 [$-$0.201, $-$0.101]",
+   "value": [
+    -0.14969651345045432,
+    -0.20059350508615403,
+    -0.10093824351234822
+   ]
+  },
+  "windows-msime-tsf.dwellprop.mid.slope": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/by_speed/mid/slope|ci95_block",
+   "text": "$-$0.134 [$-$0.163, $-$0.105]",
+   "value": [
+    -0.13371980192171312,
+    -0.16324821547954751,
+    -0.1046165833353144
+   ]
+  },
+  "windows-msime-tsf.dwellprop.pairs": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/n_pairs",
+   "text": "2{,}027",
+   "value": 2027
+  },
+  "windows-msime-tsf.dwellprop.pooled.slope": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/pooled/slope|ci95_block",
+   "text": "$-$0.089 [$-$0.105, $-$0.075]",
+   "value": [
+    -0.08925959315831651,
+    -0.10485692695815753,
+    -0.07530441238926233
+   ]
+  },
+  "windows-msime-tsf.dwellprop.ratio.median": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/ratio/pooled/log_ratio_median",
+   "text": "0.95",
+   "value": 0.9534192269573836
+  },
+  "windows-msime-tsf.dwellprop.ratio.p2.5": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/ratio/pooled/log_ratio_p2.5",
+   "text": "0.57",
+   "value": 0.572553424015584
+  },
+  "windows-msime-tsf.dwellprop.ratio.p97.5": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/ratio/pooled/log_ratio_p97.5",
+   "text": "1.00",
+   "value": 0.9968461251782614
+  },
+  "windows-msime-tsf.dwellprop.slope.excludeszero.speeds": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/by_speed/*/ci95_block",
+   "text": "slow, middle, and fast",
+   "value": [
+    "slow",
+    "mid",
+    "fast"
+   ]
+  },
+  "windows-msime-tsf.dwellprop.slope.sign": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/by_speed/*/slope|ci95_block",
+   "text": "negative",
+   "value": "negative"
+  },
+  "windows-msime-tsf.dwellprop.slow.slope": {
+   "source": "exploratory/dwell_proportional_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/by_speed/slow/slope|ci95_block",
+   "text": "$-$0.045 [$-$0.061, $-$0.030]",
+   "value": [
+    -0.045000241427527336,
+    -0.061026338560982225,
+    -0.0295887325012668
+   ]
   },
   "windows-msime-tsf.dwellx.fast.p25": {
    "source": "exploratory/dwell_quantiles_windows-msime-tsf.json:cells/windows-msime-tsf/under_limit/fast/percentiles/p2.5",

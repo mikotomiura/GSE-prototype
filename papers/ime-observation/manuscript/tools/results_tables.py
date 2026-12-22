@@ -1888,6 +1888,290 @@ def dwell_explore_supplement(cells, docs):
     return "".join(lines)
 
 
+# ---------------------------------------------------------------- exploratory: the dwell error against the length of the pair
+
+# kit/analysis/explore_dwell_proportional.py asks, for the pairs of the primary comparison, whether the difference d of
+# dwell_ms from the duration of the reference session (observation minus reference) changes with the mean m of the two:
+# the least-squares slope of d on m per speed and over the speeds, with a block-bootstrap interval, and the ratio scale.
+DWELLPROP_FLOAT_TOL = 1e-12
+DWELLPROP_RATIO_KEYS = (("log_ratio_p2.5", "p2.5"), ("log_ratio_p97.5", "p97.5"))
+
+
+def dwellprop_name(label):
+    return "dwell_proportional_%s.json" % label
+
+
+def _is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _check_dwellprop_fit(f, where):
+    """One fitted slope: a number of pairs and blocks, and a slope in its interval (or no slope and no interval)."""
+    if not is_count(f["n"]) or not is_count(f["n_blocks"]):
+        raise ValueError("%s: the numbers of pairs and blocks are not counts" % where)
+    lo, hi = f["ci95_block"]
+    if f["slope"] is None:
+        if lo is not None or hi is not None or f["intercept"] is not None:
+            raise ValueError("%s: an interval or an intercept without a slope" % where)
+        return
+    if not (_is_number(f["slope"]) and _is_number(f["intercept"])):
+        raise ValueError("%s: the slope or the intercept is not a finite number" % where)
+    if lo is None and hi is None:
+        return
+    if not (_is_number(lo) and _is_number(hi) and lo <= f["slope"] <= hi):
+        raise ValueError("%s: the slope is not inside its interval" % where)
+
+
+def _check_dwellprop(doc, cell, src):
+    """The checks of read_dwellprop; a missing key or a value of another type raises KeyError or TypeError."""
+    if doc.get("exploratory") is not True:
+        raise ValueError("%s: not marked as exploratory" % src)
+    if (doc.get("inputs_sha256") or {}).get("e1_l1_registered") != sha256_of(os.path.join(cell.directory,
+                                                                                         "e1_l1.json")):
+        raise ValueError("%s: made against another e1_l1.json than %s" % (src, cell.src["e1_l1.json"]))
+    diff = (doc.get("reproduction") or {}).get("largest_float_difference")
+    if not _is_number(diff) or diff > DWELLPROP_FLOAT_TOL:
+        raise ValueError("%s: the registered result files were not reproduced within %g" % (src,
+                                                                                          DWELLPROP_FLOAT_TOL))
+    block = (doc.get("cells") or {}).get(cell.label)
+    if not block or sorted(block) != sorted(SCOPES):
+        raise ValueError("%s: cell %s with both scopes is missing" % (src, cell.label))
+    for scope in SCOPES:
+        b = block[scope]
+        where = "%s: %s" % (src, scope)
+        if b.get("match_sha256") != cell.l1[scope]["inputs_sha256"]["match"]:
+            raise ValueError("%s was not taken from the registered matching output" % where)
+        reg = dict((sp, ((cell.speed_sessions(scope).get(sp) or {}).get("dwell") or {}).get("n", 0))
+                   for sp in SPEEDS)
+        if b["n_pairs"] != sum(reg.values()):
+            raise ValueError("%s has %s pairs, the registered results %d" % (where, b["n_pairs"], sum(reg.values())))
+        for sp in SPEEDS:
+            e = (b.get("by_speed") or {}).get(sp)
+            if (e is None and reg[sp] != 0) or (e is not None and e["n"] != reg[sp]):
+                raise ValueError("%s, %s does not have the %d pairs of the registered results" % (where, sp, reg[sp]))
+            if e is not None:
+                _check_dwellprop_fit(e, "%s, %s" % (where, sp))
+        if b["pooled"]["n"] != b["n_pairs"]:
+            raise ValueError("%s: the pooled fit does not hold every pair" % where)
+        _check_dwellprop_fit(b["pooled"], "%s, pooled" % where)
+        pairs = b["pairs"]
+        if len(pairs) != b["n_pairs"]:
+            raise ValueError("%s: %d pairs are listed, not %d" % (where, len(pairs), b["n_pairs"]))
+        for sp in SPEEDS:
+            if sum(1 for p in pairs if p[0] == sp) != reg[sp]:
+                raise ValueError("%s: the listed pairs of %s are not the registered ones" % (where, sp))
+        if any(p[0] not in SPEEDS or not _is_number(p[1]) or not _is_number(p[2]) for p in pairs):
+            raise ValueError("%s: a listed pair has no speed or no finite figure" % where)
+        for k, r in [("pooled", b["ratio"]["pooled"])] + [(sp, r) for sp, r in b["ratio"]["by_speed"].items()]:
+            if r["n"] > 0 and not (all(_is_number(r[x]) for x in ("log_ratio_median", "log_ratio_p2.5",
+                                                                  "log_ratio_p97.5"))
+                                   and r["log_ratio_p2.5"] <= r["log_ratio_median"] <= r["log_ratio_p97.5"]):
+                raise ValueError("%s, ratio %s: the percentiles are missing or out of order" % (where, k))
+
+
+def read_dwellprop(results_dir, cell):
+    """The exploratory slope of the dwell error on the length of the pair for a cell
+    (kit/analysis/explore_dwell_proportional.py), or None when the file has not been made. The file must have been made
+    against the registered result file that this script reads, reproduced it, and hold both scopes with the pairs and
+    the matching output of the registered results."""
+    name = dwellprop_name(cell.label)
+    p = os.path.join(results_dir, DWELL_EXPLORE_DIR, name)
+    if not os.path.isfile(p):
+        return None
+    doc = load(p)
+    src = "%s/%s" % (DWELL_EXPLORE_DIR, name)
+    try:
+        _check_dwellprop(doc, cell, src)
+    except (KeyError, TypeError, AttributeError, IndexError) as e:
+        raise ValueError("%s: not of the expected structure (%s: %s)" % (src, type(e).__name__, e))
+    return {"src": src, "cells": doc["cells"][cell.label], "bootstrap": doc.get("bootstrap"), "seed": doc.get("seed")}
+
+
+def fmt_ratio(log_x):
+    """A ratio of observation to reference from its logarithm, two decimals."""
+    return NO_VALUE if log_x is None else "%.2f" % math.exp(log_x)
+
+
+def _dp_slope_text(f):
+    return est_ci(f["slope"], f["ci95_block"][0], f["ci95_block"][1], fmt_signed)
+
+
+def _dp_excludes_zero(f):
+    lo, hi = f["ci95_block"]
+    return f["slope"] is not None and lo is not None and hi is not None and (lo > 0 or hi < 0)
+
+
+def speed_words_text(speeds):
+    """Speeds as words in the order of the design: "none", "fast", "middle and fast", "slow, middle, and fast"."""
+    words = [SPEED_WORDS[s] for s in speeds]
+    if not words:
+        return "none"
+    if len(words) == 1:
+        return words[0]
+    return " and ".join(words) if len(words) == 2 else "%s, and %s" % (", ".join(words[:-1]), words[-1])
+
+
+def dwellprop_values(cell, doc):
+    """Values for the text: in the primary scope the slope of the dwell error on the length of the pair with its interval
+    (over the speeds and per speed), the speeds whose interval excludes 0 and the sign of their slopes, the ratio scale
+    over the speeds and the number of pairs; and the slope over the speeds in all trials."""
+    vals = {}
+    if doc is None:
+        return vals
+    b = doc["cells"][PRIMARY_SCOPE]
+    base = "%s.dwellprop" % cell.label
+    where = "%s:cells/%s/%s" % (doc["src"], cell.label, PRIMARY_SCOPE)
+    fits = [("pooled", b["pooled"], "pooled")] + [(sp, b["by_speed"][sp], "by_speed/" + sp) for sp in SPEEDS
+                                                  if sp in b["by_speed"] and b["by_speed"][sp]["n"] > 0]
+    for key, f, path in fits:
+        vals["%s.%s.slope" % (base, key)] = {"text": _dp_slope_text(f),
+                                              "value": [f["slope"]] + list(f["ci95_block"]),
+                                              "source": "%s/%s/slope|ci95_block" % (where, path)}
+    out = [sp for sp, f, _ in fits[1:] if _dp_excludes_zero(f)]
+    signs = sorted(set("positive" if b["by_speed"][sp]["slope"] > 0 else "negative" for sp in out))
+    sign = signs[0] if len(signs) == 1 else ("mixed" if signs else "none")
+    vals[base + ".slope.excludeszero.speeds"] = {"text": speed_words_text(out), "value": out,
+                                                  "source": "%s/by_speed/*/ci95_block" % where}
+    vals[base + ".slope.sign"] = {"text": sign, "value": sign,
+                                   "source": "%s/by_speed/*/slope|ci95_block" % where}
+    r = b["ratio"]["pooled"]
+    for key, tag in (("log_ratio_median", "median"),) + DWELLPROP_RATIO_KEYS:
+        vals["%s.ratio.%s" % (base, tag)] = {
+            "text": fmt_ratio(r[key]) if r["n"] else NO_VALUE, "value": math.exp(r[key]) if r["n"] else None,
+            "source": "%s/ratio/pooled/%s" % (where, key)}
+    vals[base + ".pairs"] = {"text": fmt_int(b["n_pairs"]), "value": b["n_pairs"], "source": "%s/n_pairs" % where}
+    a = doc["cells"]["all_trials"]["pooled"]
+    vals[base + ".all.pooled.slope"] = {
+        "text": _dp_slope_text(a), "value": [a["slope"]] + list(a["ci95_block"]),
+        "source": "%s:cells/%s/all_trials/pooled/slope|ci95_block" % (doc["src"], cell.label)}
+    return vals
+
+
+def dwellprop_supplement(cells, docs):
+    """Supplement: the exploratory slope of the dwell error on the length of the pair, per cell, scope and speed."""
+    boot = next((d["bootstrap"] for d in docs.values() if d is not None), None)
+    seed = next((d["seed"] for d in docs.values() if d is not None), None)
+    lines = [GENERATED_NOTE,
+             "\\section*{Exploratory: the dwell error against the length of the pair}\n"
+             "\\label{sec:supp-dwell-proportional}\n\n",
+             "Not registered; the procedure and the reading were recorded before the analysis was run. The registered "
+             "analysis summarises the difference of \\texttt{dwell\\_ms} from the duration of the reference session by "
+             "one bias and one pair of limits of agreement, which describe a difference that does not depend on the "
+             "length of the pair. For the one-to-one pairs of the primary comparison, with $d$ the difference "
+             "(observation minus reference, ms) and $m$ the mean of the two durations, the table gives the slope of the "
+             "ordinary least-squares line of $d$ on $m$ (no unit) and its intercept (ms), and a 95\\%% percentile "
+             "interval of the slope from %s resamples of whole blocks (seed %s; the seed of each interval is derived "
+             "from it, the cell, the scope and the speed). As a ratio scale it gives the median and the 2.5th and "
+             "97.5th percentiles of the observed duration divided by the reference duration (the exponential of the "
+             "percentiles of the logarithm of the ratio; a pair with a duration of 0 or less is left out of the ratio "
+             "only). The pairs are those of the registered analysis: the script ran the frozen analysis and "
+             "reproduced its result files, within a relative $10^{-12}$ for the floating-point values, before it wrote "
+             "these figures. An interval of the slope that does not contain 0 is read as a difference that changes "
+             "with the length of the pair, and one that contains 0 as no such change shown; no threshold is set. "
+             "Figure~\\ref{fig:dwell-proportional} draws the pairs.\n\n"
+             % (fmt_int(boot) if boot is not None else NO_VALUE, seed if seed is not None else NO_VALUE)]
+    for cell in cells:
+        doc = docs.get(cell.label)
+        name = cell_name(cell.label)
+        if doc is None:
+            lines.append("Cell %s: not computed when this file was generated.\n\n" % name)
+            continue
+        lines += ["{\\footnotesize\n",
+                  "\\begin{longtable}{L{0.15}L{0.07}L{0.06}L{0.07}L{0.20}L{0.09}L{0.09}L{0.09}L{0.09}}\n",
+                  "\\caption{Exploratory slope of the dwell error on the length of the pair, cell %s}"
+                  "\\label{tab:dwell-proportional-%s}\\\\\n" % (name, cell.label),
+                  "\\toprule\n",
+                  "Scope & Speed & Pairs & Blocks & Slope (95\\% interval) & Intercept (ms) & Ratio: median & "
+                  "Ratio: 2.5\\% & Ratio: 97.5\\% \\\\\n",
+                  "\\midrule\n\\endhead\n"]
+        for scope in SCOPES:
+            b = doc["cells"][scope]
+            rows = [("all", b["pooled"], b["ratio"]["pooled"])] + [
+                (sp, b["by_speed"].get(sp), b["ratio"]["by_speed"].get(sp)) for sp in SPEEDS]
+            for i, (sp, f, r) in enumerate(rows):
+                head = ["\\texttt{%s}" % tex_escape(scope) if i == 0 else "", sp]
+                if f is None or f["n"] == 0:
+                    lines.append(" & ".join(head) + " & \\multicolumn{7}{l}{no pair} \\\\\n")
+                    continue
+                lines.append(" & ".join(head + [
+                    fmt_int(f["n"]), fmt_int(f["n_blocks"]), _dp_slope_text(f),
+                    fmt_ms(f["intercept"]) if f["intercept"] is not None else NO_VALUE,
+                    fmt_ratio(r["log_ratio_median"]) if r and r["n"] else NO_VALUE,
+                    fmt_ratio(r["log_ratio_p2.5"]) if r and r["n"] else NO_VALUE,
+                    fmt_ratio(r["log_ratio_p97.5"]) if r and r["n"] else NO_VALUE]) + " \\\\\n")
+        lines += ["\\bottomrule\n", "\\end{longtable}\n", "}\n\n"]
+    return "".join(lines)
+
+
+def fig_line(style, points):
+    """An \\addplot of a line through the points (x, y)."""
+    rows = "".join("%s %s\\\\" % (fig_num(x), fig_num(y)) for x, y in points)
+    return "\\addplot[forget plot, no markers, %s] table[row sep=\\\\] {x y\\\\%s};\n" % (style, rows)
+
+
+FIG_DWELLPROP_LINES = (("loa_hi", "dashed"), ("loa_lo", "dashed"), ("bias", "solid"))
+
+
+def figure_dwellprop(cells, docs):
+    """The pairs of the primary scope of the exploratory slope: the difference of dwell_ms from the duration of the
+    reference session (s) against the mean of the two (s), one panel per cell, the speed of a pair marked, the
+    registered bias and limits of agreement (over the speeds, when the registered results hold them for the same
+    pairs), and the least-squares line of the table. Coordinates are rounded to 0.1 s and pairs that coincide after
+    rounding are drawn once."""
+    measured = [c for c in cells if docs.get(c.label) is not None]
+    if not measured:
+        tables = ""
+    elif len(measured) == 1:
+        tables = " (Table~\\ref{tab:dwell-proportional-%s})" % measured[0].label
+    else:
+        tables = " (Tables~\\ref{tab:dwell-proportional-%s} to~\\ref{tab:dwell-proportional-%s})" % (
+            measured[0].label, measured[-1].label)
+    caption = ("Exploratory: the difference of the logger's duration from the duration of the reference session "
+               "(observation minus reference, s) against the mean of the two durations (s), one point per pair of the "
+               "primary comparison and scope, per cell, with the speed of the pair marked. Solid horizontal line: the "
+               "registered bias; dashed horizontal lines: the registered limits of agreement (over the speeds); dotted "
+               "line: the least-squares line of the difference on the mean, whose slope and intercept the "
+               "table of the cell gives%s. The coordinates are rounded to 0.1~s and pairs that coincide after "
+               "rounding are drawn once; the figures of the tables are computed from the unrounded values" % tables)
+    if not measured:
+        return fig_wrap("fig:dwell-proportional", caption, None, None)
+    body = ["\\begin{groupplot}[group style={group size=1 by %d, vertical sep=1.5cm, xticklabels at=all, "
+            "x descriptions at=all}, fig panel, fig zero, scale only axis, width=11cm, height=3.2cm, "
+            "xlabel={Mean of the two durations (s)}, ylabel={Difference (s)}]\n" % len(measured)]
+    legend_opts, legend_body = fig_legend(
+        "fig:dwell-proportional:legend",
+        [("fig %s, fig point" % sp, SPEED_WORDS[sp]) for sp, _ in FIG_SPEEDS]
+        + [("no markers, black, solid", "registered bias"), ("no markers, black, dashed", "limits of agreement"),
+           ("no markers, black, dotted, thick", "least-squares line")], columns=3)
+    for i, cell in enumerate(measured):
+        b = docs[cell.label]["cells"][PRIMARY_SCOPE]
+        pairs = [(sp, round(m / 1000.0, 1) + 0.0, round(d / 1000.0, 1) + 0.0) for sp, m, d in b["pairs"]]  # + 0.0: no -0
+        xmax = max([m for _, m, _ in pairs] + [1.0])
+        opts = ["title={%s}" % cell_name(cell.label), "xmin=0, xmax=%s" % fig_num(math.ceil(xmax))]
+        if i == 0:
+            opts.append(legend_opts)
+        body.append("\\nextgroupplot[%s]\n" % ", ".join(opts))
+        if i == 0:
+            body.append(legend_body)
+        for sp, _ in FIG_SPEEDS:
+            body.append(fig_points("fig %s, fig point, mark size=0.7pt" % sp,
+                                   sorted(set((m, d) for s, m, d in pairs if s == sp))))
+        pooled = ((cell.l1[PRIMARY_SCOPE].get("metrics") or {}).get("pooled") or {}).get("dwell", {}).get(
+            "bland_altman") or {}
+        if pooled.get("n") == b["n_pairs"]:
+            for key, style in FIG_DWELLPROP_LINES:
+                if pooled.get(key) is not None:
+                    v = pooled[key] / 1000.0
+                    body.append(fig_line("black, %s" % style, [(0, v), (math.ceil(xmax), v)]))
+        f = b["pooled"]
+        if f["slope"] is not None:
+            xe = math.ceil(xmax)
+            body.append(fig_line("black, dotted, thick", [(x, f["intercept"] / 1000.0 + f["slope"] * x)
+                                                          for x in (0, xe)]))
+    body.append("\\end{groupplot}\n")
+    return fig_wrap("fig:dwell-proportional", caption, "fig:dwell-proportional:legend", "".join(body))
+
+
 # ---------------------------------------------------------------- deviation D12: the definition common to both systems
 
 # The registration reports, under the common definition, only whether it holds the same sessions as the definition of
@@ -3629,6 +3913,7 @@ def build(results_dir):
     posthoc = dict((c.label, read_posthoc(results_dir, c, docs[c.label])) for c in cells)
     altrules = dict((c.label, read_altrules(results_dir, c)) for c in cells)
     lenmatch = dict((c.label, read_lenmatch(results_dir, c, docs[c.label])) for c in cells)
+    dwellprop = dict((c.label, read_dwellprop(results_dir, c)) for c in cells)
     values = {}
     for cell in cells:
         values.update(abstract_values(cell))
@@ -3641,6 +3926,7 @@ def build(results_dir):
         values.update(d10_values(cell, d10[cell.label]))
         values.update(l2_values(cell))
         values.update(dwell_explore_values(cell, dwellx[cell.label]))
+        values.update(dwellprop_values(cell, dwellprop[cell.label]))
         values.update(open_set_values(cell, open_docs[cell.label]))
     values.update(l2_constant_values(cells))
     values.update(closed_set_values(cells, docs))
@@ -3662,6 +3948,7 @@ def build(results_dir):
         "table-alt-rules.tex": table_alt_rules(cells, altrules).encode("utf-8"),
         "explore-alt-rules.tex": altrules_supplement(cells, altrules).encode("utf-8"),
         "explore-length-matched.tex": lenmatch_supplement(cells, lenmatch).encode("utf-8"),
+        "explore-dwell-proportional.tex": dwellprop_supplement(cells, dwellprop).encode("utf-8"),
         "table-text-agreement.tex": table_text_agreement(cells).encode("utf-8"),
         "text-agreement.tex": text_agreement_supplement(cells).encode("utf-8"),
         "table-reference.tex": table_reference(cells, clocks).encode("utf-8"),
@@ -3675,6 +3962,7 @@ def build(results_dir):
         "fig-dwell.tex": figure_dwell(cells).encode("utf-8"),
         "fig-text-agreement.tex": figure_text(cells).encode("utf-8"),
         "fig-closed-set.tex": figure_closed_set(cells, docs).encode("utf-8"),
+        "fig-dwell-proportional.tex": figure_dwellprop(cells, dwellprop).encode("utf-8"),
     }
     strata = [GENERATED_NOTE, "\\section*{Detection per stratum}\n\\label{sec:supp-strata}\n\n",
               "The tables below are generated from the result files of the analysis. The cells whose result files were "
@@ -5286,6 +5574,166 @@ def _selftest_dwell_explore(check):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _selftest_dwellprop(check):
+    """The exploratory slope of the dwell error on the length of the pair: reading, the refusals, the values (the speeds
+    whose interval excludes 0 and the sign of their slopes), the supplement and the figure."""
+    ns = {"under_limit": {"slow": 4, "mid": 3, "fast": 2}, "all_trials": {"slow": 5, "mid": 3, "fast": 2}}
+    speeds = dict((s, dict((sp, {"dwell": {"n": n}}) for sp, n in d.items())) for s, d in ns.items())
+    match = {"under_limit": "a" * 64, "all_trials": "b" * 64}
+
+    def fit(n, slope, lo, hi, icpt=-120.4):
+        return {"n": n, "n_blocks": 3, "slope": slope, "intercept": icpt if slope is not None else None,
+                "ci95_block": [lo, hi], "n_degenerate_resamples": 0, "bootstrap": 40, "seed": 1}
+
+    ratio = lambda n: {"n": n, "n_reference_nonpositive_excluded": 0, "n_observed_nonpositive_excluded": 0,
+                       "log_ratio_median": -0.0047, "log_ratio_p2.5": -0.446, "log_ratio_p97.5": 0.337}
+
+    def scope_block(scope, slopes, pooled=(0.0051547, -0.00627, 0.01762)):
+        n = ns[scope]
+        pairs = []
+        for sp in SPEEDS:
+            pairs += [[sp, 1234.56 + 1000.0 * k, 55.55 * (k - 1)] for k in range(n[sp])]
+        return {"n_pairs": sum(n.values()), "n_blocks": 3, "match_sha256": match[scope],
+                "match_sha256_this_run": "c" * 64, "pairs": pairs, "pooled": fit(sum(n.values()), *pooled),
+                "by_speed": dict((sp, fit(n[sp], *slopes[sp])) for sp in SPEEDS),
+                "ratio": {"pooled": ratio(sum(n.values())), "by_speed": dict((sp, ratio(n[sp])) for sp in SPEEDS)}}
+
+    zero = {"slow": (0.002, -0.014, 0.018), "mid": (0.036, -0.02, 0.05), "fast": (0.07, -0.04, 0.10)}
+    tmp = tempfile.mkdtemp(prefix="results_tables_dwellprop_")
+    try:
+        cell_dir = os.path.join(tmp, "cell")
+        os.makedirs(cell_dir)
+        with open(os.path.join(cell_dir, "e1_l1.json"), "wb") as f:
+            f.write(b"{}\n")
+        l1_sha = sha256_of(os.path.join(cell_dir, "e1_l1.json"))
+        cell = _FakeCell("cell-x", [], [], speeds, cell_dir, match)
+        cell.prefix = ""
+
+        def make(slopes=zero, **top):
+            d = {"exploratory": True, "inputs_sha256": {"e1_l1_registered": l1_sha}, "bootstrap": 40, "seed": 7,
+                 "reproduction": {"float_rel_tol": 1e-12, "largest_float_difference": 2.2e-16},
+                 "cells": {"cell-x": dict((s, scope_block(s, slopes)) for s in SCOPES)}}
+            d.update(top)
+            return d
+
+        check("dwellprop: a cell without the file has no exploratory values",
+              read_dwellprop(tmp, cell) is None and dwellprop_values(cell, None) == {})
+        os.makedirs(os.path.join(tmp, DWELL_EXPLORE_DIR))
+        p = os.path.join(tmp, DWELL_EXPLORE_DIR, dwellprop_name("cell-x"))
+
+        def write(d):
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+
+        good = make()
+        write(good)
+        got = read_dwellprop(tmp, cell)
+        vals = dwellprop_values(cell, got)
+        check("dwellprop: a good file is read, with its source", got is not None and got["src"].endswith(
+            dwellprop_name("cell-x")) and got["bootstrap"] == 40)
+        g = lambda k: vals["cell-x.dwellprop." + k]
+        check("dwellprop: the slope over the speeds is a signed three-decimal figure with its interval",
+              g("pooled.slope")["text"] == "0.005 [$-$0.006, 0.018]" and g("mid.slope")["text"]
+              == "0.036 [$-$0.020, 0.050]" and g("all.pooled.slope")["text"] == "0.005 [$-$0.006, 0.018]"
+              and g("pairs")["text"] == "9", sorted(vals))
+        check("dwellprop: the ratio scale is written as a ratio of the durations with two decimals",
+              g("ratio.median")["text"] == "1.00" and g("ratio.p2.5")["text"] == "0.64"
+              and g("ratio.p97.5")["text"] == "1.40", str((g("ratio.median"), g("ratio.p2.5"))))
+        check("dwellprop: no interval excludes 0, so no speed and no sign",
+              g("slope.excludeszero.speeds")["text"] == "none" and g("slope.sign")["text"] == "none")
+
+        def vals_of(slopes):
+            v = dwellprop_values(cell, {"src": "x", "cells": make(slopes)["cells"]["cell-x"]})
+            return v["cell-x.dwellprop.slope.excludeszero.speeds"]["text"], v["cell-x.dwellprop.slope.sign"]["text"]
+
+        up, down = (0.07, 0.04, 0.10), (-0.07, -0.10, -0.04)
+        check("dwellprop: one speed excluding 0 is named, with its sign",
+              vals_of(dict(zero, fast=up)) == ("fast", "positive"))
+        check("dwellprop: two speeds excluding 0 are joined by and",
+              vals_of(dict(zero, mid=up, fast=up)) == ("middle and fast", "positive"))
+        check("dwellprop: speeds whose slopes have opposite signs are mixed",
+              vals_of(dict(zero, slow=down, fast=up)) == ("slow and fast", "mixed"))
+        check("dwellprop: all three speeds excluding 0 with negative slopes",
+              vals_of({"slow": down, "mid": down, "fast": down}) == ("slow, middle, and fast", "negative"))
+        check("dwellprop: an interval that touches 0 does not exclude it",
+              vals_of(dict(zero, fast=(0.07, 0.0, 0.10))) == ("none", "none"))
+        sup = dwellprop_supplement([cell], {"cell-x": got})
+        check("dwellprop: the supplement is labelled as not registered, holds both scopes and every speed",
+              "Not registered" in sup and "\\label{sec:supp-dwell-proportional}" in sup
+              and "\\label{tab:dwell-proportional-cell-x}" in sup and sup.count("\\texttt{all\\_trials}") == 1
+              and sup.count("\\texttt{under\\_limit}") == 1 and "0.036 (" not in sup and "0.036 [$-$0.020, 0.050]" in sup
+              and "1.00 & 0.64 & 1.40" in sup and "$-$120" in sup, sup[-700:])
+        check("dwellprop: a cell not computed is said so",
+              "not computed when this file was generated" in dwellprop_supplement([cell], {"cell-x": None}))
+        fig = figure_dwellprop([cell], {"cell-x": got})
+        check("dwellprop: the figure draws the pairs per speed, rounded to 0.1 s, and the regression line",
+              "\\label{fig:dwell-proportional}" in fig and "fig slow, fig point" in fig and "fig fast, fig point" in fig
+              and "{x y\\\\1.2 -0.1\\\\2.2 0\\\\3.2 0.1\\\\4.2 0.1\\\\}" in fig and fig.count("fig point, mark size") == 3
+              and "black, dashed]" not in fig and "black, solid]" not in fig
+              and "{x y\\\\0 -0.1204\\\\5 -0.0946265\\\\}" in fig, fig[-1200:])
+        cell.l1["under_limit"]["metrics"] = {"pooled": {"dwell": {"bland_altman": {
+            "n": 9, "bias": -100.0, "loa_lo": -2000.0, "loa_hi": 1800.0}}}}
+        fig = figure_dwellprop([cell], {"cell-x": got})
+        check("dwellprop: the registered bias and limits are drawn when they are for the same pairs",
+              fig.count("black, dashed] table") == 2 and fig.count("black, solid] table") == 1
+              and "{x y\\\\0 1.8\\\\5 1.8\\\\}" in fig and "{x y\\\\0 -2\\\\5 -2\\\\}" in fig
+              and "{x y\\\\0 -0.1\\\\5 -0.1\\\\}" in fig, fig[-1200:])
+        cell.l1["under_limit"]["metrics"]["pooled"]["dwell"]["bland_altman"]["n"] = 10
+        check("dwellprop: the registered lines are left out when they are for other pairs",
+              "black, dashed]" not in figure_dwellprop([cell], {"cell-x": got}))
+        check("dwellprop: without a measured cell the figure says so",
+              FIG_NO_CELL in figure_dwellprop([cell], {"cell-x": None}))
+
+        def changed(path, value):
+            d = json.loads(json.dumps(good))
+            o = d
+            for k in path[:-1]:
+                o = o[k]
+            o[path[-1]] = value
+            return d
+
+        ul = ("cells", "cell-x", "under_limit")
+        bad_pairs = changed(ul + ("pairs",), good["cells"]["cell-x"]["under_limit"]["pairs"][:-1])
+        swapped = json.loads(json.dumps(good))
+        swapped["cells"]["cell-x"]["under_limit"]["pairs"][0][0] = "fast"
+        no_scope = json.loads(json.dumps(good))
+        del no_scope["cells"]["cell-x"]["all_trials"]
+        for name, bad in (("not marked as exploratory", changed(("exploratory",), False)),
+                          ("without the mark of the registered file", changed(("inputs_sha256",), {})),
+                          ("made against another registered result file",
+                           changed(("inputs_sha256", "e1_l1_registered"), "0" * 64)),
+                          ("taken from another matching output", changed(ul + ("match_sha256",), "d" * 64)),
+                          ("with a number of pairs that differs from the registered results",
+                           changed(ul + ("n_pairs",), 10)),
+                          ("with a speed whose pairs differ from the registered results",
+                           changed(ul + ("by_speed", "mid", "n"), 4)),
+                          ("with a speed the registered results lack", changed(
+                              ("cells", "cell-x", "all_trials", "by_speed", "fast", "n"), 3)),
+                          ("with a slope outside its interval", changed(ul + ("by_speed", "slow", "slope"), 0.5)),
+                          ("with a pooled slope outside its interval", changed(ul + ("pooled", "slope"), -0.5)),
+                          ("with an interval but no slope", changed(ul + ("pooled", "slope"), None)),
+                          ("that did not reproduce the registered results",
+                           changed(("reproduction", "largest_float_difference"), 1e-9)),
+                          ("without the reproduction", changed(("reproduction",), {})),
+                          ("with fewer listed pairs than the pairs it counts", bad_pairs),
+                          ("whose listed pairs are not those of the registered speeds", swapped),
+                          ("with a ratio whose percentiles are out of order",
+                           changed(ul + ("ratio", "pooled", "log_ratio_p2.5"), 0.9)),
+                          ("with a pair whose figure is not a number", changed(ul + ("pairs", 0, 1), None)),
+                          ("without a scope", no_scope),
+                          ("without the cell", changed(("cells",), {}))):
+            write(bad)
+            try:
+                read_dwellprop(tmp, cell)
+                check("dwellprop: a file %s is refused" % name, False)
+            except ValueError:
+                check("dwellprop: a file %s is refused" % name, True)
+            except Exception as ex:
+                check("dwellprop: a file %s is refused" % name, False, repr(ex))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _selftest_definitions(check):
     """Deviation D12: the detection under the common definition, for a cell whose two definitions differ, on a synthetic
     Windows cell (they differ) and a synthetic macOS cell (they hold the same sessions)."""
@@ -5635,6 +6083,7 @@ def selftest():
     _selftest_posthoc(check)
     _selftest_altrules(check)
     _selftest_lenmatch(check)
+    _selftest_dwellprop(check)
     _selftest_definitions(check)
     _selftest_decomposition(check)
 
