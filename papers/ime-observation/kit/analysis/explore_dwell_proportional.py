@@ -21,8 +21,14 @@ recorded. The pairs of the primary comparison are those whose observation input 
 `trial_id`) come from the plan. Before anything is written the script requires, as the quantile script does, that the
 per-speed number of pairs, bias and median absolute difference recomputed from the pairs equal the values of the frozen
 `e1_l1.json` written in the scratch directory, that the per-speed duration figures of that file equal those of the
-registered result file (`--registered`), and that the pairs come from the matching output whose SHA-256 the registered
-result file records. A pair whose observed `dwell_ms` is 0 is left out, as in the registered analysis. A pair whose trial
+registered result file (`--registered`), and that the cell's whole block of the scratch `e1_l1.json` and
+`e1_detection.json` equals that of the registered files beside `--registered`, every count, string and flag exactly and
+every float within a relative 1e-12, the SHA-256 of the matching output aside. The pairs are taken from the matching
+output that this run's frozen `l1` read (the SHA-256 that the scratch `e1_l1.json` records). This differs from the
+quantile script, which takes the matching output with the registered SHA-256: that SHA-256 covers bytes with floats
+whose last digits depend on the version of Python (the registered files were computed with Python 3.14 on macOS), and
+the first run of this script on another machine stopped on it; the change was recorded before the second run. Both
+SHA-256 are written, with the largest float difference. A pair whose observed `dwell_ms` is 0 is left out, as in the registered analysis. A pair whose trial
 is not in the plan (so its block cannot be found) stops the script; it is never dropped silently. The output records the
 SHA-256 of the registered matching output per scope and of every analysis module of the export.
 
@@ -196,6 +202,57 @@ class Listener(q.Listener):
         return result
 
 
+FLOAT_REL_TOL = 1e-12
+MATCH_KEY_PATH = ("inputs_sha256", "match")
+
+
+def same_result(a, b, worst, path=()):
+    """a (this run) equals b (the registered result file): every integer, string, boolean and null exactly and every
+    float to FLOAT_REL_TOL relative to b, ignoring only the SHA-256 of the matching output (inputs_sha256/match), whose
+    bytes hold floats whose last digits depend on the version of Python. worst[0] keeps the largest absolute difference
+    of a float. Returns the path of the first difference, or None."""
+    if path[-2:] == MATCH_KEY_PATH:
+        return None
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    if isinstance(a, float) or isinstance(b, float):
+        if not (num(a) and num(b)):
+            return path
+        d = abs(a - b)
+        worst[0] = max(worst[0], d)
+        return None if d <= FLOAT_REL_TOL * max(1.0, abs(b)) else path
+    if type(a) is not type(b):
+        return path
+    if isinstance(a, dict):
+        if sorted(a) != sorted(b):
+            return path
+        for k in sorted(a):
+            p = same_result(a[k], b[k], worst, path + (k,))
+            if p is not None:
+                return p
+        return None
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return path
+        for i, (x, y) in enumerate(zip(a, b)):
+            p = same_result(x, y, worst, path + (i,))
+            if p is not None:
+                return p
+        return None
+    return None if a == b else path
+
+
+def require_same_cell(run_doc, registered_doc, cell, name, worst):
+    """The cell's block of a result file of this run must equal that of the registered file (same_result)."""
+    try:
+        a, b = run_doc["cells"][cell], registered_doc["cells"][cell]
+    except (KeyError, TypeError):
+        raise SystemExit("%s: no cell %s in this run or in the registered file" % (name, cell))
+    p = same_result(a, b, worst)
+    if p is not None:
+        raise SystemExit("%s, cell %s: this run differs from the registered result file at %s"
+                         % (name, cell, "/".join(str(x) for x in p)))
+
+
 def write_json(out, path):
     try:
         f = open(path, "x", encoding="utf-8", newline="\n")
@@ -252,6 +309,20 @@ def run(args):
     if len(cells) != 1:
         raise SystemExit("one run gives one cell; the calls name %s" % cells)
     cell = cells[0]
+    # The whole cell of the frozen run's e1_l1.json and e1_detection.json must equal the registered files (every count
+    # and string exactly, floats within FLOAT_REL_TOL, the SHA-256 of the matching output aside; decision recorded
+    # before the second run: the first run stopped because that SHA-256 differs between versions of Python).
+    worst = [0.0]
+    require_same_cell(frozen, committed, cell, "e1_l1.json", worst)
+    reg_dir = os.path.dirname(os.path.abspath(args.registered))
+    with open(os.path.join(args.scratch, "e1_detection.json"), "rb") as f:
+        frozen_det = json.loads(f.read().decode("utf-8"))
+    with open(os.path.join(reg_dir, "e1_detection.json"), "rb") as f:
+        committed_det = json.loads(f.read().decode("utf-8"))
+    require_same_cell(frozen_det, committed_det, cell, "e1_detection.json", worst)
+    out["reproduction"] = {"float_rel_tol": FLOAT_REL_TOL, "largest_float_difference": worst[0],
+                           "compared": ["e1_l1.json", "e1_detection.json"],
+                           "e1_detection_registered_sha256": q.sha256_file(os.path.join(reg_dir, "e1_detection.json"))}
     for scope in SCOPES:
         reg = frozen["cells"][cell][definition][PRIMARY][scope]["metrics"]["by_speed"]
         try:
@@ -260,11 +331,13 @@ def run(args):
             raise SystemExit("--registered: no cell %s under %s, %s, %s" % (cell, definition, PRIMARY, scope))
         q.same_dwell(reg, com, "cell %s, %s" % (cell, scope))
         want = committed["cells"][cell][definition][PRIMARY][scope]["inputs_sha256"]["match"]
+        want_run = frozen["cells"][cell][definition][PRIMARY][scope]["inputs_sha256"]["match"]
         reg_by = dict((e["stratum"]["speed"], e) for e in reg if e["stratum"].get("speed") in SPEEDS)
-        call = q.primary_call(stats, listener.calls, obs_sha, definition, scope, want, reg_by,
+        call = q.primary_call(stats, listener.calls, obs_sha, definition, scope, want_run, reg_by,
                               "cell %s, %s" % (cell, scope))
         block = scope_block(call, cell, scope, args.bootstrap, args.seed, stats)
         block["match_sha256"] = want
+        block["match_sha256_this_run"] = want_run
         out["cells"].setdefault(cell, {})[scope] = block
     write_json(out, args.out)
     print("wrote %s (cells: %s)" % (args.out, ", ".join(sorted(out["cells"]))))
@@ -460,6 +533,30 @@ def selftest():
           refused(lambda: q.primary_call(Stub, [bad_bias], "o", "d", "s", "m1", reg, "t"))
           and refused(lambda: q.primary_call(Stub, [bad_n], "o", "d", "s", "m1", reg, "t"))
           and refused(lambda: q.primary_call(Stub, [good], "o", "d", "s", "m9", reg, "t")))
+    # the comparison of this run's result files with the registered ones
+    reg_doc = {"cells": {"c": {"n": 3, "s": "x", "f": True, "v": 0.1, "inputs_sha256": {"match": "aa", "plan": "p"},
+                               "xs": [1.0, 2]}}}
+    run_doc = json.loads(json.dumps(reg_doc))
+    run_doc["cells"]["c"]["inputs_sha256"]["match"] = "bb"
+    run_doc["cells"]["c"]["v"] = 0.1 + 2.2e-16
+    w = [0.0]
+    check("same: another SHA-256 of the matching output and a float in the last digit pass",
+          not refused(lambda: require_same_cell(run_doc, reg_doc, "c", "t", w)) and 0.0 < w[0] < 1e-15, w)
+    for name, change in (("a count", lambda d: d.__setitem__("n", 4)),
+                         ("a string", lambda d: d.__setitem__("s", "y")),
+                         ("a flag", lambda d: d.__setitem__("f", False)),
+                         ("a float beyond the tolerance", lambda d: d.__setitem__("v", 0.1 + 1e-9)),
+                         ("another SHA-256 of an input other than the matching output",
+                          lambda d: d["inputs_sha256"].__setitem__("plan", "q")),
+                         ("a missing key", lambda d: d.pop("s")),
+                         ("a list of another length", lambda d: d["xs"].append(3)),
+                         ("an integer turned into a string", lambda d: d["xs"].__setitem__(1, "2"))):
+        bad = json.loads(json.dumps(reg_doc))
+        change(bad["cells"]["c"])
+        check("same: %s is refused" % name, refused(lambda: require_same_cell(bad, reg_doc, "c", "t", [0.0])))
+    check("same: a missing cell is refused", refused(lambda: require_same_cell({"cells": {}}, reg_doc, "c", "t", [0.0])))
+    check("same: the ignored key is only inputs_sha256/match",
+          same_result({"match": 1}, {"match": 2}, [0.0]) == ("match",))
     # paths and the output file are never overwritten
     import tempfile
     import shutil
