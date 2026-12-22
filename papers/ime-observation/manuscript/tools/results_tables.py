@@ -921,9 +921,6 @@ ALTRULES_RULES = ("R0", "R_punct", "R_bs", "R_tab", "R_all")
 ALTRULES_TARGETS = {"R_punct": "layer closing_key_in_reading", "R_bs": "scenario S6", "R_tab": "scenario S10"}
 ALTRULES_TARGET_RULES = ("R_punct", "R_bs", "R_tab")
 ALTRULES_MEASURES = ("recall", "precision")
-ALTRULES_NAMES = {"R0": "Specified rules", "R_punct": "Minus, comma and period as reading keys",
-                  "R_bs": "Backspace that empties the reading abandons", "R_tab": "Tab in a session as Space",
-                  "R_all": "All three changes"}
 ALTRULES_TARGET_NAMES = {"R_punct": "closing key in reading", "R_bs": "S6", "R_tab": "S10"}
 
 
@@ -1114,14 +1111,15 @@ def table_alt_rules(cells, adocs):
     """The table of the article: per macOS cell and rule, the pooled recall and precision in the primary scope with the
     difference from the specified rules, and the recall of each rule's target scenario or layer."""
     lines = [GENERATED_NOTE,
-             "\\begin{table}[t]\n", "\\footnotesize\n",
-             "\\caption{Exploratory: the reference sessions on macOS against the rows that other session rules specify "
-             "for the same presses, primary scope, pooled (Wilson intervals). $\\Delta$: difference from the specified "
-             "rules with the 95\\%% percentile interval that resamples blocks. Target: the recall of the scenario or "
-             "layer that the change addresses, under the specified rules and under the rule; %s: not analysed}\n"
-             % NO_VALUE,
+             "\\begin{sidewaystable}[p]\n",
+             "\\caption{Exploratory: the reference sessions on macOS against the rows of other session rules, primary "
+             "scope, pooled (Wilson intervals). R0: the specified rules; \\texttt{R\\_punct}: minus, comma and period "
+             "as keys of the reading; \\texttt{R\\_bs}: the Backspace that empties the reading abandons; "
+             "\\texttt{R\\_tab}: Tab in a session as Space; \\texttt{R\\_all}: the three changes. $\\Delta$: difference "
+             "from R0 (block bootstrap interval). Target: recall of the scenario or layer that the change addresses, "
+             "under R0 $\\rightarrow$ under the rule; %s: not analysed}\n" % NO_VALUE,
              "\\label{tab:alt-rules}\n",
-             "\\begin{tabular}{L{0.17}L{0.155}L{0.18}L{0.155}L{0.18}L{0.16}}\n",
+             "\\begin{tabular}{L{0.10}L{0.16}L{0.19}L{0.16}L{0.19}L{0.20}}\n",
              "\\toprule\n",
              "Rule & Recall & $\\Delta$ recall & Precision & $\\Delta$ precision & Target recall \\\\\n",
              "\\midrule\n"]
@@ -1135,7 +1133,7 @@ def table_alt_rules(cells, adocs):
             continue
         for rule in ALTRULES_RULES:
             sc = doc["results"][rule]["scopes"][PRIMARY_SCOPE]
-            row = [ALTRULES_NAMES[rule]]
+            row = ["R0" if rule == "R0" else "\\texttt{%s}" % tex_escape(rule)]
             for m in ALTRULES_MEASURES:
                 e = sc["pooled"][m]
                 row.append(est_ci(e["value"], e["lo"], e["hi"]))
@@ -1151,7 +1149,7 @@ def table_alt_rules(cells, adocs):
             else:
                 row.append(NO_VALUE)
             lines.append(" & ".join(row) + " \\\\\n")
-    lines += ["\\bottomrule\n", "\\end{tabular}\n", "\\end{table}\n"]
+    lines += ["\\bottomrule\n", "\\end{tabular}\n", "\\end{sidewaystable}\n"]
     return "".join(lines)
 
 
@@ -1163,17 +1161,17 @@ def altrules_supplement(cells, adocs):
              "Not registered; the procedure and the reading were recorded before the analysis was run. A program applied "
              "to every press sent the session rules of the macOS logger (R0, the specified rules of the comparison of "
              "the reference with the specified rows) and four variants, each changing the transition of keys that "
-             "section 6.4 of the registration listed before the results as a source of disagreement: R\\_punct treats "
-             "minus, comma and period as keys of the reading (the readings split at a closing key); R\\_bs closes the "
+             "section 6.4 of the registration listed before the results as a source of disagreement: \\texttt{R\\_punct} treats "
+             "minus, comma and period as keys of the reading (the readings split at a closing key); \\texttt{R\\_bs} closes the "
              "session as abandoned at the Backspace, before any Space, that deletes the last character of the reading, "
              "with the characters counted from the letter keys by the romanisation table of the plan generator (S6); "
-             "R\\_tab gives Tab inside a session the transition of Space (S10); R\\_all makes the three changes. The "
+             "\\texttt{R\\_tab} gives Tab inside a session the transition of Space (S10); \\texttt{R\\_all} makes the three changes. The "
              "reference sessions, the matching and the measures are those of the registered comparison, the long "
              "trials of the primary scope are those of R0 for every rule, and R0 reproduced the registered comparison "
              "(counts identical, other values within a relative $10^{-12}$) before any value was written. Differences "
              "carry the 95\\%% percentile interval of 2{,}000 resamples of blocks; the other intervals are Wilson "
              "intervals of pooled proportions. The rules were chosen for the disagreements that this design produced "
-             "and are evaluated on the same data; R\\_bs reads the kind of each letter key in memory, which the "
+             "and are evaluated on the same data; \\texttt{R\\_bs} reads the kind of each letter key in memory, which the "
              "logger receives but does not record. %s: no value.\n\n" % NO_VALUE]
     for cell in cells:
         if cell.label not in MACOS_CELLS:
@@ -1192,7 +1190,7 @@ def altrules_supplement(cells, adocs):
         for scope in SCOPES:
             for rule in ALTRULES_RULES:
                 sc = doc["results"][rule]["scopes"][scope]
-                row = [rule.replace("_", "\\_"), scope_name(scope),
+                row = ["\\texttt{%s}" % tex_escape(rule), scope_name(scope),
                        "%s / %s" % (fmt_int(sc["pooled"]["n_gt"]), fmt_int(sc["pooled"]["n_obs"]))]
                 for m in ALTRULES_MEASURES:
                     e = sc["pooled"][m]
@@ -1216,7 +1214,7 @@ def altrules_supplement(cells, adocs):
             items += [("layer: " + name, sc["layers"][k]) for k, name in LAYERS]
             first = True
             for label, e in items:
-                lines.append(" & ".join([rule.replace("_", "\\_") if first else "", label] + [
+                lines.append(" & ".join(["\\texttt{%s}" % tex_escape(rule) if first else "", label] + [
                     "%s (%s / %s)" % (est_ci(e[m]["value"], e[m]["lo"], e[m]["hi"]), fmt_int(e["n_gt"]),
                                       fmt_int(e["n_obs"])) for m in ALTRULES_MEASURES]) + " \\\\\n")
                 first = False
@@ -1474,7 +1472,7 @@ def lenmatch_supplement(cells, ldocs):
                     est_ci(g["acc"], g["acc_ci"][0], g["acc_ci"][1]), yes_no(near_chance_at(r, K))]) + " \\\\\n")
                 first = False
         r10, r100 = doc["results"]["10"], doc["results"]["100"]
-        lines.append("\\multicolumn{8}{l}{%s: left out at $K = 10$ for want of decoys %s; at $K = 100$ the largest "
+        lines.append("\\multicolumn{8}{L{1.0}}{%s: left out at $K = 10$ for want of decoys %s; at $K = 100$ the largest "
                      "difference of length among the decoys of a trial had median %s and maximum %s (%s trials with "
                      "every decoy of the same length)} \\\\\n" % (
                          cell_name(cell.label), fmt_int(r10["n_left_out_short"]),
@@ -1486,7 +1484,7 @@ def lenmatch_supplement(cells, ldocs):
         jt = "; ".join("\\texttt{%s}: %s" % (tex_escape(f), ", ".join(
             "$K = %s$ %s" % (K, yes_no(jd[f]["byk"][K])) for K in sorted(jd[f]["byk"], key=int))) for f in RULE_SETS)
     lines += ["\\midrule\n",
-              "\\multicolumn{8}{l}{Near chance with length-matched decoys in both macOS cells: %s} \\\\\n" % jt,
+              "\\multicolumn{8}{L{1.0}}{Near chance with length-matched decoys in both macOS cells: %s} \\\\\n" % jt,
               "\\bottomrule\n", "\\end{longtable}\n", "}\n", "\\end{landscape}\n\n"]
     for cell in cells:
         doc = ldocs.get(cell.label)
@@ -4961,11 +4959,11 @@ def _selftest_altrules(check):
                   "not decided"))
         t = table_alt_rules([cell], {label: got})
         check("altrules: the table holds every rule of the cell, with the targets",
-              all(ALTRULES_NAMES[r] in t for r in ALTRULES_RULES) and "S6: 0.900 $\\rightarrow$ 0.950" in t
+              all(("\\texttt{%s} & " % tex_escape(r)) in t for r in ALTRULES_RULES[1:]) and "R0 & " in t and "S6: 0.900 $\\rightarrow$ 0.950" in t
               and "tab:alt-rules" in t, t[:400])
         s = altrules_supplement([cell], {label: got})
         check("altrules: the supplement is labelled as not registered and holds both scopes",
-              "Not registered" in s and "tab:alt-rules-%s" % label in s and s.count("R\\_all & ") == 3, s[:200])
+              "Not registered" in s and "tab:alt-rules-%s" % label in s and s.count("\\texttt{R\\_all} & ") == 3, s[:200])
 
         def changed(path, value):
             d = json.loads(json.dumps(good))

@@ -37,11 +37,15 @@ so with positive dependence within a block the rule can be met more easily than 
 not cover dependence across blocks. One defect of the frozen code was corrected (D10) and three
 changes were made after the results had been seen (D11 to D13; Section~\ref{sec:deviations}). The stopping rule has stated blind
 spots, and on Windows it could also stop a run for an error of the logger, so the analysed runs may be selected for the
-absence of such errors.
+absence of such errors. The other session rules were chosen for this design's disagreements and evaluated on the same
+data, so they show that the rules set the agreement, not that these rules are better; in natural typing Tab may move
+between fields or a reading may be retyped after Backspace, and \texttt{R\_bs} reads in memory the kind of each letter
+key, which the logger receives but does not record.
 
 \paragraph{Recoverability.} The rule judges the identification of one phrase among $K$ candidates in one trial; combining
 the trials of a writer, the session rows, the release rows, records that keep time and the identification of a writer
 were not judged, the decoys were
-not matched in length, and the attacks are not claimed to be the strongest possible. The attacker's knowledge of the
+matched in length only in an exploratory analysis (exactly among 10 candidates, as nearly as possible among 100), and
+the attacks are not claimed to be the strongest possible. The attacker's knowledge of the
 generator and the absence of typing errors are expected to favour identification. The battery use of the logger was not
 measured.

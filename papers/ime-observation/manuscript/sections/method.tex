@@ -28,10 +28,9 @@ text; and the logger's \emph{observation log}.
 \label{sec:method-cells}
 Two cells were on macOS, the standard Japanese input method with live conversion on and with it off (one Apple Silicon
 computer, macOS 27.0.1), and one on Windows, the Microsoft input method with its default settings (one x86-64 tablet,
-Windows 11 25H2); all used Romaji input on a JIS keyboard, with predictive candidates shown. The Windows versions
-differed from those of the pilot, so the registered 39-trial check plan was run first on the measuring machine; every
-trial produced the session its plan intends. The learning of the input method was not reset. The versions of every run
-and what else ran on the machines are given in Sections~\ref{S-sec:method-cells} and~\ref{S-sec:results-attempts}.
+Windows 11 25H2); all used Romaji input on a JIS keyboard, with predictive candidates shown. The versions of every run,
+the Windows check plan run first on the measuring machine and what else ran on the machines are given in
+Sections~\ref{S-sec:method-cells} and~\ref{S-sec:results-attempts}.
 
 \paragraph{Reference input fields and ground truth.}
 \label{sec:method-reference}
@@ -43,9 +42,7 @@ Windows the field is a client of the Text Services Framework; a session runs fro
 and is committed when the committed length is positive. The ground truth was formed under the definition of each system
 (on macOS every session; on Windows the sessions in which the field reported a candidate element, which the Microsoft
 input method opens while the reading is typed). The reference was placed at the software layer because the question is
-agreement with the calls that an application receives from the input method, which no external device observes. The
-comparison is therefore between two software records on the same machine, and its limits are stated in
-Section~\ref{sec:limitations}.
+agreement with the calls that an application receives from the input method, which no external device observes.
 
 \subsection{Scenarios, speeds and plans}
 \label{sec:method-plans}
@@ -63,8 +60,7 @@ public-domain works \citep{aozora}, read with a morphological analyser \citep{ta
 generated from a seed, with 75 trials per scenario and speed in blocks of 25 trials of one speed: 3{,}150 trials with
 live conversion on and 2{,}925 in each of the other two cells. The number of trials was set for the precision of the
 per-stratum proportions: near a proportion of 0.95, the half-width of a 95\% Wilson interval is about 5 percentage
-points with 75 trials. It was not revised when the cut-off turned out to set many trials aside, so the strata of the
-primary scope are smaller (Section~\ref{S-sec:method-plans}).
+points with 75 trials; it was not revised after the cut-off set many trials aside (Section~\ref{S-sec:method-plans}).
 
 \begin{table}[t]
 \caption{Scenarios and their procedures (macOS, live conversion on). The last column gives the differences in the other
@@ -157,14 +153,15 @@ Unless marked otherwise, every analysis in this article is registered and was ru
 code, the plans and the settings (Table~\ref{S-tab:freezes}). Analyses marked \emph{exploratory} are not registered,
 and neither are the analysis of what can be logged (Section~\ref{sec:observability}), the implications for researchers
 and the statements that name the strata at the ends of ranges (Open Practices Statement).
-Thirteen deviations were recorded (Table~\ref{S-tab:deviations}). Those that the results depend on are: on Windows a
-long trial is defined from the span of its presses (D3); a defect of the frozen code that stopped the macOS analysis was
-corrected, and the corrected merge rate is reported next to the registered one (D10); the closed-set attack of the
-recoverability study leaves out the trials of S12, without which the frozen code stopped (D8); and three changes were
-made after all results had been seen: two of reporting, prompted by a simulated review of the article before its
-submission (D11, an ICC whose reference is constant is reported without a value next to the registered value; D12, the
-Windows detection under the definition common to both systems), and one that describes three feature sets of the
-recoverability study as the code computed them and adds an exploratory analysis (D13). The others concern the procedures,
+Thirteen deviations were recorded (Table~\ref{S-tab:deviations}). The results depend on D3 (a Windows long trial is
+defined from the span of its presses), D8 (the closed set leaves out S12, without which the frozen code stopped), D10 (a
+defect of the frozen code was corrected; the corrected merge rate is reported next to the registered one), and three
+changes made after all results had been seen: D11 and D12, of reporting, prompted by a simulated review (an ICC whose
+reference is constant; the Windows detection under the common definition), and D13, which describes three feature sets
+as the code computed them and adds an exploratory analysis. Two further exploratory analyses
+were added in December 2026, after all results had been seen, with their procedure and reading recorded before they
+were run: other session rules on macOS (Section~\ref{sec:results-prediction}) and the closed-set attack with
+length-matched decoys (Section~\ref{sec:recoverability-results}). The others concern the procedures,
 the checks and the order of the runs (Section~\ref{S-sec:deviations} gives each with its reason). Result values are
 copied from the result files, or computed from them, by a script released with the code; statements that name strata
 or compare values are written by hand from the generated values and were checked against them.

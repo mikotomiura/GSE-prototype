@@ -14,16 +14,16 @@ grounds that they hold no text.
 
 \paragraph{What is logged is defined by what can be observed.} Among the documented interfaces examined that do not
 depend on the application, none on macOS reports a conversion, so a logger meant to work in any application records the
-sessions that its rules define. In the primary scope, the logger's rows agreed with the rows that its rules specify with
-the pooled values of Section~\ref{sec:results-prediction}, and its disagreement with the reference lay mainly where the
-rules delimit a session differently from the calls that the input field receives: its lowest intervals were in S6 (a
-reading deleted with Backspace) and S10 (a predictive candidate chosen with Tab) at the fast speed, which the
-registration listed as consequences of the rules. The layers of the prediction mark the sessions carried across trials and the readings split at a closing
-key, but not the sessions closed by Tab in S10, so the disagreements that the registration listed were not separated
-from any that it did not list, and the logger's rows departed most from the specified rows in S12. In the primary scope,
-agreement on macOS was therefore set mainly by the rules rather than by their execution; this study measured one set of
-rules, and other rules can be evaluated against the same reference on the dataset without new measurement
-(Section~\ref{sec:dataset}). On Windows the interfaces that carry no text report the windows of the input method rather
+sessions that its rules define. In the primary scope, the logger carried its rules out closely, and its disagreement
+with the reference lay mainly where the rules delimit a session differently from the calls that the input field
+receives, in S6 and S10 as the registration expected (Section~\ref{sec:results-prediction}); the layers of the
+prediction do not mark the sessions closed by Tab, so the listed disagreements were not separated from unlisted ones.
+Agreement on macOS was therefore set by the rules rather than by their execution, and the exploratory evaluation of
+other rules shows this directly: with the reference and the presses unchanged, three changes of the rules removed most
+of the disagreement (Table~\ref{tab:alt-rules}). The agreement of sessions inferred from keys is thus a property of
+the rules that infer them, and other rules can be evaluated against the same reference on the dataset without new
+measurement (Section~\ref{sec:dataset}); the variants evaluated here are not proposed as rules for natural typing
+(Section~\ref{sec:limitations}). On Windows the interfaces that carry no text report the windows of the input method rather
 than the composition, so the logger records a period during which a window is visible. Its durations were shorter than
 the reference's at every speed (Section~\ref{sec:results-session}), which is consistent with a window that appears after
 a composition begins or disappears before it ends; which mechanism acted cannot be told, because a row does not record
@@ -31,23 +31,20 @@ its path and nothing outside the software observed the windows.
 
 \paragraph{Privacy is not implied by the absence of text.} From the order of the key categories alone, with no time and
 no key name, the typed phrase was identified among 10 candidates in about nine trials of ten and among 100 in more than
-four of ten (Section~\ref{sec:recoverability-results}). In the exploratory comparison of deviation D13, the feature set
-that drops the lengths of the runs of letter keys identified the phrase among 10 candidates with accuracy
-\rv{macos-standard-live-off.q4x.letter_runs_unit.k10.acc} and \rv{macos-standard-live-on.q4x.letter_runs_unit.k10.acc},
-against a chance level of 0.1 and within the registered margin of $2/K$, so in this comparison, with decoys not matched
-to the true phrase in length, the lengths of the runs carried most of what identified the phrases. A log that writes no
-text can still reveal which of a few known texts was typed, as when the reader of a log holds the candidate texts, for
-example those of a copy task.
+four of ten (Section~\ref{sec:recoverability-results}). Two exploratory analyses locate most of this in the length of
+what was typed: dropping the lengths of the runs of letter keys (deviation D13), or matching the decoys to the true
+phrase in the number of letter keys, brought the accuracy among 10 candidates within the registered margin of $2/K$,
+though not among 100. A log that writes no text can still reveal which of a few
+known texts was typed, as when the reader of a log holds the candidate texts, for example those of a copy task.
 
 \paragraph{What was not established.} The spread of the duration differences on macOS is consistent with differences
 in where the rules and the reference place the beginning and the end of a session and, with live conversion on, with
 the commits that the input method makes while a reading is typed; these mechanisms were not tested, and the beginnings
-and the ends were not compared separately. For the timing of keys, the intervals between the logger's key rows of
-presses differed from those between the injected presses by no more than 1~ms at the 5th and 95th percentiles in every
-cell, at the resolution of 1~ms of the rows (Section~\ref{sec:results-reference}), which would resolve differences between writing
-tasks of the size reported in inter-key pauses (36~ms) and key press times (5~ms) \citep[p.~2362]{conijn2019} on
-the software path; the path from a physical key, which with a USB keyboard sampled every 8~ms limits the precision of
-intervals to about that \citep{pinet2017}, was not exercised. The durations of the session rows bear on the time spent
+and the ends were not compared separately. On the software path, the intervals between key rows differed from those
+between the injected presses by no more than 1~ms at the 5th and 95th percentiles (Section~\ref{sec:results-reference}),
+enough to resolve differences between writing tasks of the size reported for inter-key pauses (36~ms) and key press
+times (5~ms) \citep[p.~2362]{conijn2019}; the path from a physical key, which a USB keyboard sampled every 8~ms limits
+to about that precision \citep{pinet2017}, was not exercised. The durations of the session rows bear on the time spent
 converting rather than on the pauses between keys, and how pauses computed from them would be classified against a
 threshold was not evaluated.
 
@@ -62,7 +59,10 @@ mark or punctuation counts as several conversions. (b) The cut-off leaves out th
 Windows cloaking path, which lowers the mean conversion time and the fraction of time spent converting; the size of the
 change depends on the writing, and a session that was cut off cannot be confirmed from a researcher's own key rows. (c)
 The recoverability judgement is used as registered: under the registered rule no granularity of the key rows without
-times is recommended, and no log is described here as safe to publish; the attack assumed known candidates. On Windows,
+times is recommended, and no log is described here as safe to publish; the attack assumed known candidates. The
+exploratory analyses point to the lengths of the runs of letter keys as what most needs to be withheld or coarsened
+before a log of key categories is shared, although even without them the phrase was identified above the registered
+margin among 100 candidates. On Windows,
 the registered 39-trial check lets a researcher confirm on their own machine and versions that the procedures drive the
 input method as planned, and agreement in a researcher's own application cannot be measured with this kit
 (Section~\ref{S-sec:full-recommendations}). Because the logger counts the keys of every application, a study with people

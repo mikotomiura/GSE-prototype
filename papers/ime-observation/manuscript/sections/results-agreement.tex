@@ -22,19 +22,14 @@ The reference sessions disagreed with the plan's intent in \rv{macos-standard-li
 live conversion off, \rv{macos-standard-live-on.plan.disagree} with it on (most of them trials of S10 without a session)
 and \rv{windows-msime-tsf.plan.disagree} on Windows; such trials stay in the evaluation. The logger wrote a key row for
 every press other than the input-mode keys (\rv{macos-standard-live-off.delivery.obs.nomode.reach},
-\rv{macos-standard-live-on.delivery.obs.nomode.reach} and \rv{windows-msime-tsf.delivery.obs.nomode.reach}). The rows
-hold whole milliseconds. On the software path from the injection of a press to its row, the median delay of the key
-rows was
-\rv{macos-standard-live-off.kt.obs.delay.all.median} and \rv{macos-standard-live-on.kt.obs.delay.all.median} on macOS
-and \rv{windows-msime-tsf.kt.obs.delay.all.median} on Windows, with 95th percentiles of
-\rv{macos-standard-live-off.kt.obs.delay.all.p95}, \rv{macos-standard-live-on.kt.obs.delay.all.p95} and
-\rv{windows-msime-tsf.kt.obs.delay.all.p95}; the signed error of the intervals between consecutive rows had 5th and 95th
+\rv{macos-standard-live-on.delivery.obs.nomode.reach} and \rv{windows-msime-tsf.delivery.obs.nomode.reach}), in whole
+milliseconds. On the software path from the injection of a press to its row, the signed error of the intervals between
+consecutive rows had 5th and 95th
 percentiles of \rv{macos-standard-live-off.kt.obs.interval.all.p05} and
 \rv{macos-standard-live-off.kt.obs.interval.all.p95} with live conversion off,
 \rv{macos-standard-live-on.kt.obs.interval.all.p05} and \rv{macos-standard-live-on.kt.obs.interval.all.p95} with it on,
 and \rv{windows-msime-tsf.kt.obs.interval.all.p05} and \rv{windows-msime-tsf.kt.obs.interval.all.p95} on Windows
-(Table~\ref{S-tab:key-timing}). Table~\ref{S-tab:reference} gives every check of the instruments with the estimates it
-is used to read.
+(Table~\ref{S-tab:key-timing}, with the delays). Table~\ref{S-tab:reference} gives every check of the instruments.
 
 \subsection{Detection}
 \label{sec:results-detection}
@@ -101,11 +96,26 @@ rather than in how it carries the rules out. The three comparisons are read side
 between them is claimed; the specified rows and the logger's rows departed most in S12 at the middle and the fast speed,
 and the layers do not mark the sessions closed by Tab in S10 (Section~\ref{S-sec:results-detection}).
 
-\paragraph{The Windows definition and the cut-off.} On Windows the definition of the analysis and the definition common
-to both systems did not hold the same sessions; under the common definition (deviation D12) the ends of the ranges of
-the per-stratum intervals were the same, while single strata and the pooled merge rate moved with the definition
-(the strata that moved were counted after the ranges had been seen; Section~\ref{S-sec:results-detection}). No session row of 20~s or more was written in any cell, so the Windows rows
-give no indication of which of the logger's two paths drove the input method.
+\paragraph{Other session rules (exploratory).} If the rules set the agreement, changing them should change it while
+the reference and the presses stay the same. Three variants, each addressing one disagreement that the registration
+listed, were applied to the presses sent and compared with the reference like the specified rows: minus, comma and period as keys of the reading (\texttt{R\_punct}, the readings split at a
+closing key), the Backspace that empties the reading closing the session as abandoned (\texttt{R\_bs}, S6), and Tab inside a
+session taking the transition of Space (\texttt{R\_tab}, S10). With all three changes, pooled recall in the primary scope rose
+from \rv{macos-standard-live-off.altrules.R0.underlimit.recall} to
+\rv{macos-standard-live-off.altrules.R_all.underlimit.recall} with live conversion off and from
+\rv{macos-standard-live-on.altrules.R0.underlimit.recall} to \rv{macos-standard-live-on.altrules.R_all.underlimit.recall}
+with it on, and precision rose likewise (Table~\ref{tab:alt-rules}). Each change raised the recall
+of the scenario or layer that it addresses, and the block interval of every difference from the specified rules
+excluded zero except for \rv{altrules.includeszero}. Tables~\ref{S-tab:alt-rules-macos-standard-live-off}
+to~\ref{S-tab:alt-rules-targets-macos-standard-live-on} give every rule over both scopes and per layer, with the
+procedure.
+
+\input{generated/table-alt-rules}
+
+\paragraph{The Windows definition and the cut-off.} Under the definition common to both systems (deviation D12) the
+ends of the Windows ranges were unchanged, while single strata and the pooled merge rate moved
+(Section~\ref{S-sec:results-detection}). No session row of 20~s or more was written in any cell, so the Windows rows
+do not show which of the logger's two paths drove the input method.
 
 \subsection{Per-session agreement}
 \label{sec:results-session}
@@ -117,12 +127,8 @@ Windows (a negative bias is a shorter row), and over all trials \rv{macos-standa
 \rv{macos-standard-live-on.all.dwellbias.range} and \rv{windows-msime-tsf.all.dwellbias.range}
 (Table~\ref{tab:session}, Figure~\ref{fig:dwell}). The differences have long tails: in every cell and at every speed the
 median absolute difference was less than a tenth of the distance between the limits of agreement, so the limits
-describe neither the typical pair nor the largest differences. In an exploratory description of their distribution,
-the fraction of pairs within 100~ms was \rv{macos-standard-live-off.dwellx.within100.range} with live conversion off,
-\rv{macos-standard-live-on.dwellx.within100.range} with it on and \rv{windows-msime-tsf.dwellx.within100.range} on
-Windows, and within 1~s \rv{macos-standard-live-off.dwellx.within1000.range},
-\rv{macos-standard-live-on.dwellx.within1000.range} and \rv{windows-msime-tsf.dwellx.within1000.range} (ranges over the
-speeds). On macOS the durations of the logger's rows against the specified rows had limits of agreement spanning
+describe neither the typical pair nor the largest differences (an exploratory description of their distribution is in
+Tables~\ref{S-tab:dwell-explore-macos-standard-live-off} to~\ref{S-tab:dwell-explore-windows-msime-tsf}). On macOS the durations of the logger's rows against the specified rows had limits of agreement spanning
 \rv{macos-standard-live-off.predobs.primary.dwell.loa.span} and \rv{macos-standard-live-on.predobs.primary.dwell.loa.span}
 over the speeds, and those of the specified rows against the reference
 \rv{macos-standard-live-off.gtpred.primary.dwell.loa.span} and
