@@ -234,6 +234,36 @@ run directory `<run>`, whose `run.json`, `plan.jsonl` and `obs.jsonl` have the S
   `e0ea5e84ab76bba8c38c2f885fabef214901ab85c2fbb02705a57eb7f9c94950`.
 - **Output SHA-256.** `e67e0867719443812a71259d1485729dbcf3c680e2d86a09ddbf604d25648eaa`.
 
+## Exploratory dwell quantiles (run on 2026-10-06 on the second Windows machine)
+
+Not registered. Recorded here on 2026-12-23, when it was found missing; the output file and the script were committed
+on 2026-10-06. `kit/analysis/explore_dwell_quantiles.py` was run, as for the macOS cells (`data.md`, "Exploratory dwell
+quantiles"), on an export of the Windows freezing tag, against `experiment/results/windows/e1_l1.json`
+(`4fd11b1d3c5eba4df88f9a859629764bdfcd889e1c3a58281bdda6c35b69530e`). The output records the SHA-256 of the script
+(`453bfc02f961a4c2b8436d542f0e3d1ecf44aca2b4b9c18d22d56ca599a91439`), of the run's `run.json` and `obs.jsonl` (those
+given above) and of every analysis module of the export.
+
+- **Output SHA-256.** `2278cdfc179f200547a0bb32fc790be6726518133c35852d5b72d8ba3254a6e2`.
+
+## Exploratory dwell error against the length of the pair (run on 2026-12-23 on the second Windows machine)
+
+Not registered; recorded before it was run, as for the macOS cells (`data.md`, "Exploratory dwell error against the
+length of the pair"). The archive `windows-msime-tsf-2.zip` (SHA-256 of the table of deposits) was unpacked into the
+run directory `<run>`, whose `run.json` has the SHA-256 given above. `<export>` is a `git archive` of the Windows
+freezing tag, unchanged (every analysis module has the SHA-256 recorded in `dwell_quantiles_windows-msime-tsf.json`).
+Python 3.11.9.
+
+- **Command.** `python kit/analysis/explore_dwell_proportional.py --code <export> --run <run> --config
+  <export>/experiment/config.json --seed 20260929 --seed-file <export>/experiment/SEED --prereg
+  <export>/experiment/preregistration.md --registered experiment/results/windows/e1_l1.json --scratch <scratch>
+  --bootstrap 2000 --out experiment/results/exploratory/dwell_proportional_windows-msime-tsf.json`. The first run of the
+  earlier version of the script was stopped before it finished, when the macOS cells had stopped (see `data.md`). With
+  the version below, exit status 0; the cell's whole block of this run's `e1_l1.json` and `e1_detection.json` equalled
+  the registered files with no float difference. A second run gave a byte-identical file.
+- **Script.** `kit/analysis/explore_dwell_proportional.py`
+  `2f8c46bdad092d0b3b18de497cbe8655261e2375ab256372a607f02b5209bcee`.
+- **Output SHA-256.** `a55f6c93ab5e1ce6736a269996e95591b7b36d400f4558eab1c3df04120bd086`.
+
 ## Machine that ran the deposit check
 
 Record, for every archive, the machine on which `--pack` was run and whether `--also-user` and `--also-home` were

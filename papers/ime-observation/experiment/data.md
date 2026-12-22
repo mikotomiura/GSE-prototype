@@ -206,6 +206,33 @@ possible at K = 100) with `kit/e2/explore_length_matched.py`, on the machine of 
 - **Output SHA-256.** on `228df094b0145f8cb1d131ff0d4869998908baefe34ca1d91109813894d886da`, off
   `ced635ed79d36f2f034b8f2232063dbcbecd3cc644d79e09a06900a0bf75702e`.
 
+## Exploratory dwell error against the length of the pair for the macOS cells (run on 2026-12-23 on a Windows machine)
+
+Not registered; the procedure and the way of reading it were recorded before it was run. For the one-to-one pairs of
+the primary comparison, the difference of `dwell_ms` from the duration of the reference session was regressed on the
+mean of the two with `kit/analysis/explore_dwell_proportional.py`, on the machine of the previous section (Windows 11
+Home build 26300, Python 3.11.9). `<cell>` and `<run>` are as there; `<export>` is a `git archive` of the macOS freezing
+tag in which `kit/analysis/match.py` was replaced by that of release `v1.0.0` (as for the exploratory dwell quantiles
+above; every analysis module has the SHA-256 recorded in `dwell_quantiles_<cell>.json`), and `<scratch>` is an empty
+directory outside this directory.
+
+- **Command.** `python kit/analysis/explore_dwell_proportional.py --code <export> --run <run> --config
+  <export>/experiment/config.json --seed 20260929 --seed-file <export>/experiment/SEED --prereg
+  <export>/experiment/preregistration.md --registered experiment/results/e1_l1.json --scratch <scratch> --bootstrap
+  2000 --out experiment/results/exploratory/dwell_proportional_<cell>.json`. A first run with an earlier version of the
+  script stopped for both cells before anything was written: it took the pairs from the matching output with the
+  SHA-256 that the registered result file records, and on this machine that output differs in the last digits of some
+  floats (the registered files were computed with Python 3.14). The script was changed before the second run: it takes
+  the pairs from the matching output that the frozen analysis read on this machine, and requires the cell's whole block
+  of this run's `e1_l1.json` and `e1_detection.json` to equal the registered files, every count, string and flag exactly
+  and every float within a relative 1e-12, apart from the SHA-256 of the matching output, as well as the number of
+  pairs, bias and median absolute difference of every speed exactly. With that version both cells exited with status 0;
+  the largest float difference was 2.2e-16. A second run gave byte-identical files.
+- **Script.** `kit/analysis/explore_dwell_proportional.py`
+  `2f8c46bdad092d0b3b18de497cbe8655261e2375ab256372a607f02b5209bcee` (also recorded in the output).
+- **Output SHA-256.** on `2cb50172f3c5abf658f4f31e49e25b5b190e4bd3c08c97f9c710d7dc32bcf5d7`, off
+  `eb205a5e53c753ae479fba383858b8b7c9899fe4712bbdd5fe120ce5a33d2c66`.
+
 ## Deposit procedure
 
 1. Right after every attempt, also one that the runner aborted, before the next run of the order (section 3.2 of
