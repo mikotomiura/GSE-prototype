@@ -90,3 +90,12 @@
 - `mbr.pdf` 36 頁（25 頁 314 語・26 頁 75 語）＋図 4 頁＝40 頁。補足 27 頁・title page 3 頁。エラー・未定義の参照なし。
 - 抄録: to_mbr.py の数え方で 200。
 - 7 語の並び: 72 件（前 68）。
+
+## 2026-12-23 夜 JoWR への組み替え（判断 38・39・to_jowr.py）
+- 数え方（JoWR: 本文 8,000 語・表と参考文献と抄録を除く）: `count_jowr.py`。jowr.tex の Introduction〜Author note の前から表（table 環境）と図の描画（tikzpicture）を除き、texcount の text+headers+captions の和。図の題は数に入れる（保守側）。
+- 最初の組み替え: 8,333 語（本文 7,882・見出し 130・図の題 321）。MBR 版を同じ数え方で 7,936（図の題の一覧を含む）。増えたのは平易な問いと答えの 3 段落・書く過程の研究の段落・考察と限界の書く研究の文。
+- 移した・縮めたもの: 関連研究の 2 段落（Person-specific, pooled and multilevel models・Adaptation, pooling and smoothing）を付録 S1 の "Further related work" へ移し、2 文の要約を残した。方法の多層の HMM の留保の段落を S4 の "Relation to multilevel HMMs" へ移し、1 文を残した。限界の事後の分析の列挙を S8 の帳簿への参照に。序論の DeMasi・Saeb の文（関連研究に同じ出典がある）と貢献の段落の最後の 2 文（仮説の一般化・検査の言い換え）を落とした。考察の Relation の段落・限界の Writing quality・順位の検査の文を縮めた。記録は消していない（移した先は付録）。
+- 結果: 7,977 語（序論 1,171・関連研究 614・方法 1,566+27+122・結果 1,388+73+199・合成の書き手 699+24・考察・限界・結論）。
+- 抄録: 200 語（to_jowr.py の数え方）。キーワード 5。
+- `jowr.pdf` 50 頁（本文 1〜17・著者注と参考文献 18〜・付録 26〜）。11 pt・単一の行間・字下げ 1 cm（実測 28.3 pt）・見出しの直後は字下げなし。付録は元の補足資料の版面（余白 0.9 in・10 pt）。エラー 0・未定義の参照 0・はみ出し 4 か所（最大 8 pt）。
+- 7 語の並びの節をまたぐ繰り返し: 95 件（MBR 72）。増えた 27 件のうち 15 件は図の描画の命令（図を本文に入れたため・本文の文ではない）、4 件は UB の枠の注釈（数字を入れるときに消える）。残りは "predicts the writer's later sessions better than a"（序論と考察）・"the writer's own first-order Markov chain and"・"15-session panel at the fixed base smoothing" ほか。attack-me の後に見る。

@@ -162,7 +162,7 @@ R（5 本・2022〜2023 年）:
 |---|---|---|---|---|---|
 | R1 Non-linearity of multi-session writing（2023） | 約 10,480 | 新しい測度と手法 | 1 人の小説家の約 400 セッションの記述と探索のクラスタ（"an exploratory cluster analysis rather than a statistical testing of hypotheses"） | 1 人のセッション間の変動を記述だけ | 限界の節だけ |
 | R2 RQA of typing（2022） | 約 12,750 | 新しい測度（手引きつき）と実証 | 再帰定量化分析・混合の分散分析・回帰 | なし | 「RQA の見込みと限界」の節 |
-| R3 Measures of pause duration（Torrance・2022） | 約 12,600 | **既存の作法の批判**と新しい測度 | 参加者ごとの混合分布のあてはめと比べ | 参加者ごとにあてはめるが、セッション間は見ない | **あり**（閾値で休止を切る従来の作法は "fail to capture the complexity of the cognitive processes"） |
+| R3 Measures of pause duration（Hall, Baaijen & Galbraith・2022 online／2024 号。12-23 夜に本文の表紙で訂正: 旧記は「Torrance・2022」と誤っていた） | 約 12,600 | **既存の作法の批判**と新しい測度 | 参加者ごとの混合分布のあてはめと比べ | 参加者ごとにあてはめるが、セッション間は見ない | **あり**（閾値で休止を切る従来の作法は "fail to capture the complexity of the cognitive processes"） |
 | R4 Typing while visually attending（2023） | 約 10,330 | 手法（道具と手順） | 記述・混合モデル | なし | なし |
 | R5 Transforming sequences（2022） | 約 12,055 | 新しい手法と道具 | 規則と NLP | なし | 誤りの分析 |
 

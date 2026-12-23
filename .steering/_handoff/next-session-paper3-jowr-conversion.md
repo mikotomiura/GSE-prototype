@@ -42,7 +42,7 @@
 ## すること
 
 1. JoWR の規程を取り直し、様式（参照の書式 APA 7・図表・匿名化・投稿の仕組み）を一次で確かめる。最近の論文 J1〜J5（venue-fit-v3 第 8.1 節）の節の並びを手本にする。
-2. 外枠（paper-write Step 1〜3）: 持ち帰り 1 文は変えず、序論の問いを「打鍵の記録で書き手ごとの振る舞いやモデルを主張するとき、比べ方で何が変わるか」に置く。J1（Dux Speltz ら 2026・Writing traits・10.17239/jowr-2026.18.02.02）・R3（Torrance 2022・10.1007/s11145-022-10284-4）・J2（Conijn ら 2025・10.17239/jowr-2025.17.02.06）を関連研究に。引く前に citation-ssot で docs/references.md に登録（本文を読んでから・主張は一次で）。
+2. 外枠（paper-write Step 1〜3）: 持ち帰り 1 文は変えず、序論の問いを「打鍵の記録で書き手ごとの振る舞いやモデルを主張するとき、比べ方で何が変わるか」に置く。J1（Dux Speltz ら 2026・Writing traits・10.17239/jowr-2026.18.02.02）・R3（Hall, Baaijen & Galbraith 2024・10.1007/s11145-022-10284-4。12-23 夜に本文の表紙で訂正: 旧記は「Torrance 2022」）・J2（Conijn ら 2025・10.17239/jowr-2025.17.02.06）を関連研究に。引く前に citation-ssot で docs/references.md に登録（本文を読んでから・主張は一次で）。
 3. `to_jowr.py`（to_mbr.py と同じく置き換えで作る・main.tex は変えない）。英語は Edit で書く。キーワード 5。
 4. 測る（texcount・length-log.md）→ attack-me（revision・E は JoWR の一次で接地）→ 直す → 投稿の材料 → 投稿は研究者（同意と Submit は明示の許可）。
 
