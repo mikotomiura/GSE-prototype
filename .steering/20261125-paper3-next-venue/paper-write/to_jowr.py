@@ -251,6 +251,8 @@ def take_para(text: str, start: str, tag: str):
         sys.exit(f"{TAG} {tag}: paragraph start found {text.count(start)} times")
     i = text.find(start)
     j = text.find("\n\n", i)
+    if j < 0:
+        sys.exit(f"{TAG} {tag}: paragraph has no end")
     return text[:i] + text[j + 2:], text[i:j]
 
 
@@ -477,7 +479,10 @@ def rest_of_line(text: str, start: str, tag: str) -> str:
     if text.count(start) != 1:
         sys.exit(f"{TAG} {tag}: start found {text.count(start)} times")
     i = text.find(start) + len(start)
-    return text[i:text.find("\n", i)]
+    j = text.find("\n", i)
+    if j < 0:
+        sys.exit(f"{TAG} {tag}: line has no end")
+    return text[i:j]
 
 
 # Length for the UB slot (E Minor-2, Minor-5; verdict G): shorter contributions, discussion opening and limitations;
@@ -669,13 +674,8 @@ doc = doc.replace("per-person", "per-writer").replace("Per-person", "Per-writer"
 # Edits on the final text (after the per-writer replacement). Verdict: .steering/.../revision-jowr/round-2/verdict.md.
 
 
-def take_paragraph(text: str, start: str, tag: str):
-    """Remove the paragraph that begins with `start` (up to the next blank line); return (text, paragraph)."""
-    if text.count(start) != 1:
-        sys.exit(f"{TAG} {tag}: paragraph start found {text.count(start)} times")
-    i = text.find(start)
-    j = text.find("\n\n", i)
-    return text[:i] + text[j + 2:], text[i:j]
+# Same as take_para (one implementation).
+take_paragraph = take_para
 
 
 def insert_before(text: str, anchor: str, new: str, tag: str) -> str:
@@ -688,7 +688,7 @@ def insert_before(text: str, anchor: str, new: str, tag: str) -> str:
 doc = once(doc, r"Keystroke logs are used to model each writer separately, to describe writing processes or to tailor "
                 r"support. Such models are credited when they predict",
            r"Keystroke logs are used to model writers separately, to describe writing processes or tailor support. "
-           r"A natural test is whether they predict", "R2: abstract opening")
+           r"A natural test is whether such models predict", "R2: abstract opening")
 doc = once(doc, r"describing the rhythm of the preceding 30 seconds, in overlapping windows.",
            r"describing the smoothed rhythm of the preceding 30 seconds, in overlapping windows.", "R2: abstract smoothed")
 doc = once(doc, r"the per-writer advantage fell to about", r"the per-writer advantage was about", "R2: abstract fell to")
@@ -804,9 +804,11 @@ PROCEDURE = (
     r"model as medians over writers in nats per symbol, with the share of writers favoring the per-writer fit; "
     r"(5) generate synthetic writers with the panel's numbers of writers and record lengths, plant differences of "
     r"known size, and report the smallest planted difference the comparison reliably detects and its false-alarm "
-    r"rate (Section~\ref{sec:sens-method}). A remainder below this detection limit is reported as not interpretable "
-    r"as evidence about writers in either direction, and claims then rest on the comparisons with the own chain and "
-    r"with the same-structure shared model. The code for these steps is in the public repository (Author note)."
+    r"rate (Section~\ref{sec:sens-method}). If the real remainder does not exceed the remainders of the negative "
+    r"controls, or the planted differences of interest are not reliably detected, the remainder is reported as not "
+    r"interpretable as evidence about writers in either direction, and claims then rest on the comparisons with the "
+    r"own chain and with the same-structure shared model. The code for these steps is in the public repository "
+    r"(Author note)."
     "\n\n")
 doc = insert_before(doc, "\n% ---------------------------------------------------------------------------\n"
                          "\\section{Results}", "\n" + PROCEDURE.rstrip("\n") + "\n", "R2: procedure subsection")
@@ -974,6 +976,46 @@ doc = once(doc, r"were committed to a version-controlled repository before its c
            r"before its computation. The order of these commits can be traced in the repository history (link given to "
            r"the editor); commit times are recorded by the authors' machine and are not certified by a third party. "
            r"Decisions made after seeing results", "R2: S8 commit order")
+# Cross-review (Claude code-reviewer) of the round-2 version.
+# S1: studies outside writing research are about persons, not writers (as in the related work).
+for _o, _n in (
+        (r"related work on per-writer gains outside writing research", r"related work on person-specific gains outside "
+                                                                      r"writing research"),
+        ("\\textit{Per-writer gains and their comparisons.}\nReported per-writer gains",
+         "\\textit{Person-specific gains and their comparisons.}\nReported person-specific gains"),
+        (r"When per-writer models overtake pooled ones", r"When person-specific models overtake pooled ones"),
+        (r"\emph{Comparisons behind reported per-writer gains.}", r"\emph{Comparisons behind reported person-specific "
+                                                                 r"gains.}"),
+        (r"searches for evidence that per-writer gains survive", r"searches for evidence that person-specific gains "
+                                                                 r"survive"),
+        (r"To make the statement in the introduction checkable", r"To make the statement at the end of the related work "
+                                                                 r"checkable"),
+        (r"\textit{Recommendation (1) by step}", r"\textit{Own chain against the per-writer \hmmthree{} by step}"),
+        (r"a stable planted difference of $3\times10^{-2}$ (Section~\ref{sec:res-source}, \Sref{16};",
+         r"a stable planted difference of $3\times10^{-2}$ (\Sref{16};"),
+        (r"and they limit how contribution (1) is read", r"and they limit how the CoAuthor finding (contribution (3)) is "
+                                                         r"read"),
+        ("In contribution (1) of Section~\\ref{sec:intro}:\n", "Written for the former contribution (1) of "
+                                                              "Section~\\ref{sec:intro} (the finding):\n"),
+        (r"and the main text summarizes them with their main reservations",
+         r"with references to the former Section 4.5 written as references to this section, and the main text gives "
+         r"a one-sentence summary with the main reservations"),
+        (r"A post hoc comparison at an equal number of symbols did not show that the step itself drives this "
+         r"(\Sref{15}).",
+         r"Without the smoothing, the per-writer gain shrank with non-overlapping windows; a post hoc comparison at an "
+         r"equal number of symbols did not show that the step itself, rather than the number of symbols, drives this "
+         r"drop (the components of the step were not separated, and the reading was not stable at $k=15$; \Sref{15})."),
+        (r"and claims then rest on the comparisons with the own chain and with the same-structure shared model.",
+         r"and no claim about stable differences between writers is based on it."),
+):
+    doc = once(doc, _o, _n, "cross-review: " + _o[:40])
+# The quoted prespecified sentences went through the per-writer replacement above (cross-review, Codex 5).
+_q_old = r"quoted without change of words (in American spelling)"
+_q_new = (r"quoted without change of words except American spelling and the term per-person, written per-writer as "
+          r"elsewhere in this article")
+if doc.count(_q_old) != 3:
+    sys.exit(f"{TAG} R2: quote statement found {doc.count(_q_old)} times (expected 3)")
+doc = doc.replace(_q_old, _q_new)
 if re.search(r"\bburst", doc):
     sys.exit(f"{TAG} R2: 'burst' left in jowr.tex")
 

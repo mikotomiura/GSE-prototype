@@ -12,9 +12,9 @@ I am preparing a manuscript for the Journal of Writing Research as a research me
 
 First, its fit to the journal. A plain summary:
 
-> Keystroke logs are increasingly used to model each writer separately, either to describe how a writer works or to tailor support. Such models are usually supported by showing that a model fitted to one writer predicts that writer's later sessions better than a model fitted to other writers. Using public keystroke logs of people writing with a language-model assistant, the manuscript shows that this test can be passed by a wide margin even when it does not show that writers differ in stable ways: the writer-specific model gained much over a weak shared model, yet predicted worse than a very simple model of the writer's own typing, and against a stronger shared model its advantage was far smaller. The manuscript offers a procedure for making this comparison, with default values and synthetic writers that show what it can and cannot detect, so that writing researchers can check claims about writer-specific patterns in their own keystroke data.
+> Keystroke logs are used to model each writer separately, either to describe how a writer works or to tailor support. A natural test of such models is whether a model fitted to one writer predicts that writer's later sessions better than a model fitted to other writers. Using public keystroke logs of people writing with a language-model assistant, the manuscript shows that this test can be passed by a wide margin even when it does not show that writers differ in stable ways: the writer-specific model gained much over a weak shared model, yet predicted worse than a very simple model of the writer's own typing, and against a stronger shared model its advantage was far smaller. The manuscript offers a procedure for making this comparison, with default values and synthetic writers that show what it can and cannot detect, so that writing researchers can check claims about writer-specific patterns in their own keystroke data.
 
-The main text has about 7,200 words; a long appendix keeps the full record of the exploratory analyses.
+The main text has about 7,300 words; a long appendix keeps the full record of the exploratory analyses.
 
 Second, preprints. An earlier version of the manuscript is posted as a preprint on Zenodo (doi:10.5281/zenodo.24402361) under a CC BY licence; it has not been peer reviewed or published in a journal. Your guidelines ask that papers "have not been published elsewhere", and I could not find a statement on preprints. Could you let me know whether a manuscript with an existing preprint can be considered? If it can, I will disclose the preprint in the covering letter and keep the submitted manuscript anonymized.
 
@@ -27,3 +27,5 @@ Mikoto Miura
 ---
 
 （メモ: ライセンスは 2026-12-23 に Zenodo の API で cc-by-4.0・版 "v1 (manuscript before peer review)" を確かめた。要約の数字は出していない（凍結した値の言い換えだけ）。所属と送り先は研究者が足す。）
+
+（2026-12-24: 宛先は jowr.org/jowr/contact の連絡先（Mark Torrance 教授・mark.torrance@ntu.ac.uk。頁の Cloudflare の難読化を解いて確かめた）。研究者の許可（「コネクタで作成してから送信していい・文面を確認して OK したら送信」）で Gmail の下書きを作った: draft id r-661086811745389500（cross-review の後に文面を直して作り直した: r-7544445167294268709。古い方は消した）。冒頭は "Dear Professor Torrance,"、所属は題の頁と同じ "Independent researcher, Hiroshima, Japan"。送信は研究者の OK の後。）
