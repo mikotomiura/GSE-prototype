@@ -1,0 +1,2769 @@
+{
+ "started": "2026-12-23T13:43:51.668726",
+ "finished": "2026-12-23T13:45:21.951192",
+ "C1": "(\"personalized\" OR \"personalised\" OR \"person-specific\" OR \"individualized\" OR \"idiographic\" OR \"user-specific\" OR \"subject-specific\" OR \"per-user\") AND (\"pooled\" OR \"population model\" OR \"general model\" OR \"generic model\" OR \"shared model\" OR \"nomothetic\" OR \"one-size-fits-all\")",
+ "C2": "(\"hidden Markov\" OR \"Markov chain\") AND (\"keystroke\" OR \"typing\" OR \"log data\" OR \"clickstream\" OR \"behavioral sequence\" OR \"behavioural sequence\" OR \"intensive longitudinal\" OR \"experience sampling\" OR \"ecological momentary\")",
+ "C3": "(\"keystroke\" OR \"keystroke logging\" OR \"keylogging\" OR \"typing behavior\" OR \"typing behaviour\" OR \"writing process\" OR \"writing processes\")",
+ "range": [
+  "2022-01-01",
+  "2026-12-31"
+ ],
+ "journals": [
+  {
+   "journal": "TMLR",
+   "query": "Transactions on Machine Learning Research",
+   "source": {
+    "id": "S4393919742",
+    "name": "Transactions on machine learning research",
+    "issn_l": "2835-8856",
+    "works": 5263
+   },
+   "candidates": [
+    {
+     "id": "S4393919742",
+     "name": "Transactions on machine learning research",
+     "issn_l": "2835-8856",
+     "works": 5263
+    }
+   ],
+   "total": 4898,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Maximizing Global Model Appeal in Federated Learning",
+      "year": 2024,
+      "doi": "https://doi.org/10.48550/arxiv.2205.14840"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Machine Learning",
+   "query": "Machine Learning",
+   "source": {
+    "id": "S62148650",
+    "name": "Machine Learning",
+    "issn_l": "0885-6125",
+    "works": 3124
+   },
+   "candidates": [
+    {
+     "id": "S62148650",
+     "name": "Machine Learning",
+     "issn_l": "0885-6125",
+     "works": 3124
+    },
+    {
+     "id": "S4306419644",
+     "name": "International Conference on Machine Learning",
+     "issn_l": null,
+     "works": 21736
+    },
+    {
+     "id": "S4210180093",
+     "name": "Machine learning",
+     "issn_l": "2730-9908",
+     "works": 218
+    },
+    {
+     "id": "S118988714",
+     "name": "Journal of Machine Learning Research",
+     "issn_l": "1532-4435",
+     "works": 1758
+    },
+    {
+     "id": "S4393919742",
+     "name": "Transactions on machine learning research",
+     "issn_l": "2835-8856",
+     "works": 5263
+    }
+   ],
+   "total": 1052,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Contrastive Learning for Explanation Ranking",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s10994-026-07099-7"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "JAIR",
+   "query": "Journal of Artificial Intelligence Research",
+   "source": {
+    "id": "S139930977",
+    "name": "Journal of Artificial Intelligence Research",
+    "issn_l": "1076-9757",
+    "works": 1894
+   },
+   "candidates": [
+    {
+     "id": "S139930977",
+     "name": "Journal of Artificial Intelligence Research",
+     "issn_l": "1076-9757",
+     "works": 1894
+    },
+    {
+     "id": "S5407049201",
+     "name": "Journal of Artificial Intelligence Research",
+     "issn_l": "3078-5529",
+     "works": 15
+    },
+    {
+     "id": "S5407053350",
+     "name": "Journal of Artificial Intelligence Research",
+     "issn_l": "3109-0508",
+     "works": 12
+    },
+    {
+     "id": "S4210225859",
+     "name": "International Journal of Artificial Intelligence Research",
+     "issn_l": "2579-7298",
+     "works": 596
+    },
+    {
+     "id": "S4210223945",
+     "name": "Journal of Artificial Intelligence and Soft Computing Research",
+     "issn_l": "2083-2567",
+     "works": 286
+    }
+   ],
+   "total": 579,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Statistics and Computing",
+   "query": "Statistics and Computing",
+   "source": {
+    "id": "S5437875",
+    "name": "Statistics and Computing",
+    "issn_l": "0960-3174",
+    "works": 2587
+   },
+   "candidates": [
+    {
+     "id": "S5437875",
+     "name": "Statistics and Computing",
+     "issn_l": "0960-3174",
+     "works": 2587
+    },
+    {
+     "id": "S4210187487",
+     "name": "Statisctics and computing/Statistics and computing",
+     "issn_l": "1431-8784",
+     "works": 609
+    },
+    {
+     "id": "S2764412775",
+     "name": "Statistics, Optimization & Information Computing",
+     "issn_l": "2310-5070",
+     "works": 1674
+    },
+    {
+     "id": "S4210234078",
+     "name": "STATISTICS, COMPUTING AND INTERDISCIPLINARY RESEARCH",
+     "issn_l": "2707-7101",
+     "works": 99
+    },
+    {
+     "id": "S4387292847",
+     "name": "International Journal of Mathematics Statistics and Computing",
+     "issn_l": "3025-0803",
+     "works": 95
+    }
+   ],
+   "total": 968,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 13,
+    "items": [
+     {
+      "title": "Hidden Markov models for multivariate panel data",
+      "year": 2024,
+      "doi": "https://doi.org/10.1007/s11222-024-10462-0"
+     },
+     {
+      "title": "Variance reduction for additive functionals of Markov chains via martingale representations",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-021-10073-z"
+     },
+     {
+      "title": "Bayesian analysis of Cox-type regression model with partly linear covariate effects via reversible jump Markov chain Monte Carlo",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11222-025-10818-0"
+     },
+     {
+      "title": "Graph-based algorithms for phase-type distributions",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-022-10174-3"
+     },
+     {
+      "title": "Clusterwise multivariate regression of mixed-type panel data",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11222-023-10304-5"
+     },
+     {
+      "title": "Flexible Bayesian quantile regression based on the generalized asymmetric Huberised-type distribution",
+      "year": 2024,
+      "doi": "https://doi.org/10.1007/s11222-024-10453-1"
+     },
+     {
+      "title": "Computing marginal likelihoods via the Fourier integral theorem and pointwise estimation of posterior densities",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-022-10131-0"
+     },
+     {
+      "title": "Ensemble Kalman filter based sequential Monte Carlo sampler for sequential Bayesian inference",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-021-10075-x"
+     },
+     {
+      "title": "Cauchy Markov random field priors for Bayesian inversion",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-022-10089-z"
+     },
+     {
+      "title": "Fitting double hierarchical models with the integrated nested Laplace approximation",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-022-10122-1"
+     },
+     {
+      "title": "Bayesian parameter inference for partially observed stochastic volterra equations",
+      "year": 2024,
+      "doi": "https://doi.org/10.1007/s11222-024-10389-6"
+     },
+     {
+      "title": "A two-stage approach for Bayesian joint models: reducing complexity while maintaining accuracy",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11222-023-10281-9"
+     },
+     {
+      "title": "Statistic selection and MCMC for differentially private Bayesian estimation",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11222-022-10129-8"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Journal of Data Science",
+   "query": "Journal of Data Science",
+   "source": {
+    "id": "S2764553900",
+    "name": "Journal of Data Science",
+    "issn_l": "1680-743X",
+    "works": 998
+   },
+   "candidates": [
+    {
+     "id": "S2764553900",
+     "name": "Journal of Data Science",
+     "issn_l": "1680-743X",
+     "works": 998
+    },
+    {
+     "id": "S5407044190",
+     "name": "Journal Of Data Science",
+     "issn_l": "3025-2792",
+     "works": 41
+    },
+    {
+     "id": "S4210195017",
+     "name": "International Journal of Data Science and Analytics",
+     "issn_l": "2364-4168",
+     "works": 1366
+    },
+    {
+     "id": "S4210218689",
+     "name": "International Journal of Data and Network Science",
+     "issn_l": "2561-8148",
+     "works": 1064
+    },
+    {
+     "id": "S5407035808",
+     "name": "ACM / IMS Journal of Data Science",
+     "issn_l": "2831-3194",
+     "works": 19
+    }
+   ],
+   "total": 228,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "An Assessment of Crop-Specific Land Cover Predictions Using High-Order Markov Chains and Deep Neural Networks",
+      "year": 2023,
+      "doi": "https://doi.org/10.6339/23-jds1098"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "ADAC",
+   "query": "Advances in Data Analysis and Classification",
+   "source": {
+    "id": "S4210175730",
+    "name": "Advances in Data Analysis and Classification",
+    "issn_l": "1862-5355",
+    "works": 717
+   },
+   "candidates": [
+    {
+     "id": "S4210175730",
+     "name": "Advances in Data Analysis and Classification",
+     "issn_l": "1862-5355",
+     "works": 717
+    }
+   ],
+   "total": 213,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Modelling time-inhomogeneous incomplete records of point processes using variants of hidden Markov models",
+      "year": 2025,
+      "doi": "https://doi.org/10.1007/s11634-025-00632-x"
+     },
+     {
+      "title": "Classification based on multivariate mixed type longitudinal data with an application to the EU-SILC database",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11634-022-00504-8"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "BRM",
+   "query": "Behavior Research Methods",
+   "source": {
+    "id": "S137478622",
+    "name": "Behavior Research Methods",
+    "issn_l": "1554-351X",
+    "works": 5677
+   },
+   "candidates": [
+    {
+     "id": "S137478622",
+     "name": "Behavior Research Methods",
+     "issn_l": "1554-351X",
+     "works": 5677
+    },
+    {
+     "id": "S192806854",
+     "name": "Behavior Research Methods, Instruments, & Computers",
+     "issn_l": "0743-3808",
+     "works": 2141
+    },
+    {
+     "id": "S4210171336",
+     "name": "Behavior Research Methods & Instrumentation",
+     "issn_l": "0005-7878",
+     "works": 376
+    },
+    {
+     "id": "S7407113571",
+     "name": "International Conference on Methods and Techniques in Behavioral Research (Measuring Behavior)",
+     "issn_l": null,
+     "works": 45
+    }
+   ],
+   "total": 1421,
+   "C1": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Power analysis for idiographic (within-subject) clinical trials: Implications for treatments of rare conditions and precision medicine",
+      "year": 2022,
+      "doi": "https://doi.org/10.3758/s13428-022-02012-1"
+     },
+     {
+      "title": "Same emotion, different stimuli: A context-sensitive method to evoke nostalgia",
+      "year": 2026,
+      "doi": "https://doi.org/10.3758/s13428-026-02971-9"
+     },
+     {
+      "title": "Cognitive diagnostic assessment: A Q-matrix constraint-based neural network method",
+      "year": 2024,
+      "doi": "https://doi.org/10.3758/s13428-024-02404-5"
+     }
+    ]
+   },
+   "C2": {
+    "n": 3,
+    "items": [
+     {
+      "title": "A modified hidden Markov model for detecting insufficient effort responses in questionnaires",
+      "year": 2025,
+      "doi": "https://doi.org/10.3758/s13428-025-02888-9"
+     },
+     {
+      "title": "Flow with an intelligent tutor: A latent variable modeling approach to tracking flow during artificial tutoring",
+      "year": 2023,
+      "doi": "https://doi.org/10.3758/s13428-022-02041-w"
+     },
+     {
+      "title": "Exploration of the MCMC Wald test with linear regression",
+      "year": 2024,
+      "doi": "https://doi.org/10.3758/s13428-024-02426-z"
+     }
+    ]
+   },
+   "C3": {
+    "n": 1,
+    "items": [
+     {
+      "title": "The Typability Index: A tool for measuring and controlling for typing difficulty in text stimuli",
+      "year": 2026,
+      "doi": "https://doi.org/10.3758/s13428-025-02877-y"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "Psychological Methods",
+   "query": "Psychological Methods",
+   "source": {
+    "id": "S45419345",
+    "name": "Psychological Methods",
+    "issn_l": "1082-989X",
+    "works": 1963
+   },
+   "candidates": [
+    {
+     "id": "S45419345",
+     "name": "Psychological Methods",
+     "issn_l": "1082-989X",
+     "works": 1963
+    },
+    {
+     "id": "S4210173062",
+     "name": "Advances in Methods and Practices in Psychological Science",
+     "issn_l": "2515-2459",
+     "works": 391
+    },
+    {
+     "id": "S4210213390",
+     "name": "THE TIDINGS of the Baltic State Fishing Fleet Academy: Psychological and pedagogical sciences (Theory and methods of professional education)",
+     "issn_l": "2071-5331",
+     "works": 941
+    },
+    {
+     "id": "S7407052531",
+     "name": "Journal of Psychological Models and Methods     روشها و مدل‌های روانشناختی",
+     "issn_l": "2228-6519",
+     "works": 102
+    }
+   ],
+   "total": 490,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 6,
+    "items": [
+     {
+      "title": "Bayesian continuous-time hidden Markov models with covariate selection for intensive longitudinal data with measurement error.",
+      "year": 2023,
+      "doi": "https://doi.org/10.1037/met0000433"
+     },
+     {
+      "title": "Modeling psychological time series with multilevel hidden Markov models: A tutorial.",
+      "year": 2026,
+      "doi": "https://doi.org/10.1037/met0000830"
+     },
+     {
+      "title": "Dynamic latent class structural equation modeling: A hands-on tutorial for modeling intensive longitudinal data.",
+      "year": 2026,
+      "doi": "https://doi.org/10.1037/met0000849"
+     },
+     {
+      "title": "Building a simpler moderated nonlinear factor analysis model with Markov Chain Monte Carlo estimation.",
+      "year": 2024,
+      "doi": "https://doi.org/10.1037/met0000712"
+     },
+     {
+      "title": "Alleviating estimation problems in small sample structural equation modeling—A comparison of constrained maximum likelihood, Bayesian estimation, and fixed reliability approaches.",
+      "year": 2023,
+      "doi": "https://doi.org/10.1037/met0000435"
+     },
+     {
+      "title": "Assessing qualitative individual differences with Bayesian hierarchical latent-mixture models.",
+      "year": 2026,
+      "doi": "https://doi.org/10.1037/met0000840"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "BJMSP",
+   "query": "British Journal of Mathematical and Statistical Psychology",
+   "source": {
+    "id": "S190099528",
+    "name": "British Journal of Mathematical and Statistical Psychology",
+    "issn_l": "0007-1102",
+    "works": 1734
+   },
+   "candidates": [
+    {
+     "id": "S190099528",
+     "name": "British Journal of Mathematical and Statistical Psychology",
+     "issn_l": "0007-1102",
+     "works": 1734
+    }
+   ],
+   "total": 192,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Efficient and accurate variational inference for multilevel threshold autoregressive models in intensive longitudinal data",
+      "year": 2025,
+      "doi": "https://doi.org/10.1111/bmsp.12381"
+     },
+     {
+      "title": "A Gibbs‐INLA algorithm for multidimensional graded response model analysis",
+      "year": 2023,
+      "doi": "https://doi.org/10.1111/bmsp.12321"
+     },
+     {
+      "title": "A supervised learning approach to estimating IRT models in small samples",
+      "year": 2025,
+      "doi": "https://doi.org/10.1111/bmsp.12396"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Meta-Psychology",
+   "query": "Meta-Psychology",
+   "source": {
+    "id": "S4210215799",
+    "name": "Meta-Psychology",
+    "issn_l": "2003-2714",
+    "works": 156
+   },
+   "candidates": [
+    {
+     "id": "S4210215799",
+     "name": "Meta-Psychology",
+     "issn_l": "2003-2714",
+     "works": 156
+    }
+   ],
+   "total": 107,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Investigating Heterogeneity in (Social) Media Effects: Experience-Based Recommendations",
+      "year": 2024,
+      "doi": "https://doi.org/10.15626/mp.2022.3649"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "JBDS",
+   "query": "Journal of Behavioral Data Science",
+   "source": {
+    "id": "S4210194159",
+    "name": "Journal of Behavioral Data Science",
+    "issn_l": "2574-1284",
+    "works": 73
+   },
+   "candidates": [
+    {
+     "id": "S4210194159",
+     "name": "Journal of Behavioral Data Science",
+     "issn_l": "2574-1284",
+     "works": 73
+    }
+   ],
+   "total": 47,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Typing Rhythms Beyond the Latin Script: An Amharic–English Keystroke Dynamics Benchmark",
+      "year": 2026,
+      "doi": "https://doi.org/10.35566/jbds0228"
+     }
+    ]
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "The Performances of Gelman-Rubin and Geweke's Convergence Diagnostics of Monte Carlo Markov Chains in Bayesian Analysis",
+      "year": 2022,
+      "doi": "https://doi.org/10.35566/jbds/v2n2/p3"
+     }
+    ]
+   },
+   "C3": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Typing Rhythms Beyond the Latin Script: An Amharic–English Keystroke Dynamics Benchmark",
+      "year": 2026,
+      "doi": "https://doi.org/10.35566/jbds0228"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "JEDM",
+   "query": "Journal of Educational Data Mining",
+   "source": {
+    "id": "S7407065558",
+    "name": "Journal of Educational Data Mining",
+    "issn_l": "2157-2100",
+    "works": 202
+   },
+   "candidates": [
+    {
+     "id": "S7407065558",
+     "name": "Journal of Educational Data Mining",
+     "issn_l": "2157-2100",
+     "works": 202
+    }
+   ],
+   "total": 47,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Personalizing Second Language Learning: Integrating AI with Learner Preference, Proficiency, and Engagement",
+      "year": 2026,
+      "doi": "https://doi.org/10.5281/zenodo.20748300"
+     }
+    ]
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "You asked, now what? Modeling Students' Help-Seeking and Coding actions from Request to Resolution",
+      "year": 2022,
+      "doi": "https://doi.org/10.5281/zenodo.7304907"
+     }
+    ]
+   },
+   "C3": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Review of CSEDM Data and Introduction of Two Public CS1 Keystroke Datasets",
+      "year": 2023,
+      "doi": "https://doi.org/10.5281/zenodo.7646658"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "JoWR",
+   "query": "Journal of Writing Research",
+   "source": {
+    "id": "S4210230275",
+    "name": "Journal of Writing Research",
+    "issn_l": "2030-1006",
+    "works": 309
+   },
+   "candidates": [
+    {
+     "id": "S4210230275",
+     "name": "Journal of Writing Research",
+     "issn_l": "2030-1006",
+     "works": 309
+    },
+    {
+     "id": "S4404676828",
+     "name": "Journal of Research and Academic Writing",
+     "issn_l": "3007-5343",
+     "works": 73
+    },
+    {
+     "id": "S4387283362",
+     "name": "Tanzania Zamani: A Journal of Historical Research and Writing",
+     "issn_l": "0856-6518",
+     "works": 70
+    },
+    {
+     "id": "S4210194483",
+     "name": "Scriptum: Creative Writing Research Journal",
+     "issn_l": "2342-6039",
+     "works": 12
+    }
+   ],
+   "total": 87,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 16,
+    "items": [
+     {
+      "title": "Making sense of L2 written argumentation with keystroke logging",
+      "year": 2023,
+      "doi": "https://doi.org/10.17239/jowr-2024.15.03.01"
+     },
+     {
+      "title": "The KLiCKe corpus: Keystroke logging in compositions for knowledge evaluation",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.17.01.02"
+     },
+     {
+      "title": "Sentence-centric modeling of the writing process",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.16.03.05"
+     },
+     {
+      "title": "Pauses during a writing process in two typologically different languages",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.16.03.03"
+     },
+     {
+      "title": "Examining reading and writing processes in a graduate level multiple text task: A think-aloud study",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.17.02.03"
+     },
+     {
+      "title": "Problem-solving activity during the foreign language writing process: A proposal for categorisation and visualisation of source use and a new take on fluency in multilingual writing",
+      "year": 2024,
+      "doi": "https://doi.org/10.17239/jowr-2024.16.01.05"
+     },
+     {
+      "title": "Phase to phase: Developing an automated procedure to identify and visualize phases in writing sessions using keystroke data",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.17.02.06"
+     },
+     {
+      "title": "Writing traits: Examining the consistency of behavioral patterns in writers’ composing processes",
+      "year": 2026,
+      "doi": "https://doi.org/10.17239/jowr-2026.18.02.02"
+     },
+     {
+      "title": "Linguistic and behavioral alignment in writing: A scoping review",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.16.03.02"
+     },
+     {
+      "title": "Does the relationship between executive functions and L2 writing depend on language proficiency?",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.17.01.05"
+     },
+     {
+      "title": "Clitic subjects as landmarks in the writing production process: A study based on a keylog-derived corpus of writing bursts",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.16.03.04"
+     },
+     {
+      "title": "Generative AI use in college writing classes: An analysis of student chat logs and writing projects",
+      "year": 2026,
+      "doi": "https://doi.org/10.17239/jowr-2026.17.03.05"
+     },
+     {
+      "title": "Units of linguistic analysis in written production: From the case of enunciative irruptions",
+      "year": 2025,
+      "doi": "https://doi.org/10.17239/jowr-2025.16.03.07"
+     },
+     {
+      "title": "Efficient measurement of writing knowledge with forced-choice tasks: Preliminary data using the student knowledge of writing tests",
+      "year": 2023,
+      "doi": "https://doi.org/10.17239/jowr-2023.15.02.06"
+     },
+     {
+      "title": "The Relationship between International Higher Education Students’ Writing Conceptions and Approaches to Learning",
+      "year": 2023,
+      "doi": "https://doi.org/10.17239/jowr-2023.14.03.04"
+     },
+     {
+      "title": "Can ChatGPT do the same? ChatGPT and professional editors compared",
+      "year": 2026,
+      "doi": "https://doi.org/10.17239/jowr-2026.17.03.02"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "CHB",
+   "query": "Computers in Human Behavior",
+   "source": {
+    "id": "S204030396",
+    "name": "Computers in Human Behavior",
+    "issn_l": "0747-5632",
+    "works": 9182
+   },
+   "candidates": [
+    {
+     "id": "S204030396",
+     "name": "Computers in Human Behavior",
+     "issn_l": "0747-5632",
+     "works": 9182
+    },
+    {
+     "id": "S4210198611",
+     "name": "Computers in Human Behavior Reports",
+     "issn_l": "2451-9588",
+     "works": 1448
+    },
+    {
+     "id": "S4387287529",
+     "name": "Computers in Human Behavior: Artificial Humans",
+     "issn_l": "2949-8821",
+     "works": 424
+    }
+   ],
+   "total": 1543,
+   "C1": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Social media use is predictable from app sequences: Using LSTM and transformer neural networks to model habitual behavior",
+      "year": 2024,
+      "doi": "https://doi.org/10.1016/j.chb.2024.108381"
+     },
+     {
+      "title": "Efficacy of a context-aware mobile app with adaptive feedback for promoting behavioral change in problematic smartphone use: Evidence from a randomized controlled trial",
+      "year": 2026,
+      "doi": "https://doi.org/10.1016/j.chb.2026.109033"
+     }
+    ]
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "The trajectories of online mental health information seeking: Modeling search behavior before and after completion of self-report screens",
+      "year": 2024,
+      "doi": "https://doi.org/10.1016/j.chb.2024.108267"
+     }
+    ]
+   },
+   "C3": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Modeling AI-assisted writing: How self-regulated learning influences writing outcomes",
+      "year": 2024,
+      "doi": "https://doi.org/10.1016/j.chb.2024.108538"
+     },
+     {
+      "title": "Facilitator or hallucination trap? A social-cognitive account of AI-generated misinformation handling in GenAI-assisted L2 writing",
+      "year": 2026,
+      "doi": "https://doi.org/10.1016/j.chb.2026.109205"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "JWA",
+   "query": "Journal of Writing Analytics",
+   "source": {
+    "id": "S4210216951",
+    "name": "The Journal of Writing Analytics",
+    "issn_l": "2474-7491",
+    "works": 106
+   },
+   "candidates": [
+    {
+     "id": "S4210216951",
+     "name": "The Journal of Writing Analytics",
+     "issn_l": "2474-7491",
+     "works": 106
+    }
+   ],
+   "total": 35,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "IEEE TLT",
+   "query": "IEEE Transactions on Learning Technologies",
+   "source": {
+    "id": "S130363450",
+    "name": "IEEE Transactions on Learning Technologies",
+    "issn_l": "1939-1382",
+    "works": 1173
+   },
+   "candidates": [
+    {
+     "id": "S130363450",
+     "name": "IEEE Transactions on Learning Technologies",
+     "issn_l": "1939-1382",
+     "works": 1173
+    }
+   ],
+   "total": 460,
+   "C1": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Automating Gamification Personalization to the User and Beyond",
+      "year": 2022,
+      "doi": "https://doi.org/10.1109/tlt.2022.3162409"
+     },
+     {
+      "title": "Personalized Exercise Recommendation via Federated Learning With Hierarchical Attention",
+      "year": 2026,
+      "doi": "https://doi.org/10.1109/tlt.2026.3730333"
+     },
+     {
+      "title": "Toward Human–AI Collaboration: A Recommender System to Support CS1 Instructors to Select Problems for Assignments and Exams",
+      "year": 2022,
+      "doi": "https://doi.org/10.1109/tlt.2022.3224121"
+     }
+    ]
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Mining Sequential Learning Trajectories With Hidden Markov Models For Early Prediction of At-Risk Students in E-Learning Environments",
+      "year": 2022,
+      "doi": "https://doi.org/10.1109/tlt.2022.3197486"
+     }
+    ]
+   },
+   "C3": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Student Perceptions of ChatGPT Use in a College Essay Assignment: Implications for Learning, Grading, and Trust in Artificial Intelligence",
+      "year": 2024,
+      "doi": "https://doi.org/10.1109/tlt.2024.3355015"
+     },
+     {
+      "title": "Supporting Collaborative Writing Tasks in Large-Scale Distance Education",
+      "year": 2024,
+      "doi": "https://doi.org/10.1109/tlt.2024.3355791"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "IEEE TAC",
+   "query": "IEEE Transactions on Affective Computing",
+   "source": {
+    "id": "S104780363",
+    "name": "IEEE Transactions on Affective Computing",
+    "issn_l": "1949-3045",
+    "works": 1824
+   },
+   "candidates": [
+    {
+     "id": "S104780363",
+     "name": "IEEE Transactions on Affective Computing",
+     "issn_l": "1949-3045",
+     "works": 1824
+    }
+   ],
+   "total": 1002,
+   "C1": {
+    "n": 2,
+    "items": [
+     {
+      "title": "ECG-Based Emotion Prediction in Real Life: Tackling Heterogeneity Through a Hybrid Personalization Method",
+      "year": 2026,
+      "doi": "https://doi.org/10.1109/taffc.2026.3702512"
+     },
+     {
+      "title": "Decoding Dyslexia, One Emotion at a Time: An AI-Powered Generative Framework",
+      "year": 2026,
+      "doi": "https://doi.org/10.1109/taffc.2026.3693550"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "IEEE TBIOM",
+   "query": "IEEE Transactions on Biometrics Behavior and Identity Science",
+   "source": {
+    "id": "S4210209367",
+    "name": "IEEE Transactions on Biometrics, Behavior, and Identity Science",
+    "issn_l": "2637-6407",
+    "works": 578
+   },
+   "candidates": [
+    {
+     "id": "S4210209367",
+     "name": "IEEE Transactions on Biometrics, Behavior, and Identity Science",
+     "issn_l": "2637-6407",
+     "works": 578
+    }
+   ],
+   "total": 329,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 5,
+    "items": [
+     {
+      "title": "Detecting LLM-Assisted Academic Dishonesty Using Keystroke Dynamics",
+      "year": 2026,
+      "doi": "https://doi.org/10.1109/tbiom.2026.3683979"
+     },
+     {
+      "title": "A Novel Non-Linear Transformation Based Multi User Identification Algorithm for Fixed Text Keystroke Behavioral Dynamics",
+      "year": 2022,
+      "doi": "https://doi.org/10.1109/tbiom.2022.3212958"
+     },
+     {
+      "title": "Keystroke-Aligned Body Motion Patterns for Short-Burst Continuous Smartphone Authentication: A Proof-of-Concept Study Using Motion Capture",
+      "year": 2026,
+      "doi": "https://doi.org/10.1109/tbiom.2026.3674400"
+     },
+     {
+      "title": "Spatio-Temporal Dual-Attention Transformer for Time-Series Behavioral Biometrics",
+      "year": 2024,
+      "doi": "https://doi.org/10.1109/tbiom.2024.3394875"
+     },
+     {
+      "title": "Online Binary Models are Promising for Distinguishing Temporally Consistent Computer Usage Profiles",
+      "year": 2022,
+      "doi": "https://doi.org/10.1109/tbiom.2022.3179206"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "IwC",
+   "query": "Interacting with Computers",
+   "source": {
+    "id": "S23117883",
+    "name": "Interacting with Computers",
+    "issn_l": "0953-5438",
+    "works": 1690
+   },
+   "candidates": [
+    {
+     "id": "S23117883",
+     "name": "Interacting with Computers",
+     "issn_l": "0953-5438",
+     "works": 1690
+    }
+   ],
+   "total": 233,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Personalising persuasive technologies for behaviour change: a scoping review and research agenda",
+      "year": 2026,
+      "doi": "https://doi.org/10.1093/iwc/iwag006"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "BIT",
+   "query": "Behaviour and Information Technology",
+   "source": {
+    "id": "S123849098",
+    "name": "Behaviour and Information Technology",
+    "issn_l": "0144-929X",
+    "works": 3803
+   },
+   "candidates": [
+    {
+     "id": "S123849098",
+     "name": "Behaviour and Information Technology",
+     "issn_l": "0144-929X",
+     "works": 3803
+    }
+   ],
+   "total": 1177,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Challenge as a catalyst for coping: joint effects of objective and perceived social isolation in reducing excessive social media use",
+      "year": 2026,
+      "doi": "https://doi.org/10.1080/0144929x.2026.2663130"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Pervasive and Mobile Computing",
+   "query": "Pervasive and Mobile Computing",
+   "source": {
+    "id": "S140982614",
+    "name": "Pervasive and Mobile Computing",
+    "issn_l": "1574-1192",
+    "works": 1698
+   },
+   "candidates": [
+    {
+     "id": "S140982614",
+     "name": "Pervasive and Mobile Computing",
+     "issn_l": "1574-1192",
+     "works": 1698
+    },
+    {
+     "id": "S20439492",
+     "name": "Synthesis lectures on mobile and pervasive computing",
+     "issn_l": "1933-9011",
+     "works": 136
+    },
+    {
+     "id": "S7407120352",
+     "name": "International Workshop on Middleware for Pervasive Mobile and Embedded Computing (M-MPAC)",
+     "issn_l": null,
+     "works": 22
+    }
+   ],
+   "total": 363,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 2,
+    "items": [
+     {
+      "title": "B2auth: A contextual fine-grained behavioral biometric authentication framework for real-world deployment",
+      "year": 2024,
+      "doi": "https://doi.org/10.1016/j.pmcj.2024.101888"
+     },
+     {
+      "title": "SMARTCOPE: Smartphone Change Of Possession Evaluation for continuous authentication",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.pmcj.2023.101873"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "Computers & Security",
+   "query": "Computers & Security",
+   "source": {
+    "id": "S12529635",
+    "name": "Computers & Security",
+    "issn_l": "0167-4048",
+    "works": 9992
+   },
+   "candidates": [
+    {
+     "id": "S12529635",
+     "name": "Computers & Security",
+     "issn_l": "0167-4048",
+     "works": 9992
+    }
+   ],
+   "total": 1981,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Anomaly detection system for Modbus data based on an open source tool",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104572"
+     },
+     {
+      "title": "DDOFM: Dynamic malicious domain detection method based on feature mining",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.cose.2023.103260"
+     },
+     {
+      "title": "A personalized and semantic-aware approach for trajectory protection",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104608"
+     }
+    ]
+   },
+   "C3": {
+    "n": 12,
+    "items": [
+     {
+      "title": "Keystroke and swipe biometrics fusion to enhance smartphones authentication",
+      "year": 2022,
+      "doi": "https://doi.org/10.1016/j.cose.2022.103022"
+     },
+     {
+      "title": "CLICKA: Collecting and leveraging identity cues with keystroke dynamics",
+      "year": 2022,
+      "doi": "https://doi.org/10.1016/j.cose.2022.102780"
+     },
+     {
+      "title": "A decision-making framework for user authentication using keystroke dynamics",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104494"
+     },
+     {
+      "title": "VRKeyLogger: Virtual keystroke inference attack via eavesdropping controller usage pattern in WebVR",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.cose.2023.103461"
+     },
+     {
+      "title": "CKDAN: Content and keystroke dual attention networks with pre-trained models for continuous authentication",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.cose.2023.103159"
+     },
+     {
+      "title": "Continuous authentication with feature-level fusion of touch gestures and keystroke dynamics to solve security and usability issues",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.cose.2023.103363"
+     },
+     {
+      "title": "KDPrint: Passive authentication using keystroke dynamics-to-image encoding via standardization",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104725"
+     },
+     {
+      "title": "Keypad entry inference with sensor fusion from mobile and smart wearables",
+      "year": 2022,
+      "doi": "https://doi.org/10.1016/j.cose.2022.102837"
+     },
+     {
+      "title": "EchoType: Identity recognition from typing-induced ultrasonic reflections",
+      "year": 2026,
+      "doi": "https://doi.org/10.1016/j.cose.2026.104947"
+     },
+     {
+      "title": "Stationary mobile behavioral biometrics: A survey",
+      "year": 2023,
+      "doi": "https://doi.org/10.1016/j.cose.2023.103184"
+     },
+     {
+      "title": "Surf-Snooping: USB crosstalk leakage attacks on wireless charging",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104412"
+     },
+     {
+      "title": "Antivirus applied to Google Chrome's extension malware",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.cose.2025.104465"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "JEBS",
+   "query": "Journal of Educational and Behavioral Statistics",
+   "source": {
+    "id": "S53135262",
+    "name": "Journal of Educational and Behavioral Statistics",
+    "issn_l": "1076-9986",
+    "works": 1015
+   },
+   "candidates": [
+    {
+     "id": "S53135262",
+     "name": "Journal of Educational and Behavioral Statistics",
+     "issn_l": "1076-9986",
+     "works": 1015
+    }
+   ],
+   "total": 203,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Bayesian Analysis Methods for Two-Level Diagnosis Classification Models",
+      "year": 2023,
+      "doi": "https://doi.org/10.3102/10769986231173594"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Written Communication",
+   "query": "Written Communication",
+   "source": {
+    "id": "S185374342",
+    "name": "Written Communication",
+    "issn_l": "0741-0883",
+    "works": 926
+   },
+   "candidates": [
+    {
+     "id": "S185374342",
+     "name": "Written Communication",
+     "issn_l": "0741-0883",
+     "works": 926
+    }
+   ],
+   "total": 151,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 15,
+    "items": [
+     {
+      "title": "Writing Process Feedback Based on Keystroke Logging and Comparison With Exemplars: Effects on the Quality and Process of Synthesis Texts",
+      "year": 2022,
+      "doi": "https://doi.org/10.1177/07410883221127998"
+     },
+     {
+      "title": "Modeling Writing Processes and Predicting Text Quality in Technical Communication",
+      "year": 2025,
+      "doi": "https://doi.org/10.1177/07410883251372212"
+     },
+     {
+      "title": "Text Revisions in Mobile Messaging: A Mixed-Methods Approach to Writing Processes in Smartphone-Based Interaction",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883261494113"
+     },
+     {
+      "title": "Time, Space, and Tools: A Materio-cognitive Model of Digital Writing Process Development",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883251410154"
+     },
+     {
+      "title": "Popularization Writing Skills Development: A Longitudinal Case Study of the Writing Process and Writing Outcomes in Nine Undergraduate Interdisciplinary Students",
+      "year": 2025,
+      "doi": "https://doi.org/10.1177/07410883251349204"
+     },
+     {
+      "title": "Modeling Mobile Writing: Applying Sociocognitive Models of Writing to Mobile Contexts",
+      "year": 2022,
+      "doi": "https://doi.org/10.1177/07410883221131543"
+     },
+     {
+      "title": "Developing an Integrated Logging Method for Process-Based Assessment and Feedback in Technical Writing",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883261440254"
+     },
+     {
+      "title": "Syntagmatic and Functional Context of Pauses During Writing: A Hallidayan Perspective",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883261461550"
+     },
+     {
+      "title": "Reading Medium and Communicative Purpose in Writing: Effects on Pausing Behaviour and Text Quality, Controlling for Reading Comprehension and Executive Functions",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883251409662"
+     },
+     {
+      "title": "Writing Storybooks as Storytelling: A Case Study of Two Families with Refugee Backgrounds",
+      "year": 2023,
+      "doi": "https://doi.org/10.1177/07410883231186138"
+     },
+     {
+      "title": "Parallel Surveys of GenAI and Writing: Students’ Perspectives and Instructors’ Perception of Student Perspectives in Writing-Intensive Courses",
+      "year": 2025,
+      "doi": "https://doi.org/10.1177/07410883251372207"
+     },
+     {
+      "title": "Prompting Reflection: Using Corpus Linguistic Methods in the Local Assessment of Reflective Writing",
+      "year": 2023,
+      "doi": "https://doi.org/10.1177/07410883221149425"
+     },
+     {
+      "title": "Written Composition in Adults With Dyslexia: The Role of Transcription Skills and Writing Burst in Text Quality",
+      "year": 2026,
+      "doi": "https://doi.org/10.1177/07410883261494114"
+     },
+     {
+      "title": "Digitally Mediated Micro-processes of Novice Multilingual Writers: Textualization in Focus",
+      "year": 2025,
+      "doi": "https://doi.org/10.1177/07410883251328320"
+     },
+     {
+      "title": "The Role of Executive Function in an Integrated Writing Task",
+      "year": 2024,
+      "doi": "https://doi.org/10.1177/07410883231222950"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "Reading and Writing",
+   "query": "Reading and Writing",
+   "source": {
+    "id": "S94640471",
+    "name": "Reading and Writing",
+    "issn_l": "0922-4777",
+    "works": 2466
+   },
+   "candidates": [
+    {
+     "id": "S94640471",
+     "name": "Reading and Writing",
+     "issn_l": "0922-4777",
+     "works": 2466
+    },
+    {
+     "id": "S4210187313",
+     "name": "Reading & Writing",
+     "issn_l": "2079-8245",
+     "works": 266
+    },
+    {
+     "id": "S4460436",
+     "name": "Reading & Writing Quarterly",
+     "issn_l": "1057-3569",
+     "works": 1018
+    },
+    {
+     "id": "S4210187146",
+     "name": "Journal of Reading, Writing, and Learning Disabilities International",
+     "issn_l": "0748-7630",
+     "works": 286
+    },
+    {
+     "id": "S4210232293",
+     "name": "Okuma Yazma Eğitimi Araştırmaları",
+     "issn_l": "2148-1512",
+     "works": 124
+    }
+   ],
+   "total": 655,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 19,
+    "items": [
+     {
+      "title": "Measuring non-linearity of multi-session writing processes",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11145-023-10449-9"
+     },
+     {
+      "title": "What can writing-process data add to the assessment of spelling difficulties?",
+      "year": 2024,
+      "doi": "https://doi.org/10.1007/s11145-024-10524-9"
+     },
+     {
+      "title": "Extraction of transforming sequences and sentence histories from writing process data: a first step towards linguistic modeling of writing",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-021-10234-6"
+     },
+     {
+      "title": "Aids for argumentative synthesis processes and texts for undergraduate students",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11145-026-10774-9"
+     },
+     {
+      "title": "Learning to write syntheses: the effect of process feedback and of observing models on performance and process behaviors",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11145-023-10483-7"
+     },
+     {
+      "title": "Global temporal typing patterns in foreign language writing: exploring language proficiency through recurrence quantification analysis (RQA)",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-022-10331-0"
+     },
+     {
+      "title": "The effect of communicative purpose and reading medium on pauses during different phases of the textualization process",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-022-10309-y"
+     },
+     {
+      "title": "Argumentation in collaboration: the impact of explicit instruction and collaborative writing on secondary school students’ argumentative writing",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11145-023-10439-x"
+     },
+     {
+      "title": "Constructing theoretically informed measures of pause duration in experimentally manipulated writing",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-022-10284-4"
+     },
+     {
+      "title": "Capturing writers’ typing while visually attending the emerging text: a methodological approach",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11145-022-10397-w"
+     },
+     {
+      "title": "Enhancing disciplinary literacy through integrated writing and process instruction: an intervention study",
+      "year": 2025,
+      "doi": "https://doi.org/10.1007/s11145-025-10630-2"
+     },
+     {
+      "title": "Formative feedback across sources: Student perceptions and writing outcomes with instructor, peer, and AI-generated feedback",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11145-026-10761-0"
+     },
+     {
+      "title": "Facilitators and barriers to writing instruction in Chile: teachers’ preparation and knowledge about teaching writing",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-022-10380-5"
+     },
+     {
+      "title": "Online interventions to help college students to improve the degree of integration of their argumentative synthesis",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11145-021-10248-0"
+     },
+     {
+      "title": "Evidence consistent with shared lexical orthographic systems for reading and writing: an fNIRS study of Chinese children",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11145-026-10861-x"
+     },
+     {
+      "title": "A survey study of teacher preparation programs and writing methods instruction in the United States",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11145-026-10850-0"
+     },
+     {
+      "title": "Writing performance in Spanish adults with dyslexia: handwriting versus typing",
+      "year": 2025,
+      "doi": "https://doi.org/10.1007/s11145-025-10709-w"
+     },
+     {
+      "title": "Does the typing task matter? Typing performance of university students with and without specific learning disorders, in copying and dictation tasks",
+      "year": 2025,
+      "doi": "https://doi.org/10.1007/s11145-025-10697-x"
+     },
+     {
+      "title": "Typing as a window into chunking in language: top-down effects from multiword units",
+      "year": 2025,
+      "doi": "https://doi.org/10.1007/s11145-025-10663-7"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "JEM",
+   "query": "Journal of Educational Measurement",
+   "source": {
+    "id": "S30638350",
+    "name": "Journal of Educational Measurement",
+    "issn_l": "0022-0655",
+    "works": 1954
+   },
+   "candidates": [
+    {
+     "id": "S30638350",
+     "name": "Journal of Educational Measurement",
+     "issn_l": "0022-0655",
+     "works": 1954
+    },
+    {
+     "id": "S4387290372",
+     "name": "Chinese/English Journal of Educational Measurement and Evaluation",
+     "issn_l": "2837-0899",
+     "works": 82
+    },
+    {
+     "id": "S7407065958",
+     "name": "Journal of Educational Measurement Mahasarakham University",
+     "issn_l": "2985-0614",
+     "works": 990
+    },
+    {
+     "id": "S7407066909",
+     "name": "Journal of Educational Measurement Educational and Psychological Test Bureau",
+     "issn_l": "3027-639X",
+     "works": 240
+    },
+    {
+     "id": "S7407164678",
+     "name": "測驗統計年刊",
+     "issn_l": "1728-8231",
+     "works": 146
+    }
+   ],
+   "total": 181,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Multiple‐Group Joint Modeling of Item Responses, Response Times, and Action Counts with the Conway‐Maxwell‐Poisson Distribution",
+      "year": 2022,
+      "doi": "https://doi.org/10.1111/jedm.12349"
+     },
+     {
+      "title": "Exploring the Influence of Response Time Allocation on Item Revisiting: Implications for Test‐Taking Strategies in Cognitive Diagnostic Assessments",
+      "year": 2025,
+      "doi": "https://doi.org/10.1111/jedm.70021"
+     }
+    ]
+   },
+   "C3": {
+    "n": 4,
+    "items": [
+     {
+      "title": "Using Keystroke Dynamics to Detect Nonoriginal Text",
+      "year": 2025,
+      "doi": "https://doi.org/10.1111/jedm.12431"
+     },
+     {
+      "title": "Using Keystroke Behavior Patterns to Detect Nonauthentic Texts in Writing Assessments: Evaluating the Fairness of Predictive Models",
+      "year": 2024,
+      "doi": "https://doi.org/10.1111/jedm.12416"
+     },
+     {
+      "title": "Finding Words Associated with DIF: Predicting Differential Item Functioning Using LLMs and Explainable AI",
+      "year": 2025,
+      "doi": "https://doi.org/10.1111/jedm.70017"
+     },
+     {
+      "title": "Sequential Reservoir Computing for Log File‐Based Behavior Process Data Analyses",
+      "year": 2024,
+      "doi": "https://doi.org/10.1111/jedm.12413"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "LSAE",
+   "query": "Large-scale Assessments in Education",
+   "source": {
+    "id": "S2736464149",
+    "name": "Large-scale Assessments in Education",
+    "issn_l": "2196-0739",
+    "works": 348
+   },
+   "candidates": [
+    {
+     "id": "S2736464149",
+     "name": "Large-scale Assessments in Education",
+     "issn_l": "2196-0739",
+     "works": 348
+    }
+   ],
+   "total": 213,
+   "C1": {
+    "n": 1,
+    "items": [
+     {
+      "title": "The interplay between teacher beliefs, instructional practices, and students’ reading achievement: national evidence from PIRLS 2021 using path analysis",
+      "year": 2024,
+      "doi": "https://doi.org/10.1186/s40536-024-00212-z"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "Behaviormetrika",
+   "query": "Behaviormetrika",
+   "source": {
+    "id": "S143413576",
+    "name": "Behaviormetrika",
+    "issn_l": "0385-7417",
+    "works": 854
+   },
+   "candidates": [
+    {
+     "id": "S143413576",
+     "name": "Behaviormetrika",
+     "issn_l": "0385-7417",
+     "works": 854
+    }
+   ],
+   "total": 142,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "JLA",
+   "query": "Journal of Learning Analytics",
+   "source": {
+    "id": "S2764890288",
+    "name": "Journal of Learning Analytics",
+    "issn_l": "1929-7750",
+    "works": 442
+   },
+   "candidates": [
+    {
+     "id": "S2764890288",
+     "name": "Journal of Learning Analytics",
+     "issn_l": "1929-7750",
+     "works": 442
+    },
+    {
+     "id": "S4210240809",
+     "name": "International Journal of Learning Analytics and Artificial Intelligence for Education (iJAI)",
+     "issn_l": "2706-7564",
+     "works": 22
+    },
+    {
+     "id": "S5407053711",
+     "name": "Journal of Educational Research and Learning Analytics",
+     "issn_l": "3110-3987",
+     "works": 26
+    },
+    {
+     "id": "S7407063041",
+     "name": "International Journal of Machine Learning and Predictive Analytics",
+     "issn_l": "3142-788X",
+     "works": 90
+    },
+    {
+     "id": "S7407090032",
+     "name": "International Journal of Artificial Intelligence Machine Learning and Data Analytics",
+     "issn_l": "2839-5557",
+     "works": 10
+    }
+   ],
+   "total": 168,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "IJHCI",
+   "query": "International Journal of Human-Computer Interaction",
+   "source": {
+    "id": "S165559636",
+    "name": "International Journal of Human-Computer Interaction",
+    "issn_l": "1044-7318",
+    "works": 5753
+   },
+   "candidates": [
+    {
+     "id": "S165559636",
+     "name": "International Journal of Human-Computer Interaction",
+     "issn_l": "1044-7318",
+     "works": 5753
+    },
+    {
+     "id": "S8087957",
+     "name": "International Journal of Mobile Human Computer Interaction",
+     "issn_l": "1942-390X",
+     "works": 257
+    },
+    {
+     "id": "S4210205120",
+     "name": "International Journal of Virtual Worlds and Human Computer Interaction",
+     "issn_l": "2368-6103",
+     "works": 15
+    },
+    {
+     "id": "S7407058386",
+     "name": "International Journal of Human Computer Interaction and Data Mining",
+     "issn_l": "3117-4833",
+     "works": 6
+    },
+    {
+     "id": "S7407056191",
+     "name": "International Journal Human-Computer Interaction and Cognitive Modelling",
+     "issn_l": "3043-5781",
+     "works": 10
+    }
+   ],
+   "total": 3591,
+   "C1": {
+    "n": 4,
+    "items": [
+     {
+      "title": "Normative Conflict Resolution in Gesture-Based Human-Robot Collaboration: A Personalized Recognition Method with Meta-Learning",
+      "year": 2026,
+      "doi": "https://doi.org/10.1080/10447318.2026.2695455"
+     },
+     {
+      "title": "Player Types in Gamified Learning: Conceptualization, Validation, and Profiling",
+      "year": 2024,
+      "doi": "https://doi.org/10.1080/10447318.2024.2338664"
+     },
+     {
+      "title": "Interactive Explanation with Varying Level of Details in an Explainable Scientific Literature Recommender System",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/10447318.2023.2262797"
+     },
+     {
+      "title": "Exploring Digital Affordances in Online Mental Health Resources: A Scoping Review of Methodologies and Populations",
+      "year": 2024,
+      "doi": "https://doi.org/10.1080/10447318.2024.2375687"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Keydrop: Dynamic Keyboard Layout for Faster Typing and Fewer Typos",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/10447318.2023.2215624"
+     },
+     {
+      "title": "The Effect of Task Fidelity on Learning Curves: A Synthetic Analysis",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/10447318.2022.2161863"
+     },
+     {
+      "title": "Enhancing Mobile Multitasking with Reinforcement Learning-Based Attention Management",
+      "year": 2026,
+      "doi": "https://doi.org/10.1080/10447318.2026.2688492"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "IJHCS",
+   "query": "International Journal of Human-Computer Studies",
+   "source": {
+    "id": "S4210190811",
+    "name": "International Journal of Human-Computer Studies",
+    "issn_l": "1071-5819",
+    "works": 3341
+   },
+   "candidates": [
+    {
+     "id": "S4210190811",
+     "name": "International Journal of Human-Computer Studies",
+     "issn_l": "1071-5819",
+     "works": 3341
+    }
+   ],
+   "total": 707,
+   "C1": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Design and evaluation of AR-based adaptive human-computer interaction cognitive training",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.ijhcs.2025.103504"
+     },
+     {
+      "title": "Understanding people’s willingness to participate in human-LLM conversational interaction research studies - a scenario study",
+      "year": 2026,
+      "doi": "https://doi.org/10.1016/j.ijhcs.2026.103979"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Multifractality in typing as a marker of fatigue",
+      "year": 2025,
+      "doi": "https://doi.org/10.1016/j.ijhcs.2025.103595"
+     },
+     {
+      "title": "From prediction to explanation: Using screen text to understand smartphone use and user behaviour",
+      "year": 2026,
+      "doi": "https://doi.org/10.1016/j.ijhcs.2026.103878"
+     }
+    ]
+   }
+  },
+  {
+   "journal": "Methodology",
+   "query": "Methodology European Journal of Research Methods for the Behavioral and Social Sciences",
+   "source": {
+    "id": "S152835995",
+    "name": "Methodology",
+    "issn_l": "1614-1881",
+    "works": 392
+   },
+   "candidates": [
+    {
+     "id": "S152835995",
+     "name": "Methodology",
+     "issn_l": "1614-1881",
+     "works": 392
+    }
+   ],
+   "total": 69,
+   "C1": {
+    "n": 0,
+    "items": []
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "MBR",
+   "query": "Multivariate Behavioral Research",
+   "source": {
+    "id": "S64250036",
+    "name": "Multivariate Behavioral Research",
+    "issn_l": "0027-3171",
+    "works": 2447
+   },
+   "candidates": [
+    {
+     "id": "S64250036",
+     "name": "Multivariate Behavioral Research",
+     "issn_l": "0027-3171",
+     "works": 2447
+    }
+   ],
+   "total": 333,
+   "C1": {
+    "n": 3,
+    "items": [
+     {
+      "title": "Subgrouping with Chain Graphical VAR Models",
+      "year": 2024,
+      "doi": "https://doi.org/10.1080/00273171.2023.2289058"
+     },
+     {
+      "title": "Evaluating Discrete Time Methods for Subgrouping Continuous Processes",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/00273171.2023.2235685"
+     },
+     {
+      "title": "On Subgrouping Continuous Processes in Discrete Time",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/00273171.2022.2160957"
+     }
+    ]
+   },
+   "C2": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Fitting Bayesian Stochastic Differential Equation Models with Mixed Effects through a Filtering Approach",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/00273171.2023.2171354"
+     },
+     {
+      "title": "Using Process Data to Improve Classification Accuracy of Cognitive Diagnosis Model",
+      "year": 2023,
+      "doi": "https://doi.org/10.1080/00273171.2022.2157788"
+     }
+    ]
+   },
+   "C3": {
+    "n": 0,
+    "items": []
+   }
+  },
+  {
+   "journal": "UMUAI",
+   "query": "User Modeling and User-Adapted Interaction",
+   "source": {
+    "id": "S160628929",
+    "name": "User Modeling and User-Adapted Interaction",
+    "issn_l": "0924-1868",
+    "works": 711
+   },
+   "candidates": [
+    {
+     "id": "S160628929",
+     "name": "User Modeling and User-Adapted Interaction",
+     "issn_l": "0924-1868",
+     "works": 711
+    }
+   ],
+   "total": 133,
+   "C1": {
+    "n": 2,
+    "items": [
+     {
+      "title": "Personalizing gamified stress management application: the impact of gamification user types on persuasive strategies",
+      "year": 2026,
+      "doi": "https://doi.org/10.1007/s11257-026-09447-7"
+     },
+     {
+      "title": "One size does not fit all: detecting attention in children with autism using machine learning",
+      "year": 2023,
+      "doi": "https://doi.org/10.1007/s11257-023-09371-0"
+     }
+    ]
+   },
+   "C2": {
+    "n": 0,
+    "items": []
+   },
+   "C3": {
+    "n": 1,
+    "items": [
+     {
+      "title": "Automatically detecting task-unrelated thoughts during conversations using keystroke analysis",
+      "year": 2022,
+      "doi": "https://doi.org/10.1007/s11257-022-09340-z"
+     }
+    ]
+   }
+  }
+ ],
+ "groups": {
+  "C3": {
+   "count": 7684,
+   "top": [
+    {
+     "key": "https://openalex.org/S4306400562",
+     "key_display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "count": 144
+    },
+    {
+     "key": "https://openalex.org/S189509794",
+     "key_display_name": "Journal of Materials Science: Materials in Electronics",
+     "count": 50
+    },
+    {
+     "key": "https://openalex.org/S4210175901",
+     "key_display_name": "Pendas: Jurnal Ilmiah Pendidikan Dasar",
+     "count": 44
+    },
+    {
+     "key": "https://openalex.org/S4210198394",
+     "key_display_name": "International Journal of Research and Innovation in Social Science",
+     "count": 43
+    },
+    {
+     "key": "https://openalex.org/S9692511",
+     "key_display_name": "Frontiers in Psychology",
+     "count": 36
+    },
+    {
+     "key": "https://openalex.org/S196734849",
+     "key_display_name": "Scientific Reports",
+     "count": 29
+    },
+    {
+     "key": "https://openalex.org/S67716761",
+     "key_display_name": "Journal of Alloys and Compounds",
+     "count": 29
+    },
+    {
+     "key": "https://openalex.org/S4210209736",
+     "key_display_name": "International Journal of Academic Research in Business and Social Sciences",
+     "count": 27
+    },
+    {
+     "key": "https://openalex.org/S164001016",
+     "key_display_name": "ACS Applied Materials & Interfaces",
+     "count": 26
+    },
+    {
+     "key": "https://openalex.org/S122239074",
+     "key_display_name": "Computers & composition/Computers and composition",
+     "count": 25
+    },
+    {
+     "key": "https://openalex.org/S2481244646",
+     "key_display_name": "RSC Advances",
+     "count": 23
+    },
+    {
+     "key": "https://openalex.org/S2485537415",
+     "key_display_name": "IEEE Access",
+     "count": 23
+    },
+    {
+     "key": "https://openalex.org/S2764566388",
+     "key_display_name": "International Journal for Research in Applied Science and Engineering Technology",
+     "count": 23
+    },
+    {
+     "key": "https://openalex.org/S106928643",
+     "key_display_name": "Ceramics International",
+     "count": 22
+    },
+    {
+     "key": "https://openalex.org/S7407056385",
+     "key_display_name": "Institutional Repositories DataBase (IRDB)",
+     "count": 22
+    },
+    {
+     "key": "https://openalex.org/S192107914",
+     "key_display_name": "Journal of Second Language Writing",
+     "count": 21
+    },
+    {
+     "key": "https://openalex.org/S2596526815",
+     "key_display_name": "Frontiers in Education",
+     "count": 20
+    },
+    {
+     "key": "https://openalex.org/S4210217399",
+     "key_display_name": "ACS Applied Electronic Materials",
+     "count": 20
+    },
+    {
+     "key": "https://openalex.org/S4210231888",
+     "key_display_name": "IDEAS: Journal on English Language Teaching and Learning, Linguistics and Literature",
+     "count": 20
+    },
+    {
+     "key": "https://openalex.org/S95739953",
+     "key_display_name": "The Journal of Physical Chemistry C",
+     "count": 20
+    },
+    {
+     "key": "https://openalex.org/S2738785026",
+     "key_display_name": "Journal of Collective Bargaining in the Academy",
+     "count": 19
+    },
+    {
+     "key": "https://openalex.org/S94640471",
+     "key_display_name": "Reading and Writing",
+     "count": 19
+    },
+    {
+     "key": "https://openalex.org/S101949793",
+     "key_display_name": "Sensors",
+     "count": 18
+    },
+    {
+     "key": "https://openalex.org/S149937609",
+     "key_display_name": "Chemical Engineering Journal",
+     "count": 18
+    },
+    {
+     "key": "https://openalex.org/S4210202905",
+     "key_display_name": "Electronics",
+     "count": 18
+    },
+    {
+     "key": "https://openalex.org/S4210240841",
+     "key_display_name": "INTERANTIONAL JOURNAL OF SCIENTIFIC RESEARCH IN ENGINEERING AND MANAGEMENT",
+     "count": 18
+    },
+    {
+     "key": "https://openalex.org/S2531556786",
+     "key_display_name": "The Lancet Psychiatry",
+     "count": 17
+    },
+    {
+     "key": "https://openalex.org/S130873806",
+     "key_display_name": "System",
+     "count": 16
+    },
+    {
+     "key": "https://openalex.org/S4210188958",
+     "key_display_name": "ACS Applied Energy Materials",
+     "count": 16
+    },
+    {
+     "key": "https://openalex.org/S4210230275",
+     "key_display_name": "Journal of Writing Research",
+     "count": 16
+    },
+    {
+     "key": "https://openalex.org/S4210239500",
+     "key_display_name": "ACS Omega",
+     "count": 16
+    },
+    {
+     "key": "https://openalex.org/S185374342",
+     "key_display_name": "Written Communication",
+     "count": 15
+    },
+    {
+     "key": "https://openalex.org/S4210207214",
+     "key_display_name": "International Journal For Multidisciplinary Research",
+     "count": 15
+    },
+    {
+     "key": "https://openalex.org/S166722454",
+     "key_display_name": "Education and Information Technologies",
+     "count": 14
+    },
+    {
+     "key": "https://openalex.org/S174221484",
+     "key_display_name": "International Journal of Applied Linguistics",
+     "count": 14
+    },
+    {
+     "key": "https://openalex.org/S203479135",
+     "key_display_name": "Journal of Molecular Structure",
+     "count": 14
+    },
+    {
+     "key": "https://openalex.org/S34296711",
+     "key_display_name": "Physica B: Condensed Matter",
+     "count": 14
+    },
+    {
+     "key": "https://openalex.org/S98717081",
+     "key_display_name": "New Writing",
+     "count": 14
+    },
+    {
+     "key": "https://openalex.org/S105243760",
+     "key_display_name": "Applied Physics Letters",
+     "count": 13
+    },
+    {
+     "key": "https://openalex.org/S18714766",
+     "key_display_name": "Materials",
+     "count": 13
+    },
+    {
+     "key": "https://openalex.org/S2764520577",
+     "key_display_name": "Arab World English Journal",
+     "count": 13
+    },
+    {
+     "key": "https://openalex.org/S4387284564",
+     "key_display_name": "Journal of English Language and Education",
+     "count": 13
+    },
+    {
+     "key": "https://openalex.org/S52123058",
+     "key_display_name": "Applied Physics A",
+     "count": 13
+    },
+    {
+     "key": "https://openalex.org/S12529635",
+     "key_display_name": "Computers & Security",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S202381698",
+     "key_display_name": "PLoS ONE",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S2764865925",
+     "key_display_name": "Journal of Energy Storage",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S2898612692",
+     "key_display_name": "Heliyon",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S4210190818",
+     "key_display_name": "Materials Science and Engineering: B",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S4210237713",
+     "key_display_name": "Physical review. B./Physical review. B",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S4377196467",
+     "key_display_name": "The Keep (Eastern Illinois University)",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S4387280196",
+     "key_display_name": "Discover Education",
+     "count": 12
+    },
+    {
+     "key": "https://openalex.org/S146239864",
+     "key_display_name": "Assessing Writing",
+     "count": 11
+    },
+    {
+     "key": "https://openalex.org/S2764382321",
+     "key_display_name": "Theory and Practice in Language Studies",
+     "count": 11
+    },
+    {
+     "key": "https://openalex.org/S2764443953",
+     "key_display_name": "International Journal of Learning, Teaching and Educational Research",
+     "count": 11
+    },
+    {
+     "key": "https://openalex.org/S2764987357",
+     "key_display_name": "Surfaces and Interfaces",
+     "count": 11
+    },
+    {
+     "key": "https://openalex.org/S59012888",
+     "key_display_name": "Physica Scripta",
+     "count": 11
+    },
+    {
+     "key": "https://openalex.org/S135204980",
+     "key_display_name": "Advanced Functional Materials",
+     "count": 10
+    },
+    {
+     "key": "https://openalex.org/S148277943",
+     "key_display_name": "SAGE Open",
+     "count": 10
+    },
+    {
+     "key": "https://openalex.org/S179605291",
+     "key_display_name": "Language Teaching Research",
+     "count": 10
+    },
+    {
+     "key": "https://openalex.org/S4210170505",
+     "key_display_name": "PROJECT (Professional Journal of English Education)",
+     "count": 10
+    }
+   ]
+  },
+  "C3_and_person": {
+   "count": 234,
+   "top": [
+    {
+     "key": "https://openalex.org/S4306400562",
+     "key_display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "count": 6
+    },
+    {
+     "key": "https://openalex.org/S4210198394",
+     "key_display_name": "International Journal of Research and Innovation in Social Science",
+     "count": 4
+    },
+    {
+     "key": "https://openalex.org/S130873806",
+     "key_display_name": "System",
+     "count": 3
+    },
+    {
+     "key": "https://openalex.org/S10169007",
+     "key_display_name": "Knowledge-Based Systems",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S101949793",
+     "key_display_name": "Sensors",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S122239074",
+     "key_display_name": "Computers & composition/Computers and composition",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S185374342",
+     "key_display_name": "Written Communication",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S192650101",
+     "key_display_name": "Information Sciences",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S2480266640",
+     "key_display_name": "IEEE Internet of Things Journal",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S2596526815",
+     "key_display_name": "Frontiers in Education",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S2764493120",
+     "key_display_name": "JMIR mhealth and uhealth",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S2764566388",
+     "key_display_name": "International Journal for Research in Applied Science and Engineering Technology",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S4210176783",
+     "key_display_name": "Korean Association for Educational Information and Media",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S4210223820",
+     "key_display_name": "World Journal of Advanced Research and Reviews",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S4210227937",
+     "key_display_name": "Advanced Electromagnetics",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S9692511",
+     "key_display_name": "Frontiers in Psychology",
+     "count": 2
+    },
+    {
+     "key": "https://openalex.org/S105183386",
+     "key_display_name": "Biochemistry and Molecular Biology Education",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S110206669",
+     "key_display_name": "Multimedia Tools and Applications",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S110346167",
+     "key_display_name": "British Journal of Educational Technology",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S11622463",
+     "key_display_name": "Journal of Biomedical Informatics",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S121340289",
+     "key_display_name": "Computers & Electrical Engineering",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S126771428",
+     "key_display_name": "Family Medicine",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S128507546",
+     "key_display_name": "Resuscitation",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S128779766",
+     "key_display_name": "Journal of Organizational Computing and Electronic Commerce",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S13144211",
+     "key_display_name": "Expert Systems with Applications",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S146206",
+     "key_display_name": "Journal of Carcinogenesis",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S152111507",
+     "key_display_name": "Mobile Information Systems",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S152990921",
+     "key_display_name": "Journal of Nursing Education",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S153489431",
+     "key_display_name": "Biology",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S156255550",
+     "key_display_name": "Advanced Engineering Materials",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S158327383",
+     "key_display_name": "Theoretical Issues in Ergonomics Science",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S166722454",
+     "key_display_name": "Education and Information Technologies",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S177238307",
+     "key_display_name": "TESOL Quarterly",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S181451930",
+     "key_display_name": "Journal of Autism and Developmental Disorders",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S183721526",
+     "key_display_name": "Prevention Science",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S190680769",
+     "key_display_name": "International Journal of Computational Intelligence Systems",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S191336577",
+     "key_display_name": "Indian Journal of Ophthalmology",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S191903559",
+     "key_display_name": "Pain Medicine",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S196734849",
+     "key_display_name": "Scientific Reports",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S202381698",
+     "key_display_name": "PLoS ONE",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S202740514",
+     "key_display_name": "The British Journal of Social Work",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2480581173",
+     "key_display_name": "Progress in Artificial Intelligence",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2497301991",
+     "key_display_name": "Nano Energy",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2531556786",
+     "key_display_name": "The Lancet Psychiatry",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2596093566",
+     "key_display_name": "Frontiers in Communication",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2736419388",
+     "key_display_name": "Language Testing in Asia",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2737031286",
+     "key_display_name": "Qualitative Research in Education",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2737427234",
+     "key_display_name": "Science Advances",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2738010262",
+     "key_display_name": "Dialogic Pedagogy A Journal for Studies of Dialogic Education",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2738785026",
+     "key_display_name": "Journal of Collective Bargaining in the Academy",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2739104894",
+     "key_display_name": "Interaction design & architecture(s)/ID&A Interaction design & architecture(s)",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2754843627",
+     "key_display_name": "Cancer Medicine",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764392224",
+     "key_display_name": "Foreign Languages Education",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764429214",
+     "key_display_name": "Radio Electronics, Computer Science, Control",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764443953",
+     "key_display_name": "International Journal of Learning, Teaching and Educational Research",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764494681",
+     "key_display_name": "Austrian Journal of Technical and Natural Sciences",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764916773",
+     "key_display_name": "Korean Journal of English Language and Linguistics",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764921799",
+     "key_display_name": "International Journal of Safety and Security Engineering",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2764977688",
+     "key_display_name": "The International Review of Research in Open and Distributed Learning",
+     "count": 1
+    },
+    {
+     "key": "https://openalex.org/S2765071679",
+     "key_display_name": "Clinical and Translational Medicine",
+     "count": 1
+    }
+   ]
+  }
+ }
+}

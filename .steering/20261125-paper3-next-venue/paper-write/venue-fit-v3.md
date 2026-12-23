@@ -63,11 +63,71 @@ v2 の 1 次を通った 15 誌から MBR を外した 14 誌と、v2 で未照�
 
 ## 6. 1 次の篩い（S・A・B1）
 
-（このあとに書く）
+取得（2026-12-23）: サブエージェント 2 本（general-purpose・sonnet・curl で原文を保存・scratchpad `venue4/a`・`venue4/b`）が 22 誌の頁を取り、判定に使う逐語 31 件をメインが保存した原文に grep で当てて 31 件とも在った（3 件は HTML の強調のタグで分かれていたので、文脈を出して確かめた）。curl が止められた誌（SAGE・Wiley・Elsevier・IEEE の Cloudflare・Incapsula・418）はメインが Chrome で範囲の頁を開き、`innerText` から切り出した（Written Communication・JEM・Computers and Composition・CHB・IJHCS・Computers & Security・Pervasive and Mobile Computing・JSLW・IEEE TBIOM・IEEE TLT）。Psychological Methods は v2 の 12-17 の Chrome の原文を使う。
+
+B1 の書き方: T1（打鍵の記録・書く過程の記録）か T3（本人ごとと共有の比べ）を「名指す」か、「一般の語に含まれるだけ」か、「無い」か。
+
+| 誌 | S 費用 | A 種類 | B1 範囲の文（逐語の要所） | 判定 |
+|---|---|---|---|---|
+| **JoWR** | 0（"diamond open access with no fees for authors or for readers"） | 受ける（"Most papers published in JoWR report original research. We also welcome methods papers and literature reviews."） | T1 名指す: "scientific research exploring the mental and social processes underlying written production" ・ "Most papers in JoWR report behavioural data"。T3 無い | **通る** |
+| **Reading and Writing** | 購読の枠は APC の対象外（"hybrid journal"・APC は OA を選んだときだけと書く。購読の枠が 0 と明言する文は無い。v2 の 1 次の篩いでは通過） | 受ける（"It publishes research articles, critical reviews, theoretical papers, and case studies."） | T1 名指す: "articles pertaining to the processes, acquisition, and loss of reading and writing skills" ・ "Coverage in Reading and Writing includes models of reading, writing and spelling at all age levels"。T3 無い | **通る**（費用は条件つき） |
+| JWA | 未照合（JWA と出版元の頁に著者の費用の文が無い。出版元の原則は「助成金を取る出版社もある」という一般論） | 受ける（Research Articles・"New Quantitative Techniques"） | T1 名指す、ただし教育の場に限る: "investigating communication processes and genres as they occur in digital educational environments" | 未照合（S） |
+| BRM | 購読の枠は APC の対象外（hybrid） | 受ける | T1・T3 とも一般の語だけ: "methods, techniques, and instrumentation of research in experimental psychology" ・ "the use of computer technology in psychological research, stimulus development, and practical data analysis" | 外す（B1：方法の一般の誌。MBR と同じ外れの形） |
+| JEDM | 0 | 受ける（"generalizable methodologies or comparative analyses"）。ただし "emphasizes novelty and impact" | T1 は学生のデータに限る: "computational approaches for analyzing electronic repositories of student data to answer educational questions"。主のデータ（CoAuthor）は学生の記録でなく、問いも教育の問いではない | 外す（B1。G でも照合の論文と重なる） |
+| JBDS | 0（LaTeX で整えれば） | 受ける | 一般の語だけ: "dissemination of innovative research in behavioral data science" | 外す（B1） |
+| Written Communication | 0（"There are no fees payable to submit or publish in this journal."） | — | 一般の語だけ: "the nature of writing ability" ・ "cognition and writing" ・ "the interaction of writing with other technologies"（process・keystroke・behavio の語は範囲の文に 0） | 外す（B1）。加えて "Accepts preprints? No"（この論文は Zenodo にプレプリントがある） |
+| JEM | — | 拒む: "Manuscripts that illustrate or compare existing psychometric tools using simulated or real data" を優先の低い種類に挙げる。範囲の外の例に "statistical methods that have no clear applications to educational measurement" | — | 外す（A） |
+| Computers and Composition（漏れの確かめ） | — | — | 一般の語だけ: "devoted to exploring the use of computers in writing classes, writing programs, and writing research" | 外す（B1） |
+| JSLW（漏れの確かめ） | — | — | 第二言語に限る: "L2 writers' composing processes"。この論文のデータは第二言語の書き手の記録ではない | 外す（B1） |
+| JLA | 0 | 受ける（ただし "must make explicit their significance for the wider field of learning analytics"） | 学習に限る: "collecting, analysing and reporting data with the specific intent to improve learning" | 外す（B1） |
+| IEEE TBIOM | 未照合 | 範囲の外: "recognizing people through their physiological or behavioral traits" | 打鍵は扱うが課題は本人の識別 | 外す（A） |
+| IEEE TLT | 未照合 | — | 一般の語だけ: "covers all advances in learning technologies and their applications"（IEEE CS の旧頁の文） | 外す（B1） |
+| CHB | — | — | 一般の語だけ: "examining the use of computers from a psychological perspective" | 外す（B1） |
+| IJHCS | — | — | 一般の語だけ（研究領域の列挙に keystroke・typing・personali・user model の語は 0。近いのは "Empirical studies of user behaviour"・"Adaptive user interfaces"） | 外す（B1） |
+| Computers & Security・Pervasive and Mobile Computing | — | — | 情報セキュリティ・常時接続の計算（keystroke の語は範囲の文に 0） | 外す（B1） |
+| Psychological Methods | 購読の枠 0（v2） | 受ける（v2） | 方法の一般（v2）。"articles of interest to only a single subdiscipline of psychology may typically be more appropriate for a journal devoted to that specialty" | 外す（B1。MBR の勧めとも逆） |
+| Meta-Psychology | 0 | 受ける（"Novelty is not considered a criterium"） | 心理学の科学一般: "advance psychology as a science through critical discourse" | 外す（B1） |
+| Methodology | 0 | 拒む: "Applied or substantive papers (even if they use already existing sophisticated statistical methods)" | 方法の一般 | 外す（B1） |
+| Behaviormetrika | 購読の枠は APC の対象外（hybrid） | 受ける | 一般の語だけ: "Research articles focusing on quantitative approaches to human behaviors" | 外す（B1） |
+| LSAE | 0 | 範囲の外: "Empirical articles should use data from national or international large-scale assessment programs" | — | 外す（A） |
+| Statistics and Computing | **外す**: "all submissions received from 1 July 2026 are subject to an article publication charge (APC)" | — | — | 外す（S） |
+| Machine Learning・ADAC・JDS・JAIR・TMLR・DMLR | 0 か未照合 | JAIR は拒む（"Papers that are better suited for publication in a more specialised venue"） | 機械学習・データ解析の一般 | 外す（B1） |
+| IEEE TAC・IwC・BIT・IJHCI・JEBS・BJMSP | 未照合（curl も止められ、Chrome でも取りに行かなかった） | 未照合 | 未照合 | 未照合。B2 で主題に近い論文が 0〜1 本で、B1 を通っても第 5 節の 2 の順で上の 2 誌を越えない |
+
+通った誌: **JoWR と Reading and Writing の 2 誌**（第 5 節の 1）。どちらも T1（書く過程の記録）を名指し、T3 は名指さない。T3 を名指す誌は母集団に 1 つも無かった（MBR の C1 の系譜は方法の一般の読者で、編集長はそれを読者が違うと判断した）。
 
 ## 7. B2（OpenAlex）
 
-（このあとに書く）
+取得: 2026-12-23（`count_c3.py`・出力 `venue-c3/count_c3.json`・題の一覧 `venue-c3/titles.txt`）。34 誌とも先頭の候補が正しい誌だった（名前と ISSN-L を目で確かめた）。範囲は 2022〜2026 年・type article・題と抄録。
+限界: OpenAlex に抄録が無い論文は題だけで当たる（JLA は総数 168 で C3 が 0。JLA の抄録の欠けによる見落としの可能性がある）。C3 の「writing process」は作文の教育の論文に、「typing」は材料科学の論文に当たり、生の数は雑音を含む。
+
+| 誌 | 総数 | C1 | C2 | C3 | 題を読み直した数（主題に近いもの） |
+|---|---|---|---|---|---|
+| JoWR | 87 | 0 | 0 | 16 | C3 のうち打鍵の記録の分析 9（KLiCKe コーパス・打鍵からの局面の自動同定・文単位のモデル化・書き手の振る舞いの一貫性（"Writing traits: Examining the consistency of behavioral patterns in writers' composing processes"・2026）・休止の言語間比較ほか） |
+| Reading and Writing | 655 | 0 | 0 | 19 | C3 のうち打鍵の記録の方法 7（多セッションの書く過程の非線形性の測り方・RQA による打鍵の時間のパターン・休止の長さの測り方の構成・打鍵と視線の同時記録の方法・書く過程のデータからの文の履歴の抽出ほか） |
+| Written Communication | 151 | 0 | 0 | 15 | C3 のうち打鍵の記録 6（打鍵の記録による過程のフィードバック・書く過程のモデル化と出来の予測・ログの方法の統合ほか） |
+| JEM | 181 | 0 | 2 | 4 | 打鍵の振る舞いで非真正の文章を検出（2 本・公平性の評価を含む）・ログの過程データの系列の分析 1 |
+| JEDM | 47 | 1 | 1 | 1 | CS1 の公開打鍵データの紹介（この論文が使うデータの一次・Edwards 2023）・援助要請とコーディングの系列のモデル化 1 |
+| JBDS | 47 | 1 | 1 | 1 | 打鍵のダイナミクスの基準データ（アムハラ語と英語・2026）1 |
+| BRM | 1,421 | 3 | 3 | 1 | 打鍵のしやすさの指標（Typability Index）1・質問紙の不十分な回答の HMM 1・家庭教師の flow の潜在変数の追跡 1・本人内の臨床試験の検出力 1 |
+| IEEE TLT | 460 | 3 | 1 | 2 | e ラーニングの学習の系列の HMM 1・個人化の推薦 2（本人ごとと共有の比べではない） |
+| IEEE TBIOM | 329 | 0 | 0 | 5 | 打鍵のダイナミクスの認証と識別 4（課題は本人の識別で、予測の比べではない） |
+| Computers & Security | 1,981 | 0 | 3 | 12 | 打鍵のダイナミクスの認証 7（同上） |
+| UMUAI（外した） | 133 | 2 | 0 | 1 | 打鍵の分析で会話中の課題に無関係な思考を検出 1 |
+| MBR（外した） | 333 | 3 | 2 | 0 | 下位群の VAR 3（v2 と同じ） |
+| CHB | 1,543 | 2 | 1 | 2 | アプリの系列で習慣を予測 1・AI 支援の書く過程 1 |
+| IJHCS | 707 | 2 | 0 | 2 | 打鍵の多重フラクタル性と疲労 1 |
+| IJHCI | 3,591 | 4 | 0 | 3 | キーボード配置 1（主題に近い論文なし） |
+| Psychological Methods | 490 | 0 | 6 | 0 | 集中的縦断データの HMM 3（v2 と同じ） |
+| ほか（TMLR・Machine Learning・JAIR・Statistics and Computing・JDS・ADAC・BJMSP・Meta-Psychology・IEEE TAC・IwC・BIT・Pervasive and Mobile Computing・JEBS・LSAE・Behaviormetrika・JLA・JWA・Methodology） | — | 0〜2 | 0〜13 | 0〜2 | 主題に近いもの 0〜1（Statistics and Computing の C2 13 は MCMC の雑音・IEEE TAC の C1 は ECG の個人化 1・Meta-Psychology はメディアの効果の個人差 1） |
+
+母集団の漏れの確かめ（C3 の全誌の group_by・7,684 本）: 主題の誌として上位に出たのは Computers and Composition（25）・Journal of Second Language Writing（21）・Reading and Writing（19）・JoWR（16）・Written Communication（15）。母集団に無かった Computers and Composition と Journal of Second Language Writing を、漏れの確かめで出た誌として第 6 節の S・A・B1 に当てる（当てる前の第 3 節には無かったと記録する）。C3 かつ本人ごとの語（234 本）は 1 誌あたり 6 本以下で、まとまって出る誌は無い。
+
+読み取れること:
+- 打鍵の記録（T1）の読者がまとまっているのは書く過程の 3 誌（JoWR・Reading and Writing・Written Communication）で、そこでは打鍵の記録の測り方・モデル化の方法の論文が毎年載っている。JoWR には、書き手ごとの振る舞いの一貫性（T3 に近い問い）を扱う 2026 年の論文がある。
+- 本人ごとと共有の比べ（T3）の論文が 2 本以上ある誌は、外した MBR を除くと無い。T3 の読者は特定の誌にまとまっていない。
+- この論文の 2 つのデータの一次は CHI 2022（CoAuthor）と JEDM 2023（CS1）。
+- 打鍵のダイナミクスの認証の誌（IEEE TBIOM・Computers & Security）は打鍵を扱うが、課題が本人の識別で、予測の比べの読者ではない。
 
 ## 8. R・D〜H（上位の誌）
 
