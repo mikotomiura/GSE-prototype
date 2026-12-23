@@ -63,7 +63,7 @@ v2 の 1 次を通った 15 誌から MBR を外した 14 誌と、v2 で未照�
 
 ## 6. 1 次の篩い（S・A・B1）
 
-取得（2026-12-23）: サブエージェント 2 本（general-purpose・sonnet・curl で原文を保存・scratchpad `venue4/a`・`venue4/b`）が 22 誌の頁を取り、判定に使う逐語 31 件をメインが保存した原文に grep で当てて 31 件とも在った（3 件は HTML の強調のタグで分かれていたので、文脈を出して確かめた）。curl が止められた誌（SAGE・Wiley・Elsevier・IEEE の Cloudflare・Incapsula・418）はメインが Chrome で範囲の頁を開き、`innerText` から切り出した（Written Communication・JEM・Computers and Composition・CHB・IJHCS・Computers & Security・Pervasive and Mobile Computing・JSLW・IEEE TBIOM・IEEE TLT）。Psychological Methods は v2 の 12-17 の Chrome の原文を使う。
+取得（2026-12-23）: サブエージェント 2 本（general-purpose・sonnet・curl で原文を保存・scratchpad `venue4/a`・`venue4/b`）が 22 誌の頁を取り、判定に使う逐語 31 件をメインが保存した原文に grep で当てて 31 件とも在った（3 件は HTML の強調のタグで分かれていたので、文脈を出して確かめた）。curl が止められた誌（SAGE・Wiley・Elsevier・IEEE の Cloudflare・Incapsula・418）はメインが Chrome で（IEEE の 3 誌は IEEE Xplore の About。人間確認は出なかった）範囲の頁を開き、`innerText` から切り出した（Written Communication・JEM・Computers and Composition・CHB・IJHCS・Computers & Security・Pervasive and Mobile Computing・JSLW・IEEE TBIOM・IEEE TLT）。Psychological Methods は v2 の 12-17 の Chrome の原文を使う。
 
 B1 の書き方: T1（打鍵の記録・書く過程の記録）か T3（本人ごとと共有の比べ）を「名指す」か、「一般の語に含まれるだけ」か、「無い」か。
 
@@ -80,8 +80,8 @@ B1 の書き方: T1（打鍵の記録・書く過程の記録）か T3（本人�
 | Computers and Composition（漏れの確かめ） | — | — | 一般の語だけ: "devoted to exploring the use of computers in writing classes, writing programs, and writing research" | 外す（B1） |
 | JSLW（漏れの確かめ） | — | — | 第二言語に限る: "L2 writers' composing processes"。この論文のデータは第二言語の書き手の記録ではない | 外す（B1） |
 | JLA | 0 | 受ける（ただし "must make explicit their significance for the wider field of learning analytics"） | 学習に限る: "collecting, analysing and reporting data with the specific intent to improve learning" | 外す（B1） |
-| IEEE TBIOM | 未照合 | 範囲の外: "recognizing people through their physiological or behavioral traits" | 打鍵は扱うが課題は本人の識別 | 外す（A） |
-| IEEE TLT | 未照合 | — | 一般の語だけ: "covers all advances in learning technologies and their applications"（IEEE CS の旧頁の文） | 外す（B1） |
+| IEEE TBIOM | 未照合 | 範囲の外: "recognizing people through their physiological or behavioral traits"（協議会の頁と IEEE Xplore の About で同じ文） | 打鍵は扱うが課題は本人の識別 | 外す（A） |
+| IEEE TLT | 未照合 | — | 学習の道具に限る: "covers all advances in learning technologies and their applications" ・ 列挙に "personalized and adaptive learning systems"（12-23 に IEEE Xplore の About で確かめた。本人ごとと共有の比べ方の問いは名指さない） | 外す（B1） |
 | CHB | — | — | 一般の語だけ: "examining the use of computers from a psychological perspective" | 外す（B1） |
 | IJHCS | — | — | 一般の語だけ（研究領域の列挙に keystroke・typing・personali・user model の語は 0。近いのは "Empirical studies of user behaviour"・"Adaptive user interfaces"） | 外す（B1） |
 | Computers & Security・Pervasive and Mobile Computing | — | — | 情報セキュリティ・常時接続の計算（keystroke の語は範囲の文に 0） | 外す（B1） |
@@ -92,7 +92,8 @@ B1 の書き方: T1（打鍵の記録・書く過程の記録）か T3（本人�
 | LSAE | 0 | 範囲の外: "Empirical articles should use data from national or international large-scale assessment programs" | — | 外す（A） |
 | Statistics and Computing | **外す**: "all submissions received from 1 July 2026 are subject to an article publication charge (APC)" | — | — | 外す（S） |
 | Machine Learning・ADAC・JDS・JAIR・TMLR・DMLR | 0 か未照合 | JAIR は拒む（"Papers that are better suited for publication in a more specialised venue"） | 機械学習・データ解析の一般 | 外す（B1） |
-| IEEE TAC・IwC・BIT・IJHCI・JEBS・BJMSP | 未照合（curl も止められ、Chrome でも取りに行かなかった） | 未照合 | 未照合 | 未照合。B2 で主題に近い論文が 0〜1 本で、B1 を通っても第 5 節の 2 の順で上の 2 誌を越えない |
+| IEEE TAC | 未照合 | — | 感情に限る: "the design of systems that can recognize, interpret, and simulate human emotions and related affective phenomena"（IEEE Xplore の About） | 外す（B1） |
+| IwC・BIT・IJHCI・JEBS・BJMSP | 未照合（curl も止められ、Chrome でも取りに行かなかった） | 未照合 | 未照合 | 未照合。B2 で主題に近い論文が 0〜1 本で、B1 を通っても第 5 節の 2 の順で上の 2 誌を越えない |
 
 通った誌: **JoWR と Reading and Writing の 2 誌**（第 5 節の 1）。どちらも T1（書く過程の記録）を名指し、T3 は名指さない。T3 を名指す誌は母集団に 1 つも無かった（MBR の C1 の系譜は方法の一般の読者で、編集長はそれを読者が違うと判断した）。
 
@@ -131,8 +132,71 @@ B1 の書き方: T1（打鍵の記録・書く過程の記録）か T3（本人�
 
 ## 8. R・D〜H（上位の誌）
 
-（このあとに書く）
+取得（2026-12-23）: サブエージェント 1 本（general-purpose・sonnet）が 2 誌の最近の近い論文 5 本ずつの無料の全文（JoWR は誌の PDF、Reading and Writing は Springer の OA の PDF）と規程の頁を `venue4/r/` に保存し、pypdf で読んだ。判定に使う逐語 13 件をメインが保存した本文に当て、13 件とも在った（4 件は PDF の改行・字の間の空白・HTML のタグで分かれていたので文脈を出して確かめた）。語数は抄録の後から References の前まで（表・キャプション・柱・宣言を含む・±5%）。
+
+### 8.1 JoWR
+
+R（5 本・どれも 2025〜2026 年）:
+
+| 本 | 語数 | 貢献の種類 | 方法 | 書き手の中の安定 | 否定・注意の知見 |
+|---|---|---|---|---|---|
+| J1 Writing traits（2026） | 約 8,370 | 実証（行動の安定の仮説の検定） | 打鍵＋視線・確認的因子分析・階層クラスタ・ベイズの混合モデル（brms・ベイズ因子） | **中心の問い**（30 人×3 課題の間でクラスタが保たれるか） | 出来の差は無し（"We found no evidence that these differed in effectiveness"）・同じジャンルの課題に限る |
+| J2 Phase to phase（2025） | 約 11,320 | 新しい手法と、その正直な評価 | 打鍵の 5 特徴量のベイズの変化点検出・手の注釈と照合 | なし | **あり**（抄録 "mediocre accuracy ranging from 31% exact agreement to 49% agreement within 60 seconds"） |
+| J3 Sentence-centric modeling（2025） | 約 12,090 | 新しいモデルと道具 | 規則と NLP・正解との照合 | なし | 限界の節だけ |
+| J4 KLiCKe corpus（2025） | 約 9,300 | コーパス（資源）と例示の研究 | 線形回帰（書き手をまとめる） | なし（今後の使い道に個人差を挙げる） | なし |
+| J5 Pauses in two languages（2025） | 約 9,120 | 実証 | 順序の混合ロジスティック回帰（書き手は変量切片 "to control for any idiosyncratic behaviour"） | なし（書き手は撹乱の変量） | 一部（語の間の休止は熟達の指標にならない） |
+
+- 読み取り: 打鍵の記録の測り方・モデルの評価・資源の論文が並び、手法の評価で否定寄りの結果を抄録に書く論文（J2）がある。統計は混合モデル・ベイズ・変化点まで。本人ごとの系列モデル（HMM・マルコフ連鎖）の予測の比べは無い。J1 は「書き手ごとの振る舞いが課題をまたいで保たれるか」を問い、この論文が開いたまま残す問い（残りが書き手の安定した差を映すか・第 1 節 T3）と同じ方向にある。この論文はその問いに、予測の比べを強くすると書き手ごとのモデルの得の大半が消えるという、比べ方の側の注意を足す位置に立てる。
+- D: 新しさを問わないとの明言は無い。"We also welcome methods papers"（手法の論文は "Findings must be unpublished, but could be new analysis of already-reported data, and do not necessarily need to test strong hypotheses"）。
+- E（逐語）: "We desk-reject a very high proportion of submissions because they lie outside our scope, including all papers where the main focus is analysis of published text and /or where findings fail to make a contribution to understanding that extends beyond the specific context in which data were collected." ・ "double-blind peer reviewed with a high rejection rate (above 90%)"。機械学習の評価の論文として読まれると「範囲の外」に当たる危険がある。書く過程の研究への含意（書き手の特性・書き手ごとの支援）を序論の問いに置く必要がある。
+- F: "Please restrict your paper to 8000 words in length, excluding tables, references, and abstract." 今の本文 7,656 語（キャプションを含む）は縮めずに収まる。抄録 "max. 200 words"（今 200）・キーワード "max. 5"（今 6 → 1 つ外す）。
+- プレプリント: 規程の頁に preprint の文は無い（about・submissions・aims・access・privacy で確かめた。policies の頁は中身が返らなかった）。投稿の条件は "Papers must be submitted on the understanding that they have not been published elsewhere (except in the form of an abstract or as part of a published lecture, review, or thesis)"。プレプリントがこれに当たるかは定義されていない → 未照合。投稿の前に編集室に問い合わせるか、カバーレターで開示する。
+- データ: "we require that authors make data publicly available when papers are accepted for publication"。この論文は公開データ 2 つとコード（Zenodo）なので満たす。
+- G: 重なりなし。H: 二重盲。初回判定の日数の記載なし。
+
+### 8.2 Reading and Writing
+
+R（5 本・2022〜2023 年）:
+
+| 本 | 語数 | 貢献の種類 | 方法 | 書き手の中の安定 | 否定・注意の知見 |
+|---|---|---|---|---|---|
+| R1 Non-linearity of multi-session writing（2023） | 約 10,480 | 新しい測度と手法 | 1 人の小説家の約 400 セッションの記述と探索のクラスタ（"an exploratory cluster analysis rather than a statistical testing of hypotheses"） | 1 人のセッション間の変動を記述だけ | 限界の節だけ |
+| R2 RQA of typing（2022） | 約 12,750 | 新しい測度（手引きつき）と実証 | 再帰定量化分析・混合の分散分析・回帰 | なし | 「RQA の見込みと限界」の節 |
+| R3 Measures of pause duration（Torrance・2022） | 約 12,600 | **既存の作法の批判**と新しい測度 | 参加者ごとの混合分布のあてはめと比べ | 参加者ごとにあてはめるが、セッション間は見ない | **あり**（閾値で休止を切る従来の作法は "fail to capture the complexity of the cognitive processes"） |
+| R4 Typing while visually attending（2023） | 約 10,330 | 手法（道具と手順） | 記述・混合モデル | なし | なし |
+| R5 Transforming sequences（2022） | 約 12,055 | 新しい手法と道具 | 規則と NLP | なし | 誤りの分析 |
+
+- 読み取り: 打鍵の記録の方法の論文が載り、既存の作法を批判して代わりを示す論文（R3）がある。R3 は参加者ごとにモデルをあてはめる点でもこの論文に近い。本人ごとと共有の予測の比べは無い。
+- D: 明言なし。E: 査読に回さない理由の文は見つからなかった。範囲は読み書きの技能の過程・習得・喪失で、読者は教育・心理・言語の広い層（"one of the most highly cited journals in Education, Educational Research, and Educational Psychology"）。
+- F: "The manuscript should be no longer than 9000 words or ca. 35 double spaced A-4 pages, including references, tables, etcetera." 今は本文 7,656 語＋参考文献 約 2,150 語（MBR に出した PDF の References 以降を pypdf で数えた）＋表で 1 万語を超え、約 1,000 語以上を補足へ移す必要がある。ただし R の 5 本は表と宣言を含めて 1 万〜1.3 万語で、上限がどこまで厳しく当てられているかは分からない。抄録 150〜250 語。
+- プレプリント: 認める（Springer Nature の方針・逐語 "Posting of preprints is not considered prior publication and will not jeopardize consideration at Springer Nature journals."・開示を求める "Authors should disclose details of preprint posting, including DOI and licensing terms, upon submission"）。誌の投稿規程の頁は Springer の共通の型で、誌に固有の文は確かめていない。
+- G: 重なりなし（BRM とは別の誌）。H: 二重盲（"This journal follows a double-blind reviewing procedure."）。初回判定の日数の記載なし。
 
 ## 9. 表と推奨
 
-（このあとに書く）
+| 誌 | S | A | B1 | B2（打鍵の記録の論文・題の読み直し） | R（T3・T4 に当たる最近の論文） | D | E | F | プレプリント | G |
+|---|---|---|---|---|---|---|---|---|---|---|
+| JoWR | 0（ダイヤモンド OA） | 受ける（手法の論文を明記） | T1 名指す | 87 本中 9 | J1（書き手の中の安定）・J2（手法の評価の否定寄りの結果） | 明言なし | 範囲の外の desk reject が多いと明言・棄却率 90% 超 | 8,000 語で縮めずに収まる | 文なし（未照合） | なし |
+| Reading and Writing | 購読の枠で 0（hybrid） | 受ける | T1 名指す | 655 本中 7 | R3（既存の作法の批判・参加者ごとのあてはめ） | 明言なし | 文なし | 参考文献込み 9,000 語で約 1,000 語以上を移す | 認める（明記） | なし |
+
+第 5 節の決め方の当てはめ:
+1. S・A・B1 を通る誌は JoWR と Reading and Writing（第 6 節）。
+2. R の証拠: 両誌とも T4 に当たる論文がある（JoWR は J2・Reading and Writing は R3）。T3 に近い論文は JoWR にだけある（J1 は、この論文が開いたまま残す「書き手の安定した差」の問いを、書く過程の研究の中で直接問うている）。B2 の密度も JoWR が高い（87 本中 9・Reading and Writing は 655 本中 7）。→ JoWR を上に置く。
+3. E の危険は JoWR の方が大きい（範囲の外の desk reject を明言）。ただし第 5 節の 3 は 2 で同じ順位のときに使う規則で、2 で順が付いたので推奨は変わらない。危険は書き直し（下）で下げる。
+
+**推奨: Journal of Writing Research。** 次点: Reading and Writing。
+
+推奨の理由: 打鍵の記録の測り方とモデルの評価を毎号載せる読者がまとまっていて、書き手ごとの振る舞いが保たれるかを問う論文（J1）が同じ誌で 2026 年に出ている。この論文の持ち帰り（書き手ごとのモデルの得を言う前に、本人の 1 次マルコフ連鎖と、他の人で選んだ強い共有モデルと比べる）は、その問いを打鍵の予測で調べる人への作法の注意として読ませられる。分量は今のまま収まり、費用は 0、他の論文との重なりも無い。
+
+JoWR に出すときに書き直すもの（主張と数値は変えない）:
+- 序論の問いの置き方: 「行動の記録の個人化の評価の作法」から、「打鍵の記録で書き手ごとの振る舞いや書き手ごとのモデルを主張するとき、比べ方で何が変わるか」へ。J1（書き手の特性）・R3（参加者ごとの休止の混合分布）・J2（局面の自動同定）を関連研究に入れ、書く過程の研究で書き手ごとのモデルが使われる場面を示す（引く前に citation-ssot で登録する）。
+- 考察: 書く過程の研究者への含意（書き手の特性を予測の得で示すときの比べの相手・残りが書き手の安定した差を映すかは開いたまま）。
+- 心理の方法論の読者向けの段（MBR 用に足した経験ベイズの比べなど）は残すが、書く過程の読者に要らない説明は補足へ移す。キーワードを 5 つに、APA 7 で二重盲の版を作る（to_mbr.py と同じく変換で作り、main.tex は変えない）。
+- プレプリント: 投稿の前に、Zenodo のプレプリント（10.5281/zenodo.24402361）があることを開示して扱いを編集室に問い合わせる（問い合わせの送信は研究者）。認められなければ次点へ。
+
+次点（Reading and Writing）の理由と条件: プレプリントを明記して認め、既存の作法を批判する方法の論文（R3）が載っている。ただし読者は読み書きの技能の広い層で、打鍵の記録の読者の密度は JoWR より低い。参考文献込み 9,000 語に収めるため、約 1,000 語以上を補足へ移す必要がある。
+
+判定の限界（研究者に伝える）:
+- 本人ごとと共有の比べ（T3）を範囲に名指す誌は、母集団 35 誌（第 3 節の 33 誌＋漏れの確かめの 2 誌）に 1 つも無かった。どの誌に出しても、この論文の問いは誌の中心ではなく、読者の主題（書く過程の記録）に寄せて見せる形になる。MBR の外れは、問いの側（方法論の一般）に寄せて外れた。v3 はデータの側（書く過程の記録）に寄せる判断である。
+- R は各誌 5 本で、近い論文から選んだ（無作為ではない）。JoWR に HMM やマルコフ連鎖の系列モデルの論文が載っているかは、5 本の中には無かったことしか言えない。
+- 原文を取れていない誌が 5 誌ある（IwC・BIT・IJHCI・JEBS・BJMSP・第 6 節）。
