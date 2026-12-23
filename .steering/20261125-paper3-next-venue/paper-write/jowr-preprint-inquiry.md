@@ -29,3 +29,6 @@ Mikoto Miura
 （メモ: ライセンスは 2026-12-23 に Zenodo の API で cc-by-4.0・版 "v1 (manuscript before peer review)" を確かめた。要約の数字は出していない（凍結した値の言い換えだけ）。所属と送り先は研究者が足す。）
 
 （2026-12-24: 宛先は jowr.org/jowr/contact の連絡先（Mark Torrance 教授・mark.torrance@ntu.ac.uk。頁の Cloudflare の難読化を解いて確かめた）。研究者の許可（「コネクタで作成してから送信していい・文面を確認して OK したら送信」）で Gmail の下書きを作った: draft id r-661086811745389500（cross-review の後に文面を直して作り直した: r-7544445167294268709。古い方は消した）。冒頭は "Dear Professor Torrance,"、所属は題の頁と同じ "Independent researcher, Hiroshima, Japan"。送信は研究者の OK の後。）
+
+（2026-12-24 追記: 研究者の指摘「メールの文章長すぎじゃない」で、プレプリントの問いを主にし、要約を 1 文に縮めた版に替えた。件名 "Pre-submission enquiry: manuscript with an existing preprint"。下書き r4996084381247384305（前の r-7544445167294268709 は消した）。上の長い文面は記録として残す。送るのは研究者の OK の後。）
+（2026-12-24 送信: 研究者の OK（「それで送って」）で下書き r4996084381247384305 を送った。Gmail のメッセージ id 1a2a3fdb841a74c8・スレッド id 1a2a3fc3e9ef1ccf・ラベル SENT。返事が来たら添え状のプレプリントの段落を直す。）
