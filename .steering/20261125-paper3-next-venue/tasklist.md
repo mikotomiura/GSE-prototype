@@ -44,4 +44,6 @@
 
 ## MBR の結果（判断 30・2026-12-23）
 - [x] desk reject（範囲と読者・「より専門の誌」を勧められた）を decisions.md に原文で記録
-- [ ] 次の投稿先を研究者が決める → 規程を一次で読み、別の変換を作る（paper-write Step 0）
+- [x] 次の投稿先を研究者が決める → venue-fit-v3.md（35 誌・基準を当てる前に固定）→ JoWR（判断 31）
+- [ ] JoWR の編集室にプレプリントの扱いを問い合わせる（下書き paper-write/jowr-preprint-inquiry.md・送信は研究者）
+- [ ] JoWR の様式へ移す（to_jowr.py・序論の問いを書く過程の研究へ・J1/R3/J2 を citation-ssot で登録・キーワード 5・APA 7 二重盲）→ 測る → attack-me（revision・E は JoWR の一次で接地）→ 投稿（研究者）
