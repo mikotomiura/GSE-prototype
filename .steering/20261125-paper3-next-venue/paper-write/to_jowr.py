@@ -129,18 +129,18 @@ doc = once(doc, "\\authorsnames{Anonymous}\n\\authorsaffiliations{Anonymous}\n",
            "\\authorsnames{\\mbox{}}\n\\authorsaffiliations{\\mbox{}}\n", "anonymous")
 
 ABSTRACT = (
-    r"Keystroke logs are increasingly used to model each writer separately, to describe "
-    r"habitual writing processes or to tailor support. Such per-writer models are often credited because "
-    r"they predict the writer's later sessions better than one model fitted to other writers. In two public "
-    r"keystroke datasets, this check was passed by a wide margin for reasons unrelated to the writer. Each "
-    r"second of typing was coded as one of 26 symbols describing the rhythm of the preceding 30 seconds. In "
-    r"co-writing sessions, a per-writer hidden Markov model predicted later sessions much better than the "
+    r"Keystroke logs are used to model each writer separately, to describe writing processes or "
+    r"to tailor support. Such models are credited when they predict a writer's later sessions better "
+    r"than a model fitted to other writers. This check can be passed by a wide margin "
+    r"without showing stable writer differences. Each second of typing was coded as one of 26 symbols "
+    r"describing the rhythm of the preceding 30 seconds, in overlapping windows. In sessions written with a "
+    r"language-model assistant, a per-writer three-state hidden Markov model predicted later sessions much better than the "
     r"same model fitted to other writers (about 17\% lower perplexity), yet worse than every writer's own "
     r"first-order Markov chain. Against a stronger shared structure chosen on other writers, the per-writer "
     r"advantage fell to about 0.05\% more probability per symbol, or 0.3\% to 0.5\% with smoothing also "
     r"chosen on other writers (post hoc), medians more than an order of magnitude below the median gain. "
-    r"Whether this remainder reflects stable writer differences could not be determined. In programming "
-    r"data, the shared model itself was chosen. Analyses were exploratory, with grids widened after seeing "
+    r"Whether this remainder reflects stable writer differences could not be determined. In programming-course "
+    r"data, the procedure selected the shared model itself. Analyses were exploratory, with grids widened after seeing "
     r"results. Before reading per-writer advantages as evidence about writers, researchers should compare "
     r"them with both baselines."
 )
@@ -170,25 +170,26 @@ INTRO_Q = (
     r"writer is whether it predicts the writer's later sessions better than a single model fitted to other "
     r"writers."
     "\n\n"
-    r"This paper asks what that test shows, and finds that it can be passed by a wide margin for reasons "
-    r"that have little to do with the writer. If the form of model misses how strongly each second of typing "
+    r"This paper asks what that test shows, and finds that it can be passed by a wide margin without "
+    r"showing that writers differ in stable ways. If the form of model misses how strongly each second of typing "
     r"depends on the second before, a version fitted to one writer can beat the same form fitted to other "
     r"writers by a wide margin: differences in how often each writer produces each symbol, and differences "
-    r"that carry over from the writer's recent sessions, then show as a large gain. Such a margin says that "
-    r"the shared model is weak, not that the writer has a stable way of typing. Two inexpensive comparisons "
+    r"that carry over from the writer's recent sessions, then show as a large gain. Such a margin shows that "
+    r"the shared model is weak; it does not by itself show that the writer has a stable way of typing. Two inexpensive comparisons "
     r"reveal this: the writer's own first-order Markov chain, and a shared model whose stronger structure "
     r"is chosen on other writers. In sessions of writers composing with a language-model assistant, a "
-    r"per-writer HMM had a large advantage over its shared counterpart but predicted worse than the "
-    r"writer's own chain for every writer, and against the stronger shared model most of its advantage "
-    r"disappeared."
+    r"per-writer three-state HMM had a large advantage over its shared counterpart but predicted worse than "
+    r"the writer's own chain for every writer, and against the stronger shared model far less of an "
+    r"advantage remained."
     "\n\n"
     r"The distinction matters when per-writer models are read as evidence of writing traits or used to "
-    r"choose how to support a writer. An advantage that a stronger shared model removes is not a "
-    r"description of the writer, and a per-writer model that predicts worse than the writer's own chain is "
-    r"not the one to tailor support with. Whether writers' keystroke behavior is stable is not settled here "
-    r"in either direction: a small advantage remains, and we could not tell whether it reflects stable "
-    r"differences between writers. What the paper offers is a way of making the comparison that such claims "
-    r"rest on, together with an account of what the comparison can and cannot detect."
+    r"choose how to support a writer. A large advantage over a weak shared model does not by itself "
+    r"describe the writer, and, for the symbols and the predictive aim studied here, a per-writer model that "
+    r"predicts worse than the writer's own chain gives no reason to choose it. Whether writers' keystroke "
+    r"behavior is stable is not settled here in either direction: a small advantage remains, we could not "
+    r"tell whether it reflects stable differences between writers, and the results do not speak against "
+    r"per-writer sequence models in general. What the paper offers is a way of making the comparison that "
+    r"such claims rest on, with a report of what it detected in synthetic writers and what it did not."
 )
 doc = para(doc, "Whether to model each person separately is a recurring question", INTRO_Q, "intro question")
 INTRO_PRIOR = (
@@ -225,10 +226,14 @@ RELATED_WRITING = (
     r"compared them by a fit criterion within each participant's data, and recommended comparing writers "
     r"through the parameters of a common set of distributions rather than through separately chosen ones. "
     r"Learner-dependent HMMs of keystroke features computed over 30-second frames have been compared with a "
-    r"shared HMM on the same data \citep{Uto2020}. Baselines matter in this literature: in predicting the "
+    r"shared HMM on the same data \citep{Uto2020}. These studies probe what is particular to a writer in "
+    r"three ways: whether a writer's profile recurs across tasks, how separately fitted distributions differ "
+    r"between writers, and whether writer-specific parameters fit the same data better than shared ones. The "
+    r"comparison studied here asks instead whether a writer's own model predicts the writer's later sessions "
+    r"better than models that use other writers. Baselines matter in this literature: in predicting the "
     r"grade of a summary from keystroke features, none of the regression models outperformed a baseline that "
-    r"predicted the mean grade \citep{Conijn2022}, and methods papers report the modest agreement of automated "
-    r"keystroke analyses with human annotation \citep{Conijn2025}. We ask the corresponding question for "
+    r"predicted the mean grade \citep{Conijn2022}, and automated keystroke analyses have been reported to "
+    r"agree only modestly with human annotation \citep{Conijn2025}. We ask the corresponding question for "
     r"per-writer sequence models: what they are compared with when they are credited."
     "\n\n"
 )
@@ -318,8 +323,10 @@ doc = once(doc, "\\section{Discussion}\\label{sec:discussion}\n\nOn CoAuthor, fo
 doc = once(doc, "\\paragraph{What the remainder means for a designer.} The protocol returns a decision for a panel, "
                 "not an estimate of a per-person difference.",
            "\\paragraph{What this means for writing research and support.} A claim that writers differ in stable "
-           "ways rests on the remainder, which here could not be attributed to such differences "
-           "(Section~\\ref{sec:limits}). For tailoring support, the protocol returns a decision for a panel, not an "
+           "ways needs more than a gain over a same-structure shared model. Here the remainder against the "
+           "stronger shared model could not be attributed to such differences (Section~\\ref{sec:limits}), and "
+           "planted stable differences also raised the gain (Section~\\ref{sec:res-source}), so neither difference "
+           "settles the question alone. For tailoring support, the protocol returns a decision for a panel, not an "
            "estimate of a per-person difference.", "discussion: implications")
 RELATION_WRITING = (
     r"\paragraph{Relation to earlier findings.} The results do not contradict evidence that writers' "
@@ -327,9 +334,10 @@ RELATION_WRITING = (
     r"measures of pausing, revising, reviewing and linearity, whereas we ask whether a writer's own sequence "
     r"model predicts the writer's later sessions better than a strong shared model. Stable differences in "
     r"such measures need not show as an advantage in predicting the next second's symbol, for example if "
-    r"they are small beside the dependence between consecutive seconds; this was not tested here. The choice "
-    r"between per-person and common distributions that \citet{Hall2024} made by fit within each "
-    r"participant's data can also be made by predicting the writer's later data, as here. The pattern matches"
+    r"they are small beside the dependence between consecutive seconds; this was not tested here. "
+    r"\citet{Hall2024} chose the distributions for each participant by a fit criterion within that "
+    r"participant's data; such a choice could also be judged by predicting the writer's later data, as here. "
+    r"The pattern matches"
 )
 doc = once(doc, r"\paragraph{Relation to earlier findings.} The pattern matches", RELATION_WRITING,
            "discussion: relation to writing research")
@@ -344,14 +352,166 @@ doc = once(doc, "An exploratory ranking check, which asks a different question (
 
 # ---------------------------------------------------------------- limitations (decision 35)
 QUALITY = (
-    r"\item \emph{Writing quality.} The per-person advantage was not related to writing quality: CoAuthor has "
-    r"writers' ratings of their satisfaction with and ownership of each text but no rated quality, and we did "
-    r"not use the assignment grades documented for CS1. With remainders far below the largest planted "
-    r"difference that the protocol did not reliably detect (Section~\ref{sec:res-sens}), a relation to "
-    r"quality could not be read in either direction; it would first need records that lower this limit, such "
-    r"as more sessions per writer or sessions on different days." "\n"
+    r"\item \emph{Writing quality.} We did not examine how the per-writer advantage relates to writing "
+    r"quality: CoAuthor has writers' ratings of their satisfaction with and ownership of each text but no "
+    r"rated quality, and we did not use the assignment grades documented for CS1. Such a relation would need "
+    r"its own design." "\n"
 )
 doc = once(doc, "\\item \\emph{Panels.}", QUALITY + "\\item \\emph{Panels.}", "limitation: writing quality")
+
+# ---------------------------------------------------------------- attack-me revision-jowr round 1 (decision 40)
+# Introduction: no "the ratio" or grid caveats repeated in contribution (1); scope "collected", not "stated once".
+doc = once(doc, " (Sections~\\ref{sec:res-hmm} to~\\ref{sec:res-smooth}; the candidate grids were widened after seeing "
+                "results). The ratio is descriptive (Section~\\ref{sec:res-source} for what it does not show).",
+           " (Sections~\\ref{sec:res-hmm} to~\\ref{sec:res-smooth}).", "R1: contribution (1) caveats")
+doc = once(doc, "a split of the writers between choice and report checks the optimism of the choice",
+           "a split of the writers between choice and report checks whether choosing and reporting on the same "
+           "writers inflates the remainder", "R1: split check wording (R3 M3)")
+doc = once(doc, "and their scope is stated once, in Section~\\ref{sec:limits}.",
+           "and their scope is collected in Section~\\ref{sec:limits}.", "R1: scope collected")
+# Related work: the studies outside writing research go to S1; a short summary stays (verdict D).
+doc, rel_gains = take_para(doc, "\\paragraph{Per-person gains and their comparisons.}", "take gains")
+RELATED_GAINS_SHORT = (
+    r"\paragraph{Per-person gains and their comparisons.}" "\n"
+    r"Outside writing research, reported per-person gains range from small to large, and the size tracks the "
+    r"comparison: a person-mean baseline can beat general models \citep{Aalbers2023}, whereas large gains are "
+    r"reported against a single general model or with splits that mix a person's records across training and "
+    r"test \citep{Weiss2012,Taylor2020,Meegahapola2022}, which can inflate accuracy \citep{Saeb2017,Little2017}; "
+    r"further studies are in \Sref{1}." "\n\n"
+)
+doc = once(doc, "\\paragraph{Keystroke dynamics.}", RELATED_GAINS_SHORT + "\\paragraph{Keystroke dynamics.}",
+           "R1: gains summary")
+doc = once(doc, "\nThat comparison is made within the data used for fitting; we compare on later data from the same person.",
+           "\nThe comparison of \\citet{Shirley2010} is made within the data used for fitting; we compare on later "
+           "data from the same person.", "R1: That comparison (R1 M6)")
+# Methods.
+doc = once(doc, "with a language-model assistant, in sessions of about 11 minutes \\citep{Lee2022}.",
+           "with a language-model assistant, in sessions of about 11 minutes \\citep{Lee2022}; writers could request "
+           "suggestions and accept them into the text. Only the writer's own key presses are coded: text inserted "
+           "from suggestions enters the symbols only as elapsed time (\\Sref{3}).", "R1: CoAuthor conditions (F)")
+doc = once(doc, "; we also call its students writers.",
+           "; its students, who write program code, are included when we say writers below.", "R1: CS1 students (J)")
+doc = once(doc, "median flight time, share of deletions, mean burst length,",
+           "median flight time, share of deletions, mean length of typing runs (presses less than 200\\,ms apart),",
+           "R1: burst (K)")
+doc = once(doc, "We use HMMs with 3 and 10 hidden states (83 and 349 free parameters).",
+           "We use HMMs with 3 hidden states (83 free parameters; a 10-state HMM is reported in \\Sref{11}).",
+           "R1: 10 states (R1 M9)")
+doc = once(doc, "the model has no person-level intercept, and $\\tau$ is chosen on other writers' predictions (\\Sref{4}, \\Sref{17}).",
+           "the model has no person-level intercept, and $\\tau$ is chosen on other writers' predictions (\\Sref{4}). "
+           "A post hoc empirical Bayes estimate of $\\tau$ is not an estimate of how much writers differ and is not "
+           "used as support (\\Sref{17}).", "R1: empirical Bayes caveat back (audit 2-3)")
+doc = once(doc, "on all units of all other writers except their held-out units (writers outside the panel included),",
+           "on the units of all other writers except their held-out units (writers with no more units than are held "
+           "out contribute all of them),", "R1: shared units rule (Codex 4)")
+doc = once(doc, "Three checks reuse the stored fits (\\Sref{9}).", "Details of three checks are in \\Sref{9}.",
+           "R1: stored fits (Codex 7)")
+doc = once(doc, "training symbols are per-writer medians.}", "training and held-out symbols are per-writer medians.}",
+           "R1: table 1 caption (Codex 8)")
+# Results.
+doc = once(doc, "rather than the writer; the next two sections test this.",
+           "rather than the writer; Sections~\\ref{sec:res-smooth} and~\\ref{sec:synthetic} test this.", "R1: 276 (R3 m1)")
+doc, res_step = cut(doc, "\\subsection{Is the drop of the gain due to the step or to the number of symbols? (post hoc)}\\label{sec:res-step}\n",
+                    "\n% @@UB-SLOT results:", "R1: cut res-step (E Major-5)")
+doc = once(doc, "(\\Sref{13}). Section~\\ref{sec:res-step} asks whether this drop of the gain reflects the step or the "
+                "number of symbols.",
+           "(\\Sref{13}). At an equal number of symbols, a contiguous stretch at the 1-second step did not keep, in "
+           "the median, the gain that the coarser step lost, so the drop followed the number of symbols more than the "
+           "step; the reading was not stable at $k=15$ and the components of the step were not separated (post hoc; "
+           "\\Sref{15}).", "R1: res-step summary")
+res_step = once(res_step, "\\subsection{Is the drop of the gain due to the step or to the number of symbols? (post hoc)}\\label{sec:res-step}\n",
+                "\\paragraph{Step or number of symbols (summary).} ", "R1: res-step header")
+res_step = once(res_step, "The prespecified rules and sentences, committed before the code and the data, are in \\Sref{15}.",
+                "The prespecified rules and sentences, committed before the code and the data, follow.",
+                "R1: res-step self reference")
+# Section 5 seams (verdict C).
+doc = once(doc, "The results above concern real writers. This section reports synthetic writers, built to learn how small "
+                "a per-person difference the protocol can return, and two checks of what the same-structure gain responds to.",
+           "This section uses synthetic writers to learn how small a per-writer difference the protocol can return, "
+           "and reports two checks of what the same-structure gain responds to.", "R1: section 5 opening")
+doc = once(doc, "To learn how small a per-person difference the protocol can return, we generated synthetic writers",
+           "We generated synthetic writers", "R1: 373 repeat")
+doc = once(doc, "Finally we asked whether a remainder like the real one needs per-person differences at all.",
+           "We asked whether a remainder like the real one needs per-person differences at all.", "R1: 376 Finally")
+# Discussion: the multilevel hypothesis moves to S4 with the seed caveat (verdict B; R2 M6).
+MULTI_HYP_OLD = between(doc, " As a hypothesis not tested here, the same appearance may arise in multilevel HMMs:",
+                        " Learner-dependent HMMs of writing used", "multilevel hypothesis")
+doc = once(doc, " As a hypothesis not tested here, the same appearance may arise in multilevel HMMs:" + MULTI_HYP_OLD,
+           " Whether a shared structure that misses this dependence also makes person-specific parameters in "
+           "multilevel HMMs look more different than they are is a hypothesis discussed in \\Sref{4}.",
+           "R1: multilevel hypothesis to S4")
+MULTI_HYP = ("As a hypothesis not tested here, the same appearance may arise in multilevel HMMs:" + MULTI_HYP_OLD).strip()
+MULTI_HYP = once(MULTI_HYP, "(Section~\\ref{sec:res-source}, \\Sref{16}), so",
+                 "(Section~\\ref{sec:res-source}, \\Sref{16}; how the gain responded to stable differences was not stable "
+                 "across seeds at $k=5$), so", "R1: 2.5 and 4 seed caveat (verdict B)")
+# Discussion: relation to earlier findings before the implications (E Minor-3).
+doc, rel_earlier = take_para(doc, "\\paragraph{Relation to earlier findings.}", "take relation")
+doc = once(doc, "\\paragraph{What this means for writing research and support.}",
+           rel_earlier + "\n\n\\paragraph{What this means for writing research and support.}", "R1: relation first")
+# Recommendations as a procedure (verdict E, K; R1 M2; R3 M4).
+doc = once(doc, "three practices changed or would have sharpened the reading here:",
+           "three practices changed or would have sharpened the reading here. They apply to any coding of keystroke "
+           "logs into discrete symbols, although only the coding of Section~\\ref{sec:symbols} was studied:",
+           "R1: procedure scope")
+doc = once(doc, "(done here post hoc, for one structure);",
+           "(done here post hoc, for one structure); in the synthetic writers this comparison recovered only about 1\\% "
+           "of a stable planted difference (Section~\\ref{sec:res-source}), so a small remainder is not evidence that "
+           "writers do not differ;", "R1: 1% caveat (R1 M2)")
+doc = once(doc, "and a nested design that removes the target person from the other people's shared models were not evaluated.",
+           "and a nested design that removes the target person from the other people's shared models were not evaluated. "
+           "These practices come from one exploratory panel; the writers set aside before the analysis "
+           "(Section~\\ref{sec:data}) remain for a confirmatory test.", "R1: holdout (R3 M4)")
+# Limitations: the co-writing conditions (verdict F).
+doc = once(doc, "The finding rests on CoAuthor, with CS1 as a boundary case,",
+           "The finding rests on CoAuthor, whose stories and essays, written with suggestions available, were not "
+           "separated, with CS1 as a boundary case,", "R1: limitations genre (F)")
+# Conclusion: the recommendations in full (audit 2-2).
+doc = once(doc, "studies should also compare with the person's own first-order Markov chain and with a stronger shared "
+                "model chosen on other people, and report the symbolization together with the comparison.",
+           "studies should also compare with the person's own first-order Markov chain and with a stronger shared "
+           "model whose structure, shrinkage and smoothing are chosen on other people, report the smallest planted "
+           "difference the comparison detects, and report the symbolization together with the comparison.",
+           "R1: conclusion recommendations")
+
+def rest_of_line(text: str, start: str, tag: str) -> str:
+    if text.count(start) != 1:
+        sys.exit(f"{TAG} {tag}: start found {text.count(start)} times")
+    i = text.find(start) + len(start)
+    return text[i:text.find("\n", i)]
+
+
+# Length for the UB slot (E Minor-2, Minor-5; verdict G): shorter contributions, discussion opening and limitations;
+# the details of two limitations move to S8 and S10.
+doc = once(doc, ", so the gain is not a reason to choose that model, and a stronger shared model chosen on other people "
+                "leaves a median remainder more than an order of magnitude smaller, so the gain does not show an advantage "
+                "beyond that model (Sections",
+           ", and a stronger shared model chosen on other people leaves a median remainder more than an order of "
+           "magnitude smaller (Sections", "R1: contribution (1) shorter")
+C3_OLD = rest_of_line(doc, "(3) A reporting practice: ", "contribution (3)")
+doc = once(doc, "(3) A reporting practice: " + C3_OLD + "\n",
+           "(3) A reporting practice: synthetic writers with planted differences and a swap of the writer's data state "
+           "what a remainder can and cannot be attributed to, and a split of the writers between choice and report "
+           "checks whether choosing and reporting on the same writers inflates it (Sections~\\ref{sec:res-smooth} "
+           "and~\\ref{sec:res-sens}). Here neither remainder could be attributed to stable differences between "
+           "writers, and no planted level tested at the fixed base smoothing was reliably detected; authors and "
+           "reviewers can ask for the detection limit a protocol reaches next to any reported remainder.\n",
+           "R1: contribution (3) shorter")
+DISC_OLD = rest_of_line(doc, " The writer's own first-order chain, itself a per-person sequence model, checks whether", "discussion opening")
+doc = once(doc, " The writer's own first-order chain, itself a per-person sequence model, checks whether" + DISC_OLD + "\n",
+           " The writer's own first-order chain checks whether the HMM's structure competes in prediction, and the "
+           "stronger shared structure checks what the per-person fit adds beyond it "
+           "(Sections~\\ref{sec:res-hmm} to~\\ref{sec:res-smooth}).\n", "R1: discussion opening shorter")
+LIM_STATUS = rest_of_line(doc, "\\item \\emph{Status of the analyses.} ", "limitation status")
+doc = once(doc, "\\item \\emph{Status of the analyses.} " + LIM_STATUS + "\n",
+           "\\item \\emph{Status of the analyses.} The analyses were designed one after another after seeing earlier "
+           "results, and every analysis marked post hoc came after seeing results; the extensions of the $\\tau$ grid "
+           "and the structure families may favor a smaller remainder, and several choices sit at a grid edge "
+           "(details in \\Sref{8}).\n", "R1: limitation status shorter")
+LIM_SYNTH = rest_of_line(doc, "\\item \\emph{Synthetic check.} ", "limitation synthetic")
+doc = once(doc, "\\item \\emph{Synthetic check.} " + LIM_SYNTH + "\n",
+           "\\item \\emph{Synthetic check.} Detection was calibrated at the fixed base smoothing only, with one "
+           "generator whose smoothing effect is 2.4 times the real one and which has no topics, record shapes or "
+           "drift between sessions (details in \\Sref{10}).\n", "R1: limitation synthetic shorter")
 
 # ---------------------------------------------------------------- back matter
 AI = between(doc, "\\section*{Declaration of generative AI use}\n", "\n\n\\printbibliography", "AI declaration")
@@ -382,9 +542,12 @@ pics = re.findall(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", figs, flags=
 if len(pics) != 4:
     sys.exit(f"{TAG} expected 4 tikzpictures in mbr-figures.tex, found {len(pics)}")
 for name, pic, (_, cap) in zip(("example", "scheme", "k", "step"), pics, caps):
-    doc = once(doc, "\\refstepcounter{figure}\\label{fig:" + name + "}%\n",
-               "\\begin{figure}[tbp]\n\\centering\n" + pic + "\n\\caption{" + cap.strip() + "}\\label{fig:" + name
-               + "}\n\\end{figure}\n", "figure " + name)
+    _fig = ("\\begin{figure}[tbp]\n\\centering\n" + pic + "\n\\caption{" + cap.strip() + "}\\label{fig:" + name
+            + "}\n\\end{figure}\n")
+    if name == "step":  # moved with the comparison of steps to S15 (attack-me round 1)
+        res_step = once(res_step, "\\refstepcounter{figure}\\label{fig:step}%\n", _fig, "figure step (S15)")
+    else:
+        doc = once(doc, "\\refstepcounter{figure}\\label{fig:" + name + "}%\n", _fig, "figure " + name)
 doc = once(doc, "\n\\processdelayedfloats\n\\clearpage\n\\section*{Figure captions}\n" + captions, "\n", "drop caption list")
 
 # ---------------------------------------------------------------- appendix (supplementary material S1--S17)
@@ -419,11 +582,30 @@ s_body = re.sub(r"Figure~([34])(?!\d)", lambda m: "Figure~\\ref{" + FIG[m.group(
 s_body = once(s_body, "\\centering\\scriptsize\\setlength{\\tabcolsep}{2.8pt}\n\\caption{CoAuthor 15-session panel (17 writers).}",
               "\\centering\\scriptsize\\setlength{\\tabcolsep}{1.6pt}\n\\caption{CoAuthor 15-session panel (17 writers).}", "S11 table")
 # Paragraphs moved from the body for length (paper-write Step 2).
-s_body = once(s_body, "\\Ssec{2}{", "\\paragraph{Further related work.} The following two paragraphs give the related "
-              "work on pooled, multilevel and adapted models that the main text summarizes in "
-              "Section~\\ref{sec:related}.\n\n" + rel_pooled + "\n\n" + rel_adapt + "\n\n\\Ssec{2}{", "S1: moved related work")
-s_body = once(s_body, "\\Ssec{5}{", "\\paragraph{Relation to multilevel HMMs.} " + MULTI_MOVED.strip() + "\n\n\\Ssec{5}{",
-              "S4: moved multilevel caveat")
+s_body = once(s_body, "\\Ssec{2}{", "\\paragraph{Further related work.} The following paragraphs give the related "
+              "work on per-person gains outside writing research and on pooled, multilevel and adapted models that the "
+              "main text summarizes in Section~\\ref{sec:related}.\n\n" + rel_gains + "\n\n" + rel_pooled + "\n\n"
+              + rel_adapt + "\n\n\\Ssec{2}{", "S1: moved related work")
+s_body = once(s_body, "\\Ssec{5}{", "\\paragraph{Relation to multilevel HMMs.} " + MULTI_MOVED.strip() + " "
+              + MULTI_HYP + "\n\n\\Ssec{5}{", "S4: moved multilevel caveat and hypothesis")
+# attack-me round 1 (decision 40): CoAuthor events (Codex 5, verdict F); the comparison of steps (E Major-5);
+# table notes instead of footnote marks (verdict I).
+s_body = once(s_body, " Inserted text is used for its length only;",
+              " In CoAuthor only events from the writer count as key presses: one-character insertions, deletions and "
+              "cursor moves; suggestion events, insertions by the language model and insertions of more than one "
+              "character are not key presses and enter the symbols only as elapsed time. Inserted text is used for its "
+              "length only;", "S3: CoAuthor events")
+s_body = once(s_body, "\\Ssec{9}{", "\\paragraph{Limitations in detail.} " + LIM_STATUS.strip() + "\n\n\\Ssec{9}{",
+              "S8: limitation in detail")
+s_body = once(s_body, "\\Ssec{11}{", "\\paragraph{Limitations in detail.} " + LIM_SYNTH.strip() + "\n\n\\Ssec{11}{",
+              "S10: limitation in detail")
+s_body = once(s_body, "\\Ssec{15}{Comparison of steps in unsmoothed symbols}\n",
+              "\\Ssec{15}{Comparison of steps in unsmoothed symbols}\n\n" + res_step.strip() + "\n\n", "S15: summary from the text")
+for _i, _l in enumerate("abcd", 1):
+    _mark = "\\footnotemark[" + str(_i) + "]"
+    if s_body.count(_mark) != 2:
+        sys.exit(f"{TAG} footnote mark {_i} found {s_body.count(_mark)} times")
+    s_body = s_body.replace(_mark, "\\textsuperscript{" + _l + "}")
 if re.search(r"(Section|Table|Figure)~\d", s_body):
     sys.exit(f"{TAG} hard-coded reference left in the appendix: {re.search(r'(Section|Table|Figure)~[0-9.]+', s_body).group(0)}")
 APPENDIX = (
@@ -435,6 +617,17 @@ APPENDIX = (
     + s_intro.strip() + "\n\n" + s_body.strip() + "\n\\par\\endgroup\n"
 )
 doc = once(doc, "\\printbibliography\n", "\\printbibliography\n\n" + APPENDIX, "appendix")
+
+# The comparison of steps is now in S15 (attack-me round 1, E Major-5).
+doc = once(doc, "Sections~\\ref{sec:res-chain} and~\\ref{sec:res-step}", "Section~\\ref{sec:res-chain} and \\Sref{15}",
+           "res-step refs (contribution 2)")
+doc = doc.replace("Section~\\ref{sec:res-step}", "\\Sref{15}")
+if "sec:res-step" in doc:
+    sys.exit(f"{TAG} reference to the moved section sec:res-step left")
+# Figure 1 panel labels in italics, not bold (format guidelines; attack-me round 1).
+if doc.count("font=\\figfont\\bfseries") != 3:
+    sys.exit(f"{TAG} figure 1 bold labels not found 3 times")
+doc = doc.replace("font=\\figfont\\bfseries", "font=\\figfont\\itshape")
 
 # ---------------------------------------------------------------- at most three heading levels
 n_par = doc.count("\\paragraph{")
@@ -468,6 +661,10 @@ _body, n_noind = re.subn(r"(\n\\(?:(?:sub)?section\*?|Ssec\{[^}]*\})\{[^\n]*\}(?
                          r"(?=[A-Za-z]|\\textit\{|\\emph\{|Figure~|Table~)", r"\1\\noindent ", _body)
 doc = _pre + "\\begin{document}" + _body
 
+# ---------------------------------------------------------------- per-writer throughout (decision 40 (4))
+n_pw = doc.count("per-person") + doc.count("Per-person")
+doc = doc.replace("per-person", "per-writer").replace("Per-person", "Per-writer")
+
 # ---------------------------------------------------------------- title page
 TITLE = between(doc, "\\title{", "}\n\\shorttitle", "title")
 TITLEPAGE = (
@@ -480,7 +677,7 @@ TITLEPAGE = (
     "\\textit{Professional affiliation.} Independent researcher, Hiroshima, Japan\n\n"
     "\\textit{Email.} \\texttt{mmiura.network@gmail.com}\n\n"
     "\\textit{Corresponding author and mailing address.} Mikoto Miura, @@MAILING-ADDRESS\n\n"
-    "\\textit{Suggested running head.} Per-person sequence models\n\n"
+    "\\textit{Suggested running head.} Per-writer sequence models\n\n"
     "\\textit{Abstract.} " + ABSTRACT + "\n\n"
     "\\textit{Keywords.} " + KEYWORDS + "\n"
     "\\end{document}\n"

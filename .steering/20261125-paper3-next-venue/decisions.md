@@ -363,3 +363,14 @@
 - 選んだ理由: この 3 つは心理の方法の読み手（MBR）に向けて書いたもので、書く過程の研究の読み手には要約で足りる。凍結した結果・主張・数字は動かしていない（本文と MBR の数字の集合を比べ、JoWR にだけある数は図 1 の作り例・注釈の日付・SHA-256・90 だけ）。
 - 版面: 本文は規程の 11 pt・単一の行間・字下げ 1 cm。付録だけ元の補足資料の版面（余白 0.9 in・10 pt）にした。表の固定幅がそこに合わせてあり、規程は付録の版面を定めていないため。
 - 結果 7,977 語。詳細は length-log.md。
+
+## 判断 40: JoWR 版の attack-me round 1（major）の直しの採否（2026-12-24・研究者の回答）
+- 記録: `attack-me/revision-jowr/round-1/verdict.md`。R1 major・R2 major・R3 minor・E「直してから回す」・Codex major。
+- 研究者の回答（AskUserQuestion・4 問とも推奨を選んだ）:
+  1. 直す一覧（verdict 第 3 節の 1〜15 と Codex の ③④⑥⑦⑧）を承認。凍結した結果と主張は変えない。④（パネル外の書き手の単位の規則）は実験のコードで確かめてから書く。
+  2. 4.5（歩みの比べ）は付録へ移し、本文に要約と図 4 の参照を残す。5.3（大きさの確かめ）は本文に短く残す。前の投稿先での「本文に残す」（MBR の判断）は JoWR 版では 4.5 について改める（理由: 事後で結論に使わず、語数を UB の枠と書く研究の段落に回す）。
+  3. CS1 は本文に境界の例として短く残し、"students" と呼ぶ。
+  4. 題は "Per-person" を "Per-writer" にするだけ（副題は判断 28 のまま）。本文の語も per-writer にそろえる。
+- 判断 39 の記録漏れ: 方法の多層の HMM の段落（mbr.tex:127）を S4 へ移したとき、同じ段落の経験ベイズの留保 "it is not an estimate of how much writers differ and is not used as support" も移していた。直しで本文 3.3 に戻す（監査 2-3）。
+- 直した後は round 2 を回す（attack-me Step 5・major）。
+- 実施（2026-12-24）: to_jowr.py に「attack-me revision-jowr round 1 (decision 40)」の節を足して直した。本文 7,427 語・抄録 200 語・49 頁・ビルドのエラー 0。数の集合は前の版と同じ。共有モデルの単位の規則（Codex ④）は実験のコード（`experiments/20261104-timeseries-tau-extend/scripts/ml.py` の `non_eval`。`20261104-coauthor-ml-improve`・`20261106-tau-mode-candidate` も同じ）で確かめた: 保留の数より多くの単位を持つ書き手は最後の保留の単位を除いた全部、持たない書き手は全部を共有モデルに入れる。CoAuthor の事象の扱いは kit の `adapters/coauthor.py` の docstring と実装で確かめた。直さなかったもの: 用語表の本文で使わない行の移動（E Major-4 の一部）・nats の言い換え（語の定義は序論にある）。E の求めた 1,200〜1,500 語の空きには届かない（約 570 語）。UB の結果を入れるときにもう一度測り、必要なら研究者に問う。
