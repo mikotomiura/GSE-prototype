@@ -299,3 +299,14 @@
   - 自由記述の本文を引用しない（参加者を困らせない・打鍵の本文を外部の LLM に送らない規約とも同じ）。
   - 休止の論文と同じデータを使うので、両方の原稿で重なりを開示する。
 - 次: ファイルの中身（キー名・セッション・キーボードの交替の印）を確かめ、別の日の試験の計算の条件を先に凍結してから回す。
+
+## 判断 34: UB のファイルの中身と、出来の点数の有無を一次で確かめた（2026-12-23）
+
+- UB の置き場所（研究者の言）: マイドライブの `affective-tactility-keystroke/UB-keystroke-dynamics-dataset/`。zip 2 つ: `UB_keystroke_dataset.zip`（SHA-256 `afce922a…94ef0`・127,011,038 B）と `UB_mouse_and_events_dataset.zip`（`d9e2b777…01f4e`）。展開はリポジトリの外（scratchpad）だけ。repo・外部の LLM に打鍵の並びを出していない（下は集計だけ）。
+- Readme（2 頁・pypdf で全文）: 148 人・3 セッション（平均 28 日おき）・1 セッション約 50 分。task 0 = Steve Jobs の講演の書き写し（3 分割）、task 1 = 自由記述（調査の問い 2 つ・場面の描写 1 つ）と日常作業（メール・ウェブ）。ID 001–075 は 3 回とも同じキーボード（baseline）、076–148 は 3 回とも別のキーボード（rotation）。ファイル名は 利用者 3 桁・セッション・キーボード・課題。行は `キー名 KeyDown|KeyUp 時刻(ms)`。
+- 集計（`ub_inspect.py`・scratchpad）: 888 ファイル＝148 人 × 3 セッション × 2 課題で欠け 0。形の崩れた行 0・時刻の逆行 0。KeyDown 2,468,072・KeyUp 2,468,409。キー名は .NET の Keys 名で 104 種（`Back`・`Delete`・`Space`・`Return`・`Tab`・`D0`–`D9`・`Oem*`・`NumPad*`・修飾キー・矢印・`LButton,` など）。baseline は全員キーボード 0、rotation は 73 人全員が 3 種。task 0 のイベント数の中央値 7,334（最少 3,899）・時間の中央値 21.7 分、task 1 は中央値 3,690（最少 300）・18.2 分（最短 0.8 分）。
+- 記号化への含意: 公開キットに UB の adapter を 1 つ足せば同じ記号列が作れる（KeyDown を押下に・キー名を `constants.json` の種類へ写す）。task 1 は自由記述と日常作業が 1 ファイルに混ざり、区切りの印はファイルの中に無い（未確認の点: マウスとイベントの zip で区切れるか）。
+- 判断 32 の (3) の一次:
+  - CoAuthor: 公開のアンケート（"CoAuthor - Metadata & Survey" の Google シート・CSV で取得）に、セッションごとの本人の自己評価がある（"I am satisfied with the story/essay I wrote."・"I feel like the story/essay is mine."・自分で書いた割合）。創作 833 件・論証 625 件。第三者が出来を採点した点数は無い（論文は "Datasets should refrain from imposing a single label or metric." の方針・サブエージェントの報告で、シートの列は自分で確かめた）。
+  - CS1 2021: データに同梱の readme が `students.csv` を "Grades, ACT score, GPA, and major for each student" と書き、Edwards ら 2023（[V243]・ERIC の PDF を pypdf で）は課題ごとの点数を出している（"the median score on the first assignment was 82 (IQR: 47-94) and the median score on the eighth assignment was 39 (IQR: 0-68)"・"along with grades they received"）。手元には `keystrokes.csv` しか無い。Dataverse は curl を 403 で止めた（取るなら Chrome）。
+  - UB: 出来の点数は無い（書き写しの元の文との違いは打ち誤りで、書く出来ではない）。
