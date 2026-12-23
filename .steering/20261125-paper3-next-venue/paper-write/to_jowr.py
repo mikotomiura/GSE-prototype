@@ -665,6 +665,318 @@ doc = _pre + "\\begin{document}" + _body
 n_pw = doc.count("per-person") + doc.count("Per-person")
 doc = doc.replace("per-person", "per-writer").replace("Per-person", "Per-writer")
 
+# ---------------------------------------------------------------- attack-me revision-jowr round 2 (decision 41)
+# Edits on the final text (after the per-writer replacement). Verdict: .steering/.../revision-jowr/round-2/verdict.md.
+
+
+def take_paragraph(text: str, start: str, tag: str):
+    """Remove the paragraph that begins with `start` (up to the next blank line); return (text, paragraph)."""
+    if text.count(start) != 1:
+        sys.exit(f"{TAG} {tag}: paragraph start found {text.count(start)} times")
+    i = text.find(start)
+    j = text.find("\n\n", i)
+    return text[:i] + text[j + 2:], text[i:j]
+
+
+def insert_before(text: str, anchor: str, new: str, tag: str) -> str:
+    if text.count(anchor) != 1:
+        sys.exit(f"{TAG} {tag}: anchor found {text.count(anchor)} times")
+    return text.replace(anchor, new + anchor)
+
+
+# Abstract: no claim about the field's practice; no decomposition; the smoothed symbols (audit D3, D4, M1).
+doc = once(doc, r"Keystroke logs are used to model each writer separately, to describe writing processes or to tailor "
+                r"support. Such models are credited when they predict",
+           r"Keystroke logs are used to model writers separately, to describe writing processes or tailor support. "
+           r"A natural test is whether they predict", "R2: abstract opening")
+doc = once(doc, r"describing the rhythm of the preceding 30 seconds, in overlapping windows.",
+           r"describing the smoothed rhythm of the preceding 30 seconds, in overlapping windows.", "R2: abstract smoothed")
+doc = once(doc, r"the per-writer advantage fell to about", r"the per-writer advantage was about", "R2: abstract fell to")
+ABSTRACT = between(doc, "\\abstract{", "}\n\\keywords", "abstract after round 2")
+n_abs = words(ABSTRACT)
+if n_abs > 200:
+    sys.exit(f"{TAG} abstract has {n_abs} words after round 2 (limit 200)")
+
+# Introduction, second and third paragraphs (R3-2, R3-8, audit D3, D5, Codex 2; E-E6).
+doc = once(doc,
+    r"If the form of model misses how strongly each second of typing depends on the second before, a version fitted "
+    r"to one writer can beat the same form fitted to other writers by a wide margin: differences in how often each "
+    r"writer produces each symbol, and differences that carry over from the writer's recent sessions, then show as a "
+    r"large gain. Such a margin shows that the shared model is weak; it does not by itself show that the writer has a "
+    r"stable way of typing. Two inexpensive comparisons reveal this:",
+    r"A large margin can arise when the form of model misses how strongly each second of typing depends on the second "
+    r"before: a version fitted to one writer then also takes up how often that writer produces each symbol and what "
+    r"carries over from the writer's recent sessions, whether or not these reflect a stable way of typing, and the "
+    r"design does not separate these accounts. Two comparisons check this:", "R2: intro mechanism")
+doc = once(doc, r"and against the stronger shared model far less of an advantage remained.",
+           r"and against the stronger shared model its advantage was far smaller.", "R2: intro remained")
+doc = once(doc, r"with a report of what it detected in synthetic writers and what it did not.",
+           r"with a report of what it detected in synthetic writers and what it did not. The procedure can be applied "
+           r"to other codings of keystrokes into symbols and to other writing data, although only one coding was "
+           r"studied here.", "R2: intro transfer (E-E6)")
+# The search sentence moves to the end of the related work (E-E5).
+doc, _search = take_paragraph(doc, r"For sequence models of keystroke behavior, we found in recorded searches", "R2: search")
+doc = once(doc, r"we compare on later data from the same person. A search record and a table of prior evaluation designs "
+                r"are in \Sref{1}.",
+           r"we compare on later data from the same writer. In recorded searches of OpenAlex, arXiv, the ACL Anthology "
+           r"and EDM proceedings we found no study of sequence models of keystroke behavior that compared a per-writer "
+           r"model with both a stronger shared model and the writer's own simple baseline on the writer's later data; "
+           r"the search record and a table of prior evaluation designs are in \Sref{1}.", "R2: search to related work")
+# Contributions in one paragraph, the procedure first (E-E5, R1-2, audit D2).
+_i = doc.find(r"We do not propose a new estimator.")
+_j = doc.find("% @@UB-SLOT intro")
+if doc.count(r"We do not propose a new estimator.") != 1 or _j < _i:
+    sys.exit(f"{TAG} R2: contributions anchors")
+doc = doc[:_i] + (
+    r"We do not propose a new estimator. The contribution is to the evaluation, in three parts. "
+    r"(1) A procedure for the comparison (Section~\ref{sec:procedure}). The writer's own first-order Markov chain, "
+    r"fitted from counts, is a cheap check that can be fitted from the same training data next to any per-writer "
+    r"sequence model; it exposes a weak comparison when consecutive symbols are strongly dependent, as here, but not "
+    r"with coarser steps (Section~\ref{sec:res-chain} and \Sref{15}). A shared model whose structure, shrinkage and "
+    r"smoothing are chosen on other writers checks what the per-writer fit adds beyond it. "
+    r"(2) A reporting practice: synthetic writers with planted differences, a swap of the writer's data and a split "
+    r"of the writers between choice and report state what a remainder can and cannot be attributed to "
+    r"(Sections~\ref{sec:res-smooth} and~\ref{sec:synthetic}); here no planted level tested in the second null at "
+    r"the fixed base smoothing was reliably detected. "
+    r"(3) An illustrative case: the CoAuthor finding above, for overlapping, smoothed rhythm symbols, with its scope "
+    r"collected in Section~\ref{sec:limits}. The design does not tell whether differences that carry over from "
+    r"earlier sessions show in symbol frequencies, in transitions or in both." "\n") + doc[_j:]
+doc = once(doc, "In programming data (CS1), the shared model itself is chosen.\n\nWe do not propose a new estimator.",
+           "In programming data (CS1), the shared model itself is chosen. We do not propose a new estimator.",
+           "R2: finding and contributions in one paragraph")
+doc = once(doc, r"The evaluation protocol is assembled from established parts (Section~\ref{sec:related}). The analyses "
+                r"are exploratory, and their scope is collected in Section~\ref{sec:limits}.",
+           r"The evaluation protocol is assembled from established parts (Section~\ref{sec:related}), and the analyses "
+           r"are exploratory.", "R2: intro last sentence")
+
+# Related work (R2-5, R2-6; per-person outside writing research, R2-2 and Codex 7).
+doc = once(doc, r"and recent work asks whether they are stable within a writer.",
+           r"and recent work asks whether they are stable within a writer; earlier evidence from questionnaires, "
+           r"think-aloud protocols and observation across tasks is reviewed by \citet{DuxSpeltz2026}.", "R2: classics")
+doc = once(doc, r"and automated keystroke analyses have been reported to agree only modestly with human annotation "
+                r"\citep{Conijn2025}.",
+           r"and an automated procedure that locates the transition from first draft to revision in keystroke logs "
+           r"reached 31\% exact agreement with human annotation (49\% within 60 seconds) \citep{Conijn2025}.",
+           "R2: Conijn2025")
+doc = once(doc, "\\textit{Per-writer gains and their comparisons.}\nOutside writing research, reported per-writer gains",
+           "\\textit{Person-specific gains and their comparisons.}\nOutside writing research, reported person-specific "
+           "gains", "R2: per-person outside writing")
+
+# Methods: the symbols (Codex 3, verdict F); CS1 order (Codex 4).
+doc = once(doc, r"mean length of typing runs (presses less than 200\,ms apart)",
+           r"mean length of typing runs (a run continues while the gap from the previous key release is below 200\,ms)",
+           "R2: typing run definition")
+doc = once(doc, r"and combined into two composite values, not read as states, which are smoothed",
+           r"and combined into two composite values, one weighting deletions, pauses and slow flight times, the other "
+           r"long typing runs, short flight times and few pauses, which are smoothed", "R2: two axes")
+doc = once(doc, r"split into work blocks at gaps of 30 minutes or more; units are ordered in time.",
+           r"split into work blocks at gaps of 30 minutes or more; units are ordered by their first key press "
+           r"(\Sref{2}).", "R2: CS1 order")
+doc = once(doc, r"the held-out units are the last five sessions (CoAuthor) or the last assignment (CS1)",
+           r"the held-out units are the last five sessions (CoAuthor) or the last assignment started (CS1)",
+           "R2: CS1 held-out")
+doc = once(doc, r"\caption{Within the final protocol, the target writer's held-out units enter no fit and no choice "
+                r"(the candidate grids were extended after seeing results; Section~\ref{sec:eval}).",
+           r"\caption{Within the final protocol, the target writer's held-out units enter no fit and no choice.",
+           "R2: scheme caption caveat (E-E4)")
+# Terms of the comparison of steps go to S15 (verdict D).
+doc = once(doc, "Step; coarser grid / contiguous stretch & Seconds between consecutive symbols; symbols every $s$ "
+                "seconds / the same number of consecutive 1-second symbols (\\Sref{15}) \\\\\n"
+                "Drop of the gain & In the comparison of steps (\\Sref{15}, also Sections~\\ref{sec:res-chain} "
+                "and~\\ref{sec:discussion}): median over writers of the gain at the 1-second step minus the gain at "
+                "step $s$ (a step in seconds, not the shrinkage $\\tau$) \\\\\n", "", "R2: step terms out of the table")
+doc = insert_before(doc, r"\noindent \textit{Step or number of symbols (summary).}",
+    r"\noindent \textit{Terms.} Step: seconds between consecutive symbols; coarser grid: symbols every $s$ seconds; "
+    r"contiguous stretch: the same number of consecutive 1-second symbols; drop of the gain: median over writers of "
+    r"the gain at the 1-second step minus the gain at step $s$ (a step in seconds, not the shrinkage $\tau$)."
+    "\n\n", "R2: step terms in S15")
+# The procedure in brief (E-E1, R2-1).
+PROCEDURE = (
+    r"\subsection{The comparison as a procedure}\label{sec:procedure}" "\n"
+    r"\noindent For readers who want to apply the comparison to their own keystroke logs, the steps and the values "
+    r"used here are: (1) code each writer's sessions into discrete symbols using only past key events (here the 26 "
+    r"symbols of Section~\ref{sec:symbols}); (2) for each writer, hold out the latest units and fit three models on "
+    r"the $k$ units before them: the per-writer model, the writer's own first-order Markov chain (training counts "
+    r"plus 0.5) and a shared model of the same structure fitted without the writer (base smoothing as in \Sref{4}); "
+    r"(3) choose the structure, the shrinkage $\tau$ (0 to $10^6$, and the shared model itself) and, if reported, "
+    r"the smoothing on the other writers of the panel, never on the target writer's held-out units, and apply the "
+    r"chosen smoothing to the per-writer fit and the shared model alike; (4) report per-writer minus each comparison "
+    r"model as medians over writers in nats per symbol, with the share of writers favoring the per-writer fit; "
+    r"(5) generate synthetic writers with the panel's numbers of writers and record lengths, plant differences of "
+    r"known size, and report the smallest planted difference the comparison reliably detects and its false-alarm "
+    r"rate (Section~\ref{sec:sens-method}). A remainder below this detection limit is reported as not interpretable "
+    r"as evidence about writers in either direction, and claims then rest on the comparisons with the own chain and "
+    r"with the same-structure shared model. The code for these steps is in the public repository (Author note)."
+    "\n\n")
+doc = insert_before(doc, "\n% ---------------------------------------------------------------------------\n"
+                         "\\section{Results}", "\n" + PROCEDURE.rstrip("\n") + "\n", "R2: procedure subsection")
+
+# Results.
+doc = once(doc, r"\subsection{A three-state HMM fitted per person beats", r"\subsection{A three-state HMM fitted per "
+                r"writer beats", "R2: heading per writer")
+doc = once(doc, r"At an equal number of symbols, a contiguous stretch at the 1-second step did not keep, in the median, "
+                r"the gain that the coarser step lost, so the drop followed the number of symbols more than the step; "
+                r"the reading was not stable at $k=15$ and the components of the step were not separated (post hoc; "
+                r"\Sref{15}).",
+           r"A post hoc comparison at an equal number of symbols did not show that the step itself drives this "
+           r"(\Sref{15}).", "R2: steps sentence (R3-6, Codex 6)")
+doc = once(doc, r"to learn how much of the gain survives when the shared model gets the stronger structure as well",
+           r"to learn how large the per-writer advantage is when the shared model gets the stronger structure as well",
+           "R2: survives (audit D3)")
+doc = once(doc, r"with the \arthree{} it is $10^6$ ($+5.5\times10^{-4}$ and $+7.6\times10^{-4}$ at $k=5$ and 15), and "
+                r"a \arthree{} fitted",
+           r"and with the \arthree{} it is $10^6$ ($+5.5\times10^{-4}$ and $+7.6\times10^{-4}$ at $k=5$ and 15). A "
+           r"\arthree{} fitted", "R2: split sentence (E-E9)")
+doc = once(doc, r"\subsection{The remainder survives a writer split and depends on the smoothing}",
+           r"\subsection{The median remainder is unchanged by a writer split and depends on the smoothing}",
+           "R2: split heading (R3-3)")
+doc, _hmm_refit = take_paragraph(doc, r"In a post hoc check, we refitted the per-writer and shared \hmmthree{}",
+                                 "R2: HMM refit")
+doc = insert_before(doc, r"Does the symmetric remainder need the writer's own data?",
+    r"With the same smoothing multiplier on both sides ($\alpha=0.03$, post hoc), the gain of the \hmmthree{} was "
+    r"$+0.181$ and $+0.171$ at $k=5$ and 15, still more than an order of magnitude above the symmetric remainder "
+    r"(53.7 and 33.0 times; \Sref{9})." "\n\n", "R2: HMM refit short")
+doc = insert_before(doc, r"\noindent \textit{Writer split.} The purpose is to check",
+    r"\noindent \textit{Gain at the multiplier of the symmetric refit.} "
+    + _hmm_refit.replace(r"The intervals of these ratios, how they were read, and the shrinkage chosen for the "
+                         r"\hmmthree{} at this multiplier are in \Sref{9}.",
+                         r"The intervals of these ratios, how they were read, and the shrinkage chosen for the "
+                         r"\hmmthree{} at this multiplier are given below.") + "\n\n", "R2: HMM refit to S9")
+for _cap in (r"(e$-4$ denotes $\times10^{-4}$; share of writers favoring",
+             r"medians of per-writer minus shared in nats per symbol (e$-4$ denotes $\times10^{-4}$)."):
+    doc = once(doc, _cap, _cap.replace(r"denotes $\times10^{-4}$", r"denotes $\times10^{-4}$; $10^{-3}$ nats is "
+                                       r"about 0.1\% more probability per symbol"), "R2: nats in captions (E-E3)")
+# Section 5.3 shortened; the full paragraph goes to S16 (verdict B).
+doc, _s53 = take_paragraph(doc, r"\noindent Two checks added after seeing results (post hoc) report what the "
+                                r"same-structure gain responds to", "R2: 5.3")
+doc = insert_before(doc, "\n% ---------------------------------------------------------------------------\n"
+                         "\\section{Discussion}",
+    "\n" r"\noindent Two checks added after seeing results (post hoc) report what the same-structure gain responds to; "
+    r"they do not test the reading of Section~\ref{sec:res-chain} and do not decompose the gain. First, a zero-order "
+    r"per-writer model of symbol frequencies gained 0.217 and 0.223 nats per symbol over its shared counterpart at "
+    r"$k=5$ and 15, more than the per-writer \hmmthree{}. Second, in synthetic writers given planted differences of "
+    r"$3\times10^{-2}$, the same-structure gain appeared only with differences that carry over from earlier "
+    r"sessions, and with stable differences it was still 36 and 61 times the remainder, so a large ratio of the gain "
+    r"to the remainder does not show that stable differences are absent. At the fixed base smoothing a per-writer "
+    r"\arthree{} of the generator's structure gained over the control only about 1\% of a stable planted difference "
+    r"(median over seeds). Both checks in full, with the frequency tilt, the smaller planted size, the stability "
+    r"across seeds and the prespecified sentences, are in \Sref{16}." "\n", "R2: 5.3 short")
+_s53_full = _s53.replace(r"\noindent Two checks added", r"\noindent \textit{Both checks in full.} Two checks added")
+if not _s53_full.endswith(r" The prespecified sentences, readings and their stability across seeds are in \Sref{16}."):
+    sys.exit(f"{TAG} R2: 5.3 ending changed")
+_s53_full = _s53_full[:-len(r" The prespecified sentences, readings and their stability across seeds are in \Sref{16}.")]
+doc = insert_before(doc, r"\textit{Frequency tilt: construction.}", _s53_full + "\n\n", "R2: 5.3 to S16")
+
+# Discussion (audit M3; R3-3; R1-4, R2-9, Codex 5; R2-13).
+doc = once(doc, r"and it does not show a per-writer improvement beyond a stronger shared model chosen on other people.",
+           r"and it does not show a per-writer improvement beyond a stronger shared model chosen on other writers. "
+           r"This does not speak against per-writer sequence models in general.", "R2: discussion general")
+doc = once(doc, r"and, at the fixed base smoothing, survives a split of the writers between choice and report;",
+           r"and, at the fixed base smoothing, is unchanged in the median by a split of the writers between choice and "
+           r"report;", "R2: discussion split")
+doc = once(doc, r"\citet{Hall2024} chose the distributions for each participant by a fit criterion within that "
+                r"participant's data; such a choice could",
+           r"\citet{Hall2024} compared distributions for each participant by a fit criterion within that "
+           r"participant's data; such a comparison could", "R2: Hall")
+doc = once(doc, r"with our non-overlapping windows the direction of a per-writer gain returned (Section~\ref{sec:res-chain})",
+           r"with our non-overlapping windows the \hmmthree{} beat the own chain (Section~\ref{sec:res-chain})",
+           "R2: non-overlapping")
+# Recommendations refer to the procedure (A, D1, Codex 1; G; verdict E).
+_i = doc.find(r"\textit{Recommendations.}")
+_j = doc.find(r"Assessing an individual on other people trades relevance")
+if doc.count(r"\textit{Recommendations.}") != 1 or _j < _i:
+    sys.exit(f"{TAG} R2: recommendations anchors")
+doc = doc[:_i] + (
+    r"\textit{Recommendations.} For studies that credit per-writer models of keystroke behavior with describing "
+    r"writers or with tailoring support, the procedure of Section~\ref{sec:procedure} changed or would have sharpened "
+    r"the reading here: compare with both the writer's own first-order chain and a stronger shared model fitted "
+    r"without the writer, since beating one does not replace the other; choose structure, shrinkage and smoothing on "
+    r"other writers and apply the smoothing to both models (done here post hoc, for one structure); and report the "
+    r"detection limit at each smoothing that is reported (met here only in part). A small remainder is not evidence "
+    r"that writers do not differ: at the fixed base smoothing a per-writer fit of the generator's structure recovered "
+    r"only about 1\% of a stable planted difference in synthetic writers (Section~\ref{sec:res-source}), and the "
+    r"symmetric refit was not checked on synthetic writers. Second-order chains were not fitted, and in unsmoothed "
+    r"symbols which of the two comparisons wins depends on the step (\Sref{15})." "\n") + doc[_j:]
+# What was established: two sentences that repeat the first paragraph and the introduction (verdict 19).
+doc = once(doc, r" Nor does this design tell whether differences that carry over from earlier sessions, stable or not, show "
+                r"in symbol frequencies, in transitions or in both (Section~\ref{sec:intro}). The gain is not read as a reason "
+                r"to choose the per-writer \hmmthree{} because it loses to the own chain, and not as an improvement beyond the "
+                r"stronger shared model because far less remains against it; the ratio of the gain to the remainder describes "
+                r"this and is not a further reason.", "", "R2: what was established repeats")
+doc = once(doc, r"\noindent For readers who want to apply the comparison to their own keystroke logs, the steps and the values "
+                r"used here are:", r"\noindent The steps of the comparison, with the values used here, are:",
+           "R2: procedure opening")
+# Relation to earlier findings: two sentences shortened (verdict B, word budget).
+doc = once(doc, r" Multilevel analyses estimate how much person-specific parameters vary \citep{Bringmann2013,deHaanRietdijk2017}; "
+                r"here the question was whether they predict a person's later data better, and the answer depended on the "
+                r"comparison.", "", "R2: multilevel sentence")
+doc = once(doc, r"Learner-dependent HMMs of writing used 30-second frames with a 10-second step \citep{Uto2020}, between our "
+                r"two symbolizations; with our non-overlapping windows the \hmmthree{} beat the own chain "
+                r"(Section~\ref{sec:res-chain}), so whether it holds for symbolizations like theirs is open; a 10-second step "
+                r"was among those we varied in unsmoothed symbols (\Sref{15}), but other parts of their symbolization differ.",
+           r"Learner-dependent HMMs of writing used 30-second frames with a 10-second step \citep{Uto2020}, between our "
+           r"two symbolizations; with our non-overlapping windows the \hmmthree{} beat the own chain "
+           r"(Section~\ref{sec:res-chain}), so whether our result holds for symbolizations like theirs is open (\Sref{15}).",
+           "R2: Uto sentence")
+
+# Limitations (verdict H; audit M4).
+doc = once(doc, r"whose stories and essays, written with suggestions available, were not separated, with CS1 as a "
+                r"boundary case, and on one quantization of overlapping-window symbols (other symbolizations in "
+                r"Section~\ref{sec:discussion}).",
+           r"whose stories and essays, written with suggestions available, were not separated; because accepted "
+           r"suggestions enter only as elapsed time, differences in suggestion use can appear as differences in rhythm. "
+           r"CS1 is a boundary case, and the symbols are one quantization of overlapping windows, not checked against "
+           r"human annotation of writing processes.", "R2: limits data")
+doc = once(doc, r"Topics and task conditions were not matched between training and held-out sessions,",
+           r"Topics, genres and task conditions were not matched between training and held-out sessions, which can make "
+           r"stable differences harder to see than in same-genre tasks \citep{DuxSpeltz2026},", "R2: limits genre")
+doc = once(doc, r"may favor a smaller remainder, and several choices sit at a grid edge (details in \Sref{8}).",
+           r"may favor a smaller remainder, several choices sit at a grid edge, and a larger shared structure may absorb "
+           r"between-writer differences (details in \Sref{8}).", "R2: limits absorb")
+
+# Conclusion (audit 2-2; R3-11; per writer).
+doc = once(doc, r"with structure and shrinkage chosen on other people, the advantage",
+           r"with structure and shrinkage chosen on other writers, the advantage", "R2: conclusion other writers")
+doc = once(doc, r"Before crediting a gain to per-writer modeling, studies should also compare with the person's own "
+                r"first-order Markov chain and with a stronger shared model whose structure, shrinkage and smoothing "
+                r"are chosen on other people, report the smallest planted difference the comparison detects, and "
+                r"report the symbolization together with the comparison.",
+           r"Before crediting a gain to per-writer modeling, studies should also compare with the writer's own "
+           r"first-order Markov chain and with a stronger shared model whose structure, shrinkage and smoothing are "
+           r"chosen on other writers, with the smoothing applied to both models; report the smallest planted "
+           r"difference the comparison detects at the panel's record length; and report the symbolization together "
+           r"with the comparison. These practices come from one exploratory panel and await a confirmatory test on the "
+           r"writers set aside before the analysis.",
+           "R2: conclusion recommendations")
+doc = once(doc, r" These practices come from one exploratory panel; the writers set aside before the analysis "
+                r"(Section~\ref{sec:data}) remain for a confirmatory test.", "", "R2: discussion confirmatory (to conclusion)")
+
+# Appendix: S2 order (Codex 4), S3 terms and events (Codex 3, R3-10, R2-11), S8 commit order (R3-5).
+doc = once(doc, r"A writer's units are ordered in time (CoAuthor sessions by start; CS1 assignments by first key press).",
+           r"A writer's units are ordered in time (CoAuthor sessions by start; CS1 assignments by first key press). "
+           r"Units were not checked for overlap in time: in CS1 a student may return to an earlier assignment after "
+           r"starting a later one, so the held-out assignment is the one started last, not necessarily later than all "
+           r"training work.", "R2: S2 overlap")
+doc = once(doc, r"$f_4$ mean burst length (a burst continues while the gap from the previous release is below 200\,ms)",
+           r"$f_4$ mean typing-run length (a run continues while the gap from the previous release is below 200\,ms)",
+           "R2: S3 f4")
+doc = once(doc, r"Navigation, modifier and function keys are ignored; the buffer holds at most 600 events.",
+           r"Navigation, modifier and function keys are ignored; the buffer holds at most 600 events. The 2\,s and "
+           r"200\,ms thresholds were fixed before the analyses and not tuned on these data.", "R2: S3 thresholds")
+doc = once(doc, r"the second weights burst length, short flight times and few pauses.",
+           r"the second weights typing-run length, short flight times and few pauses.", "R2: S3 axes")
+doc = once(doc, r"one-character insertions, deletions and cursor moves; suggestion events",
+           r"one-character insertions and deletions (cursor moves are kept as navigation keys, which the symbolization "
+           r"ignores); suggestion events", "R2: S3 cursor")
+doc = once(doc, r"were committed to a version-controlled repository before its code or, for reanalyses of stored values, "
+                r"before its computation. Decisions made after seeing results",
+           r"were committed to a version-controlled repository before its code or, for reanalyses of stored values, "
+           r"before its computation. The order of these commits can be traced in the repository history (link given to "
+           r"the editor); commit times are recorded by the authors' machine and are not certified by a third party. "
+           r"Decisions made after seeing results", "R2: S8 commit order")
+if re.search(r"\bburst", doc):
+    sys.exit(f"{TAG} R2: 'burst' left in jowr.tex")
+
 # ---------------------------------------------------------------- title page
 TITLE = between(doc, "\\title{", "}\n\\shorttitle", "title")
 TITLEPAGE = (

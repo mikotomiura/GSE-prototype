@@ -120,3 +120,31 @@ minor:
 1. 直す一覧（第 3 節の 1〜21）の承認。推奨: 承認。どれも言い回し・移し・記述の不足で、凍結した結果と主張は変えない。1〜4 は round 1 の直しが生んだ言い過ぎを戻すもの。5（方法の手順の小節）と 6（5.3 などを付録へ）は E が UB の前に直すよう強く勧めた所で、UB の枠の空きを約 1,100 語にする。
 2. CS1 の時間の重なり（Codex ④）。推奨: 言い方を「開始の順で後の課題」に限り、S2 に重なりを除いていないと書く（公開データで重なりを数えるのは、UB の本計算と同じく後でよい）。
 3. 直した後に round 3 を回すか。推奨: 回さずに閉じる（Step 5: revision の minor は直して投稿へ。直しは主張を根拠の水準へ戻す方向で、新しい主張は足さない）。直しの確かめはメインが verdict の末尾に 1 行ずつ書く。
+
+## 7. 研究者の採否と直しの確かめ（round 3 は回さずに閉じた）
+- 採否（2026-12-24・判断 41）: 1〜21 を承認・CS1 は言い方を限る・round 3 は回さない。
+- 直した版: to_jowr.py の節「attack-me revision-jowr round 2 (decision 41)」で生成した jowr.tex（commit はこの記録と同じ commit）。本文 7,221 語（前 7,427・−206）・抄録 198 語・50 頁・エラー 0・未定義の参照 0。数の集合は e4767740 と比べて加わった数が 31（Conijn 2025 の公表値）だけ、消えた数は 0。
+- 1 つずつ（jowr.tex を grep と目で確かめた）:
+  1. 直った。推奨 (2) を推奨の段落の 2 文目に移し "at the fixed base smoothing a per-writer fit of the generator's structure recovered only about 1%" と "the symmetric refit was not checked on synthetic writers" を書いた。旧 69 行の "authors and reviewers can ask ..." は消えた（0 件）。
+  2. 直った。貢献 (2) は "no planted level tested in the second null at the fixed base smoothing was reliably detected"。
+  3. 直った。"A large margin can arise when ..."・"the design does not separate these accounts"。"shows that the shared model is weak"・"inexpensive"・"reveal" は 0 件。
+  4. 直った。"does not survive"・"how much of the gain survives"・"fell to"・"credited when" は 0 件。序論の "far less ... remained" は "its advantage was far smaller" に。抄録の冒頭は "A natural test is whether they predict ..."。図 3（fig:k）の題の "gains far less over its own shared model" は「違う共有モデルに対する差」の但し書きつきで残した（項目の対象の行ではない）。
+  5. 直った。3.5 "The comparison as a procedure"（sec:procedure）を方法の末尾に置き、既定値と判断の規則（"not interpretable as evidence about writers in either direction"）を書いた。考察の推奨は手順への参照つきの 3 文に縮めた。
+  6. 直った。5.3 は本文 4 文（約 150 語）で、全文は S16 の "Both checks in full" に移した。HMM の当て直しは本文 1 文で、全文は S9 の "Gain at the multiplier of the symmetric refit"。4.2 の歩みの文は 1 文に（S15 の要約に同じ内容がある）。序論は所見と貢献を 1 段落にし、検索の文を関連研究の末尾へ。語数は目安の約 6,900 に届かない（7,221）。手順の小節で増えた分を差し引いた結果。
+  7. 直った。本文 3.2 は "a run continues while the gap from the previous key release is below 200 ms" と 2 つの軸の句。S3 の "burst" は 0 件（"typing-run length" に）。S3 のカーソルの移動は "kept as navigation keys, which the symbolization ignores"（kit の adapters/coauthor.py と symbolizer.py に合う）。
+  8. 直った。S2 に "Units were not checked for overlap in time ... the one started last"。本文 3.1 は "ordered by their first key press"、3.4 は "the last assignment started (CS1)"。
+  9. 直った。考察は "the \hmmthree{} beat the own chain"。4.2 の "so the drop followed ..." は 0 件。
+  10. 直った。4.1 の見出しは "fitted per writer"。本文の "person's own" は 0 件（付録の S1 の表と S16 の 1 か所は人一般の文脈で残る）。関連研究の段落は "Person-specific gains and their comparisons" と "person-specific gains"。
+  11. 直った。用語表の 2 行は 0 件で、S15 の冒頭に "Terms." の段落。
+  12. 直った。推奨は "can be applied to any coding"・序論の末尾に "The procedure can be applied to other codings ... although only one coding was studied here"。
+  13. 直った。限界の "Data and symbolization" に提案の使い方の句、"Panels" にジャンルの句（Dux Speltz 2026 を引く）。
+  14. 直った。見出しは "The median remainder is unchanged by a writer split ..."、考察は "is unchanged in the median by a split"。"survives a split" は 0 件。
+  15. 直った。抄録に "smoothed rhythm"。k の範囲は語数の余りが 2 語なので入れていない。
+  16. 直った。考察の第 1 段落に "This does not speak against per-writer sequence models in general."、結論に "with the smoothing applied to both models"・"at the panel's record length"・"await a confirmatory test on the writers set aside before the analysis"（考察の同じ文は結論へ寄せた）。
+  17. 直った。限界の "Status of the analyses" に "a larger shared structure may absorb between-writer differences"。
+  18. 直った。Conijn 2025 は "reached 31% exact agreement with human annotation (49% within 60 seconds)"（論文の抄録の逐語に合わせた）。古典は "reviewed by \citet{DuxSpeltz2026}" の 1 句（§1.1 の要約を本文で確かめた・新しい書誌なし）。Hall は 78 行と考察とも "compared"。
+  19. 一部。図 2（fig:scheme）の題の格子の拡張の但し書きと序論の範囲の文を消し、考察の重なった 2 文と多層の分析の文を消した。表 3・表 4 の題に "$10^{-3}$ nats is about 0.1% more probability per symbol"。274 行は 2 文に分けた。但し書きは 4 か所だけにはなっていない（事後の印は数を出す場所ごとに要る）。
+  20. 直った。S8 に "The order of these commits can be traced in the repository history (link given to the editor); commit times are recorded by the authors' machine and are not certified by a third party."、S3 に "not tuned on these data"。
+  21. 直った（記録）。outline の JoWR 版の段落の末尾と判断 35 の理由 1 に訂正の印。
+- 新しい矛盾: 見つけていない。手順の小節は 3.3〜3.4 の既定値（τ の格子 0〜10^6・自分の連鎖の 0.5・基準の平滑は S4）と同じ値を書き、新しい数を足していない。S9 と S16 に移した段落は語を変えずに移した（S9 の段落の最後の参照だけ "given below" に）。
+- 回さなかった round 3 の資料は作っていない。tmp/ は投稿の材料を作った後に消す。
