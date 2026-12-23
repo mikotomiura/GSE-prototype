@@ -41,3 +41,7 @@
 - [x] (b) verdict 第 3 節の 1〜10 と (a) の結果を to_mbr.py に 1 回で → 測る（頁 40・抄録 200・語数）— 判断 20・36＋4＝40 頁・抄録 200・本文 7,549 語
 - [x] round 3 を回すかを決める — 回した（fcf94643・major・判断 21）
 - [ ] round 3 の直し（verdict 第 3 節の 1〜11・題・経験ベイズを S17 へ・多層の含意）を to_mbr.py に → 測る → round 4 を回すかを Step 5 で決める → handoff next-session-paper3-mbr-round3-fixes.md
+
+## MBR の結果（判断 30・2026-12-23）
+- [x] desk reject（範囲と読者・「より専門の誌」を勧められた）を decisions.md に原文で記録
+- [ ] 次の投稿先を研究者が決める → 規程を一次で読み、別の変換を作る（paper-write Step 0）
