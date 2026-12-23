@@ -334,3 +334,10 @@
   - 読みの規則は記述の言葉の付け方として先に固定した（Q1 は r1 に負ける割合 0.8、Q2 は得が残りの 10 倍）。検定ではない。
   - 合成の検出の限界（第 1 の帰無）は今回は計算しない。主の問いは「得 ≫ 残り」と「安い点検」の再現で、検出の限界は残りの解釈に要るが、論文 3 の値（3×10⁻² を確実には検出しない）を UB に当てはめない、と notes に書く。足すなら別の条件で。
 - adapter の規則（Shift・Ctrl の扱い）は、判断 34 の後に修飾キーの数を集計で確かめてから決めた（自動反復 113 回・Shift の数字と `,` `.` 1,134 回・Ctrl＋文字 2,830 回）。
+
+## 判断 37: UB の提供元の確かめをメールの一次で照らした・論文 3 の目的は伝えていない（2026-12-23）
+
+- 研究者の受信箱（Gmail コネクタ）のスレッド "Request for access to the UB keystroke dynamics dataset for research use" を全文で読んだ（4 通・12-18 〜 12-23）。
+- 確かめが取れていること（判断 33 の記述は正しい）: 研究者は 12-22 に署名した合意書を送り、2 点を問うた（逐語）"1. I am an independent researcher and have no institutional IRB. I would handle the data as described in my first email. Is this acceptable to you?"・"2. ... May I publish aggregate statistics (for example, group means and test-retest correlations), or would you like to approve these as well?"。提供元（Upadhyaya 教授・Yan Sun が cc）は 12-23 02:01 UTC に "Yes and Yes." と答え、リンクを送った（10 日で切れる）。
+- 穴: 研究者が伝えた目的は休止の論文だけ（逐語 "My study asks whether where a writer pauses ... stays the same for the same person across tasks and across days"）。論文 3（書き手ごとの系列モデルの比べ）には触れていない。合意書に目的を縛る条項は無い（判断 33）ので違反ではないが、IRB の可の答えは "as described in my first email" に掛かっている。
+- 扱い: 論文 3 で UB を使う前に、提供元へ「同じデータを 2 本目の論文（書き手ごとの予測モデルの比べ・集計だけ公開）にも使う」と短く知らせて確かめる方が安全。送るかは研究者が決める。返事が来るまで UB の本計算（`next-session-paper3-ub-run.md` の 5）に進まない。実装と合成の対照（1〜4）は進めてよい（実データの記号を作らない）。
