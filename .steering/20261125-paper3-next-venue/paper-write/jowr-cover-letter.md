@@ -1,0 +1,24 @@
+# JoWR の添え状（下書き・2026-12-24・判断 41 の後）
+
+送るのは研究者（投稿と同意は研究者の明示の許可の後）。`@@` の所は研究者が埋める。
+規程の要件（jowr-format.md）: 所属を確かめられる形 / 量的な研究では匿名の生データへの入り方 / 既に報告したデータの再分析ならその文献 / 他所で出版・審査中でない旨 / 出版の権利と共著者の承認 / 8,000 語を大きく超えるなら理由。
+プレプリントの段落は、編集室への問い合わせ（jowr-preprint-inquiry.md）の返事しだいで直す。
+
+---
+
+Dear Editor,
+
+Please consider the enclosed manuscript, "Per-writer sequence models of keystroke behavior: What remains of the gain against stronger comparisons," for publication in the Journal of Writing Research as a research methods article.
+
+Keystroke logs are increasingly used to model writers individually, to describe their writing processes or to tailor support. The manuscript asks what the usual evidence for such models shows: that a model fitted to one writer predicts the writer's later sessions better than a model fitted to other writers. Using public keystroke logs of writers composing with a language-model assistant (CoAuthor) and of students writing program code (CS1), it shows that this test can be passed by a wide margin without showing stable differences between writers, and it gives a procedure for a stronger comparison: the writer's own first-order Markov chain as a cheap check, a shared model whose structure, shrinkage and smoothing are chosen on other writers, and synthetic writers that state what the comparison can detect. Following the journal's description of research methods articles, the introduction and related work state which question of writing research the method serves, the methods section describes the procedure with its default values, and the results illustrate it.
+
+Length and appendix. The main text has about 7,200 words (excluding tables, references and the abstract). The appendix is long (Appendix S1 to S17, about 26 pages) because the analyses were exploratory and designed one after another: it keeps the full record of each check, the ledger of decisions made after seeing results, and the construction of the synthetic writers, so that every number in the main text can be traced. The main text is written to be read without the appendix.
+
+Data and code. Both datasets are public (CoAuthor: the public release archive; CS1: the 2021 release, Harvard Dataverse, doi:10.7910/DVN/BVOF7S); the manuscript reports archive hashes and versions in Appendix S3. The analysis code, the symbolization kit, the hashes of the symbol sequences and the aggregate values are in a public repository: https://github.com/mikotomiura/per-person-keystroke-models (archived at https://doi.org/10.5281/zenodo.25333608). These links identify the author and are therefore withheld from the manuscript; for blind review, an anonymized copy of the code made from the same release can be supplied @@ANON-COPY (研究者: 投稿の画面が補足のファイルを受けるなら同封、受けないなら「求めがあれば送る」). The manuscript is a reanalysis of these published datasets (Lee et al., 2022; Edwards et al., 2023); no new data were collected.
+
+An earlier version of this work is available as a preprint (doi:10.5281/zenodo.24402361), which has not been peer reviewed. The manuscript is not published or under consideration elsewhere. I am the sole author and hold the right to publish it. No funding was received and there are no competing interests. The use of generative AI tools is declared in the author note.
+
+Sincerely,
+Mikoto Miura
+@@AFFILIATION (with a link to a page that shows the author's name)
+@@MAILING-ADDRESS
