@@ -9,6 +9,11 @@
 #   書き換え（v1.2.0）: 2 つの試験の conditions.md の 3 行目の投稿先の名（"MBR 版の"・"revision-mbr"）を
 #   「［公開の写しでは投稿先の名を外した］」に。provenance の conditions_sha256 は置き換える前の版のもの。
 #   Windows（git-bash）で回せるよう git の呼び出しを 300 件ずつに分け、python の書き戻しを LF に固定した。
+# v1.3.0（2026-12-25）: 補足 S18 の別の日の試験（UB）を枝から足した（判断 49）。UB は合意書が再配布を認めないので、
+#   写すのはコード・条件・記録・集計だけ（results/ の追跡済みのファイルは集計と合成の対照だけで、書き手ごとの値は
+#   repo の外にあり追跡していない＝判断 33）。書き換え: run.sh の UB の zip の既定の場所（作業機の Drive のパス）を
+#   <DATA_DIR>/UB_keystroke_dataset.zip に。notes.md の 2 つの見出しの投稿先の名（"revision-jowr"）を伏せる。
+#   provenance の files_sha256 は置き換える前の版のもの。
 # 写す一覧はこのファイルが単一の記録。写した後の検査は出力先の tools/verify.sh。
 # 写さないもの（v1.1.0）: 重みを見る目 v2 の results/realdata/ の main.json・main_before_fix.json・pre.json・
 #   pre_before_fix.json（実データの書き手ごとの値: 並べた AUC と得・書き手ごとの単位の数。Data availability の約束）
@@ -52,6 +57,7 @@ WHOLE=(
   experiments/20261113-null-from-shared
   experiments/20261217-paper3-empirical-bayes-shrinkage   # v1.2.0: S17
   experiments/20261217-paper3-ratio-same-smoothing        # v1.2.0: S9 の同じ平滑どうしの比
+  experiments/20261223-paper3-ub-cross-day                # v1.3.0: S18（UB・集計だけ）
 )
 WHOLE_MAIN=(experiments/20261107-structure-deficit-test)
 EYE_NAME=f11d86c3867769de77766c19902b86843aaca15a  # S14（origin/exp/gse-per-person-weight-eye の v1.1.0 の時点・v1.2.0 で固定）
@@ -104,6 +110,16 @@ keep=(); for f in "${list_e[@]}"; do
   skip=0; for w in "${WITHHELD[@]}"; do [ "$f" = "$w" ] && skip=1; done
   [ "$skip" -eq 1 ] || keep+=("$f")
 done; list_e=("${keep[@]}")
+# v1.3.0: UB の追跡済みの results は集計と合成の対照だけであることを名前で確かめる（書き手ごとの値・名簿・記号を写さない）
+UBD=experiments/20261223-paper3-ub-cross-day
+while IFS= read -r f; do
+  case "$f" in
+    "$UBD"/results/summary.json|"$UBD"/results/tables.md|"$UBD"/results/provenance.json|"$UBD"/results/selftest.json|\
+    "$UBD"/results/timing_synth.json|"$UBD"/results/build_check.json|"$UBD"/results/holdout_check.json|\
+    "$UBD"/results/extract_check.json|"$UBD"/results/mutations/*.json|"$UBD"/results/mutations/*.exit) ;;
+    "$UBD"/results/*) echo "unexpected UB result file (not on the aggregate list): $f" >&2; fail=1 ;;
+  esac
+done < <(printf '%s\n' "${list_b[@]}")
 for d in "${WHOLE_GAIN[@]}"; do add_dir "$GAIN_REF" "$d" all list_g; done
 add_dir "$BRANCH_REF" "$KIT" all list_b
 for f in "${PAPER_FILES[@]}"; do list_b+=("$PAPER/$f"); done
@@ -213,6 +229,24 @@ for d, rnd in (("experiments/20261217-paper3-empirical-bayes-shrinkage", "round-
     assert "MBR" not in s and "mbr" not in s, d
     open(p, "w", encoding="utf-8", newline="\n").write(s)
 print("removed the venue name from the conditions of the two post hoc checks (2 places each)")
+# v1.3.0: UB の run.sh の zip の既定の場所（作業機の Drive のパス・利用者の作業の名を含む）と、notes の見出しの投稿先の名
+d = os.path.join(out, "experiments/20261223-paper3-ub-cross-day")
+p = os.path.join(d, "run.sh")
+s = open(p, encoding="utf-8").read()
+lines = [l for l in s.split("\n") if l.startswith(': "${UB_ZIP:=')]
+assert len(lines) == 1 and "UB_keystroke_dataset.zip" in lines[0], lines
+s = s.replace(lines[0], ': "${UB_ZIP:=$DATA_DIR/UB_keystroke_dataset.zip}"')
+assert "G:/" not in s and "\u30de\u30a4\u30c9\u30e9\u30a4\u30d6" not in s
+open(p, "w", encoding="utf-8", newline="\n").write(s)
+p = os.path.join(d, "notes.md")
+s = open(p, encoding="utf-8").read()
+for r in ("3", "4"):
+    a = "attack-me revision-jowr round " + r + " の後"
+    assert s.count(a) == 1, a
+    s = s.replace(a, "attack-me " + vmark + " round " + r + " の後")
+assert "jowr" not in s.lower()
+open(p, "w", encoding="utf-8", newline="\n").write(s)
+print("UB: replaced the local zip path in run.sh and removed the venue name from notes.md (2 places)")
 PY
 
 export TZ=UTC0

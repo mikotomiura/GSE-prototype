@@ -1373,7 +1373,7 @@ TITLEPAGE = (
     "\\textit{Author.} Mikoto Miura\n\n"
     "\\textit{Professional affiliation.} Independent researcher, Hiroshima, Japan\n\n"
     "\\textit{Email.} \\texttt{mmiura.network@gmail.com}\n\n"
-    "\\textit{Corresponding author and mailing address.} Mikoto Miura, @@MAILING-ADDRESS\n\n"
+    "\\textit{Corresponding author.} Mikoto Miura (email above)\n\n"
     "\\textit{Suggested running head.} Per-writer sequence models\n\n"
     "\\textit{Abstract.} " + ABSTRACT + "\n\n"
     "\\textit{Keywords.} " + KEYWORDS + "\n"
@@ -1398,10 +1398,12 @@ if re.search(r"\\(sub)*paragraph\{|\\subsubsection\{", doc):
 for name, text in (("jowr.tex", doc), ("jowr-titlepage.tex", TITLEPAGE)):
     if re.search(r"[\x00-\x08\x0b-\x1f]", text):
         sys.exit(f"{TAG} control character in {name}")
-# @@ markers may remain only in the title page's mailing address (the UB slots are filled).
+# No @@ marker may remain (the UB slots are filled; the title page gives no mailing address, decision 49).
 for line in doc.split("\n"):
     if "@@" in line and not line.lstrip().startswith("%"):
         sys.exit(f"{TAG} placeholder outside a comment: {line[:80]!r}")
+if "@@" in TITLEPAGE:
+    sys.exit(f"{TAG} placeholder left in the title page")
 n_ub = doc.count("@@UB-SLOT")
 if n_ub != 0:
     sys.exit(f"{TAG} expected no UB slot left, found {n_ub}")
@@ -1415,5 +1417,5 @@ for lab in ("fig:example", "fig:scheme", "fig:k", "fig:step", "sec:synthetic", "
 body = between(doc, "\\section{Introduction}", "\\section*{Author note}", "body for count")
 print(f"{TAG} wrote jowr.tex and jowr-titlepage.tex; abstract {n_abs} words; body about {words(body)} words "
       f"(rough, tables included); {n_par} run-in headings; {n_noind} first paragraphs not indented; appendix references mapped: {_n_sec} sections, "
-      f"{n_tab} tables, {n_fig} figures; UB slots {n_ub}; title page has the mailing-address placeholder: "
-      f"{'@@MAILING-ADDRESS' in TITLEPAGE}")
+      f"{n_tab} tables, {n_fig} figures; UB slots {n_ub}; title page has a placeholder: "
+      f"{'@@' in TITLEPAGE}")

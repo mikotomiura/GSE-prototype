@@ -452,3 +452,23 @@
 - 任意の 4 件（CS1 の役割の 1 文・ヒントの例の置き換え・付録へ移す候補・UB の τ = 0 の収束しなかった件数）は入れない（研究者の選択）。
 - 本文 7,792 → 7,717 語、抄録 200 語、53 頁、エラー 0・未定義 0・"??" 0。数の照合: 加わったのは 0.062・0.072・98（joint choice の値と割合・既存の集計）、消えたのは 49（Conijn 2025 の 60 秒以内の一致）。主の結果と主張は変えていない。
 - attack-me revision-jowr はここで閉じる。tmp/ は消す。次は `next-session-paper3-jowr-submit.md`（図の zip と原稿の PDF）。
+
+## 判断 49: JoWR の投稿の仕上げ 2 の 4 つの答えと、公開リポジトリ v1.3.0 の組み立て（2026-12-25 夜・研究者の選択）
+
+- JoWR（Gmail スレッド `1a2a3fc3e9ef1ccf`・12-24 送信）: 12-25 夜の時点で返事なし（スレッドは送った 1 通だけ・ntu.ac.uk と JoWR の語で 5 日分を検索しても同じ）。添え状のプレプリントの段落は今のまま。
+- 研究者の答え（AskUserQuestion・4 問）: (1) 公開リポジトリの新しい版（UB のコードと集計）を出す（推奨どおり）。(2) 所属は独立研究者（URL の指定なし）。(3) 住所は載せない。(4) 匿名の写しを同封する（推奨どおり）。
+- 題の頁: 住所の行を "Corresponding author. Mikoto Miura (email above)" に（to_jowr.py の TITLEPAGE・@@ が残れば止まる検査を足した）。生成し直して jowr.tex は 1 バイトも変わらず、題の頁だけ 1 行。`C:\jowr-submission\2_title-page.pdf`（1 頁）。
+- 添え状: 所属は "Independent researcher, Hiroshima, Japan"（題の頁と同じ）。名前の載ったページは研究者の ORCID（公開リポジトリの CITATION.cff に既にある公開の値）。住所の代わりにメール。匿名の写しは "is enclosed as a supplementary file"。公開リポジトリの文に "including those computed from the UB dataset" と "release 1.3.0" を足し、版の DOI は予約まで `@@V130-DOI`。
+- 原稿の著者注は版も DOI も書かない（"a public repository with an archived release"）ので、v1.3.0 が出れば今の文で正しい。本文は直さない。
+- 公開リポジトリ v1.3.0（scratchpad の写し・GitHub から clone した v1.2.0 の上にローカルのコミット・push はしていない・ローカルのタグ v1.3.0-local）:
+  - assemble.sh に UB の実験を WHOLE で足し、results/ の追跡済みのファイルが集計と合成の対照の名前の一覧に入ることを確かめる検査を足した。summary.json（797 KB）は中央値・四分位・割合・区間・人数だけで、書き手の番号・書き手ごとの値・最小と最大が無いことを鍵の全部で確かめた。書き手ごとの値は repo の外で追跡していない（判断 33）。
+  - 引き継ぎは「条件文だけ」と書いたが、notes.md も入れた。理由: conditions.md が「notes に書く」と何度も参照し、notes に判断 42〜47 の訂正と読みの取り消し（追記 1〜3）がある。中身は集計だけ（書き手の番号・値・範囲の端なし）。入れない方が記録として不正直になる。公開の前に研究者に見せる。
+  - 書き換え（先例どおり・README に明記）: run.sh の UB の zip の既定の場所（作業機の Drive のパス・作業の名を含む）を `$DATA_DIR/UB_keystroke_dataset.zip` に。notes.md の 2 つの見出しの "revision-jowr" を「［公開の写しでは投稿先の名を外した］」に。provenance の files_sha256 は置き換える前の版（check_pins の KNOWN_LATER に足した）。
+  - 組み直した全体を v1.2.0 と照らした: 加わったのは UB の 65 ファイル、変わったのは来歴の表 2 つと references.bib（原稿が新しく引いた 5 本・Sun 2016 を含む）だけ。main.tex・supplement.tex と他の実験はバイト単位で同じ。
+  - 手で直したもの: README（英・日）の確かめ 18 の行・"eighteen later checks"・データの表に UB（作成者から・再配布不可）・「入れていないもの」に UB の集計だけの理由と holdout.py・開発の写しとの差・データの条件・バッジを "data: not redistributed" に。CITATION.cff と .zenodo.json は版 1.3.0・2026-12-25・抄録に UB の 1 文。docs/conditions-summary.md に UB の条件の英語の要約（原文の全文から Opus が書いた・「事後」は要約の側の注記と明記）。DOI の行は予約まで 25333608 のまま。
+  - 実験のディレクトリの数: v1.2.0 の README は「24」と書いたが実物は 23 だった（v1.2.0 からの誤り）。UB を足した今は 24 で、README の「24」がちょうど正しくなる。
+  - tools の直し（Windows で検査が通るように・意味は変えない）: check_pins.py と check_release.py が os.path.relpath の `\` 区切りのまま `/` 区切りの許可の一覧と照らしていた（判断 27 の「Windows では check_pins と陽性対照が落ちる」の原因）。区切りを `/` にそろえた。
+  - 検査（tools/verify.sh・PYTHONUTF8=1・この機械の Windows）: kit の自己検査と適合・SHA-256 の記録（57 ファイル・一致 896・CRLF 16・既知の後の変更 5・失敗 0）・その陽性対照・README の図・リリースの検査（1,364 ファイル・指摘 0）は通る。赤はリリースの検査の陽性対照の「シンボリックリンク」1 件だけ（git-bash は開発者モードなしでリンクを作れず写しになる・環境の制約。v1.2.0 のタグでも Windows では陽性対照が 34 件落ちる）。
+  - 匿名の写し: make_anon_zip.py がローカルのタグから通った（1,357 ファイル・16.4 MB・著者を示す語 0）。公開の後に本当のタグから作り直す。
+- Zenodo: 新しい版の下書きを作るスクリプト（scratchpad の `pub13/zen_newversion_v130.py`・token はプロセス内で読むだけ）は自動モードの判定（ユーザーの拒否のルール）で止められた（12-17 と同じ）。回避しない。研究者に `!` で流してもらう。
+- /cross-review: 今回は公開リポジトリの手直しと添え状・題の頁で、論文の主張とコードの計算に触れないので回していない（tools の直しは区切りの 3 行）。
