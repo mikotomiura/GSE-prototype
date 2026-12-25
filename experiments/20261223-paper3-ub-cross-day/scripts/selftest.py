@@ -27,7 +27,7 @@ import ub_adapter as AD  # noqa: E402
 NAMES = ["P-XI", "P-BATCH", "P-EM3", "P-AR1", "P-PRIOR", "P-CH", "P-POOL", "P-AR", "P-LEAK", "P-EM2", "P-S", "P-OTH",
          "P-INF", "P-TAU", "P-JOINT", "P-PR1",
          "P-REPLAY", "P-REPLAY03", "P-SYMPRIOR", "P-SELW", "P-SYMCELL", "P-ALPHAW",
-         "P-UBMAP", "P-UBSPLIT", "P-UBHOLD"]
+         "P-UBMAP", "P-UBSPLIT", "P-UBHOLD", "P-MAINQ", "P-SELA", "P-RUN"]
 STICKY = 0.9
 NPROC = 12
 
@@ -595,8 +595,14 @@ def p_ubmap():
             (810, "navigation"), (820, "navigation"), (830, "navigation"), (840, "other"), (850, "punctuation"),
             (860, "punctuation"), (870, "punctuation"), (880, "punctuation"), (890, "other"), (900, "other"), (910, "other"),
             (920, "modifier"), (930, "modifier"), (950, "numeric")]
-    t0, got = AD.presses_from_lines(lines_of(E))
+    st = {}
+    t0, got = AD.presses_from_lines(lines_of(E), st)
     ok = t0 == 200 and got == want
+    # 集計の数（規則には使わない・build_check.json に出す）: Ctrl・Alt・Win の押下中に other になった押下 6 つ・終わりに何も押下中でない
+    ok = ok and st == dict(other_by_ctrl_alt_win=6, held_cawin_at_end=False, held_shift_at_end=False)
+    st2 = {}
+    AD.presses_from_lines(lines_of([("LShiftKey", True, 0), ("LControlKey", True, 1), ("A", True, 2)]), st2)
+    ok = ok and st2 == dict(other_by_ctrl_alt_win=1, held_cawin_at_end=True, held_shift_at_end=True)
     stops = 0
     for bad in (("Foo", True, 1), ("Browse", True, 1), ("Fx", True, 1)):
         try:
@@ -653,6 +659,82 @@ def p_ubhold():
     return dict(passed=bool(ok), kept=len(keep), held_files_present=len(present))
 
 
+# ---------------------------------------------------------------- レビューの後に足した対照（判断 45）
+def p_mainq():
+    """主の量の取り出し（main_quantities）と読み（readings）を、手で作ったセルで照らす（y7: G に hmm3 − r1 を取る）。"""
+    def st(m, neg=0.0):
+        return dict(median=m, q25=m, q75=m, n=10, better_share=0.0, worse_share=neg, ci=None)
+
+    def cell(G, R, Rs, C1, C2, neg):
+        return dict(structs={"hmm3": {"tau_other": {"all/self_minus_pool_same": st(G), "all/self_minus_r1": st(C1, neg)}}},
+                    two_stage={"other": {"two_stage_other": {"all/self_minus_pool_same": st(R), "all/self_minus_r1": st(C2)}}},
+                    sym={"all": {"joint": {"self_minus_poolA": st(Rs)}}})
+    mq = ml.main_quantities(cell(1.0, 2.0, 3.0, 4.0, 5.0, 0.0))
+    ok = [mq[x]["median"] for x in ("G", "R", "Rs", "C_hmm3", "C_two_stage")] == [1.0, 2.0, 3.0, 4.0, 5.0]
+    S = {"a": {"1": cell(1e-2, 1e-4, 1e-4, -1e-3, -1e-3, 0.9), "2": cell(-1e-3, 1e-4, 1e-4, 1e-3, 1e-3, 0.1)},
+         "b": {"1": cell(1e-3, 5e-4, 0.0, -1e-3, -1e-3, 0.6), "2": cell(-1.0, 0.0, 0.0, -1e-3, -1e-3, 0.6)},
+         "c": {"1": cell(1e-2, 2e-3, 0.0, -1e-3, -1e-3, 0.85), "2": cell(1e-2, 2e-3, 0.0, -1e-3, -1e-3, 0.95)}}
+    rd = ml.readings(S)
+    want = {"a": ("再現した", "再現した", "再現しなかった", "再現しなかった（比べの前提が無い）", "k で分かれる", "k で分かれる"),
+            "b": ("部分", "再現しなかった", "部分", "再現しなかった（比べの前提が無い）", "部分", "再現しなかった"),
+            "c": ("再現した", "部分", "再現した", "部分", "再現した", "部分")}
+    got = {p: (r["cells"]["1"]["Q1"], r["cells"]["1"]["Q2"], r["cells"]["2"]["Q1"], r["cells"]["2"]["Q2"], r["Q1"], r["Q2"])
+           for p, r in rd.items()}
+    return dict(passed=bool(ok and got == want), extract_ok=bool(ok), readings_ok=got == want)
+
+
+def p_sela():
+    """α* が書き手で分かれる手の例（6 人・k = 1）: w = 0 だけ α* = 0.03、他は 1。倍率 0.03 では全員 τ = 100 が良く、倍率 1 では
+    全員 τ = 10^6 が良い。w = 0 の対称の選びは v の「w の α*（0.03）での値」を使うので 100、w = 1 は 10^6
+    （y8: v 自身の α* を使うと w = 0 も 10^6 になる）。"""
+    ws = list(range(6))
+    def vals(best):
+        return {t: [(-1.0 + 2e-3) if t == best else (-1.0 - 1e-3), None] for t in map(str, ml.TAUS_FIT)}
+    R = {v: dict(em=dict(k={"1": dict(r1=[-1.1, None])}), sym={"0.03": {"1": vals("100")}, "1": {"1": vals("1000000")}})
+         for v in ws}
+    PA = {v: {"0.03": [-1.0, None], "1": [-1.0, None]} for v in ws}
+    astar = {v: ("0.03" if v == 0 else "1") for v in ws}
+    pj, pt = ml.sym_picks(R, PA, ws, 1, astar)
+    ok = pj[0] == "100" and pt[0] == "100" and pj[1] == "1000000" and pt[1] == "1000000"
+    return dict(passed=bool(ok), picks_w0=[pj[0], pt[0]], picks_w1=[pj[1], pt[1]])
+
+
+def p_run(seed):
+    """run() を合成の obs.pkl（2 課題 × 群ごとに 6 人 × 3 セッション・1 単位 60 記号）で最後まで通す（形と書き出しだけを見る・値は見ない）。"""
+    import pickle
+    import tempfile
+    rng = np.random.default_rng([seed, 31])
+    m = ar_model(rng, 2)
+    obs = {}
+    for u in list(range(1, 7)) + list(range(76, 82)):
+        for ti in range(2):
+            for s, seq in enumerate(H.sample(m, [60] * 3, rng)):
+                obs[("%03d" % u, s, ti)] = dict(group="baseline" if u <= 75 else "rotation", keyboard=0 if u <= 75 else s,
+                                                seq=seq.astype(np.int8), pflag=rng.random(60) < 0.7)
+    old = os.environ.get("GSE_ML_RAW")
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, "obs.pkl")
+        pickle.dump(obs, open(p, "wb"))
+        os.environ["GSE_ML_RAW"] = os.path.join(td, "raw")
+        try:
+            ml.run(p, seed, td, NPROC, run_id="p-run")
+        finally:
+            if old is None:
+                os.environ.pop("GSE_ML_RAW", None)
+            else:
+                os.environ["GSE_ML_RAW"] = old
+        S = json.load(open(os.path.join(td, "summary.json"), encoding="utf-8"))
+        raw = json.load(open(os.path.join(td, "raw.json")))
+        tables = os.path.exists(os.path.join(td, "tables.md"))
+    panels = sorted(S["panels"])
+    ok = panels == ["copy_rot", "copy_same", "free_rot", "free_same"] and tables
+    ok = ok and all(sorted(S["panels"][p]) == ["1", "2"] and S["panels"][p]["1"]["writers"] == 6 for p in panels)
+    ok = ok and all(ml.main_quantities(S["panels"][p][k])["G"]["n"] == 6 for p in panels for k in ("1", "2"))
+    ok = ok and sorted(S["readings"]) == panels and sorted(raw) == ["copy", "free"] and all(len(raw[t]) == 12 for t in raw)
+    ok = ok and all(set(raw[t]["0"]["sym"]) >= {"1"} for t in raw)
+    return dict(passed=bool(ok), panels=panels)
+
+
 # ---------------------------------------------------------------- 入口
 def main(seed, out, only, mut, run_id):
     set_all(mut)
@@ -661,12 +743,12 @@ def main(seed, out, only, mut, run_id):
     R = dict(run_id=run_id, mutate=mut)
     simple = {"P-XI": p_xi, "P-BATCH": p_batch, "P-EM3": p_em3, "P-AR1": p_ar1, "P-PRIOR": p_prior, "P-OTH": p_oth,
               "P-JOINT": p_joint, "P-REPLAY": p_replay, "P-REPLAY03": p_replay03, "P-SYMPRIOR": p_symprior,
-              "P-SELW": p_selw, "P-ALPHAW": p_alphaw}
+              "P-SELW": p_selw, "P-ALPHAW": p_alphaw, "P-RUN": p_run}
     for nm, f in simple.items():
         if nm in want:
             R[nm] = f(seed)
     for nm, f in (("P-S", p_s), ("P-SYMCELL", p_symcell), ("P-UBMAP", p_ubmap), ("P-UBSPLIT", p_ubsplit),
-                  ("P-UBHOLD", p_ubhold)):
+                  ("P-UBHOLD", p_ubhold), ("P-MAINQ", p_mainq), ("P-SELA", p_sela)):
         if nm in want:
             R[nm] = f()
     decs = 0

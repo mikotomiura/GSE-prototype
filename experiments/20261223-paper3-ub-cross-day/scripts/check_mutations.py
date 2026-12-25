@@ -11,7 +11,8 @@ import sys
 NAMED = {"m1": ["P-LEAK"], "m2": ["P-AR1"], "m3": ["P-PRIOR"], "m6": ["P-S"], "m8": ["P-OTH"], "m11": ["P-INF"],
          "m12": ["P-JOINT"], "m13": ["P-PR1"], "m15": ["P-TAU"],
          "y1": ["P-REPLAY"], "y2": ["P-SYMPRIOR"], "y3": ["P-SELW"], "y4": ["P-REPLAY03"], "y5": ["P-SYMCELL"], "y6": ["P-ALPHAW"],
-         "m-ub1": ["P-UBMAP"], "m-ub2": ["P-UBMAP"], "m-ub3": ["P-UBSPLIT"], "m-ub4": ["P-UBHOLD"]}
+         "m-ub1": ["P-UBMAP"], "m-ub2": ["P-UBMAP"], "m-ub3": ["P-UBSPLIT"], "m-ub4": ["P-UBHOLD"],
+         "y7": ["P-MAINQ"], "y8": ["P-SELA"]}
 
 
 def check(d, m, ctls, run_id):

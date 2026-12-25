@@ -63,9 +63,12 @@ def parse_line(line):
     return parts[0], parts[1] == "KeyDown", int(parts[2])
 
 
-def presses_from_lines(lines):
-    """lines: the text lines of one file. Returns (t0, [(t_ms, category), ...])."""
+def presses_from_lines(lines, stats=None):
+    """lines: the text lines of one file. Returns (t0, [(t_ms, category), ...]).
+    If stats is a dict, it receives counts only (not used by the rules): other_by_ctrl_alt_win (presses made "other"
+    because Ctrl / Alt / Win was held), held_cawin_at_end and held_shift_at_end (a modifier still held at the end)."""
     held = set()
+    n_cawin_other = 0
     first = None
     presses = []
     for line in lines:
@@ -86,9 +89,13 @@ def presses_from_lines(lines):
         elif held & CTRL_ALT_WIN:
             base_category(name, False)  # still stop on a name outside the table
             cat = "other"
+            n_cawin_other += 1
         else:
             cat = base_category(name, bool(held & SHIFT) and "m-ub1" not in MUT)
         presses.append((t, cat))
+    if stats is not None:
+        stats.update(other_by_ctrl_alt_win=n_cawin_other, held_cawin_at_end=bool(held & CTRL_ALT_WIN),
+                     held_shift_at_end=bool(held & SHIFT))
     if len(presses) < 2:
         raise ValueError("fewer than two key presses")
     return presses[0][0], presses

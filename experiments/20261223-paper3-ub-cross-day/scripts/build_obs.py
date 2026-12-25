@@ -66,7 +66,8 @@ def symbolize_lines(lines, consts):
     """One file -> (seq, pflag, check counts). Raises ValueError on a name outside the table."""
     lt = AD.line_times(lines)
     reversals = sum(1 for a, b in zip(lt, lt[1:]) if b < a)
-    t0, presses = AD.presses_from_lines(lines)
+    st = {}
+    t0, presses = AD.presses_from_lines(lines, st)
     rows = symbolizer.symbolize(t0, presses, consts)
     rt = np.array([r[0] for r in rows], dtype=np.int64)
     sym = [r[3] for r in rows]
@@ -75,7 +76,21 @@ def symbolize_lines(lines, consts):
     gaps = int((np.diff(rt) > 1000).sum()) if len(rt) > 1 else 0
     keys = np.array(sorted(t for t, _ in presses), dtype=np.int64)
     return (np.array(sym, dtype=np.int8), press_flags(rt, keys),
-            dict(reversals=reversals, sym_ok=sym_ok, grid_ok=grid_ok, rows=len(rt), gaps_over_1s=gaps, presses=len(presses)))
+            dict(reversals=reversals, sym_ok=sym_ok, grid_ok=grid_ok, rows=len(rt), gaps_over_1s=gaps, presses=len(presses), **st))
+
+
+def error_kind(e):
+    """例外の文はファイルの中の語を含みうるので、決めた区分だけを返す（build_check.json は repo の中に書く）。"""
+    s = str(e)
+    if "outside the table" in s:
+        return "key name outside the table"
+    if "malformed" in s or "invalid literal" in s:
+        return "malformed line"
+    if "fewer than two" in s:
+        return "fewer than two key presses"
+    if "sorted" in s or "non-negative" in s:
+        return "time order (symbolizer)"
+    return "other ValueError"
 
 
 def one(args):
@@ -83,7 +98,7 @@ def one(args):
     try:
         seq, pf, ck = symbolize_lines(AD.read_lines(path), consts)
     except ValueError as e:
-        return None, None, dict(error=str(e))
+        return None, None, dict(error=error_kind(e))
     return seq, pf, ck
 
 
@@ -114,7 +129,10 @@ def main():
                 rows_per_unit_quartiles=[float(x) for x in np.quantile([c["rows"] for c in cks], [0.25, 0.5, 0.75],
                                                                        method="inverted_cdf")] if cks else None,
                 units_with_gap_over_1s=int(sum(c["gaps_over_1s"] > 0 for c in cks)),
-                presses_total=int(sum(c["presses"] for c in cks)))
+                presses_total=int(sum(c["presses"] for c in cks)),
+                presses_other_by_ctrl_alt_win=int(sum(c["other_by_ctrl_alt_win"] for c in cks)),
+                units_cawin_held_at_end=int(sum(c["held_cawin_at_end"] for c in cks)),
+                units_shift_held_at_end=int(sum(c["held_shift_at_end"] for c in cks)))
     gate["passed"] = bool(complete and not errs and gate["time_reversals"] == 0 and gate["symbols_not_0_25"] == 0
                           and gate["rows_off_grid"] == 0 and gate["empty_units"] == 0)
     if gate["passed"]:

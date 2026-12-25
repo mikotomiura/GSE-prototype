@@ -8,14 +8,16 @@ UB の形の合成（1 課題・書き手 104 人・各 3 単位・1 単位 1,20
 を測り、2 課題 × 104 人の本計算の見積もり（並べる数 jobs で割る）を出す。
 """
 import json
+import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-import hmm2 as H
-import ml
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hmm2 as H  # noqa: E402
+import ml  # noqa: E402
 
 N_W, L = 104, 1200
 

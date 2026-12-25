@@ -41,7 +41,8 @@ OPPS = ("r1", "pool_same", "pool_hmm3")               # F-b は相手にしな�
 MUT = set()  # m6: 学習に評価の単位を混ぜる・m8: τ 他人の選びに w を入れる・m11: τ = ∞ に全員の共通・
 #              m12: 2 段（他人）に w を入れる・m13: 共通 − r1 を中央値どうしの差・m-ub3: 共通にセッション 2 を入れる・
 #              y1: 対称の当て直しが本計算と別の乱数の開始点を使う・y2: 基に倍率を掛けない・y3: 対称の選びに w を入れる・
-#              y4: 本人に倍率を渡さない・y5: 対称 2 段の τ = ∞ を共通(1) にする・y6: α の選びに w を入れる
+#              y4: 本人に倍率を渡さない・y5: 対称 2 段の τ = ∞ を共通(1) にする・y6: α の選びに w を入れる・
+#              y7: G に hmm3 − r1 を取る・y8: 対称の選びに v 自身の α* を使う
 
 
 def sname(s):
@@ -498,9 +499,9 @@ def sym_picks(results, PA, ws, k, astar):
     mem = lambda w: [v for v in ws if v != w or "y3" in MUT]  # noqa: E731
     pj, pt = {}, {}
     for w in ws:
-        a = astar[w]
-        jv = {v: {t: sym_self(results, PA, v, a, k, t) - results[v]["em"]["k"][str(k)]["r1"][0] for t in cands} for v in ws}
-        tv = {v: {t: (0.0 if t == INF else sym_self(results, PA, v, a, k, t) - PA[v][a][0]) for t in cands} for v in ws}
+        av = (lambda v: astar[v]) if "y8" in MUT else (lambda v, a=astar[w]: a)  # noqa: E731  y8: v 自身の α* を使う
+        jv = {v: {t: sym_self(results, PA, v, av(v), k, t) - results[v]["em"]["k"][str(k)]["r1"][0] for t in cands} for v in ws}
+        tv = {v: {t: (0.0 if t == INF else sym_self(results, PA, v, av(v), k, t) - PA[v][av(v)][0]) for t in cands} for v in ws}
         pj[w], pt[w] = pick(jv, mem(w), cands), pick(tv, mem(w), cands)
     return pj, pt
 
@@ -564,7 +565,8 @@ def med(st):
 def main_quantities(E):
     hm = E["structs"]["hmm3"]["tau_other"]
     ts = E["two_stage"]["other"]["two_stage_other"]
-    return dict(G=hm["all/self_minus_pool_same"], R=ts["all/self_minus_pool_same"], Rs=E["sym"]["all"]["joint"]["self_minus_poolA"],
+    return dict(G=hm["all/self_minus_r1" if "y7" in MUT else "all/self_minus_pool_same"], R=ts["all/self_minus_pool_same"],
+                Rs=E["sym"]["all"]["joint"]["self_minus_poolA"],
                 C_hmm3=hm["all/self_minus_r1"], C_two_stage=ts["all/self_minus_r1"])
 
 
@@ -588,7 +590,13 @@ def word_q2(G, R, Rs):
 
 
 def panel_word(w1, w2):
-    return w1 if w1 == w2 else "k で分かれる"
+    """k = 1 と 2 が同じ言葉ならその言葉。「再現しなかった」と「再現しなかった（比べの前提が無い）」は同じ言葉と読む（判断 45）:
+    両方なら「再現しなかった」で、括弧の書き分けはセルの言葉に残す。"""
+    if w1 == w2:
+        return w1
+    if w1.split("（")[0] == w2.split("（")[0]:
+        return w1.split("（")[0]
+    return "k で分かれる"
 
 
 def readings(S):
