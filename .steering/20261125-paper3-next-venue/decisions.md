@@ -482,3 +482,15 @@
 - Zenodo: タグから `git archive` の zip（1,364 ファイル＝git ls-files の数・16,626,492 バイト・md5 41650afb66b6925f5b802c52e900f419）。研究者が `!` で zen_publish_v130.py を 1 回流した（未提出・ファイル 1 つ・md5・版・題・予約 DOI を確かめてから publish）。結果: 記録 25628972 published・DOI 10.5281/zenodo.25628972・全版 10.5281/zenodo.24395568・版 1.3.0・公開日 2026-12-25。token なしの API で記録と md5 を照らし、doi.org の 2 つの DOI が 302 で解決することを確かめた。
 - 匿名の写し: タグ v1.3.0 から make_anon_zip.py（DOI の文を 25628972 に・BAD に 25628972 を足した）で `C:\jowr-submission\5_code-anonymized.zip`（1,357 ファイル・SHA-256 e1e678ff…eb628）。著者を示す語の検索で当たったのは `code/paper/references.bib` だけで、原稿が引く Journal of Writing Research の論文の誌名と DOI（著者を示さない）なので残した。
 - JoWR の問い合わせ（12-24）は返事なし。研究者への推奨: 返事を待たずに投稿する（年末年始で返事は 1 月中旬になりうる・プレプリントと UB の例外は添え状で開示済み・認められなければ desk reject で次点の Reading and Writing へ）。投稿の後に同じスレッドへ投稿した旨を 1 行返す。分野の人間の読み手の一読（判断 32 の (4)）を待つかは研究者が決める。
+
+## 判断 51: JoWR に論文 3 を投稿した（2026-12-25 夜・Submission ID 2534）
+
+- 投稿の前に確かめたこと: 問い合わせのスレッド `1a2a3fc3e9ef1ccf` は送信の 1 通だけで返事なし（ntu.ac.uk と jowr からの新しいメールも直近 3 日なし）。材料 5 つの SHA-256 は `jowr-submission-files.md` と一致。研究者の答え（12-25 夜・AskUserQuestion）: 分野の人間の読み手の一読（判断 32 の (4)）を待たずに出す。JoWR のアカウントはあり、ログインは研究者が行った。
+- 画面（OJS 3.4・jowr.org）の段は、開始（題・Section・チェックリスト 1 つ・プライバシーの同意）→ Details（題・キーワード・抄録・References が必須）→ Upload Files → Contributors → For the Editors → Review の 6 つだった。Section は Articles・Book review・Methods から研究者の言「Methods で進めて」で Methods。開始の頁の 2 つの同意は研究者の OK の後に入れた。
+- References の欄（1 行 1 件・必須）は、匿名の原稿 PDF の参考文献を PyMuPDF で 1 行ずつに起こし、行末のハイフン・頁の柱・DOI の空白を直した 49 件（bbl の 49 件と同数・DOI は全部 references.bib と一致・scratchpad の refs_final.txt、SHA-256 38450fd8…7d95b）。新しい文は作っていない。
+- ファイルの種類: 1 = Article text、2 = Title page、3 = Figures、4 = Cover letter、コード = Other。種類の一覧は Article text・Title page・Cover letter・Response to reviewers・Appendix・Figures・Transcripts・Data set・Multimedia・Other。Data set は UB を再配布していないのに同封したと読まれうるので避けた。
+- JoWR は 1 ファイル 5 MiB まで（"File is too big (15.66MiB). Max filesize: 5MiB."）。研究者の選択（AskUserQuestion・推奨の「4 つに分けて上げる」）で、匿名のコードを中身を変えずに 4 つの独立した zip に分け（和が元の 1,357 項目と名前・CRC・大きさで一致）、添え状の同封の文を "is enclosed as supplementary files (four zip parts, because of the journal's 5 MB file limit)." に直した（`jowr-cover-letter.md` と txt）。古い添え状は下書きから外して差し替えた。上げた 8 つをサーバーから読み戻した SHA-256 は手元と一致（`jowr-submission-files.md` の追記）。
+- Contributors はアカウントの登録内容（Mikoto Miura・Independent Researcher・Japan・ORCID・Primary Contact）のまま。For the Editors の 2 欄（Supporting Agencies・Comments for the Editor）は空。AI・利益相反・資金の欄は画面に無かった（添え状と原稿の著者注で申告済み）。料金の表示は無かった。
+- 最後の同意の逐語: "Authors retain copyright of their papers. This permits unrestricted use, distribution and reproduction in any medium, provided that the published work is properly cited." の "Yes, I agree to the copyright statement."。入力の全部を研究者に見せ、研究者の言「いいよ」で Claude が Submit を押した（判断 28 の先例）。
+- 結果: 画面 "Submission complete"。確認のメール（info@jowr.org・2026-12-25 14:53 UTC）の件名 "Journal of Writing Research: Submission Acknowledgement (Submission ID: 2534)"。
+- 次: 問い合わせのスレッドに投稿した旨を 1 行返す下書きを作る（送信は研究者の OK の後）。desk reject なら次点は Reading and Writing。

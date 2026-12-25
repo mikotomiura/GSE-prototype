@@ -12,3 +12,17 @@
 | 2026-12-25 | `5_code-anonymized.zip`（1,357 ファイル・16.4 MB・著者を示す語は references.bib の JoWR の誌名と DOI だけ＝原稿が引く文献で著者は示さない） | 公開リポジトリのタグ v1.3.0（コミット 86e926b5）から `make_anon_zip.py` | e1e678ff8e2cfa8512dcccaf67a7826c28cc09e7e4d16728e7b6e7c7eb2eb628 |
 
 材料はこれでそろった（判断 50）。
+
+## 2026-12-25 夜の追記（投稿の画面の 5 MiB の上限・判断 51）
+
+JoWR の OJS は 1 ファイル 5 MiB まで（画面の表示 "File is too big (15.66MiB). Max filesize: 5MiB."）。研究者の選択で、匿名のコードを 4 つの独立した zip に分け、添え状の同封の文を直した。
+
+| 日 | ファイル | 元 | SHA-256 |
+|---|---|---|---|
+| 2026-12-25 | `4_cover-letter.txt`（同封の文を "is enclosed as supplementary files (four zip parts, because of the journal's 5 MB file limit)." に） | `jowr-cover-letter.md` の `---` より後（md も同じく直した・両者の一致を確かめた） | e5adbf6b6c27e500d8e13270ece81fc8854b32bd1dcce94e0f64f14c260aefaf |
+| 2026-12-25 | `5_code-anonymized-part1of4.zip`（255 項目） | `5_code-anonymized.zip` を `split_zip.py`（scratchpad）でフォルダごとに分けた。4 つの和が元の 1,357 項目と名前・CRC・大きさで一致 | 161928f132e166cfc42bb203928364a7009483173ae1d9379d6d0150ec82e795 |
+| 2026-12-25 | `5_code-anonymized-part2of4.zip`（576 項目） | 同上 | 29dba1a69594f2291eb74b17dfcdc7a8d5357b672601d308a03dca8c4c395486 |
+| 2026-12-25 | `5_code-anonymized-part3of4.zip`（495 項目） | 同上 | 40fcab3d4c6b3e6e9f7a96cf55076c41d0d4370c40bd10bf379a5dfa56c42ae1 |
+| 2026-12-25 | `5_code-anonymized-part4of4.zip`（31 項目） | 同上 | 189e48cbcc0a87183886ec9e7368688bb7944b652e4088ef5925f58e2ce17749 |
+
+投稿の画面（下書き 2534）に上げた 8 つ（1・2・3・新しい 4・5 の part1〜4）を、サーバーから読み戻した SHA-256 が上の値と一致した。
