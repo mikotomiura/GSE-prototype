@@ -1023,10 +1023,11 @@ if re.search(r"\bburst", doc):
 # Aggregates from experiments/20261223-paper3-ub-cross-day/results/tables.md (run 20261225T170713-2635455), with the
 # words fixed by condition U4 and the corrections of notes.md ("訂正と追記"). No per-writer value, no writer number.
 UB_INTRO = (
-    r"A check on a third dataset, with records of the same writers taken about 28 days apart, some on a new keyboard "
-    r"each time, and with its conditions fixed before its code and symbols, reproduced the loss to the own chain in "
-    r"every panel; the same-structure gain was at most 0.043 nats per symbol, and the gain exceeded ten times the "
-    r"remainder in two of eight cells (Section~\ref{sec:res-ub})." "\n"
+    r"A check on a third dataset, transcription and free typing by the same participants about 28 days apart, with "
+    r"conditions fixed before its real symbols, reproduced the loss to the own chain in every panel; the median "
+    r"same-structure gain was at most 0.043 nats per symbol, and in the two cells where it exceeded ten times the "
+    r"remainder it was smaller than the difference between the per-writer fit's two starting points "
+    r"(Section~\ref{sec:res-ub})." "\n"
 )
 doc = once(doc, "% @@UB-SLOT intro: a fourth contribution, a check on records of the same writers taken about 28 days "
                 "apart\n% (experiments/20261223-paper3-ub-cross-day/conditions.md), goes here after the run; no numbers "
@@ -1037,7 +1038,7 @@ doc = once(doc, r"and the analyses are exploratory.",
 UB_TABLE = r"""\begin{table}[t]
 \singlespacing\footnotesize
 \centering
-\caption{Records of the same writers about 28 days apart (UB). Held-out unit: the third session; $k$: training sessions. Medians of per-writer differences in nats per symbol (e$-4$ denotes $\times10^{-4}$). Gain: per-writer \hmmthree{} ($\tau$ chosen on other writers) minus the shared \hmmthree{}, with the 95\% bootstrap interval of the median. Remainder: joint choice minus the shared model of the chosen structure, at the fixed base smoothing and in the symmetric refit. Own chain: per-writer \hmmthree{} minus the own chain (share of writers below zero). Words: the own-chain finding and the gain--remainder finding, by the rules fixed before computation (R reproduced, P partial, N not reproduced; N$^0$: gain not positive).}
+\caption{Records of the same writers about 28 days apart (UB). Held-out unit: the third session; $k$: training sessions. Medians of per-writer differences in nats per symbol (e$-4$ denotes $\times10^{-4}$; $10^{-3}$ nats is about 0.1\% more probability per symbol). Gain: per-writer \hmmthree{} ($\tau$ chosen on other writers) minus the shared \hmmthree{}, with the 95\% bootstrap interval of the median. Remainder: joint choice minus the shared model of the chosen structure, at the fixed base smoothing and in the symmetric refit. Own chain: per-writer \hmmthree{} minus the own chain (share of writers below zero). Words: the own-chain finding and the gain--remainder finding, by the rules fixed before computation (R reproduced, P partial, N not reproduced; N$^0$: gain not positive).}
 \label{tab:ub}
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}llr l ll l l@{}}
@@ -1058,40 +1059,39 @@ Free & same & 1 & 1.0e$-2$ [4.2e$-4$, 4.6e$-2$] & 1.1e$-3$ & 5.8e$-5$ & $-0.468$
 """
 UB_RESULTS = (
     r"\subsection{Records of the same writers about 28 days apart}\label{sec:res-ub}" "\n\n"
-    r"\noindent The sessions above are not days apart. We therefore repeated the comparison on the UB keystroke "
-    r"dataset \citep{Sun2016}, with conditions written and archived before any code or symbol. Its 148 participants "
-    r"typed in three sessions on average 28 days apart, each with a transcription of a fixed passage and a free task "
-    r"that mixes answers to survey questions and a scene description with everyday computer use such as e-mail; "
-    r"participants 1 to 75 used the same keyboard in all sessions and the others a different keyboard each time. "
-    r"Before symbolizing, 22 participants of each group were set aside, and their files were not symbolized. Key "
-    r"presses were mapped to the categories of the symbolization kit, with keys pressed together with Ctrl, Alt or "
-    r"the Windows key coded as other keys (0.3\% of presses). Each task and keyboard group is a panel (53 and 51 "
-    r"writers). The held-out unit is the third session; per-writer models are trained on the second session ($k=1$) "
-    r"or the first two ($k=2$), and shared models on the first two sessions of all other writers in the same task. "
-    r"Rows, grids and choices are those of the main analysis, with the symmetric refit for the \arthree{}. The words "
-    r"used below were fixed in advance: the own-chain finding is \emph{reproduced} in a cell when the median of the "
-    r"\hmmthree{} minus the own chain is below zero and at least 80\% of writers are below zero, and \emph{not "
-    r"reproduced} when the "
-    r"median is not below zero or fewer than half of the writers are; the gain--remainder finding is "
-    r"\emph{reproduced} when the median gain is positive and at least ten times both median remainders, and "
-    r"\emph{not reproduced} when the gain is not positive or below three times the remainder at the fixed base "
-    r"smoothing; other cells are \emph{partial}. Changes made before the real symbols are recorded with the archived "
-    r"code." "\n\n"
+    r"\noindent Whether the sessions above are days apart is not known. After the results above were known, we "
+    r"repeated the comparison on the UB keystroke dataset \citep{Sun2016}, with conditions written and archived "
+    r"before any code or symbol (\Sref{18}). Its 148 participants typed in three sessions on average 28 days apart, "
+    r"each with a transcription of a fixed passage and a free task that mixes answers to survey questions and a scene "
+    r"description with everyday computer use such as e-mail; participants 1 to 75 used the same keyboard in all "
+    r"sessions and the others a different keyboard each time. Before symbolizing, 22 participants of each group were "
+    r"set aside. Each task and keyboard group is a panel (53 and 51 writers). The held-out unit is the third session; "
+    r"per-writer models are trained on the second session ($k=1$) or the first two ($k=2$), and shared models on the "
+    r"first two sessions of all other writers in the same task, from both keyboard groups. Rows, grids and choices "
+    r"are those of the main analysis, with the symmetric refit for the \arthree{}. Each cell is described by words "
+    r"fixed in advance (\emph{reproduced}, \emph{partial}, \emph{not reproduced}; \Sref{18}); they count cells that "
+    r"meet a descriptive rule, not independent replications, since the cells share writers and held-out sessions."
+    "\n\n"
     r"The own-chain finding was reproduced in all eight cells (Table~\ref{tab:ub}): the per-writer \hmmthree{} lost "
     r"to the own chain by medians of 0.11 to 0.61 nats per symbol, for 82\% to 100\% of writers, while the "
-    r"per-writer fit with structure and shrinkage chosen on other writers beat the own chain in every cell (medians "
-    r"$+0.044$ to $+0.169$). The gain over the same-structure shared model ranged from $-0.012$ to $+0.043$ in the "
-    r"median (CoAuthor: up to 0.19), with the interval of the median spanning zero in five cells. The remainder was "
+    r"per-writer fit with structure and shrinkage chosen on other writers had positive medians against it in every "
+    r"cell ($+0.044$ to $+0.169$). With the same symbolization, this repeats a check of the comparison, not a "
+    r"finding about writing processes. The gain over the same-structure shared model ranged from $-0.012$ to "
+    r"$+0.043$ in the median (CoAuthor at $k=1$ and 2: $+0.012$ and $+0.066$), with the interval of the median "
+    r"spanning zero in five cells. The remainder was "
     r"$6.8\times10^{-4}$ to $1.4\times10^{-3}$ at the fixed base smoothing and at most $7.0\times10^{-4}$ in the "
     r"symmetric refit. By the fixed words, the gain--remainder finding was reproduced in two cells, partial in four "
     r"and not reproduced in two: in transcription with the same keyboard at $k=1$ the median gain was negative, and "
     r"in free typing with changing keyboards at $k=1$ it was below three times the remainder. In both cells where it "
     r"was reproduced (same keyboard, $k=2$), the per-writer \hmmthree{} was chosen without shrinkage ($\tau=0$) for "
-    r"every writer, and the median difference between its best two random starts (0.045 and 0.071) exceeded the "
-    r"median gain (0.027 and 0.043). The keyboard groups differ in writers, so differences between them are not read "
-    r"as effects of the keyboard. As in CoAuthor, the joint choice was the \arthree{} at the high end of the $\tau$ "
-    r"grid for almost every writer, and the symmetric refit chose $\alpha=0.03$, the low end of its grid, for all but "
-    r"one writer; no detection limit was computed for these records." "\n\n" + UB_TABLE + "\n"
+    r"every writer, and its two starting points, the shared model and one random start, differed in the training "
+    r"objective by medians of 0.045 and 0.071 nats per symbol, more than the median gains (0.027 and 0.043); in "
+    r"CoAuthor this difference was below the gain at $k=5$ and 15 (\Sref{18}). The keyboard groups differ in "
+    r"writers, so differences between them are not read as effects of the keyboard. As in CoAuthor at the same $k$, "
+    r"the joint choice was the \arthree{} at the high end of the $\tau$ grid for almost every writer, and the "
+    r"symmetric refit chose $\alpha=0.03$, the low end of its grid, for all but one writer. No detection limit was "
+    r"computed for these records, so by the rule of Section~\ref{sec:procedure} the UB remainders are not read as "
+    r"evidence about writers in either direction." "\n\n" + UB_TABLE + "\n"
 )
 doc = once(doc, "% @@UB-SLOT results: a subsection on records of the same writers taken about 28 days apart goes here\n"
                 "% after the run (frozen conditions: experiments/20261223-paper3-ub-cross-day/conditions.md).\n\n",
@@ -1101,15 +1101,15 @@ doc = once(doc, "% @@UB-SLOT results: a subsection on records of the same writer
 UB_ABSTRACT = (
     r"Keystroke logs are used to model writers separately, to describe writing processes or tailor support. "
     r"A natural test is whether such models predict a writer's later sessions better than a model fitted to other "
-    r"writers. It can be passed by a wide margin without stable differences. Each second of typing was coded by the "
-    r"smoothed rhythm of the preceding 30 seconds (26 symbols). In AI-assisted writing, a per-writer three-state hidden "
+    r"writers. It can be passed by a wide margin without showing stable differences. Each second of typing was coded by the "
+    r"smoothed rhythm of the preceding 30 seconds. In AI-assisted writing, a per-writer three-state hidden "
     r"Markov model predicted later sessions better than the same model fitted to other writers (about 17\% lower "
     r"perplexity), yet worse than every writer's own first-order Markov chain. Against a stronger shared structure "
     r"chosen on others, the per-writer advantage was about 0.05\% more probability per symbol, or 0.3\% to 0.5\% with "
     r"smoothing also chosen on others (post hoc), medians more than an order of magnitude below the median gain. "
     r"Whether it reflects stable writer differences is undetermined. In programming-course data, the shared model "
-    r"itself was selected. Analyses were exploratory, with grids widened after seeing results; in records about 28 "
-    r"days apart, under fixed conditions, the loss to the own chain recurred but the gain was small. Before reading "
+    r"itself was selected. Analyses were exploratory, with grids widened after seeing results. In records about 28 "
+    r"days apart, under conditions fixed in advance, the loss to the own chain recurred; the gain stayed small. Before reading "
     r"per-writer advantages as evidence about writers, researchers should compare them with both baselines."
 )
 _old_abs = between(doc, "\\abstract{", "}\n\\keywords", "abstract before UB")
@@ -1117,30 +1117,109 @@ doc = once(doc, "\\abstract{" + _old_abs + "}", "\\abstract{" + UB_ABSTRACT + "}
 # Discussion: what was established.
 doc = once(doc, r"in CS1 the shared model itself is chosen. Not established:",
            r"in CS1 the shared model itself is chosen; on UB records about 28 days apart the loss to the own chain "
-           r"recurs in every panel, while the same-structure gain is small (Section~\ref{sec:res-ub}). Not established:",
+           r"recurs in every panel, which repeats the check of the comparison, while the same-structure gain is small "
+           r"with one or two training sessions, as in CoAuthor at $k=1$; time apart, $k$, task and keyboard are not "
+           r"separated there, so UB is read as evidence about writers in neither direction (Section~\ref{sec:res-ub}). "
+           r"Not established:",
            "UB discussion")
 # Limitations.
 doc = once(doc, r"Sessions and assignments are not days, and the results are not extended to other languages, input "
                 r"methods or populations.",
-           r"In CoAuthor and CS1, sessions and assignments are not days; the UB check spans about 28 days, but its free "
-           r"task mixes writing with everyday computer use, and no detection limit was computed for its records. The "
-           r"results are not extended to other languages, input methods or populations.", "UB limitations")
+           r"In CoAuthor and CS1, whether sessions and assignments are days apart is not known; the UB check spans "
+           r"about 28 days with one or two training sessions, but its tasks are transcription and a free task that "
+           r"mixes writing with everyday computer use. The results are not extended to other languages, input methods "
+           r"or populations.", "UB limitations")
 # Conclusion.
 doc = once(doc, r"These practices come from one exploratory panel and await a confirmatory test on the writers set aside "
                 r"before the analysis.",
            r"These practices come from one exploratory panel. On records taken about 28 days apart, under conditions "
-           r"fixed in advance, the loss to the own chain recurred in every panel, but the same-structure gain was small "
-           r"and exceeded ten times the remainder in two of eight cells; a confirmatory test on the writers set aside in "
-           r"both datasets remains.", "UB conclusion")
+           r"fixed in advance, the loss to the own chain recurred in every panel, while the same-structure gain was "
+           r"small with one or two training sessions and, where it met the fixed ten-fold rule, smaller than the "
+           r"difference between starting points of the per-writer fit; a confirmatory test on the writers set aside in "
+           r"all three datasets remains.", "UB conclusion")
 # Data availability and ethics: UB is shared by its authors under a data-use agreement.
 doc = once(doc, r"\textit{Data availability.} Both datasets are public;",
            r"\textit{Data availability.} CoAuthor and CS1 are public;", "UB data availability")
 doc = once(doc, r"Per-writer values of real writers are not released,",
-           r"The UB keystroke dataset is available from its authors on request \citep{Sun2016}; only aggregate values "
-           r"computed from it are released. Per-writer values of real writers are not released,", "UB data availability 2")
+           r"The UB keystroke dataset is available from its authors on request \citep{Sun2016}; its data-use agreement "
+           r"does not permit redistribution, so only aggregate values computed from it are released. Per-writer values "
+           r"of CoAuthor and CS1 writers are not released,", "UB data availability 2")
 doc = once(doc, r"secondary analysis of public, de-identified datasets;",
            r"secondary analysis of public, de-identified datasets and of a dataset shared by its authors under a "
            r"data-use agreement;", "UB ethics")
+# ---------------------------------------------------------------- attack-me revision-jowr round 3 (decision 47)
+# Appendix S18: the UB check's record, preprocessing, fixed words and starting points (moved from Section 4.5 for
+# length; the CoAuthor values of the starting-point difference are read from the main analysis's aggregates).
+UB_APPENDIX = (
+    r"\Ssec{18}{Records about 28 days apart (UB)}" "\n"
+    r"\noindent The check was planned after the results in the main text were known. Its conditions were written and "
+    r"archived before any code or symbol; the copied code, the controls on synthetic data and their mutations were run "
+    r"before the real symbols were made, and nothing was changed after them. Four changes were made before the real "
+    r"symbols: a correction of a mistyped file hash in the conditions; readings, written before the code, of points "
+    r"the conditions did not settle; the threshold of one synthetic control; and controls and counts added after a "
+    r"code review. None changed the rows, the grids or the thresholds of the fixed words. As in \Sref{8}, the order "
+    r"can be traced in the repository history, and commit times are not certified by a third party." "\n\n"
+    r"\textit{Preprocessing.} Key presses were mapped to the categories of the symbolization kit, with keys pressed "
+    r"together with Ctrl, Alt or the Windows key coded as other keys (0.3\% of presses). The participants set aside "
+    r"were drawn before symbolizing, and their files were not symbolized. Per-writer training had medians of 1,072 to "
+    r"1,366 symbols at $k=1$ and 2,187 to 2,828 at $k=2$ (CoAuthor 15-session panel: 624 and 1,235)." "\n\n"
+    r"\textit{Fixed words.} The own-chain finding is \emph{reproduced} in a cell when the median of the \hmmthree{} "
+    r"minus the own chain is below zero and at least 80\% of writers are below zero, and \emph{not reproduced} when "
+    r"the median is not below zero or fewer than half of the writers are. The gain--remainder finding is "
+    r"\emph{reproduced} when the median gain $G$ is positive and $G\ge10\max(R,0)$ for both median remainders $R$, "
+    r"and \emph{not reproduced} when $G\le0$ or $G<3\max(R,0)$ for the remainder at the fixed base smoothing; other "
+    r"cells are \emph{partial}. A remainder at or below zero therefore never prevents \emph{reproduced}." "\n\n"
+    r"\textit{Starting points.} As in the main analysis (\Sref{4}), the per-writer fit at $\tau=0$ runs from two "
+    r"starting points, the shared model without the writer and one random start, and keeps the one with the larger "
+    r"training objective (penalized log-likelihood per training symbol). Their difference is a property of the fit "
+    r"on short records: in the CoAuthor 15-session panel its median was 0.126, 0.014, 0.064 and 0.079 nats per symbol "
+    r"at $k=1$, 2, 5 and 15, below the gain at $k=5$ and 15 (0.188 and 0.165) and above it at $k=1$ (0.012); in UB it "
+    r"was 0.024 to 0.079 across the eight cells." "\n"
+)
+doc = once(doc, "\n\\par\\endgroup\n", "\n\n" + UB_APPENDIX + "\\par\\endgroup\n", "S18: UB")
+doc = once(doc, "% Sections of the appendix keep the numbers S1--S17.", "% Sections of the appendix keep the numbers S1--S17; S18 is the UB check.", "S18 comment")
+doc = once(doc, "The seventeen later checks, counted as listed:", "The eighteen later checks, counted as listed:", "S8: eighteen")
+doc = once(doc, "\\item the gain at the same smoothing multiplier, with intervals of its ratio to the remainder (S9).\n",
+           "\\item the gain at the same smoothing multiplier, with intervals of its ratio to the remainder (S9);\n"
+           "\\item the check on records about 28 days apart, planned after the results were known, with its conditions "
+           "archived before any code or symbol (S18).\n", "S8: UB item")
+doc = once(doc, "with references to the former Section 4.5 written as",
+           "with references to the former Section 4.5 (the comparison of steps) written as", "S15: former 4.5")
+doc = once(doc, "may absorb between-person heterogeneity", "may absorb between-writer differences", "S8: between-writer")
+# Words for the body (editor F2, F3): the introduction's second statement of the finding, the multilevel and
+# empirical Bayes sentences (already in S4 and S17) and the unsmoothed-step sentence (in S15).
+doc = once(doc, " In sessions of writers composing with a language-model assistant, a per-writer three-state HMM had a "
+                "large advantage over its shared counterpart but predicted worse than the writer's own chain for every "
+                "writer, and against the stronger shared model its advantage was far smaller.", "",
+           "intro: second statement of the finding")
+doc = once(doc, " Unlike a multilevel HMM, whose person-specific parameters are random effects with an estimated spread "
+                "\\citep{Altman2007,AartsHaslbeck2025}, the model has no person-level intercept, and $\\tau$ is chosen "
+                "on other writers' predictions (\\Sref{4}). A post hoc empirical Bayes estimate of $\\tau$ is not an "
+                "estimate of how much writers differ and is not used as support (\\Sref{17}).",
+           " Its relation to multilevel HMMs and a post hoc empirical Bayes estimate of $\\tau$, which is not used as "
+           "support, are in \\Sref{4} and \\Sref{17}.", "per-writer fit: multilevel to S4")
+doc = once(doc, " With hidden states $z_t$ following a first-order chain with transition matrix $\\boldsymbol{\\Pi}$, an HMM "
+                "emits $y_t$ with probability $B_{z_t y_t}$ and an AR-HMM with probability $A^{(z_t)}_{y_{t-1} y_t}$. All "
+                "models are fitted by expectation--maximization (EM), an iterative fitting method, to a MAP estimate for "
+                "the training sequences cut into chunks (\\Sref{4}), which combines the counts in the data with prior "
+                "counts (Dirichlet priors on every row of $\\boldsymbol{\\Pi}$, $\\mathbf{B}$ and $\\mathbf{A}^{(j)}$); "
+                "equations, starting points and stopping rules are in \\Sref{4}.",
+           " All models are fitted by an iterative method (expectation--maximization) that combines the counts in the "
+           "data with prior counts; equations, priors, starting points and stopping rules are in \\Sref{4}.",
+           "structures: equations to S4")
+doc = once(doc, " \\citet{Hall2024} compared distributions for each participant by a fit criterion within that "
+                "participant's data; such a comparison could also be judged by predicting the writer's later data, as "
+                "here.", "", "discussion: Hall (related work has it)")
+doc = once(doc, "; a 26-symbol code of rhythm over overlapping windows may keep too little of this individuality for a "
+                "predictive gain, and the ranking of writers in \\Sref{14} is not read as evidence of such individuality, "
+                "as it does not separate a writer from device, setting and closeness in time; a finer code might change "
+                "the result.", "; a 26-symbol code of rhythm over overlapping windows may keep too little of this "
+                "individuality, and a finer code might change the result.", "discussion: Monaco shortened")
+doc = once(doc, "\\noindent Two checks added after seeing results (post hoc) report", "\\noindent Two post hoc checks report", "5.3: post hoc once")
+doc = once(doc, " Without the smoothing, the per-writer gain shrank with non-overlapping windows; a post hoc comparison "
+                "at an equal number of symbols did not show that the step itself, rather than the number of symbols, "
+                "drives this drop (the components of the step were not separated, and the reading was not stable at "
+                "$k=15$; \\Sref{15}).", "", "model check: step sentence to S15")
 ABSTRACT = between(doc, "\\abstract{", "}\n\\keywords", "abstract after UB")
 n_abs = words(ABSTRACT)
 
