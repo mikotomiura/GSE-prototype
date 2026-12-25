@@ -69,3 +69,36 @@ nit:
 - 任意の 4 件をどうするか。
 - Codex を加えるか（入力は e6e9ef9a の jowr.tex 全体＋規程の抜粋＋既知の未決 7 件。`--preview` を確かめた。2 行目の内部パスのコメントは除いた）。
 - 直した後に閉じて投稿の準備（図の zip・PDF）へ進むか。
+
+## 7. Codex（別枠・研究者の OK の後に 1 回・推奨 minor）
+
+- 入力: e6e9ef9a の jowr.tex 全体（2 行目の内部パスのコメントを除く）＋規程の抜粋＋既知の未決 7 件。exit 0・secrets-filter 0・応答に絶対パスなし。台帳は送る前に 157,880 / 800,000。
+- ① 訓練の目的の差は予測の得の誤差幅ではない（4.5・結論）— 真。Claude の査読者の一致 A と重なる。
+- ② UB の入力単位（系列の始めと終わり・無入力・分割と状態のリセット）が書かれていない — 真（Codex だけ・新しい穴）。条件 U1・U2 のとおり（1 ファイル＝独立の系列・時刻はファイルの最初の行から・t0 は最初の押下）を S18 に書いた。
+- ③ 十倍の規則は固定の平滑化の得と、他人で選んだ倍率の対称の当て直しの残りを合わせる — 真（Codex だけ）。規則は変えず、S18 に 1 文で書いた。
+- 注入の疑い: なし。
+
+## 8. 研究者の採否（2026-12-25）と直しの確かめ
+
+研究者: 直す一覧 14 件（推奨）・Codex を加える（推奨）・直して閉じ投稿の準備へ（推奨）。記録は判断 48。直した版を 1 件ずつ確かめた（`jowr.tex` を Grep）:
+
+1. A: 序論と結論から開始点の句が消えた（"smaller than the difference between" 0 件）。4.5 338 行に "(not prespecified); this difference, on the training symbols, ... does not bound the uncertainty of the held-out gain"。S18 1282 行 "not particular to UB"・"property of the fit on short records" 0 件。notes 追記 3。— 直った
+2. B: 4.5 336 行 "(post hoc)"・S18 "is marked post hoc"・S8 735 行 "Ten changes"・"(j)"・数え方の規則に UB の理由。序論 61 行 "all analyses are exploratory"。"under conditions fixed in advance" 0 件。— 直った
+3. C＋E: 抄録 "In transcription and free typing about 28 days apart, ...; with one or two training sessions, the gain was small."（200 語）。— 直った
+4. D: "as in CoAuthor at $k=1$" 0 件。— 直った
+5. 4.5 338 行 "the interval of the median gain spanned zero"。— 直った
+6. S18 1284 行 "Other values"（+0.044〜+0.169 のセルごと・98〜100%）。— 直った
+7. 限界 400 行 "local optima of EM were not separated from the reported differences"。— 直った
+8. 関連研究から Conijn 2025 を外し、限界 397 行へ。— 直った
+9. 3.3 154 行 "not an estimate of how much writers differ"。— 直った
+10. 表 5 の題 "favoring the per-writer fit" と値（0.00・0.18・0.04）。tables.md の「良」の割合と一致。— 直った
+11. 4.5 336 行 "fixed before its real symbols (changes in \Sref{18})"。— 直った
+12. 4.5 の書き出し "In CoAuthor and CS1, whether sessions are days apart is not known."・67 行 "not reliably related"・考察の UB を別の文に。— 直った
+13. 4.5 338 行 "needs a detection limit, which was not computed"。— 直った
+14. jowr.tex に "steering" 0 件。— 直った
+Codex ②③: S18 1278 行・1280 行。— 直った
+
+新しい矛盾の確かめ: 序論 60 行と限界 397 行がどちらも "rests on CoAuthor"（同じ向き）。4.5 と限界がどちらも CoAuthor と CS1 の日の隔たりは不明と書く（同じ文の形・重なりは 1 文）。S8 の (14) と (18) の扱いの違いは規則の文に理由を書いた。
+語数: 本文 7,792 → 7,717（count_jowr.py）。抄録 200。53 頁。エラー 0・未定義 0・"??" 0。
+
+閉じる: round 1 major → 2 minor → 3 major → 4 minor。revision で minor のため Step 5 の基準で閉じた。tmp/ は消す（panel.md の URL と SHA-256 から取り直せる）。
