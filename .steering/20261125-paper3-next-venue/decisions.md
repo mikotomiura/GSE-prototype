@@ -472,3 +472,5 @@
   - 匿名の写し: make_anon_zip.py がローカルのタグから通った（1,357 ファイル・16.4 MB・著者を示す語 0）。公開の後に本当のタグから作り直す。
 - Zenodo: 新しい版の下書きを作るスクリプト（scratchpad の `pub13/zen_newversion_v130.py`・token はプロセス内で読むだけ）は自動モードの判定（ユーザーの拒否のルール）で止められた（12-17 と同じ）。回避しない。研究者に `!` で流してもらう。
 - /cross-review: 今回は公開リポジトリの手直しと添え状・題の頁で、論文の主張とコードの計算に触れないので回していない（tools の直しは区切りの 3 行）。
+- 12-25 追記（DOI の予約）: 研究者が `!` で zen_newversion_v130.py を 1 回流した。新しい版の下書き 25628972（unsubmitted・1.2.0 から引き継いだ zip を外してファイル 0・版 1.3.0・題は同じ）・予約 DOI 10.5281/zenodo.25628972・全版の記録 24395568（変わらず）。公開リポジトリの写しに DOI を入れた別のコミット（"Version 1.3.0: archive DOI 10.5281/zenodo.25628972"・CITATION.cff と README 英・日の 5 か所ずつ）。最初の置き換えで README の数を見誤り CITATION だけのコミットになったので、README も入れて同じコミットに含め直した（push 前）。verify.sh の結果は前と同じ（赤はシンボリックリンクの陽性対照 1 件だけ）。添え状の DOI を入れ、本文を `C:\jowr-submission\4_cover-letter.txt` に書いた。
+- 残り: GitHub への push（main・注釈つきタグ v1.3.0・release）と Zenodo の公開（`git archive` の zip を上げて md5・版・題・予約 DOI を確かめてから publish）は研究者の許可の後。公開の後に本当のタグから匿名の写しを作り直して `C:\jowr-submission\` に置く。
