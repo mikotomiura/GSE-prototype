@@ -111,3 +111,11 @@
 - 抄録 198 語。50 頁（前 49）。エラー 0・未定義の参照 0・はみ出し 4 か所（前回と同じ表）。
 - 数の照合: 前の版（e4767740）と比べ、加わった数は 31 だけ（Conijn 2025 の公表値）、消えた数は 0。
 - 目安の約 6,900 語には届かない。UB の枠に使える余りは約 780 語（8,000 の上限まで）。
+
+## 2026-12-25 UB の結果を入れた（判断 36・42〜46・to_jowr.py の "UB: records about 28 days apart" の節）
+- 埋めたもの: 序論の UB の枠（1 文）・結果の 4.5 "Records of the same writers about 28 days apart"（本文 2 段落と表 5）。合わせたもの: 抄録・考察の "What was established"・限界の "Data and symbolization"・結論の最後の文・著者注の data availability と ethics（UB は提供元から合意のうえで得たので「公開」とは書かない）・序論の「解析は探索的」を CoAuthor と CS1 に限った。書誌に Sun, Çeker & Upadhyaya (2016) を足した（references.bib・docs/references.md [V657]）。
+- 本文 7,267 → 7,989 語（count_jowr.py・同じ定義。序論 1052・関連研究 680・方法 2060・結果 1797・第 5 節 548・考察 986・限界 609・結論 256。各節は text+headers+captions）。表は数に入れない。
+- 抄録 200 語（to_jowr.py の数え方）。入れるために、符号化の文の "in overlapping windows"・"much"・"a language-model assistant" を "AI-assisted writing" に・"other writers" の 2 回を "others" に・"This check" を "It" にした（主張と数は変えていない）。
+- `jowr.pdf` 52 頁（前 50）。エラー 0・未定義の参照 0・"??" 0・はみ出し 4 か所（前回と同じ表。UB の表は 9 pt・列の間 3.5 pt で収めた）。
+- 数の照合: 前の版（43d7a54f の jowr.tex）と比べ、加わった数は UB の集計と UB のデータの事実だけ（0.468・0.583・0.597・5.1（区間の端 5.1e-3）・53・75・82・148。他の UB の数は既に本文にある数と同じ字面）、消えた数は 0。
+- 主の結果と主張（CoAuthor・CS1）は変えていない。UB は足す結果。

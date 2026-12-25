@@ -1019,6 +1019,131 @@ doc = doc.replace(_q_old, _q_new)
 if re.search(r"\bburst", doc):
     sys.exit(f"{TAG} R2: 'burst' left in jowr.tex")
 
+# ---------------------------------------------------------------- UB: records about 28 days apart (decisions 36, 42-46)
+# Aggregates from experiments/20261223-paper3-ub-cross-day/results/tables.md (run 20261225T170713-2635455), with the
+# words fixed by condition U4 and the corrections of notes.md ("訂正と追記"). No per-writer value, no writer number.
+UB_INTRO = (
+    r"A check on a third dataset, with records of the same writers taken about 28 days apart, some on a new keyboard "
+    r"each time, and with its conditions fixed before its code and symbols, reproduced the loss to the own chain in "
+    r"every panel; the same-structure gain was at most 0.043 nats per symbol, and the gain exceeded ten times the "
+    r"remainder in two of eight cells (Section~\ref{sec:res-ub})." "\n"
+)
+doc = once(doc, "% @@UB-SLOT intro: a fourth contribution, a check on records of the same writers taken about 28 days "
+                "apart\n% (experiments/20261223-paper3-ub-cross-day/conditions.md), goes here after the run; no numbers "
+                "before it.\n", UB_INTRO, "UB intro")
+doc = once(doc, r"and the analyses are exploratory.",
+           r"and the analyses on CoAuthor and CS1 are exploratory.", "UB intro: exploratory")
+
+UB_TABLE = r"""\begin{table}[t]
+\singlespacing\footnotesize
+\centering
+\caption{Records of the same writers about 28 days apart (UB). Held-out unit: the third session; $k$: training sessions. Medians of per-writer differences in nats per symbol (e$-4$ denotes $\times10^{-4}$). Gain: per-writer \hmmthree{} ($\tau$ chosen on other writers) minus the shared \hmmthree{}, with the 95\% bootstrap interval of the median. Remainder: joint choice minus the shared model of the chosen structure, at the fixed base smoothing and in the symmetric refit. Own chain: per-writer \hmmthree{} minus the own chain (share of writers below zero). Words: the own-chain finding and the gain--remainder finding, by the rules fixed before computation (R reproduced, P partial, N not reproduced; N$^0$: gain not positive).}
+\label{tab:ub}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llr l ll l l@{}}
+\toprule
+Task & Keyboard & $k$ & Gain [interval] & Remainder & Symmetric & Own chain & Words \\
+\midrule
+Transcription & same & 1 & $-1.2$e$-2$ [$-2.7$e$-2$, 3.9e$-3$] & 6.9e$-4$ & 1.6e$-4$ & $-0.160$ (1.00) & R, N$^0$ \\
+ & & 2 & 2.7e$-2$ [$-8.0$e$-3$, 4.9e$-2$] & 7.1e$-4$ & 7.0e$-4$ & $-0.175$ (1.00) & R, R \\
+ & changing & 1 & 3.3e$-3$ [3.8e$-4$, 5.1e$-3$] & 6.8e$-4$ & $-2.1$e$-5$ & $-0.112$ (0.82) & R, P \\
+ & & 2 & 6.9e$-3$ [1.1e$-4$, 2.2e$-2$] & 7.1e$-4$ & 1.1e$-4$ & $-0.176$ (1.00) & R, P \\
+Free & same & 1 & 1.0e$-2$ [4.2e$-4$, 4.6e$-2$] & 1.1e$-3$ & 5.8e$-5$ & $-0.468$ (0.96) & R, P \\
+ & & 2 & 4.3e$-2$ [$-2.3$e$-2$, 1.0e$-1$] & 1.1e$-3$ & 2.4e$-4$ & $-0.597$ (1.00) & R, R \\
+ & changing & 1 & 2.8e$-3$ [$-1.5$e$-2$, 1.1e$-2$] & 1.4e$-3$ & 1.7e$-5$ & $-0.583$ (1.00) & R, N \\
+ & & 2 & 1.2e$-2$ [$-4.4$e$-3$, 3.7e$-2$] & 1.4e$-3$ & 5.7e$-5$ & $-0.610$ (1.00) & R, P \\
+\bottomrule
+\end{tabular}
+\end{table}
+"""
+UB_RESULTS = (
+    r"\subsection{Records of the same writers about 28 days apart}\label{sec:res-ub}" "\n\n"
+    r"\noindent The sessions above are not days apart. We therefore repeated the comparison on the UB keystroke "
+    r"dataset \citep{Sun2016}, with conditions written and archived before any code or symbol. Its 148 participants "
+    r"typed in three sessions on average 28 days apart, each with a transcription of a fixed passage and a free task "
+    r"that mixes answers to survey questions and a scene description with everyday computer use such as e-mail; "
+    r"participants 1 to 75 used the same keyboard in all sessions and the others a different keyboard each time. "
+    r"Before symbolizing, 22 participants of each group were set aside, and their files were not symbolized. Key "
+    r"presses were mapped to the categories of the symbolization kit, with keys pressed together with Ctrl, Alt or "
+    r"the Windows key coded as other keys (0.3\% of presses). Each task and keyboard group is a panel (53 and 51 "
+    r"writers). The held-out unit is the third session; per-writer models are trained on the second session ($k=1$) "
+    r"or the first two ($k=2$), and shared models on the first two sessions of all other writers in the same task. "
+    r"Rows, grids and choices are those of the main analysis, with the symmetric refit for the \arthree{}. The words "
+    r"used below were fixed in advance: the own-chain finding is \emph{reproduced} in a cell when the median of the "
+    r"\hmmthree{} minus the own chain is below zero and at least 80\% of writers are below zero, and \emph{not "
+    r"reproduced} when the "
+    r"median is not below zero or fewer than half of the writers are; the gain--remainder finding is "
+    r"\emph{reproduced} when the median gain is positive and at least ten times both median remainders, and "
+    r"\emph{not reproduced} when the gain is not positive or below three times the remainder at the fixed base "
+    r"smoothing; other cells are \emph{partial}. Changes made before the real symbols are recorded with the archived "
+    r"code." "\n\n"
+    r"The own-chain finding was reproduced in all eight cells (Table~\ref{tab:ub}): the per-writer \hmmthree{} lost "
+    r"to the own chain by medians of 0.11 to 0.61 nats per symbol, for 82\% to 100\% of writers, while the "
+    r"per-writer fit with structure and shrinkage chosen on other writers beat the own chain in every cell (medians "
+    r"$+0.044$ to $+0.169$). The gain over the same-structure shared model ranged from $-0.012$ to $+0.043$ in the "
+    r"median (CoAuthor: up to 0.19), with the interval of the median spanning zero in five cells. The remainder was "
+    r"$6.8\times10^{-4}$ to $1.4\times10^{-3}$ at the fixed base smoothing and at most $7.0\times10^{-4}$ in the "
+    r"symmetric refit. By the fixed words, the gain--remainder finding was reproduced in two cells, partial in four "
+    r"and not reproduced in two: in transcription with the same keyboard at $k=1$ the median gain was negative, and "
+    r"in free typing with changing keyboards at $k=1$ it was below three times the remainder. In both cells where it "
+    r"was reproduced (same keyboard, $k=2$), the per-writer \hmmthree{} was chosen without shrinkage ($\tau=0$) for "
+    r"every writer, and the median difference between its best two random starts (0.045 and 0.071) exceeded the "
+    r"median gain (0.027 and 0.043). The keyboard groups differ in writers, so differences between them are not read "
+    r"as effects of the keyboard. As in CoAuthor, the joint choice was the \arthree{} at the high end of the $\tau$ "
+    r"grid for almost every writer, and the symmetric refit chose $\alpha=0.03$, the low end of its grid, for all but "
+    r"one writer; no detection limit was computed for these records." "\n\n" + UB_TABLE + "\n"
+)
+doc = once(doc, "% @@UB-SLOT results: a subsection on records of the same writers taken about 28 days apart goes here\n"
+                "% after the run (frozen conditions: experiments/20261223-paper3-ub-cross-day/conditions.md).\n\n",
+           UB_RESULTS, "UB results")
+
+# Abstract (at most 200 words): one sentence for UB; other sentences shortened to make room.
+UB_ABSTRACT = (
+    r"Keystroke logs are used to model writers separately, to describe writing processes or tailor support. "
+    r"A natural test is whether such models predict a writer's later sessions better than a model fitted to other "
+    r"writers. It can be passed by a wide margin without stable differences. Each second of typing was coded by the "
+    r"smoothed rhythm of the preceding 30 seconds (26 symbols). In AI-assisted writing, a per-writer three-state hidden "
+    r"Markov model predicted later sessions better than the same model fitted to other writers (about 17\% lower "
+    r"perplexity), yet worse than every writer's own first-order Markov chain. Against a stronger shared structure "
+    r"chosen on others, the per-writer advantage was about 0.05\% more probability per symbol, or 0.3\% to 0.5\% with "
+    r"smoothing also chosen on others (post hoc), medians more than an order of magnitude below the median gain. "
+    r"Whether it reflects stable writer differences is undetermined. In programming-course data, the shared model "
+    r"itself was selected. Analyses were exploratory, with grids widened after seeing results; in records about 28 "
+    r"days apart, under fixed conditions, the loss to the own chain recurred but the gain was small. Before reading "
+    r"per-writer advantages as evidence about writers, researchers should compare them with both baselines."
+)
+_old_abs = between(doc, "\\abstract{", "}\n\\keywords", "abstract before UB")
+doc = once(doc, "\\abstract{" + _old_abs + "}", "\\abstract{" + UB_ABSTRACT + "}", "UB abstract")
+# Discussion: what was established.
+doc = once(doc, r"in CS1 the shared model itself is chosen. Not established:",
+           r"in CS1 the shared model itself is chosen; on UB records about 28 days apart the loss to the own chain "
+           r"recurs in every panel, while the same-structure gain is small (Section~\ref{sec:res-ub}). Not established:",
+           "UB discussion")
+# Limitations.
+doc = once(doc, r"Sessions and assignments are not days, and the results are not extended to other languages, input "
+                r"methods or populations.",
+           r"In CoAuthor and CS1, sessions and assignments are not days; the UB check spans about 28 days, but its free "
+           r"task mixes writing with everyday computer use, and no detection limit was computed for its records. The "
+           r"results are not extended to other languages, input methods or populations.", "UB limitations")
+# Conclusion.
+doc = once(doc, r"These practices come from one exploratory panel and await a confirmatory test on the writers set aside "
+                r"before the analysis.",
+           r"These practices come from one exploratory panel. On records taken about 28 days apart, under conditions "
+           r"fixed in advance, the loss to the own chain recurred in every panel, but the same-structure gain was small "
+           r"and exceeded ten times the remainder in two of eight cells; a confirmatory test on the writers set aside in "
+           r"both datasets remains.", "UB conclusion")
+# Data availability and ethics: UB is shared by its authors under a data-use agreement.
+doc = once(doc, r"\textit{Data availability.} Both datasets are public;",
+           r"\textit{Data availability.} CoAuthor and CS1 are public;", "UB data availability")
+doc = once(doc, r"Per-writer values of real writers are not released,",
+           r"The UB keystroke dataset is available from its authors on request \citep{Sun2016}; only aggregate values "
+           r"computed from it are released. Per-writer values of real writers are not released,", "UB data availability 2")
+doc = once(doc, r"secondary analysis of public, de-identified datasets;",
+           r"secondary analysis of public, de-identified datasets and of a dataset shared by its authors under a "
+           r"data-use agreement;", "UB ethics")
+ABSTRACT = between(doc, "\\abstract{", "}\n\\keywords", "abstract after UB")
+n_abs = words(ABSTRACT)
+
 # ---------------------------------------------------------------- title page
 TITLE = between(doc, "\\title{", "}\n\\shorttitle", "title")
 TITLEPAGE = (
@@ -1055,15 +1180,15 @@ if re.search(r"\\(sub)*paragraph\{|\\subsubsection\{", doc):
 for name, text in (("jowr.tex", doc), ("jowr-titlepage.tex", TITLEPAGE)):
     if re.search(r"[\x00-\x08\x0b-\x1f]", text):
         sys.exit(f"{TAG} control character in {name}")
-# @@ markers may remain only in comment lines (UB slots) and the title page's mailing address.
+# @@ markers may remain only in the title page's mailing address (the UB slots are filled).
 for line in doc.split("\n"):
     if "@@" in line and not line.lstrip().startswith("%"):
         sys.exit(f"{TAG} placeholder outside a comment: {line[:80]!r}")
 n_ub = doc.count("@@UB-SLOT")
-if n_ub != 2:
-    sys.exit(f"{TAG} expected 2 UB slots, found {n_ub}")
+if n_ub != 0:
+    sys.exit(f"{TAG} expected no UB slot left, found {n_ub}")
 for lab in ("fig:example", "fig:scheme", "fig:k", "fig:step", "sec:synthetic", "sec:sens-method", "sec:res-sens",
-            "sec:res-source", "app:supp"):
+            "sec:res-source", "app:supp", "sec:res-ub", "tab:ub"):
     if doc.count("\\label{" + lab + "}") != 1:
         sys.exit(f"{TAG} label {lab} not defined once")
 
