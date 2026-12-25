@@ -10,6 +10,7 @@
      ロゴの <title> と、それを描く tools/readme_media.py の同じ文字列。
   4. 残りに著者を示す語が無いことを確かめてから zip にする（100 MB 未満）。
 GSE・gse-replay の名と SHA-256 は残す（研究者の選択・2026-12-04）。
+v1.3.0（2026-12-25）: README の引用の段の DOI を v1.3.0 の 25628972 に替え、著者を示す語に 25628972 を足した（判断 49）。
 終了コード: 0 = 作った / 1 = 置き換えの前提が違う・語が残った / 2 = 使い方
 """
 import os
@@ -72,7 +73,7 @@ edit("README.md", [
 (doi:[10.5281/zenodo.24026278](https://doi.org/10.5281/zenodo.24026278)); the run scripts expect it at""",
      """tool `gse-replay` (SHA-256 `26cae610…33bb3`), whose source is released with the estimator in a separate public
 archive (link withheld for anonymous review); the run scripts expect it at"""),
-    ("""Please cite the archive (doi:[10.5281/zenodo.25333608](https://doi.org/10.5281/zenodo.25333608); `CITATION.cff`) and
+    ("""Please cite the archive (doi:[10.5281/zenodo.25628972](https://doi.org/10.5281/zenodo.25628972); `CITATION.cff`) and
 the manuscript. Code""", """The citation of the archive is withheld for anonymous review. Code"""),
     ("- **Files that differ from the development copy:** in `paper/supplement.tex` two header comment lines are shortened\n"
      "  and an empty header line is left in place; in the self-tests",
@@ -94,7 +95,7 @@ edit("docs/media/logo.svg", [("<title>per-person-keystroke-models</title>", "<ti
 
 # 著者を示す語が残っていないこと
 BAD = re.compile(r"Miura|mikotomiura|三浦|尊統|Mikoto|0009-0000-4196-0508|mmiura|Hiroshima|広島|Independent Researcher|"
-                 r"stall-runup-equivalence|24026278|24395569|24395568|24817852|25333608|per-person-keystroke-models|github\.com|"
+                 r"stall-runup-equivalence|24026278|24395569|24395568|24817852|25333608|25628972|per-person-keystroke-models|github\.com|"
                  r"zenodo\.org|johnd|SDS02|MacBook", re.I)
 hits = []
 for d, _, fs in os.walk(root):

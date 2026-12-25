@@ -474,3 +474,11 @@
 - /cross-review: 今回は公開リポジトリの手直しと添え状・題の頁で、論文の主張とコードの計算に触れないので回していない（tools の直しは区切りの 3 行）。
 - 12-25 追記（DOI の予約）: 研究者が `!` で zen_newversion_v130.py を 1 回流した。新しい版の下書き 25628972（unsubmitted・1.2.0 から引き継いだ zip を外してファイル 0・版 1.3.0・題は同じ）・予約 DOI 10.5281/zenodo.25628972・全版の記録 24395568（変わらず）。公開リポジトリの写しに DOI を入れた別のコミット（"Version 1.3.0: archive DOI 10.5281/zenodo.25628972"・CITATION.cff と README 英・日の 5 か所ずつ）。最初の置き換えで README の数を見誤り CITATION だけのコミットになったので、README も入れて同じコミットに含め直した（push 前）。verify.sh の結果は前と同じ（赤はシンボリックリンクの陽性対照 1 件だけ）。添え状の DOI を入れ、本文を `C:\jowr-submission\4_cover-letter.txt` に書いた。
 - 残り: GitHub への push（main・注釈つきタグ v1.3.0・release）と Zenodo の公開（`git archive` の zip を上げて md5・版・題・予約 DOI を確かめてから publish）は研究者の許可の後。公開の後に本当のタグから匿名の写しを作り直して `C:\jowr-submission\` に置く。
+
+## 判断 50: 公開リポジトリ v1.3.0 の公開と匿名の写し（2026-12-25 夜・研究者の承認）
+
+- 研究者の言（12-25）「okいいよ」で GitHub の push・release と Zenodo の公開を承認した。
+- GitHub: main を 73c6b74..86e926b に push、注釈つきタグ v1.3.0（タグ b412b5d4・コミット 86e926b5）を push、release https://github.com/mikotomiura/per-person-keystroke-models/releases/tag/v1.3.0 を作った（説明は v1.2.0 の形）。
+- Zenodo: タグから `git archive` の zip（1,364 ファイル＝git ls-files の数・16,626,492 バイト・md5 41650afb66b6925f5b802c52e900f419）。研究者が `!` で zen_publish_v130.py を 1 回流した（未提出・ファイル 1 つ・md5・版・題・予約 DOI を確かめてから publish）。結果: 記録 25628972 published・DOI 10.5281/zenodo.25628972・全版 10.5281/zenodo.24395568・版 1.3.0・公開日 2026-12-25。token なしの API で記録と md5 を照らし、doi.org の 2 つの DOI が 302 で解決することを確かめた。
+- 匿名の写し: タグ v1.3.0 から make_anon_zip.py（DOI の文を 25628972 に・BAD に 25628972 を足した）で `C:\jowr-submission\5_code-anonymized.zip`（1,357 ファイル・SHA-256 e1e678ff…eb628）。著者を示す語の検索で当たったのは `code/paper/references.bib` だけで、原稿が引く Journal of Writing Research の論文の誌名と DOI（著者を示さない）なので残した。
+- JoWR の問い合わせ（12-24）は返事なし。研究者への推奨: 返事を待たずに投稿する（年末年始で返事は 1 月中旬になりうる・プレプリントと UB の例外は添え状で開示済み・認められなければ desk reject で次点の Reading and Writing へ）。投稿の後に同じスレッドへ投稿した旨を 1 行返す。分野の人間の読み手の一読（判断 32 の (4)）を待つかは研究者が決める。
