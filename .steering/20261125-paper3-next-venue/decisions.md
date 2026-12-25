@@ -493,4 +493,5 @@
 - Contributors はアカウントの登録内容（Mikoto Miura・Independent Researcher・Japan・ORCID・Primary Contact）のまま。For the Editors の 2 欄（Supporting Agencies・Comments for the Editor）は空。AI・利益相反・資金の欄は画面に無かった（添え状と原稿の著者注で申告済み）。料金の表示は無かった。
 - 最後の同意の逐語: "Authors retain copyright of their papers. This permits unrestricted use, distribution and reproduction in any medium, provided that the published work is properly cited." の "Yes, I agree to the copyright statement."。入力の全部を研究者に見せ、研究者の言「いいよ」で Claude が Submit を押した（判断 28 の先例）。
 - 結果: 画面 "Submission complete"。確認のメール（info@jowr.org・2026-12-25 14:53 UTC）の件名 "Journal of Writing Research: Submission Acknowledgement (Submission ID: 2534)"。
-- 次: 問い合わせのスレッドに投稿した旨を 1 行返す下書きを作る（送信は研究者の OK の後）。desk reject なら次点は Reading and Writing。
+- 問い合わせのスレッド `1a2a3fc3e9ef1ccf` に、12-24 の送信への返信として 1 行を送った（研究者の言「送っていいよ」・宛先 mark.torrance@ntu.ac.uk・2026-12-25 14:56 UTC・本文 "For your information, I have now submitted the manuscript to the Journal of Writing Research (Submission ID 2534), and the preprint is disclosed in the covering letter."）。同じ文の下書きは消した。
+- 次: 編集者の判断を待つ。desk reject なら次点は Reading and Writing。
