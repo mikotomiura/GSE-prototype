@@ -494,4 +494,5 @@
 - 最後の同意の逐語: "Authors retain copyright of their papers. This permits unrestricted use, distribution and reproduction in any medium, provided that the published work is properly cited." の "Yes, I agree to the copyright statement."。入力の全部を研究者に見せ、研究者の言「いいよ」で Claude が Submit を押した（判断 28 の先例）。
 - 結果: 画面 "Submission complete"。確認のメール（info@jowr.org・2026-12-25 14:53 UTC）の件名 "Journal of Writing Research: Submission Acknowledgement (Submission ID: 2534)"。
 - 問い合わせのスレッド `1a2a3fc3e9ef1ccf` に、12-24 の送信への返信として 1 行を送った（研究者の言「送っていいよ」・宛先 mark.torrance@ntu.ac.uk・2026-12-25 14:56 UTC・本文 "For your information, I have now submitted the manuscript to the Journal of Writing Research (Submission ID 2534), and the preprint is disclosed in the covering letter."）。同じ文の下書きは消した。
-- 次: 編集者の判断を待つ。desk reject なら次点は Reading and Writing。
+- 提出した 8 つの写しを研究者の Google Drive の非公開フォルダ "paper-3"（id 1E36urZWCPorWbzNZf2RqEi42YMfS2qS9）に上げた（研究者の指示・大きさは手元と一致）。
+- 次: 編集者の判断を待つ。結果が来た時の手順は `.steering/_handoff/next-session-paper3-jowr-decision.md`。desk reject なら次点は Reading and Writing。
